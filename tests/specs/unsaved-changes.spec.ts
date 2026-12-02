@@ -7,6 +7,7 @@ import {
   createCollectionViaIpc,
   markdownFieldDefinition,
   navigateToCollectionSettings,
+  selectFieldDefinition,
   textFieldDefinition,
   toggleFieldDefinition,
 } from '../helpers/collection.js';
@@ -371,6 +372,7 @@ test.describe('A form while its own save runs', () => {
         }),
         toggleFieldDefinition(),
         assetFieldDefinition(),
+        selectFieldDefinition(),
       ],
     });
     const entry = await createEntryViaIpc(mainWindow, {
@@ -381,6 +383,7 @@ test.describe('A form while its own save runs', () => {
         body: markdownValue({ en: mdAstParagraph('Open until 6 pm.') }),
         featured: booleanValue({ en: false }),
         logo: assetReferenceValue(asset.id),
+        style: stringValue({ en: 'primary' }),
       },
     });
     await navigateToEntryUpdate(mainWindow, {
@@ -434,6 +437,16 @@ test.describe('A form while its own save runs', () => {
     await expect(
       mainWindow.getByRole('button', { name: 'Remove showroom from Logo' })
     ).toBeDisabled();
+
+    // A choice between a few options is a list of radio buttons, whose role
+    // takes the state: it says so and keeps the Value it holds, while staying
+    // readable.
+    const style = mainWindow.getByRole('radiogroup', { name: 'Style' });
+    await expect(style).toHaveAttribute('aria-readonly', 'true');
+    await mainWindow.getByRole('radio', { name: 'Outline' }).click();
+    await expect(
+      mainWindow.getByRole('radio', { name: 'Primary' })
+    ).toBeChecked();
   });
 
   test("holds a Collection's settings read-only, fields and all", async ({

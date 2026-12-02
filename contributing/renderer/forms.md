@@ -396,16 +396,28 @@ while its own save runs.
   That is one fold rather than a per-type opt-in.
 - **A control that is no input reads `readOnly` off the render props** and
   refuses the change itself, because only an input carries the attribute with a
-  meaning. Which way it refuses is the control's own: a switch, a checkbox and
-  a slider keep their look and ignore the change, and say `aria-readonly`,
-  while a control that opens something, a button, a picker, a select or a
-  segmented choice, takes no press, since one that opened and then did nothing
-  would say less. The Project's languages, every field type whose control is no
-  input, and the fields a Collection or a Component defines are all drawn that
-  way: the rows of an Asset or an Entry field keep Choose and Remove unpressed,
-  a dynamic field adds, moves and removes no section, a markdown box takes no
-  keystroke, and the fields of a Collection open no settings while Add field
-  takes no press.
+  meaning. Which way it refuses is that control's own:
+  - **A role that takes the state says it and locks its Value.** The control
+    stays where it is, with its look and its focus. A switch and a checkbox
+    ignore the change and say `aria-readonly`, a list of radio buttons and the
+    dropdown of a choice take Base UI's own `readOnly`, which locks the Value
+    while the popup still opens and can be read, and the markdown box stops
+    being editable, says `aria-readonly` and keeps its `tabindex`, so its text
+    can still be reached.
+  - **Every other control takes no press**, since one that opened and then did
+    nothing would say less. That is each button that changes a Value or a
+    field, Choose, Replace and Remove on an Asset or an Entry field, Add
+    section, Move and Remove on a dynamic field, Add field, the items of the
+    More menu beside a chosen field, a date picker and a slug's Generate, plus
+    the select of a field's type, the segmented choice of its width and the
+    slider, whose `role="slider"` sits on the thumb rather than on the group a
+    field's props land on. A row of a Collection's fields opens no settings
+    either, since the row is one control over the field it shows.
+
+  The Project's languages were the first case of it: the picker and the remove
+  buttons of Supported take no press while the form saves, and the default
+  language takes no choice.
+
 - **It lasts as long as the submit handler**, which is until the state the save
   brings back has arrived rather than until Core answered.
   `customMutationOptions` awaits a mutation's own `onSuccess`, so a mutation that
