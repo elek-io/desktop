@@ -427,10 +427,10 @@ Two rules follow:
   diff views are the case: they pass the handful of keys their form edits rather
   than the whole stored object.
 
-`mode="view"` is a different thing and stays for the read-only diffs: it renders
-a form read-only through a disabled `<fieldset>` and makes submit a no-op, see
-[forms.md](./forms.md#view-only-forms-and-diffs). A form that is only still
-loading is not view-only, it is disabled.
+A form whose own save is running is a different thing: its fields are held
+read-only until the state the save brings back has arrived, see
+[forms.md](./forms.md#a-form-is-read-only-while-it-saves). A form that is only
+still loading is neither, it is disabled.
 
 A form that is not filled from a query at all, a create form, needs neither
 `values` nor `disabled`, unless its defaults depend on something loaded. The

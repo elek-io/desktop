@@ -32,9 +32,8 @@ they exist is in [Why it is built this way](#why-it-is-built-this-way).
 - **Every form is an `AppForm`.** It is the only place a `<form>` element is
   written. It owns `noValidate`, the `handleSubmit` wiring, the `id` a detached
   button associates with, `stopPropagation` (so a nested form cannot cross-submit
-  its parent), the view-only `mode`, a blocked submit and the guard that asks
-  before unsaved changes are lost. A lint rule bans a raw `<form>` anywhere
-  else.
+  its parent), a blocked submit and the guard that asks before unsaved changes
+  are lost. A lint rule bans a raw `<form>` anywhere else.
 - **A form that cannot be saved says why, and ignores the submit.** While a page
   passes `blockedBy`, Save is `aria-disabled` with the reason below it rather
   than `disabled`, so it keeps its place in the tab order, and `AppForm` ignores
@@ -187,14 +186,14 @@ which owns the policies that used to be pasted at each call site:
   theoretical. A Sheet or Dialog is portaled out of the outer form's DOM, but React
   still bubbles the synthetic submit event up the React tree, so a form inside
   a Sheet or a Dialog used to submit the page's form as well.
-- **`mode="view"`** renders the form read-only through a disabled `<fieldset>` and
-  makes submit a no-op. It also reaches the generated fields through the
-  `AppFormContext`, see [View-only forms and diffs](#view-only-forms-and-diffs).
-  A Value the History shows is not a form at all, see [a Value that is read
-  rather than edited](#a-value-that-is-read-rather-than-edited).
-  A form that is only still loading is not this: it carries `disabled` instead,
-  see [loading-and-updating-data.md](./loading-and-updating-data.md#filling-a-form-from-its-query).
-- **`fieldsetClassName`** styles that inner `<fieldset>`. It exists because the
+- **The read-only hold while it saves** is `AppForm`'s own, see [a form is
+  read-only while it saves](#a-form-is-read-only-while-it-saves). There is no
+  view-only form: a Value that is read rather than edited is no form at all, see
+  [a Value that is read rather than edited](#a-value-that-is-read-rather-than-edited),
+  and a form that is only still loading carries `disabled`, see
+  [loading-and-updating-data.md](./loading-and-updating-data.md#filling-a-form-from-its-query).
+- **Everything it draws sits in one `<fieldset>`**, which groups the form's
+  fields, and **`fieldsetClassName`** styles it. That prop exists because the
   fieldset sits between the `<form>` and its content, so a caller laying the form
   out cannot reach it, and its default sizing breaks any containment the caller
   set up. The report dialog is the case: `DialogContent` is a three-row grid whose
@@ -397,9 +396,16 @@ while its own save runs.
   That is one fold rather than a per-type opt-in.
 - **A control that is no input reads `readOnly` off the render props** and
   refuses the change itself, because only an input carries the attribute with a
-  meaning. The Project's languages are the case: the default language takes no
-  choice, and the picker and the remove buttons of Supported take no press,
-  while the form saves.
+  meaning. Which way it refuses is the control's own: a switch, a checkbox and
+  a slider keep their look and ignore the change, and say `aria-readonly`,
+  while a control that opens something, a button, a picker, a select or a
+  segmented choice, takes no press, since one that opened and then did nothing
+  would say less. The Project's languages, every field type whose control is no
+  input, and the fields a Collection or a Component defines are all drawn that
+  way: the rows of an Asset or an Entry field keep Choose and Remove unpressed,
+  a dynamic field adds, moves and removes no section, a markdown box takes no
+  keystroke, and the fields of a Collection open no settings while Add field
+  takes no press.
 - **It lasts as long as the submit handler**, which is until the state the save
   brings back has arrived rather than until Core answered.
   `customMutationOptions` awaits a mutation's own `onSuccess`, so a mutation that
@@ -407,8 +413,8 @@ while its own save runs.
   [Mutation Metadata](./loading-and-updating-data.md#mutation-metadata).
 - **Read-only, not disabled.** A read-only input keeps its focus and its look,
   while a disabled control loses the focus of whoever was typing in it and dims.
-  That is why the Project's general settings no longer hands its pending save to
-  `isViewOnly`, which would have greyed the whole form on every save.
+  That is why no page hands its pending save to the form it draws: a read-only
+  form of its own would have greyed the whole form on every save.
 
 [`tests/specs/unsaved-changes.spec.ts`](../../tests/specs/unsaved-changes.spec.ts)
 drives it on both pages that stay open after they saved.
@@ -472,23 +478,14 @@ beside the new one where it does not, which is that type's own
 screen and [`tests/specs/value-marks.spec.ts`](../../tests/specs/value-marks.spec.ts)
 drives the runs without a window.
 
-## View-only forms and diffs
+## The two states of a changed Collection
 
-A form renders read-only through `isViewOnly`, which the shared components map
-to `AppForm`'s `mode="view"`: the whole form sits inside a disabled
-`<fieldset>` with submit turned off. A page hands it its own pending save, so
-nothing is edited while that save is in flight, see
-[a form is read-only while it saves](#a-form-is-read-only-while-it-saves).
-
-A disabled `<fieldset>` only turns off native form controls, so it does nothing
-for a control that is not one. The markdown field is the case: it is a Milkdown
-`contenteditable`, which stayed typable. `AppForm` therefore publishes its
-`mode` on the `AppFormContext`
-([`hooks/useAppFormContext.ts`](../../src/renderer/hooks/useAppFormContext.ts)),
-and `FieldFromDefinition` reads it with `useAppFormMode()` and ORs it into the
-`disabled` it hands the type's control. Every control already takes `disabled`,
-so this is one fold rather than a per-type opt-in, and a field type Core adds
-inherits it.
+No form in the app is view-only. A form that nothing may be typed into while
+its own save runs holds its fields read-only, which keeps their look and their
+focus, see
+[a form is read-only while it saves](#a-form-is-read-only-while-it-saves), and
+a Value that is read rather than edited is no form at all, see
+[a Value that is read rather than edited](#a-value-that-is-read-rather-than-edited).
 
 A changed Collection and a changed Component are the one thing the History
 still shows as the two states side by side.
@@ -846,7 +843,7 @@ follow:
   static schema like `createProjectSchema` has no such divergence, so
   `useAppForm<CreateProjectProps>` is fine there.
 - **Shared form components are generic over the schema input shape**, not the
-  `*Props` union, so a concrete caller (create, update, or a view-only diff) is
+  `*Props` union, so a concrete caller, a create or an update, is
   assignable without variance errors. They take
   `UseFormReturn<TFieldValues, unknown, TTransformedValues>`.
 

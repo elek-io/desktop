@@ -49,7 +49,7 @@ Two rules follow:
 
 Read these before touching any form. Each is enforced (a compile error, a lint error, or a test), so breaking one fails CI. Full detail, including the rationale, is in [`contributing/renderer/forms.md`](./contributing/renderer/forms.md). The registry and everything specific to user-defined fields are in [`contributing/renderer/dynamic-form-field-generation.md`](./contributing/renderer/dynamic-form-field-generation.md), and how a form is filled from its query is in [`contributing/renderer/loading-and-updating-data.md`](./contributing/renderer/loading-and-updating-data.md).
 
-- Every form is an `AppForm` (the only place a `<form>` element is written; it owns `noValidate`, submit wiring, `stopPropagation`, the detached-button `id`, the view-only `mode`, a blocked submit and the guard that asks before unsaved changes are lost).
+- Every form is an `AppForm` (the only place a `<form>` element is written; it owns `noValidate`, submit wiring, `stopPropagation`, the detached-button `id`, a blocked submit and the guard that asks before unsaved changes are lost).
 - Every submit control is a `SubmitButton` (sets `type="submit"` and the form association structurally, and does not accept `type` or `render`).
 - A failed submit is never silent. `AppForm` surfaces a validation error no mounted message covers, and routes a post-await submit rejection to the root error boundary.
 - A form that cannot be saved yet says why. While the page passes `blockedBy`, the reason stands below Save, Save is `aria-disabled` rather than `disabled` so it keeps its place in the tab order, and `AppForm` ignores the submit, so Enter in a field saves nothing either.

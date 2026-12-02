@@ -19,7 +19,7 @@ import { type Collection, type GitCommit, type Project } from '@elek-io/core';
 //
 // It reads the Collection rather than filling a form with it, so the settings
 // screen stays one editable page, see
-// contributing/renderer/forms.md#view-only-forms-and-diffs.
+// contributing/renderer/forms.md#the-two-states-of-a-changed-collection.
 
 /** One line of the settings, read rather than edited. */
 function SettingLine({
