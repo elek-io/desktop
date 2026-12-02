@@ -112,11 +112,8 @@ function CreateEntryPage(): React.JSX.Element {
   // Each refusal Core answers a save with lands on its own field, in its
   // section and its language. See contributing/error-handling.md.
   const refusals = useEntryRefusals(createEntryForm);
-  const {
-    mutateAsync: createEntry,
-    isPending: isCreatingEntry,
-    handleError: handleRefusal,
-  } = useAppMutation(queryOptions.entries.create, { handled: refusals });
+  const { mutateAsync: createEntry, handleError: handleRefusal } =
+    useAppMutation(queryOptions.entries.create, { handled: refusals });
 
   const onCreateEntry: SubmitHandler<CreateEntryProps> = async (props) => {
     try {
@@ -232,7 +229,6 @@ function CreateEntryPage(): React.JSX.Element {
           fieldDefinitions={collection.fieldDefinitions}
           project={project}
           language={shownLanguage}
-          isViewOnly={isCreatingEntry}
           onFormSubmit={onCreateEntry}
           blockedBy={blockedBy}
         />

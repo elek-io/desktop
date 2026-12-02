@@ -124,29 +124,26 @@ function ProjectCollectionUpdate(): ReactElement {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   // A slug already taken by another Collection is said below that slug's own
   // field. See contributing/error-handling.md.
-  const {
-    mutateAsync: updateCollection,
-    isPending: isUpdatingCollection,
-    handleError: handleSaveError,
-  } = useAppMutation(queryOptions.collections.update, {
-    handled: {
-      Conflict: (error) => {
-        // Core answers this path with Conflict for two unrelated reasons, and
-        // the cause it attaches is what tells them apart: a field change it
-        // cannot carry out alone comes with every issue it names, a slug
-        // another Collection holds comes with nothing. Core checks the plural
-        // slug alone, so that is the field it is said below. The field change
-        // is answered where the save is, since the dialog sends the very same
-        // change again.
-        if (entryIssuesOf(error).length === 0) {
-          updateCollectionForm.setError('slug.plural', {
-            type: 'conflict',
-            message: t`Another Collection in this Project already uses this slug. Choose another one.`,
-          });
-        }
+  const { mutateAsync: updateCollection, handleError: handleSaveError } =
+    useAppMutation(queryOptions.collections.update, {
+      handled: {
+        Conflict: (error) => {
+          // Core answers this path with Conflict for two unrelated reasons, and
+          // the cause it attaches is what tells them apart: a field change it
+          // cannot carry out alone comes with every issue it names, a slug
+          // another Collection holds comes with nothing. Core checks the plural
+          // slug alone, so that is the field it is said below. The field change
+          // is answered where the save is, since the dialog sends the very same
+          // change again.
+          if (entryIssuesOf(error).length === 0) {
+            updateCollectionForm.setError('slug.plural', {
+              type: 'conflict',
+              message: t`Another Collection in this Project already uses this slug. Choose another one.`,
+            });
+          }
+        },
       },
-    },
-  });
+    });
   const [isDeleteErrorDialogOpen, setIsDeleteErrorDialogOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<unknown>(null);
   // A Collection still referenced by an Entry is handled in place.
@@ -307,12 +304,18 @@ function ProjectCollectionUpdate(): ReactElement {
       return;
     }
     setRefused(null);
+    // The settings are a page of their own, so a save leaves for the
+    // Collection. The page takes that way out itself, and what was typed is
+    // what went in, so leaving it asks nothing. It is said here rather than
+    // left to the submit this save may have come from, since the dialog of a
+    // refused change sends it again from outside that submit.
     await router.navigate({
       to: '/projects/$projectId/collections/$collectionId',
       params: {
         projectId,
         collectionId,
       },
+      ignoreBlocker: true,
     });
   };
 
@@ -368,7 +371,6 @@ function ProjectCollectionUpdate(): ReactElement {
         onLanguageChange={setLanguage}
         missingByLanguage={missingByLanguage}
         blockedBy={blockedBy}
-        isViewOnly={isUpdatingCollection}
         onFormSubmit={onUpdate}
         unsavedChangesTitle={title}
         submit={

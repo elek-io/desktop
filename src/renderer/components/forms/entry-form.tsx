@@ -43,7 +43,6 @@ interface EntryFormProps<
    */
   language: SupportedLanguage;
   children?: React.ReactNode;
-  isViewOnly?: boolean;
   onFormSubmit?: SubmitHandler<TTransformedValues>;
   /**
    * Associates the form with a submit button rendered outside it (in the page
@@ -66,7 +65,6 @@ export function EntryForm<
   project,
   language,
   children,
-  isViewOnly = false,
   onFormSubmit = () => {},
   id,
   blockedBy,
@@ -98,7 +96,6 @@ export function EntryForm<
           form={entryForm}
           onSubmit={onFormSubmit}
           id={id}
-          mode={isViewOnly ? 'view' : 'edit'}
           blockedBy={blockedBy}
           unsavedChangesTitle={unsavedChangesTitle}
         >

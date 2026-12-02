@@ -103,6 +103,11 @@ export function DynamicControl<TFieldValues extends FieldValues>({
   field,
   fieldDefinition,
   disabled,
+  // Every way of changing this list is a button rather than an input, so each
+  // takes no press while the form's own save runs, which leaves the sections
+  // readable rather than dimming them, see
+  // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+  readOnly: isReadOnly = false,
   id,
   'aria-describedby': describedBy,
   'aria-invalid': invalid,
@@ -291,7 +296,7 @@ export function DynamicControl<TFieldValues extends FieldValues>({
                   Icon={ArrowUpIcon}
                   variant="ghost"
                   size="icon-sm"
-                  disabled={disabled || index === 0}
+                  disabled={disabled || isReadOnly || index === 0}
                   onClick={() => moveSection(index, -1)}
                 >
                   <span className="sr-only">
@@ -302,7 +307,9 @@ export function DynamicControl<TFieldValues extends FieldValues>({
                   Icon={ArrowDownIcon}
                   variant="ghost"
                   size="icon-sm"
-                  disabled={disabled || index === items.length - 1}
+                  disabled={
+                    disabled || isReadOnly || index === items.length - 1
+                  }
                   onClick={() => moveSection(index, 1)}
                 >
                   <span className="sr-only">
@@ -313,7 +320,7 @@ export function DynamicControl<TFieldValues extends FieldValues>({
                   Icon={Trash2Icon}
                   variant="ghost"
                   size="icon-sm"
-                  disabled={disabled}
+                  disabled={disabled || isReadOnly}
                   onClick={() => removeSection(index)}
                 >
                   <span className="sr-only">
@@ -369,7 +376,7 @@ export function DynamicControl<TFieldValues extends FieldValues>({
                 variant="outline"
                 size="sm"
                 className="w-fit"
-                disabled={disabled || maxReached}
+                disabled={disabled || isReadOnly || maxReached}
                 {...(invalid === undefined ? {} : { 'aria-invalid': invalid })}
               />
             }

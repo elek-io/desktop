@@ -123,24 +123,21 @@ function ProjectComponentCreate(): ReactElement {
   // A slug another Component already uses lands on the Slug field, where it can
   // be fixed. A Component reaching back into itself has no field to land on, so
   // it opens the dialog below. See contributing/error-handling.md.
-  const {
-    mutateAsync: createComponent,
-    isPending: isCreatingComponent,
-    handleError: handleSaveError,
-  } = useAppMutation(queryOptions.components.create, {
-    handled: {
-      Conflict: () => {
-        createComponentForm.setError('slug', {
-          type: 'conflict',
-          message: t`Another Component in this Project already uses this slug. Choose another one.`,
-        });
+  const { mutateAsync: createComponent, handleError: handleSaveError } =
+    useAppMutation(queryOptions.components.create, {
+      handled: {
+        Conflict: () => {
+          createComponentForm.setError('slug', {
+            type: 'conflict',
+            message: t`Another Component in this Project already uses this slug. Choose another one.`,
+          });
+        },
+        BadRequest: (error) => {
+          setSaveError(error);
+          setIsSaveErrorDialogOpen(true);
+        },
       },
-      BadRequest: (error) => {
-        setSaveError(error);
-        setIsSaveErrorDialogOpen(true);
-      },
-    },
-  });
+    });
 
   const definitions = useDefinitionsEditor({
     form: createComponentForm,
@@ -221,7 +218,6 @@ function ProjectComponentCreate(): ReactElement {
         onLanguageChange={setLanguage}
         missingByLanguage={missingByLanguage}
         blockedBy={blockedBy}
-        isViewOnly={isCreatingComponent}
         onFormSubmit={onCreate}
         unsavedChangesTitle={title}
         submit={

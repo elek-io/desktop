@@ -108,7 +108,6 @@ interface ProjectFormProps {
    */
   schema: unknown;
   children?: React.ReactNode;
-  isViewOnly?: boolean;
   /**
    * Whether the form asks where to keep the Project, which only Create Project
    * does: the Project's Settings changes the address on its Sync page instead.
@@ -138,7 +137,6 @@ export function ProjectForm({
   schema,
   onFormSubmit = () => {},
   children,
-  isViewOnly = false,
   asksWhereToKeepIt = false,
   blockedBy,
   id,
@@ -191,7 +189,6 @@ export function ProjectForm({
         schema={schema}
         onSubmit={onFormSubmit}
         id={id}
-        mode={isViewOnly ? 'view' : 'edit'}
         blockedBy={blockedBy}
         unsavedChangesTitle={unsavedChangesTitle}
       >
@@ -394,63 +391,60 @@ export function ProjectForm({
                           );
                         })}
                       </ul>
-                      {isViewOnly ? null : (
-                        <Combobox<SupportedLanguage>
-                          items={supportedLanguageSchema.options.filter(
-                            (language) =>
-                              field.value.includes(language) === false
-                          )}
-                          // The picker adds to the list above rather than holding a
-                          // selection of its own, so its value stays empty and the
-                          // chosen language leaves the items.
-                          value={null}
-                          onValueChange={(language) => {
-                            if (language === null) {
-                              return;
-                            }
-                            projectForm.setValue(
-                              'settings.language.supported',
-                              [...field.value, language],
-                              { shouldValidate: true, shouldDirty: true }
-                            );
-                          }}
+                      <Combobox<SupportedLanguage>
+                        items={supportedLanguageSchema.options.filter(
+                          (language) => field.value.includes(language) === false
+                        )}
+                        // The picker adds to the list above rather than holding a
+                        // selection of its own, so its value stays empty and the
+                        // chosen language leaves the items.
+                        value={null}
+                        onValueChange={(language) => {
+                          if (language === null) {
+                            return;
+                          }
+                          projectForm.setValue(
+                            'settings.language.supported',
+                            [...field.value, language],
+                            { shouldValidate: true, shouldDirty: true }
+                          );
+                        }}
+                      >
+                        <ComboboxTrigger
+                          // The trigger carries the combobox role, whose name is
+                          // never its own text, so it says what it shows.
+                          aria-label={t`Add language`}
+                          render={
+                            <Button
+                              variant="outline"
+                              Icon={Plus}
+                              ref={focus.addRef}
+                              disabled={readOnly}
+                            />
+                          }
                         >
-                          <ComboboxTrigger
-                            // The trigger carries the combobox role, whose name is
-                            // never its own text, so it says what it shows.
-                            aria-label={t`Add language`}
-                            render={
-                              <Button
-                                variant="outline"
-                                Icon={Plus}
-                                ref={focus.addRef}
-                                disabled={readOnly}
-                              />
-                            }
-                          >
-                            <Trans>Add language</Trans>
-                          </ComboboxTrigger>
-                          <ComboboxContent>
-                            {/* The field inside the popup filters the list, and
+                          <Trans>Add language</Trans>
+                        </ComboboxTrigger>
+                        <ComboboxContent>
+                          {/* The field inside the popup filters the list, and
                         no label stands above it, so it keeps its name inside
                         itself, as every filter does. */}
-                            <ComboboxInput
-                              name={t`Search languages`}
-                              showTrigger={false}
-                            />
-                            <ComboboxEmpty>
-                              <Trans>No languages found.</Trans>
-                            </ComboboxEmpty>
-                            <ComboboxList>
-                              {(language: SupportedLanguage) => (
-                                <ComboboxItem key={language} value={language}>
-                                  {language}
-                                </ComboboxItem>
-                              )}
-                            </ComboboxList>
-                          </ComboboxContent>
-                        </Combobox>
-                      )}
+                          <ComboboxInput
+                            name={t`Search languages`}
+                            showTrigger={false}
+                          />
+                          <ComboboxEmpty>
+                            <Trans>No languages found.</Trans>
+                          </ComboboxEmpty>
+                          <ComboboxList>
+                            {(language: SupportedLanguage) => (
+                              <ComboboxItem key={language} value={language}>
+                                {language}
+                              </ComboboxItem>
+                            )}
+                          </ComboboxList>
+                        </ComboboxContent>
+                      </Combobox>
                     </div>
                   );
                 }}

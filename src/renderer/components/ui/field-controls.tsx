@@ -112,6 +112,8 @@ export interface SwitchControlProps<
   TFieldValues extends FieldValues,
 > extends React.ComponentProps<typeof Switch> {
   field: ControllerRenderProps<TFieldValues>;
+  /** Set while the form's own save runs, see `FieldControlProps`. */
+  readOnly?: boolean;
 }
 
 /**
@@ -123,16 +125,28 @@ export interface SwitchControlProps<
  * having no state of its own to follow. It would then keep drawing the state
  * it started in and ignore the Value for good, so a stored `true` would read
  * as off, be announced off, and take a first click that changes nothing.
+ *
+ * A switch is no input, so it refuses the change itself while the form's own
+ * save runs rather than carrying `readonly`, which keeps its focus and its
+ * look, see
+ * contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
  */
 export function SwitchControl<TFieldValues extends FieldValues>({
   field,
+  readOnly = false,
   ...props
 }: SwitchControlProps<TFieldValues>): React.ReactElement {
   return (
     <Switch
       {...field}
       checked={field.value === true}
-      onCheckedChange={field.onChange}
+      aria-readonly={readOnly || undefined}
+      onCheckedChange={(checked) => {
+        if (readOnly) {
+          return;
+        }
+        field.onChange(checked);
+      }}
       {...props}
     />
   );
@@ -142,6 +156,8 @@ export interface CheckboxControlProps<
   TFieldValues extends FieldValues,
 > extends React.ComponentProps<typeof Checkbox> {
   field: ControllerRenderProps<TFieldValues>;
+  /** Set while the form's own save runs, see `FieldControlProps`. */
+  readOnly?: boolean;
 }
 
 /**
@@ -150,17 +166,25 @@ export interface CheckboxControlProps<
  *
  * It carries the same contract as the switch: checked where the Value is
  * `true` and unchecked everywhere else, so a Value that has not arrived yet
- * cannot leave the box drawing a state of its own, see `SwitchControl`.
+ * cannot leave the box drawing a state of its own, and it refuses the change
+ * itself while the form saves, see `SwitchControl`.
  */
 export function CheckboxControl<TFieldValues extends FieldValues>({
   field,
+  readOnly = false,
   ...props
 }: CheckboxControlProps<TFieldValues>): React.ReactElement {
   return (
     <Checkbox
       {...field}
       checked={field.value === true}
-      onCheckedChange={field.onChange}
+      aria-readonly={readOnly || undefined}
+      onCheckedChange={(checked) => {
+        if (readOnly) {
+          return;
+        }
+        field.onChange(checked);
+      }}
       {...props}
     />
   );

@@ -140,11 +140,8 @@ function UpdateEntryPage(): ReactElement {
   // Each refusal Core answers a save with lands on its own field, in its
   // section and its language. See contributing/error-handling.md.
   const refusals = useEntryRefusals(updateEntryForm);
-  const {
-    mutateAsync: updateEntry,
-    isPending: isUpdatingEntry,
-    handleError: handleRefusal,
-  } = useAppMutation(queryOptions.entries.update, { handled: refusals });
+  const { mutateAsync: updateEntry, handleError: handleRefusal } =
+    useAppMutation(queryOptions.entries.update, { handled: refusals });
 
   const onUpdateEntry: SubmitHandler<UpdateEntryProps> = async (entry) => {
     try {
@@ -285,7 +282,6 @@ function UpdateEntryPage(): ReactElement {
               fieldDefinitions={collection.fieldDefinitions}
               project={project}
               language={shownLanguage}
-              isViewOnly={isUpdatingEntry}
               onFormSubmit={onUpdateEntry}
               blockedBy={blockedBy}
               unsavedChangesTitle={title}

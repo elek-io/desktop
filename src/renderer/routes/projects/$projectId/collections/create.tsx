@@ -48,20 +48,17 @@ function ProjectCollectionCreate(): ReactElement {
   } = useProject();
   // A slug another Collection already holds is said below that slug's own
   // field. See contributing/error-handling.md.
-  const {
-    mutateAsync: createCollection,
-    isPending: isCreatingCollection,
-    handleError: handleSaveError,
-  } = useAppMutation(queryOptions.collections.create, {
-    handled: {
-      Conflict: () => {
-        createCollectionForm.setError('slug.plural', {
-          type: 'conflict',
-          message: t`Another Collection in this Project already uses this slug. Choose another one.`,
-        });
+  const { mutateAsync: createCollection, handleError: handleSaveError } =
+    useAppMutation(queryOptions.collections.create, {
+      handled: {
+        Conflict: () => {
+          createCollectionForm.setError('slug.plural', {
+            type: 'conflict',
+            message: t`Another Collection in this Project already uses this slug. Choose another one.`,
+          });
+        },
       },
-    },
-  });
+    });
 
   // Resolve against Core's language-aware schema, which requires a text for
   // every Project language. Falls back to an empty language set until the
@@ -206,7 +203,6 @@ function ProjectCollectionCreate(): ReactElement {
       onLanguageChange={setLanguage}
       missingByLanguage={missingByLanguage}
       blockedBy={blockedBy}
-      isViewOnly={isCreatingCollection}
       onFormSubmit={onCreate}
       unsavedChangesTitle={title}
       submit={

@@ -73,7 +73,6 @@ interface ComponentFormProps<
   missingByLanguage: Map<SupportedLanguage, number>;
   /** Why the Component cannot be saved yet, see `AppForm`. */
   blockedBy?: string | undefined;
-  isViewOnly?: boolean;
   onFormSubmit?: SubmitHandler<TTransformedValues>;
   /** The page's title, which turns the leave guard on, see `AppForm`. */
   unsavedChangesTitle?: string | undefined;
@@ -94,7 +93,6 @@ export function ComponentForm<
   onLanguageChange,
   missingByLanguage,
   blockedBy,
-  isViewOnly = false,
   onFormSubmit = () => {},
   unsavedChangesTitle,
 }: ComponentFormProps<TFieldValues, TTransformedValues>): ReactElement {
@@ -120,7 +118,6 @@ export function ComponentForm<
       form={componentForm}
       schema={schema}
       onSubmit={onFormSubmit}
-      mode={isViewOnly ? 'view' : 'edit'}
       blockedBy={blockedBy}
       unsavedChangesTitle={unsavedChangesTitle}
       // The form stands where a pane would, beside the list of Components, so
@@ -244,7 +241,6 @@ export function ComponentForm<
                 definitions={definitions}
                 owner="component"
                 ownerNamePath={path(`name.${language}`)}
-                isViewOnly={isViewOnly}
               />
             </ScrollArea>
           </main>

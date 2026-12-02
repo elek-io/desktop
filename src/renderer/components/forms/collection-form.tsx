@@ -69,7 +69,6 @@ interface CollectionFormProps<
   missingByLanguage: Map<SupportedLanguage, number>;
   /** Why the Collection cannot be saved yet, see `AppForm`. */
   blockedBy?: string | undefined;
-  isViewOnly?: boolean;
   onFormSubmit?: SubmitHandler<TTransformedValues>;
   /** The page's title, which turns the leave guard on, see `AppForm`. */
   unsavedChangesTitle?: string | undefined;
@@ -90,7 +89,6 @@ export function CollectionForm<
   onLanguageChange,
   missingByLanguage,
   blockedBy,
-  isViewOnly = false,
   onFormSubmit = () => {},
   unsavedChangesTitle,
 }: CollectionFormProps<TFieldValues, TTransformedValues>): ReactElement {
@@ -116,7 +114,6 @@ export function CollectionForm<
       form={collectionForm}
       schema={schema}
       onSubmit={onFormSubmit}
-      mode={isViewOnly ? 'view' : 'edit'}
       blockedBy={blockedBy}
       unsavedChangesTitle={unsavedChangesTitle}
       className="flex min-h-0 flex-1"
@@ -288,7 +285,6 @@ export function CollectionForm<
                 definitions={definitions}
                 owner="collection"
                 ownerNamePath={path(`name.plural.${language}`)}
-                isViewOnly={isViewOnly}
               />
             </ScrollArea>
           </main>

@@ -56,10 +56,11 @@ interface BridgeFailure {
  * the box holds more than one line.
  *
  * A message of the editor's own is named in front of the field's parts, since
- * it stands inside the box rather than below it. A Value the editor could not
- * read takes the read-only state with it, because the box then takes no edit,
- * and a `tabindex`, which a document ProseMirror has stopped making editable
- * would otherwise lose, so the message can still be reached and heard.
+ * it stands inside the box rather than below it. A box that takes no edit says
+ * so as well, which a Value the editor could not read and a form whose own save
+ * is running both are, and takes a `tabindex`, which a document ProseMirror has
+ * stopped making editable would otherwise lose, so the text can still be
+ * reached and read.
  */
 function editableAttributes(
   controlProps: FieldControlProps,
@@ -85,7 +86,7 @@ function editableAttributes(
     ...(controlProps['aria-required'] === true
       ? { 'aria-required': 'true' }
       : {}),
-    ...(message?.isValueUnreadable === true
+    ...(message?.isValueUnreadable === true || controlProps.readOnly === true
       ? { 'aria-readonly': 'true', tabindex: '0' }
       : {}),
   };
@@ -160,6 +161,14 @@ const MarkdownEditorInner = ({
   // taking edits the moment its Value turns out to be unreadable.
   const isValueUnreadableRef = useRef(isValueUnreadable);
   isValueUnreadableRef.current = isValueUnreadable;
+  // And the same for the read-only state the field mints while the form's own
+  // save runs. Only an input carries `readOnly` with a meaning, so the
+  // contenteditable is told here instead, which is what keeps an edit typed
+  // while the save is on its way from being dropped by the state it brings
+  // back, see contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+  const isReadOnly = controlProps.readOnly === true;
+  const isReadOnlyRef = useRef(isReadOnly);
+  isReadOnlyRef.current = isReadOnly;
   // And the same for whether the form is taking edits at all, so the editor is
   // built once. Rebuilding it on that flag raced its own teardown: a form
   // fills from its query disabled and frees itself the moment the Value
@@ -207,7 +216,9 @@ const MarkdownEditorInner = ({
           ctx.set(rootCtx, root);
           ctx.set(editorViewOptionsCtx, {
             editable: () =>
-              !disabledRef.current && !isValueUnreadableRef.current,
+              !disabledRef.current &&
+              !isReadOnlyRef.current &&
+              !isValueUnreadableRef.current,
             // A function, so every state update puts the field's current
             // attributes on the editable element again.
             attributes: () => attributesRef.current,
@@ -306,7 +317,8 @@ const MarkdownEditorInner = ({
   // update, so an error that arrives while nothing is typed would otherwise
   // not reach the element. `setProps` asks for that redraw and nothing else.
   // It is also what asks `editable` again, which a Value that turns out to be
-  // unreadable answers differently, and the attributes change with it.
+  // unreadable and a form that is saving both answer differently, and the
+  // attributes change with it.
   const attributes = JSON.stringify(attributesRef.current);
   useEffect(() => {
     if (loading) {
@@ -315,7 +327,7 @@ const MarkdownEditorInner = ({
     get()?.action((ctx) => {
       ctx.get(editorViewCtx).setProps({});
     });
-  }, [loading, get, attributes, disabled]);
+  }, [loading, get, attributes, disabled, isReadOnly]);
 
   return (
     <div
@@ -328,7 +340,7 @@ const MarkdownEditorInner = ({
       <MarkdownToolbar
         fieldDefinition={fieldDefinition}
         activeFormats={activeFormats}
-        disabled={disabled || loading || isValueUnreadable}
+        disabled={disabled || isReadOnly || loading || isValueUnreadable}
       />
       <Milkdown />
       {failure === null ? null : (

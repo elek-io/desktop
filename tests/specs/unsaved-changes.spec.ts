@@ -1,17 +1,26 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import { test } from '../fixtures/electronApp.js';
+import { createAssetViaIpc, makeTempFile, pngBytes } from '../helpers/asset.js';
 import {
+  assetFieldDefinition,
   createCollectionViaIpc,
+  markdownFieldDefinition,
   navigateToCollectionSettings,
   textFieldDefinition,
+  toggleFieldDefinition,
 } from '../helpers/collection.js';
 import {
   createComponentViaIpc,
   navigateToComponent,
 } from '../helpers/component.js';
 import {
+  assetReferenceValue,
+  booleanValue,
   createEntryViaIpc,
+  markdownEditorSurface,
+  markdownValue,
+  mdAstParagraph,
   navigateToEntryCreate,
   navigateToEntryUpdate,
   stringValue,
@@ -338,6 +347,130 @@ test.describe('A form while its own save runs', () => {
 
     await mainWindow.keyboard.type('A name typed during the save');
     await expect(name).toHaveValue(sent);
+  });
+
+  test('holds an Entry read-only whatever its fields are', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const asset = await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      name: 'showroom',
+      filePath: makeTempFile(testInfo, 'showroom.png', pngBytes),
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        // One format, so the toolbar draws a button whose press the save has
+        // to refuse as well.
+        markdownFieldDefinition({
+          features: { ...markdownFieldDefinition().features, strong: true },
+        }),
+        toggleFieldDefinition(),
+        assetFieldDefinition(),
+      ],
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'The stored title' }),
+        body: markdownValue({ en: mdAstParagraph('Open until 6 pm.') }),
+        featured: booleanValue({ en: false }),
+        logo: assetReferenceValue(asset.id),
+      },
+    });
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+
+    const title = mainWindow.getByLabel('Title', { exact: true });
+    const editor = markdownEditorSurface(mainWindow);
+    const featured = mainWindow.getByRole('switch', { name: 'Featured' });
+    const replace = mainWindow.getByRole('button', { name: 'Replace Logo' });
+    // The box is editable before the save, which is what the assertions below
+    // are measured against, and waiting for it also waits for the editor to
+    // have taken the stored Value.
+    await expect(editor).toHaveAttribute('contenteditable', 'true');
+
+    // The save never answers, so the form stays mid-save to be read.
+    await stubCoreHang(electronApp, 'core:entries:update');
+    const sent = 'A title that is being saved';
+    await title.fill(sent);
+    await title.press('Enter');
+
+    // The input refuses the keystroke and keeps its focus and its look, as
+    // every form's own fields do.
+    await expect(title).toHaveAttribute('readonly', '');
+    await expect(title).toBeEnabled();
+    await expect(title).toBeFocused();
+    await mainWindow.keyboard.type('A title typed during the save');
+    await expect(title).toHaveValue(sent);
+
+    // The markdown box is no input, so it stops being editable and says so,
+    // while keeping its place in the tab order and its text.
+    await expect(editor).toHaveAttribute('contenteditable', 'false');
+    await expect(editor).toHaveAttribute('aria-readonly', 'true');
+    await expect(editor).toHaveAttribute('tabindex', '0');
+    await editor.click();
+    await mainWindow.keyboard.type('a line typed during the save');
+    await expect(editor).toHaveText('Open until 6 pm.');
+    await expect(
+      mainWindow.getByRole('button', { name: 'Bold' })
+    ).toBeDisabled();
+
+    // A switch keeps its look and ignores the press, which is what leaves it
+    // readable rather than dimmed, and the buttons that would replace or take
+    // out the chosen Asset take no press at all.
+    await expect(featured).toHaveAttribute('aria-readonly', 'true');
+    await featured.click();
+    await expect(featured).toHaveAttribute('aria-checked', 'false');
+    await expect(replace).toBeDisabled();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Remove showroom from Logo' })
+    ).toBeDisabled();
+  });
+
+  test("holds a Collection's settings read-only, fields and all", async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition()],
+    });
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+
+    const name = mainWindow.getByLabel('Collection name', { exact: true });
+    const addField = mainWindow.getByRole('button', { name: 'Add field' });
+    const row = mainWindow.getByRole('button', {
+      name: 'Settings of the Title field',
+    });
+    await expect(name).toBeEditable();
+
+    await stubCoreHang(electronApp, 'core:collections:update');
+    const sent = 'Articles being saved';
+    await name.fill(sent);
+    await name.press('Enter');
+
+    await expect(name).toHaveAttribute('readonly', '');
+    await expect(name).toBeEnabled();
+    await expect(name).toBeFocused();
+
+    // The fields the Collection defines belong to the same form, so while the
+    // save runs no row opens its settings and no field is added.
+    await expect(addField).toBeDisabled();
+    await expect(row).toHaveCount(0);
   });
 });
 

@@ -115,6 +115,11 @@ export function OptionChoice({
         itemToStringLabel={(item) => item.display}
         value={chosenItem ?? null}
         disabled={disabled}
+        // A combobox is no input, so it takes the state here rather than on
+        // the trigger it is spread onto, which leaves it focusable and
+        // readable while the form's own save runs, see
+        // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+        readOnly={controlProps.readOnly === true}
         onValueChange={(item) =>
           onChoose(
             item === null || item.itemValue === NONE ? null : item.itemValue

@@ -446,12 +446,6 @@ export interface AppFormProps<
    */
   id?: string | undefined;
   /**
-   * 'view' renders the whole form read-only through a disabled fieldset and
-   * makes onSubmit a no-op, so the diff and history views reuse the same
-   * component without a second read-only code path.
-   */
-  mode?: 'edit' | 'view';
-  /**
    * Why this form cannot be saved yet, such as a required Value a language is
    * still missing. While it is set, the submit is ignored, so Enter in a field
    * saves nothing either and nothing reaches Core.
@@ -482,9 +476,9 @@ export interface AppFormProps<
 
 /**
  * The only place a <form> element is written in the app. It owns noValidate, the
- * handleSubmit wiring, the id a detached SubmitButton associates with, the
- * view-only mode, a blocked submit and the guard that asks before unsaved
- * changes are lost. See contributing/renderer/forms.md.
+ * handleSubmit wiring, the id a detached SubmitButton associates with, a
+ * blocked submit and the guard that asks before unsaved changes are lost. See
+ * contributing/renderer/forms.md.
  */
 export function AppForm<
   TFieldValues extends FieldValues,
@@ -494,7 +488,6 @@ export function AppForm<
   onSubmit,
   schema,
   id,
-  mode = 'edit',
   blockedBy,
   unsavedChangesTitle,
   className,
@@ -564,7 +557,7 @@ export function AppForm<
   const [isSaving, setIsSaving] = useState(false);
   const guardId = useId();
   const unsavedChanges = useUnsavedChanges();
-  const isGuarded = unsavedChangesTitle !== undefined && mode === 'edit';
+  const isGuarded = unsavedChangesTitle !== undefined;
 
   // What the question before the window closes is about, which only the one
   // place that asks can know, since this form is not the only one on screen.
@@ -610,13 +603,12 @@ export function AppForm<
     // anyway.
     () => ({
       id: formId,
-      mode,
       isSaving,
       schema,
       registerErrorTarget,
       hasDeeperErrorTarget,
     }),
-    [formId, mode, isSaving, schema, registerErrorTarget, hasDeeperErrorTarget]
+    [formId, isSaving, schema, registerErrorTarget, hasDeeperErrorTarget]
   );
 
   // A validation error nothing renders would make the submit a silent no-op, so
@@ -650,7 +642,7 @@ export function AppForm<
     // `aria-disabled` rather than disabled, so it stays in the tab order and
     // takes a click, and Enter in a field raises a submit of its own, so the
     // one place both arrive is here. See contributing/renderer/forms.md.
-    if (mode === 'view' || blockedBy !== undefined) {
+    if (blockedBy !== undefined) {
       event.preventDefault();
       return;
     }
@@ -691,7 +683,7 @@ export function AppForm<
           className={className}
           onSubmit={handleSubmit}
         >
-          <fieldset disabled={mode === 'view'} className={fieldsetClassName}>
+          <fieldset className={fieldsetClassName}>
             {unsurfacedErrors.length > 0 ? (
               // One sentence, and nothing of the path it happened at: an
               // internal path says nothing to the person reading it, and the

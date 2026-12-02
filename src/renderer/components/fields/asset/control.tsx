@@ -94,6 +94,11 @@ export function AssetControl<TFieldValues extends FieldValues>({
   const takesOne = fieldDefinition.max === 1;
   const describedBy = controlProps['aria-describedby'];
   const isInvalid = controlProps['aria-invalid'] === true;
+  // Every button of this field is no input, so each takes no press while the
+  // form's own save runs, which leaves the rows readable rather than dimming
+  // the field, see
+  // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+  const isReadOnly = controlProps.readOnly === true;
   const required = fieldDefinition.isRequired;
   // What the dialog is called, and what its button is called. Required belongs
   // to the field rather than to the dialog, so only the button says it.
@@ -221,6 +226,7 @@ export function AssetControl<TFieldValues extends FieldValues>({
                     size="icon-sm"
                     Icon={XIcon}
                     ref={focus.rowRef}
+                    disabled={isReadOnly}
                     aria-describedby={describedBy}
                     aria-label={t`Remove the missing Asset from ${label}`}
                     onClick={() => remove(row.id)}
@@ -266,6 +272,7 @@ export function AssetControl<TFieldValues extends FieldValues>({
                     type="button"
                     variant="ghost"
                     size="sm"
+                    disabled={isReadOnly}
                     aria-describedby={describedBy}
                     aria-label={replaceName}
                     onClick={() =>
@@ -280,6 +287,7 @@ export function AssetControl<TFieldValues extends FieldValues>({
                     size="icon-sm"
                     Icon={XIcon}
                     ref={focus.rowRef}
+                    disabled={isReadOnly}
                     aria-describedby={describedBy}
                     aria-label={t`Remove ${name} from ${label}`}
                     onClick={() => remove(asset.id)}
@@ -300,6 +308,7 @@ export function AssetControl<TFieldValues extends FieldValues>({
           size="sm"
           className="self-start"
           ref={focus.addRef}
+          disabled={isReadOnly}
           aria-describedby={describedBy}
           aria-label={chooseName}
           onClick={() => setOpenPicker({ kind: 'choose' })}

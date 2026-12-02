@@ -40,6 +40,7 @@ import {
   FieldSet,
 } from '@renderer/components/ui/field';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
+import { useAppFormIsSaving } from '@renderer/hooks/useAppFormContext';
 import { type DefinitionsEditorState } from '@renderer/hooks/useDefinitionsEditor';
 import { useProject } from '@renderer/hooks/useProject';
 
@@ -67,7 +68,6 @@ export interface FieldDefinitionsListProps<
    * Collection's plural name or the Component's own, in the language on screen.
    */
   ownerNamePath: FieldPath<TFieldValues>;
-  isViewOnly?: boolean;
 }
 
 /**
@@ -130,9 +130,13 @@ export function FieldDefinitionsList<
   definitions,
   owner,
   ownerNamePath,
-  isViewOnly = false,
 }: FieldDefinitionsListProps<TFieldValues, TTransformedValues>): ReactElement {
   const { translateContent } = useProject();
+  // While the page's own save runs the fields take no edit, as every field of
+  // this form does: a row opens nothing and Add field takes no press, so
+  // nothing is changed that the state the save brings back would drop, see
+  // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+  const isSaving = useAppFormIsSaving();
   const headingId = useId();
   // Every form this serves holds the array under this key, asserted once here
   // as the editor's own helpers do, see
@@ -212,8 +216,8 @@ export function FieldDefinitionsList<
                 <FieldDefinitionPreview
                   fieldDefinition={fieldDefinition}
                   isChosen={definitions.chosen?.id === fieldDefinition.id}
-                  isDraggable={isViewOnly === false}
-                  {...(isViewOnly
+                  isDraggable={isSaving === false}
+                  {...(isSaving
                     ? {}
                     : {
                         onChoose: () => definitions.choose(fieldDefinition.id),
@@ -226,20 +230,22 @@ export function FieldDefinitionsList<
         </SortableFieldArray>
       </div>
 
-      {isViewOnly ? null : (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          Icon={PlusIcon}
-          className="w-fit"
-          ref={definitions.focus.addRef}
-          aria-pressed={definitions.isAddingField}
-          onClick={definitions.addField}
-        >
-          <Trans>Add field</Trans>
-        </Button>
-      )}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        Icon={PlusIcon}
+        className="w-fit"
+        ref={definitions.focus.addRef}
+        aria-pressed={definitions.isAddingField}
+        // A button is no input, so it takes no press while the save runs
+        // rather than carrying `readOnly`, as the controls of the Project's
+        // languages do.
+        disabled={isSaving}
+        onClick={definitions.addField}
+      >
+        <Trans>Add field</Trans>
+      </Button>
     </section>
   );
 }
@@ -247,10 +253,13 @@ export function FieldDefinitionsList<
 /** The pane of field types, in ci's groups, each with its icon. */
 function FieldTypesPane({
   owner,
+  isSaving,
   onAdd,
   onClose,
 }: {
   owner: FieldDefinitionsOwner;
+  /** Whether the page's own save is running, which adds no field meanwhile. */
+  isSaving: boolean;
   onAdd: (fieldType: FieldType) => void;
   onClose: () => void;
 }): ReactElement {
@@ -307,6 +316,7 @@ function FieldTypesPane({
                       size="sm"
                       Icon={Icon}
                       className="justify-start"
+                      disabled={isSaving}
                       onClick={() => onAdd(fieldType)}
                     >
                       {fieldType}
@@ -356,12 +366,18 @@ export function FieldDefinitionsPane<
 >): ReactElement | null {
   const { t } = useLingui();
   const { translateContent } = useProject();
+  // The pane belongs to the same form as the fields beside it, so while the
+  // page's own save runs it changes nothing either: no field is added, moved or
+  // removed, as its own fields take no edit, see
+  // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+  const isSaving = useAppFormIsSaving();
   const { chosen } = definitions;
 
   if (definitions.isAddingField) {
     return (
       <FieldTypesPane
         owner={owner}
+        isSaving={isSaving}
         onAdd={definitions.add}
         onClose={definitions.close}
       />
@@ -413,14 +429,16 @@ export function FieldDefinitionsPane<
             >
               {/* Moving a field needs no dragging, as WCAG 2.5.7 asks. */}
               <DropdownMenuItem
-                disabled={at <= 0}
+                disabled={isSaving || at <= 0}
                 onClick={() => definitions.moveBy(chosen.id, -1)}
               >
                 <ArrowUpIcon />
                 <Trans>Move up</Trans>
               </DropdownMenuItem>
               <DropdownMenuItem
-                disabled={at === -1 || at >= definitions.list.length - 1}
+                disabled={
+                  isSaving || at === -1 || at >= definitions.list.length - 1
+                }
                 onClick={() => definitions.moveBy(chosen.id, 1)}
               >
                 <ArrowDownIcon />
@@ -429,6 +447,7 @@ export function FieldDefinitionsPane<
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
+                disabled={isSaving}
                 onClick={() => definitions.remove(chosen.id)}
               >
                 <Trash2Icon />

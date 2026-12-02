@@ -74,7 +74,10 @@ export function DateControl<TFieldValues extends FieldValues>({
         <DatePicker
           variant="ghost"
           size="xs"
-          disabled={disabled}
+          // The picker is no input, so it takes no press while the form's own
+          // save runs, see
+          // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+          disabled={disabled === true || controlProps.readOnly === true}
           date={dateFromValue}
           setDate={(value) => {
             const newDate =

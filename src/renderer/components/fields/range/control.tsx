@@ -25,6 +25,7 @@ export function RangeControl<TFieldValues extends FieldValues>({
   field,
   fieldDefinition,
   disabled,
+  readOnly = false,
   ...controlProps
 }: RangeControlProps<TFieldValues>): React.ReactElement {
   const { translateContent } = useProject();
@@ -43,7 +44,11 @@ export function RangeControl<TFieldValues extends FieldValues>({
       name={field.name}
       ref={field.ref}
       onBlur={field.onBlur}
-      disabled={disabled}
+      // The thumb carries the slider role, and this is the group around it,
+      // so the read-only state cannot be said here. While the form's own save
+      // runs the slider takes no press instead, as a select does, see
+      // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+      disabled={disabled || readOnly}
       min={fieldDefinition.min}
       max={fieldDefinition.max}
       step={1} // @todo Core needs to support this too

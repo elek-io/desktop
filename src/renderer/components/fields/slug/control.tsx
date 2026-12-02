@@ -135,7 +135,10 @@ export function SlugControl<TFieldValues extends FieldValues>({
             type="button"
             variant="ghost"
             size="xs"
-            disabled={disabled}
+            // A button is no input, so it takes no press while the form's own
+            // save runs, see
+            // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+            disabled={disabled || controlProps.readOnly === true}
             Icon={RefreshCwIcon}
             onClick={() => {
               lastDerivedRef.current = derivedOrNull;

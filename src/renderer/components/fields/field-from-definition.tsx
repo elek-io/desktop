@@ -19,10 +19,7 @@ import {
   type FieldRefusal,
 } from '@renderer/components/ui/app-form';
 import { type FieldControlProps } from '@renderer/components/ui/field-controls';
-import {
-  useAppFormMode,
-  useErrorTarget,
-} from '@renderer/hooks/useAppFormContext';
+import { useErrorTarget } from '@renderer/hooks/useAppFormContext';
 import { useFormLanguage } from '@renderer/hooks/useFormLanguage';
 import { useProject } from '@renderer/hooks/useProject';
 import { unknownRefusalText } from '@renderer/lib/refusedValueText';
@@ -150,11 +147,6 @@ export function FieldFromDefinition<
 >): React.ReactElement {
   const { t } = useLingui();
   const { translateContent, formatInUserLocale } = useProject();
-  // A view-only form disables its fields through a disabled fieldset, which
-  // only turns off native controls, so a control that is not one (the markdown
-  // editor's contenteditable) is told here. Every control takes `disabled`, so
-  // the mode is folded in once rather than per type.
-  const mode = useAppFormMode();
   const { language, defaultLanguage } = useFormLanguage();
   const module = fieldModule(fieldDefinition);
   // A per-language Value is bound one level deeper, at the language the switch
@@ -215,10 +207,7 @@ export function FieldFromDefinition<
       {module.Control({
         field,
         fieldDefinition,
-        disabled:
-          fieldDefinition.isDisabled ||
-          field.disabled === true ||
-          mode === 'view',
+        disabled: fieldDefinition.isDisabled || field.disabled === true,
         controlProps: controlPropsFor(
           fieldDefinition,
           controlProps,

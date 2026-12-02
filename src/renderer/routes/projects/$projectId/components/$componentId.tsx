@@ -233,26 +233,23 @@ function ProjectComponentUpdate(): ReactElement {
   // comes with nothing. The Field change is answered where the save is, since
   // the dialog sends the very same change again.
   // See contributing/error-handling.md.
-  const {
-    mutateAsync: updateComponent,
-    isPending: isUpdatingComponent,
-    handleError: handleSaveError,
-  } = useAppMutation(queryOptions.components.update, {
-    handled: {
-      Conflict: (error) => {
-        if (entryIssuesOf(error).length === 0) {
-          updateComponentForm.setError('slug', {
-            type: 'conflict',
-            message: t`Another Component in this Project already uses this slug. Choose another one.`,
-          });
-        }
+  const { mutateAsync: updateComponent, handleError: handleSaveError } =
+    useAppMutation(queryOptions.components.update, {
+      handled: {
+        Conflict: (error) => {
+          if (entryIssuesOf(error).length === 0) {
+            updateComponentForm.setError('slug', {
+              type: 'conflict',
+              message: t`Another Component in this Project already uses this slug. Choose another one.`,
+            });
+          }
+        },
+        BadRequest: (error) => {
+          setSaveError({ error, withResolutions: sentResolutions.current });
+          setIsSaveErrorDialogOpen(true);
+        },
       },
-      BadRequest: (error) => {
-        setSaveError({ error, withResolutions: sentResolutions.current });
-        setIsSaveErrorDialogOpen(true);
-      },
-    },
-  });
+    });
 
   // A Component a Collection or another Component still uses is handled in
   // place. See contributing/error-handling.md.
@@ -403,7 +400,6 @@ function ProjectComponentUpdate(): ReactElement {
         onLanguageChange={setLanguage}
         missingByLanguage={missingByLanguage}
         blockedBy={blockedBy}
-        isViewOnly={isUpdatingComponent}
         onFormSubmit={onUpdate}
         unsavedChangesTitle={title}
         submit={

@@ -294,13 +294,15 @@ export function FieldDefinitionEditor<
         helper that rewrites the whole definition: a refusal Core answers with
         for the type, such as a slug field inside a Component, then stands
         below this field. */}
-        {({ controlProps, disabled }) => (
+        {({ controlProps, disabled, readOnly }) => (
           <FieldTypeSelect
             chosen={fieldDefinition.fieldType}
             owner={owner}
             onFieldTypeChange={onFieldTypeChange}
             controlProps={controlProps}
-            disabled={disabled}
+            // A select has no read-only of its own, so while the form saves it
+            // takes no choice instead, as the Project's languages do.
+            disabled={disabled || readOnly}
           />
         )}
       </AppField>
@@ -341,13 +343,15 @@ export function FieldDefinitionEditor<
           <Trans>How much of a row it takes, where the row has the room.</Trans>
         }
       >
-        {({ field, controlProps, disabled }) => (
+        {({ field, controlProps, disabled, readOnly }) => (
           // One segment per width, which is how ci draws a choice of a few.
           <ToggleGroup
             {...controlProps}
             aria-label={t`Width`}
             value={[field.value]}
-            disabled={disabled}
+            // A segmented choice is no input either, so while the form saves it
+            // takes no press.
+            disabled={disabled || readOnly}
             onValueChange={(pressed) => {
               const next = pressed[0];
               if (next !== undefined && next !== field.value) {
