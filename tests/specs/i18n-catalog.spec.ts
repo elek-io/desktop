@@ -9,11 +9,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
+import type { ObjectType } from '@elek-io/core';
+
 import { resolveAppLocale } from '../../src/shared/locale.js';
 
 const run = promisify(execFile);
 const root = path.resolve(import.meta.dirname, '../..');
 const catalogPath = path.join(root, 'src/locales/en.po');
+const germanCatalogPath = path.join(root, 'src/locales/de.po');
 
 /**
  * The Lingui CLI's own entry, which `pnpm i18n:check` runs.
@@ -220,15 +223,95 @@ test.describe('The message catalog', () => {
   });
 
   test('a language with no catalog of its own resolves to English', () => {
-    // What the renderer does with the User's language and what the main
-    // process does with the system's.
+    // What the renderer does with the User's language and with the system's,
+    // and what the main process does with the system's.
     expect(resolveAppLocale('en')).toBe('en');
     expect(resolveAppLocale('en-US')).toBe('en');
-    expect(resolveAppLocale('de')).toBe('en');
-    expect(resolveAppLocale('de-AT')).toBe('en');
+    expect(resolveAppLocale('de')).toBe('de');
+    expect(resolveAppLocale('de-AT')).toBe('de');
+    expect(resolveAppLocale('DE')).toBe('de');
+    expect(resolveAppLocale('fr')).toBe('en');
     expect(resolveAppLocale('ZH')).toBe('en');
     expect(resolveAppLocale(null)).toBe('en');
     expect(resolveAppLocale(undefined)).toBe('en');
+  });
+
+  test('a message without its German fails the check', async () => {
+    // What a message added without a translation looks like in the catalog:
+    // extraction writes it with an empty one. The first German message stands
+    // in for such a message, so this drives the check itself rather than a
+    // copy of its rule.
+    const before = await readFile(germanCatalogPath, 'utf8');
+    const blanked = before.replace(/^msgstr "(?!")[^\n]*"$/m, 'msgstr ""');
+    expect(blanked).not.toBe(before);
+
+    try {
+      await writeFile(germanCatalogPath, blanked);
+      const failed = await runCatalogCheck(['check', 'missing']);
+      expect(failed.code).not.toBe(0);
+      expect(failed.output).toContain('missing');
+    } finally {
+      await writeFile(germanCatalogPath, before);
+    }
+
+    // And it passes again with the German back, so the failure above was the
+    // blanked message rather than a catalog that was already short of one.
+    const passed = await runCatalogCheck(['check', 'missing']);
+    expect(passed.code).toBe(0);
+  });
+
+  test('every kind of object Core writes a change for carries its own German', async () => {
+    // The sentences of the History name what was changed in one variant per
+    // kind of object, so each language writes its own article and case for
+    // each of them. The map is a `Record` of Core's own type, so a kind Core
+    // adds is a type error here until the sentences carry a variant for it.
+    const objectTypes: Record<ObjectType, true> = {
+      project: true,
+      collection: true,
+      component: true,
+      entry: true,
+      asset: true,
+      value: true,
+    };
+    const german = await readFile(germanCatalogPath, 'utf8');
+    const sentences = [...german.matchAll(/^msgstr "([^"]*)"$/gm)]
+      .map((match) => match[1] ?? '')
+      .filter((sentence) => sentence.includes('objectType, select,'));
+
+    // Six sentences: added, changed and deleted, each by you and by somebody
+    // else.
+    expect(sentences).toHaveLength(6);
+    const kinds = Object.keys(objectTypes).filter((kind) => kind !== 'project');
+    for (const sentence of sentences) {
+      for (const kind of kinds) {
+        expect(sentence, sentence).toContain(`${kind} {`);
+      }
+      // ICU asks every select for one, and Core's kinds are the cases above
+      // it, so nothing reaches it.
+      expect(sentence, sentence).toContain('other {');
+    }
+
+    // A Project is named by the four sentences that can happen to one: nobody
+    // adds a Project to itself, so its own first change says it was created.
+    expect(
+      sentences.filter((sentence) => sentence.includes('project {'))
+    ).toHaveLength(4);
+  });
+
+  test('the English names a Collection and a Component as the domain words they are', async () => {
+    const catalog = await readFile(catalogPath, 'utf8');
+    const ids = [...catalog.matchAll(/^msgid "((?:[^"\\]|\\.)*)"/gm)]
+      .map((match) => match[1] ?? '')
+      .filter((id) => id !== '');
+
+    // Both are concepts of elek.io wherever the app means one, so both are
+    // capitalized, see ci's naming rules. A placeholder's name and a case of
+    // an ICU select are wiring rather than words, so neither counts: a name
+    // follows an opening brace, and a case is followed by one.
+    const lowercased = ids.filter((id) =>
+      /(?<![\w{])(collections?|components?)(?![\w}])(?! \{)/.test(id)
+    );
+    expect(lowercased).toEqual([]);
   });
 
   test('a counted sentence carries ICU plural rules, and no message is a bare placeholder', async () => {

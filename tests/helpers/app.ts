@@ -17,15 +17,20 @@ import { closeApp, launchApp, testDataDirs } from '../fixtures/electronApp.js';
  * console and axe teardown, which watch the original window.
  *
  * The close goes through `closeApp`, like every other, so a spec may relaunch
- * with a form left changed.
+ * with a form left changed. `lang` sets the language of the computer the app
+ * comes back on, for a spec about where the app takes its language from.
  */
 export async function relaunchApp(
   testInfo: TestInfo,
-  app: ElectronApplication
+  app: ElectronApplication,
+  overrides: { lang?: string } = {}
 ): Promise<{ app: ElectronApplication; window: Page }> {
   await closeApp(app);
 
-  const relaunched = await launchApp(testInfo, testDataDirs(testInfo));
+  const relaunched = await launchApp(testInfo, {
+    ...testDataDirs(testInfo),
+    ...overrides,
+  });
   const window = await relaunched.firstWindow({ timeout: 20000 });
 
   return { app: relaunched, window };

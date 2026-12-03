@@ -113,7 +113,9 @@ export async function navigateToComponent(
  * row of its own.
  */
 export function componentListPane(page: Page): Locator {
-  return mainPanel(page).getByRole('navigation', { name: 'Components' });
+  // By the slot the list carries rather than by its name, which is a word of
+  // the catalog and so reads differently in each language the app speaks.
+  return mainPanel(page).locator('[data-slot="component-list"]');
 }
 
 /**

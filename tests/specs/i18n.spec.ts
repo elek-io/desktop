@@ -1,6 +1,7 @@
-import { expect } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
-import { test } from '../fixtures/electronApp.js';
+import { closeApp, launchApp, test } from '../fixtures/electronApp.js';
+import { relaunchApp } from '../helpers/app.js';
 import {
   createAssetViaIpc,
   deleteOpenAsset,
@@ -12,6 +13,7 @@ import {
   addFieldDefinition,
   createCollection,
   createCollectionViaIpc,
+  navigateToCollection,
   navigateToCollectionCreate,
   navigateToCollectionSettings,
   textFieldDefinition,
@@ -25,15 +27,40 @@ import {
   openDeleteComponent,
 } from '../helpers/component.js';
 import { confirmDialog } from '../helpers/dialog.js';
-import { fillEntryForm, navigateToEntryCreate } from '../helpers/entry.js';
+import {
+  createEntryViaIpc,
+  entryRow,
+  fillEntryForm,
+  navigateToEntryCreate,
+  stringValue,
+} from '../helpers/entry.js';
 import { stubCoreReject } from '../helpers/ipc.js';
-import { navigate, reloadWindow } from '../helpers/navigation.js';
+import {
+  navigate,
+  navigationRows,
+  projectCard,
+  reloadWindow,
+  waitForProjectCard,
+} from '../helpers/navigation.js';
 import {
   createProjectViaIpc,
   navigateToAssets,
   navigateToProjectSettings,
+  setRemoteOriginUrlViaIpc,
 } from '../helpers/project.js';
-import { setUserViaIpc, waitForUserLoaded } from '../helpers/user.js';
+import { setupRemote } from '../helpers/remote.js';
+import { setTheme } from '../helpers/theme.js';
+import {
+  chooseAppLanguage,
+  readUserViaIpc,
+  setUserViaIpc,
+  waitForUserLoaded,
+} from '../helpers/user.js';
+import {
+  MINIMUM_WINDOW_SIZE,
+  resizeWindow,
+  waitForLayout,
+} from '../helpers/window.js';
 
 /**
  * How the words of the app behave once they come from the catalog: which
@@ -58,12 +85,19 @@ test.describe('The app in one language', () => {
     await waitForUserLoaded(mainWindow);
     await expect(mainWindow.locator('html')).toHaveAttribute('lang', 'en');
 
+    // The other language it carries, which it declares as that one.
+    await setUserViaIpc(mainWindow, { language: 'de' });
+    await reloadWindow(mainWindow);
+    await navigate(mainWindow, '#/projects');
+    await waitForUserLoaded(mainWindow);
+    await expect(mainWindow.locator('html')).toHaveAttribute('lang', 'de');
+
     // A language Desktop has no catalog for. The user menu offers only the
     // catalogs it carries, so such a language can only come from a User
     // written outside it, which is what this seeds. Its words stay English, so
     // that is what the document has to declare rather than the language asked
     // for, and what the menu says the app is set to.
-    await setUserViaIpc(mainWindow, { language: 'de' });
+    await setUserViaIpc(mainWindow, { language: 'fr' });
     await reloadWindow(mainWindow);
     await navigate(mainWindow, '#/projects');
     await waitForUserLoaded(mainWindow);
@@ -246,27 +280,29 @@ test.describe('The app in one language', () => {
     // the screen resolved, while the input beside it holds the Project's
     // default language, which is the other name in the record. Neither name is
     // edited here, so the toast after the save has to carry the heading's one.
+    // The User reads the app in German, so every word of the app itself is
+    // German here while the two names stay what somebody wrote.
     await navigateToCollectionSettings(mainWindow, {
       projectId: project.id,
       collectionId: collection.id,
     });
     await expect(
       mainWindow.getByRole('heading', {
-        name: 'Settings of the Nachrichten Collection',
+        name: 'Einstellungen der Sammlung Nachrichten',
       })
     ).toBeVisible();
     await expect(
-      mainWindow
-        .getByRole('main')
-        .getByLabel('Collection name', { exact: true })
+      mainWindow.getByRole('main').getByLabel('Name der Sammlung', {
+        exact: true,
+      })
     ).toHaveValue('Articles');
     await mainWindow
       .getByRole('main')
-      .getByLabel('Description', { exact: true })
+      .getByLabel('Beschreibung', { exact: true })
       .fill('What the dealership announces');
-    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await mainWindow.getByRole('button', { name: 'Speichern' }).click();
     await expect(
-      mainWindow.getByText('Collection Nachrichten saved', { exact: true })
+      mainWindow.getByText('Sammlung Nachrichten gespeichert', { exact: true })
     ).toBeVisible();
     // The save lands on the Collection itself, whose list of Entries carries
     // the same name again, with how many it holds beside it, so the two cannot
@@ -282,19 +318,21 @@ test.describe('The app in one language', () => {
     });
     await expect(
       mainWindow.getByRole('heading', {
-        name: 'Settings of the Anreisser Component',
+        name: 'Einstellungen der Komponente Anreisser',
       })
     ).toBeVisible();
     const settings = mainWindow.getByRole('main');
     await expect(
-      settings.getByLabel('Component name', { exact: true })
+      settings.getByLabel('Name der Komponente', { exact: true })
     ).toHaveValue('Teaser');
     await settings
-      .getByLabel('Component slug', { exact: true })
+      .getByLabel('Slug der Komponente', { exact: true })
       .fill('anreisser');
-    await mainWindow.getByRole('button', { name: 'Save', exact: true }).click();
+    await mainWindow
+      .getByRole('button', { name: 'Speichern', exact: true })
+      .click();
     await expect(
-      mainWindow.getByText('Component Anreisser saved', { exact: true })
+      mainWindow.getByText('Komponente Anreisser gespeichert', { exact: true })
     ).toBeVisible();
     // The list beside it names each Component the same way.
     await expect(componentRow(mainWindow, 'Anreisser')).toBeVisible();
@@ -408,5 +446,435 @@ test.describe('The app in one language', () => {
     // The whole sentence, so nothing of the call, the error's type, an id or
     // what was thrown rode along with it.
     expect((await toast.innerText()).trim()).toBe('Could not save the Project');
+  });
+});
+
+/**
+ * The app in its second language: where it takes the language from before a
+ * User exists, what choosing one in the user menu does, and whether the German
+ * words fit where the English ones stand.
+ */
+
+test.describe('The app in German', () => {
+  test('turns every screen German at once, and opens in German again after a restart', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    // An English computer with an English User, which is where the switch in
+    // the user menu is the only thing that can turn the app German.
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'en' });
+    await navigate(mainWindow, '#/projects');
+    await waitForUserLoaded(mainWindow, 'Mara Klein');
+    await expect(
+      mainWindow.getByRole('button', { name: 'Create Project' })
+    ).toBeVisible();
+
+    await chooseAppLanguage(mainWindow, {
+      user: 'Mara Klein',
+      language: 'Deutsch',
+    });
+
+    // Every screen follows at once, without a reload: the page behind the
+    // menu, the menu itself and the document's own language.
+    await expect(
+      mainWindow.getByRole('button', { name: 'Projekt anlegen' })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Create Project' })
+    ).toBeHidden();
+    await expect(mainWindow.locator('html')).toHaveAttribute('lang', 'de');
+    await mainWindow.getByRole('button', { name: /Mara Klein/ }).click();
+    const menu = mainWindow.getByRole('menu').first();
+    await expect(menu.getByRole('menuitem', { name: 'Sprache' })).toContainText(
+      'Deutsch'
+    );
+    await expect(
+      menu.getByRole('menuitem', { name: 'Darstellung' })
+    ).toBeVisible();
+    await mainWindow.keyboard.press('Escape');
+
+    // And the app comes back German on a computer that is still set to
+    // English, so the language chosen in the menu outlives a restart and wins
+    // over the computer's.
+    const { app, window } = await relaunchApp(testInfo, electronApp, {
+      lang: 'en',
+    });
+    try {
+      await expect(window).toHaveURL(/#\/projects$/);
+      await expect(
+        window.getByRole('button', { name: 'Projekt anlegen' })
+      ).toBeVisible();
+      await expect(window.locator('html')).toHaveAttribute('lang', 'de');
+    } finally {
+      await closeApp(app);
+    }
+  });
+
+  test('is what a first start on a German computer is read and created in', async (// No window of the fixture's own, since this launches the app itself to
+  // set the language of the computer it starts on.
+  // eslint-disable-next-line no-empty-pattern
+  {}, testInfo) => {
+    // The computer's language, which is Chromium's one application locale and
+    // what the renderer reads before any User exists.
+    const app = await launchApp(testInfo, { lang: 'de' });
+    try {
+      const window = await app.firstWindow({ timeout: 20000 });
+
+      // The first start is the one screen while there is no User, and it is
+      // drawn in German, with the document saying so.
+      await expect(
+        window.getByRole('heading', { name: 'Willkommen bei elek.io Desktop' })
+      ).toBeVisible();
+      await expect(window.locator('html')).toHaveAttribute('lang', 'de');
+      await expect(
+        window.getByText('Beginne mit deinem Namen und deiner E-Mail-Adresse.')
+      ).toBeVisible();
+
+      // The User it creates reads the app in German, so the screen it lands on
+      // is German too and nothing has to be switched by hand.
+      await window.getByLabel('Name', { exact: true }).fill('Mara Klein');
+      await window
+        .getByLabel('E-Mail-Adresse', { exact: true })
+        .fill('mara@autohaus-ebersfelde.de');
+      await window.getByRole('button', { name: 'Weiter' }).click();
+      await expect(window).toHaveURL(/#\/projects$/);
+      await expect(
+        window.getByText('Lege dein erstes Projekt an')
+      ).toBeVisible();
+
+      expect((await readUserViaIpc(window))?.language).toBe('de');
+    } finally {
+      await closeApp(app);
+    }
+  });
+
+  test('is not what a first start on a computer Desktop has no words for is read in', async (// eslint-disable-next-line no-empty-pattern
+  {}, testInfo) => {
+    // French, which Core supports as a content language while Desktop carries
+    // no catalog for it, so the app and the User it creates fall back to the
+    // language its words are written in.
+    const app = await launchApp(testInfo, { lang: 'fr' });
+    try {
+      const window = await app.firstWindow({ timeout: 20000 });
+
+      await expect(
+        window.getByRole('heading', { name: 'Welcome to elek.io Desktop' })
+      ).toBeVisible();
+      await expect(window.locator('html')).toHaveAttribute('lang', 'en');
+
+      await window.getByLabel('Name', { exact: true }).fill('Chloé Martin');
+      await window
+        .getByLabel('Email address', { exact: true })
+        .fill('chloe@elek.io');
+      await window.getByRole('button', { name: 'Continue' }).click();
+      await expect(window).toHaveURL(/#\/projects$/);
+
+      expect((await readUserViaIpc(window))?.language).toBe('en');
+    } finally {
+      await closeApp(app);
+    }
+  });
+
+  test('finds an Entry by the title its row shows, whichever language that is', async ({
+    mainWindow,
+  }) => {
+    // A Project whose default language is English with a User who reads it in
+    // German, which is the editor at a German client working on a Project a
+    // developer set up in English. Each Entry carries a different title in
+    // each language, so a filter that read the other one would find nothing.
+    await setUserViaIpc(mainWindow, { language: 'de' });
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Nachricht' },
+        plural: { en: 'Articles', de: 'Nachrichten' },
+      },
+      description: {
+        en: 'What the dealership says',
+        de: 'Was das Autohaus sagt',
+      },
+      fieldDefinitions: [
+        textFieldDefinition({ label: { en: 'Title', de: 'Titel' } }),
+      ],
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({
+          en: 'Spring opening hours',
+          de: 'Öffnungszeiten im Frühling',
+        }),
+      },
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({
+          en: 'Two halls, one roof',
+          de: 'Zwei Hallen, ein Dach',
+        }),
+      },
+    });
+
+    await navigateToCollection(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const filter = mainWindow.getByLabel('Nachrichten filtern');
+    await expect(
+      entryRow(mainWindow, 'Öffnungszeiten im Frühling')
+    ).toBeVisible();
+
+    // The title the row shows is the German one, so typing it finds that row.
+    await filter.fill('Öffnungszeiten');
+    await expect(
+      entryRow(mainWindow, 'Öffnungszeiten im Frühling')
+    ).toBeVisible();
+    await expect(entryRow(mainWindow, 'Zwei Hallen, ein Dach')).toBeHidden();
+
+    // And the other row, so the filter narrows rather than showing everything.
+    await filter.fill('Hallen');
+    await expect(entryRow(mainWindow, 'Zwei Hallen, ein Dach')).toBeVisible();
+    await expect(
+      entryRow(mainWindow, 'Öffnungszeiten im Frühling')
+    ).toBeHidden();
+
+    // The English title of the same Entry is not what its row shows, so it
+    // finds nothing.
+    await filter.fill('Spring');
+    await expect(mainWindow.getByText('Keine Ergebnisse.')).toBeVisible();
+
+    // In English the rows read their English titles, and the filter follows
+    // them there.
+    await setUserViaIpc(mainWindow, { language: 'en' });
+    await reloadWindow(mainWindow);
+    await navigateToCollection(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await mainWindow.getByLabel('Filter Articles').fill('Spring');
+    await expect(entryRow(mainWindow, 'Spring opening hours')).toBeVisible();
+    await expect(entryRow(mainWindow, 'Two halls, one roof')).toBeHidden();
+  });
+});
+
+/**
+ * Everything on screen that is laid out wider than the box it is drawn in.
+ *
+ * Nothing scrolls such a box, since its own overflow is visible, so what is in
+ * it is cut off at the edge or sits on top of its neighbor. It is how a word
+ * that is longer in one language than in another shows up, which is what the
+ * smallest window the app supports is measured for.
+ */
+async function overflowingParts(
+  page: Page
+): Promise<{ box: string; text: string; over: number }[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('body *'))
+      .filter(
+        (element) =>
+          element.scrollWidth - element.clientWidth > 1 &&
+          getComputedStyle(element).overflowX === 'visible'
+      )
+      .map((element) => ({
+        // The box it is, by what it is in the markup rather than by its words,
+        // so the same box is one key in either language.
+        box: `${element.tagName}[${element.getAttribute('data-slot') ?? ''}].${element.getAttribute('class') ?? ''}`,
+        text: (element.textContent ?? '').trim().slice(0, 60),
+        over: element.scrollWidth - element.clientWidth,
+      }))
+  );
+}
+
+/** Whether one word of the interface is cut off inside its own box. */
+async function cutOff(locator: Locator): Promise<boolean> {
+  return locator.evaluate((node) => node.scrollWidth - node.clientWidth > 1);
+}
+
+test.describe('German at the smallest window', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`fits every word where its English one stands, in ${theme} mode`, async ({
+      electronApp,
+      mainWindow,
+    }) => {
+      // Two walks over every screen, so what is measured is the German
+      // against the English rather than against nothing: a box the English
+      // words already overflow is not something this language did.
+      test.slow();
+      await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'en' });
+      const project = await createProjectViaIpc(mainWindow, {
+        name: 'Autohaus Ebersfelde',
+      });
+      const collection = await createCollectionViaIpc(mainWindow, {
+        projectId: project.id,
+        fieldDefinitions: [textFieldDefinition()],
+      });
+      await createEntryViaIpc(mainWindow, {
+        projectId: project.id,
+        collectionId: collection.id,
+        values: { title: stringValue({ en: 'Zwei Hallen, ein Dach' }) },
+      });
+      await createComponentViaIpc(mainWindow, { projectId: project.id });
+
+      // Every screen of a Project, and the two outside one, each named by a
+      // word that is only on it once the screen has arrived.
+      const screens: { hash: string; shows: { en: string; de: string } }[] = [
+        {
+          hash: '#/projects',
+          shows: { en: 'Create Project', de: 'Projekt anlegen' },
+        },
+        {
+          hash: `#/projects/${project.id}/dashboard`,
+          shows: { en: 'Last Release', de: 'Letztes Release' },
+        },
+        {
+          hash: `#/projects/${project.id}/assets`,
+          shows: { en: 'No Assets yet', de: 'Noch keine Assets' },
+        },
+        {
+          hash: `#/projects/${project.id}/components`,
+          shows: { en: 'Teaser', de: 'Teaser' },
+        },
+        {
+          hash: `#/projects/${project.id}/history`,
+          shows: { en: 'History', de: 'Verlauf' },
+        },
+        {
+          hash: `#/projects/${project.id}/releases`,
+          shows: { en: 'No Releases yet', de: 'Noch keine Releases' },
+        },
+        {
+          hash: `#/projects/${project.id}/settings/general`,
+          shows: { en: 'General', de: 'Allgemein' },
+        },
+        {
+          hash: `#/projects/${project.id}/collections/${collection.id}`,
+          shows: { en: 'Zwei Hallen, ein Dach', de: 'Zwei Hallen, ein Dach' },
+        },
+        {
+          hash: `#/projects/${project.id}/collections/${collection.id}/update`,
+          shows: { en: 'Required', de: 'Erforderlich' },
+        },
+        {
+          hash: '#/user/profile',
+          shows: { en: 'Local API', de: 'Lokale API' },
+        },
+      ];
+
+      await setTheme(mainWindow, theme);
+
+      const walk = async (
+        language: 'en' | 'de'
+      ): Promise<Map<string, { text: string; over: number }>> => {
+        const found = new Map<string, { text: string; over: number }>();
+
+        for (const screen of screens) {
+          await navigate(mainWindow, screen.hash);
+          await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+          await expect(
+            mainWindow.getByText(screen.shows[language]).first()
+          ).toBeVisible();
+          await waitForLayout(mainWindow);
+
+          for (const part of await overflowingParts(mainWindow)) {
+            found.set(`${screen.hash} ${part.box}`, {
+              text: part.text,
+              over: part.over,
+            });
+          }
+        }
+
+        return found;
+      };
+
+      const english = await walk('en');
+      await setUserViaIpc(mainWindow, { language: 'de' });
+      const german = await walk('de');
+
+      // Nothing is cut off or sits on top of its neighbor in German that is
+      // not in English, in this mode and at this window.
+      const worse = [...german.entries()]
+        .filter(([box]) => english.has(box) === false)
+        .map(([box, part]) => ({ box, ...part }));
+      expect(worse).toEqual([]);
+    });
+  }
+
+  test('fits the words with the least room of all: Sync, the navigation and the user menu', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'de' });
+    const project = await createProjectViaIpc(mainWindow, {
+      name: 'Autohaus Ebersfelde',
+    });
+    await createCollectionViaIpc(mainWindow, { projectId: project.id });
+
+    await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
+    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+    await waitForProjectCard(mainWindow, 'Autohaus Ebersfelde');
+    await waitForLayout(mainWindow);
+
+    // The line that leads to where sync is set up, which a Project without a
+    // Git repository shows in place of Sync.
+    const setUp = projectCard(mainWindow).getByRole('link', {
+      name: 'Sync einrichten',
+    });
+    await expect(setUp).toBeVisible();
+    expect(await cutOff(setUp), 'Sync einrichten is cut off').toBe(false);
+
+    // And Sync itself, which German writes as one word of 15 letters in a
+    // card of 232 px, once the Project has a Git repository to sync with.
+    const remote = setupRemote(testInfo);
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+    await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
+    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+    await waitForProjectCard(mainWindow, 'Autohaus Ebersfelde');
+    await waitForLayout(mainWindow);
+
+    const sync = projectCard(mainWindow).getByRole('button', {
+      name: 'Synchronisieren',
+    });
+    await expect(sync).toBeVisible();
+    expect(await cutOff(sync), 'Synchronisieren is cut off').toBe(false);
+
+    // Every row of the navigation beside it, by the word it shows.
+    expect(await navigationRows(mainWindow)).toEqual([
+      'Dashboard',
+      'Assets',
+      'Komponenten',
+      'Articles',
+      'Verlauf',
+      'Releases',
+      'Einstellungen',
+    ]);
+    // The first span of a row is the word it shows. The count beside it, and
+    // the words a screen reader hears instead of that count, are not it: the
+    // second is drawn in a box of its own that is meant to be clipped.
+    const rows = mainWindow.locator(
+      '[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"] > span:nth-of-type(1)'
+    );
+    for (const row of await rows.all()) {
+      const word = await row.innerText();
+      expect(await cutOff(row), `${word} is cut off`).toBe(false);
+    }
+
+    // And the rows of the user menu, which ci draws at 280 px.
+    await mainWindow.getByRole('button', { name: /Mara Klein/ }).click();
+    const menu = mainWindow.getByRole('menu').first();
+    await expect(menu).toBeVisible();
+    for (const name of ['Profil', 'Lokale API', 'Darstellung', 'Sprache']) {
+      const row = menu.getByText(name, { exact: true });
+      await expect(row).toBeVisible();
+      expect(await cutOff(row), `${name} is cut off`).toBe(false);
+    }
   });
 });

@@ -84,7 +84,24 @@ const UNREACHABLE_CLOUD_URL = 'http://127.0.0.1:1';
  */
 export async function launchApp(
   testInfo: TestInfo,
-  overrides: { dataDir?: string; userDataDir?: string; cloudUrl?: string } = {}
+  overrides: {
+    dataDir?: string;
+    userDataDir?: string;
+    cloudUrl?: string;
+    /**
+     * The language of the computer the app is started on, as Chromium's
+     * `--lang` switch sets it. It is what `app.getLocale()` in the main
+     * process and `navigator.language` in the renderer answer, which is where
+     * the app takes its language from while no User exists.
+     *
+     * English unless a spec asks for another one, so every spec reads the app
+     * in the language its words are written in whatever the machine running
+     * the suite is set to. Without it the suite would be green on an English
+     * computer and red on a German one, the same reason the device scale
+     * factor is forced below.
+     */
+    lang?: string;
+  } = {}
 ): Promise<ElectronApplication> {
   const appInfo = parseElectronApp(findUnpackedBuild());
 
@@ -124,7 +141,11 @@ export async function launchApp(
   // the machine it was written on.
   const app = await electron.launch({
     executablePath: appInfo.executable,
-    args: [`--user-data-dir=${userDataDir}`, '--force-device-scale-factor=1'],
+    args: [
+      `--user-data-dir=${userDataDir}`,
+      '--force-device-scale-factor=1',
+      `--lang=${overrides.lang ?? 'en'}`,
+    ],
     env,
   });
 

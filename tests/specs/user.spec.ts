@@ -422,7 +422,7 @@ appTest.describe('The Profile', () => {
 
 appTest.describe('The user menu', () => {
   appTest(
-    'holds Profile, Local API, Theme and Language, each language in its own words',
+    'holds Profile, Local API, Appearance and Language, each language in its own words',
     async ({ mainWindow }) => {
       await setUserViaIpc(mainWindow, { name: 'Mara Klein' });
       await navigate(mainWindow, '#/projects');
@@ -435,7 +435,9 @@ appTest.describe('The user menu', () => {
         menu.getByRole('menuitem', { name: 'Profile' })
       ).toBeVisible();
       await expect(menu.getByText('Local API')).toBeVisible();
-      await expect(menu.getByRole('menuitem', { name: 'Theme' })).toBeVisible();
+      await expect(
+        menu.getByRole('menuitem', { name: 'Appearance' })
+      ).toBeVisible();
       const language = menu.getByRole('menuitem', { name: 'Language' });
       await expect(language).toBeVisible();
 
@@ -484,11 +486,14 @@ appTest.describe('The user menu', () => {
       await expect(
         languages.getByRole('menuitemradio', { name: 'English' })
       ).toBeChecked();
+      await expect(
+        languages.getByRole('menuitemradio', { name: 'Deutsch' })
+      ).toBeVisible();
       // Core knows 24 languages, and Desktop offers only the ones it can
       // speak, so nothing it has no words for is in the list.
-      await expect(languages.getByRole('menuitemradio')).toHaveCount(1);
+      await expect(languages.getByRole('menuitemradio')).toHaveCount(2);
       await expect(
-        languages.getByRole('menuitemradio', { name: 'de' })
+        languages.getByRole('menuitemradio', { name: 'fr' })
       ).toBeHidden();
     }
   );

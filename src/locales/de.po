@@ -2797,7 +2797,7 @@ msgstr "Trennzeichen"
 
 #: src/renderer/components/project-sidebar.tsx
 msgid "Set up sync in Settings"
-msgstr "Synchronisierung in den Einstellungen einrichten"
+msgstr "Sync einrichten"
 
 #: src/renderer/components/project-sidebar.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
