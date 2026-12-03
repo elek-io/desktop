@@ -380,9 +380,12 @@ export function CollectionForm<
                       // below the control say why.
                       value={standsChosen ? field.value : null}
                       onValueChange={(value) => field.onChange(value)}
-                      // A select has no read-only of its own, so while the
-                      // form saves it takes no choice instead.
-                      disabled={disabled || readOnly}
+                      disabled={disabled}
+                      // Read-only rather than disabled while the form's own
+                      // save runs, so the choice keeps its focus and its look
+                      // and takes no other option, see
+                      // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+                      readOnly={readOnly}
                     >
                       {/* The trigger is the real focusable control, so the
                       control-association props land there rather than on the

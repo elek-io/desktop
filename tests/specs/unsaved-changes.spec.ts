@@ -462,7 +462,16 @@ test.describe('A form while its own save runs', () => {
     const project = await createProjectViaIpc(mainWindow);
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
-      fieldDefinitions: [textFieldDefinition()],
+      // A second field that could name an Entry, so the choice below has
+      // another option to refuse while the save runs.
+      fieldDefinitions: [
+        textFieldDefinition(),
+        textFieldDefinition({
+          slug: 'name',
+          label: { en: 'Name' },
+          isRequired: false,
+        }),
+      ],
     });
     await navigateToCollectionSettings(mainWindow, {
       projectId: project.id,
@@ -474,6 +483,9 @@ test.describe('A form while its own save runs', () => {
     const row = mainWindow.getByRole('button', {
       name: 'Settings of the Title field',
     });
+    const choice = mainWindow
+      .getByRole('main')
+      .getByRole('combobox', { name: 'Entry title', exact: true });
     await expect(name).toBeEditable();
 
     await stubCoreHang(electronApp, 'core:collections:update');
@@ -484,6 +496,17 @@ test.describe('A form while its own save runs', () => {
     await expect(name).toHaveAttribute('readonly', '');
     await expect(name).toBeEnabled();
     await expect(name).toBeFocused();
+
+    // The choice of the field that names the Entries is no input, so it takes
+    // Base UI's own read-only: it keeps its look and can still be reached and
+    // read, which disabling it would take away, and it takes no other option.
+    await expect(choice).toBeEnabled();
+    await choice.focus();
+    await expect(choice).toBeFocused();
+    await choice.press('ArrowDown');
+    await expect(choice.locator('[data-slot="select-value"]')).toHaveText(
+      'Title'
+    );
 
     // The fields the Collection defines belong to the same form, so while the
     // save runs no row opens its settings and no field is added.
