@@ -35,7 +35,10 @@ import {
  * about what to change. So every part has to be text the installed Core really
  * writes. This triggers each of them against Core's own schemas, so a Core
  * release that rewords one fails here, where the words are still right, rather
- * than on a field where the sentence would go vague.
+ * than on a field where the sentence would go vague. Each part is looked for
+ * anywhere in the message rather than at its start, so it also holds that no
+ * message Core writes matches two of them, which is what keeps that looser
+ * match as tight as the opening it replaced.
  *
  * It is the settings counterpart of `refusal-words.spec.ts`, which holds the
  * same line for the refusals an Entry's Values run into. What a field shows is
@@ -317,6 +320,28 @@ test.describe('The words for a refused setting', () => {
         `${key} matches nothing Core writes, so its words fall to the one sentence for a refusal nothing knows`
       ).not.toEqual([]);
     }
+  });
+
+  test('no message Core writes matches two of the texts', () => {
+    // Every text is looked for anywhere in the message, so a message two of
+    // them match would read whichever sentence `settingsRefusalText` asks for
+    // first, which is the wrong one for at least one of the two. A Core reword
+    // that lands one text inside another's message fails here.
+    const texts = Object.entries(settingsRefusals);
+    const matchedTwice = driven.flatMap(({ key, refused }) =>
+      refused().flatMap((message) => {
+        const matched = texts
+          .filter(([, part]) => message.includes(part))
+          .map(([matchedKey]) => matchedKey);
+
+        return matched.length > 1 ? [{ key, message, matched }] : [];
+      })
+    );
+
+    expect(
+      matchedTwice,
+      'these messages match more than one text, so each reads the sentence of whichever comes first rather than its own'
+    ).toEqual([]);
   });
 
   test('every text the settings match by is driven above', () => {
