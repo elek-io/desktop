@@ -515,8 +515,12 @@ as their settings do.
   for it. It happens once per change rather than once per render, so switching
   the language leaves the pane where it was.
 - **The line beside the language switch counts the fields**, as ci's "1 field
-  added" does. A change that only added, or only removed, says which, and one
-  that did more than one of the three says how many fields it changed.
+  added" does, and it stays below the head while the settings scroll, which is
+  `Page`'s `belowHead`. It names every kind this change did and no other, so a
+  change that added one field and took one out reads "1 field added, 1 field
+  removed" rather than calling two fields changed that carry no such mark. The
+  parts are joined the way the language the app is read in joins a list of
+  units.
 
 [`tests/specs/history.spec.ts`](../../tests/specs/history.spec.ts) drives it on
 screen, [`tests/specs/value-marks.spec.ts`](../../tests/specs/value-marks.spec.ts)
@@ -1061,9 +1065,11 @@ That is the way round ci asks for: the app marks what is needed, where the old
 " - optional" suffix marked what is not.
 
 A rule a change touched is drawn in the same place, struck through where it
-went and underlined where it came, which is `rulesMarks` on the shell: the
-runs replace the line, and their text run together is what the control names in
-`aria-describedby`, so a screen reader hears the rules rather than the marks.
+went and underlined where it came, which is `rulesMarks` on the shell: the runs
+replace the line, and the one line they read as is what the control names in
+`aria-describedby`. A rule that went is separated from the rule that came by a
+space, because what the marks set apart on screen runs together in that line
+otherwise, and "up to 200400 characters" is a limit that never stood anywhere.
 Only the History passes them, which is why an `AppField` leaves the prop out:
 a field a form binds has two states of nothing.
 

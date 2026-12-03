@@ -537,6 +537,7 @@ export default [
           ignoreNames: [
             // Styling. A class list is not text.
             'className',
+            'bodyClassName',
             'fieldsetClassName',
             // Wiring: what an element is, what a form field is called, what a
             // query is keyed by. None of it is read by a person. Words an item

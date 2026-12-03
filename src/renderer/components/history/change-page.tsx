@@ -103,6 +103,13 @@ export interface ChangePageProps {
    * nothing to open, which a change that deleted something leaves behind.
    */
   open?: ReactElement | undefined;
+  /**
+   * A row below the head that stays while the change scrolls, such as the
+   * language switch of a changed Collection, see `Page`.
+   */
+  belowHead?: ReactElement | undefined;
+  /** Classes for the body the change is drawn in, see `Page`. */
+  bodyClassName?: string | undefined;
   children?: ReactNode;
 }
 
@@ -113,6 +120,8 @@ export function ChangePage({
   whatItIs,
   syncState,
   open,
+  belowHead,
+  bodyClassName,
   children,
 }: ChangePageProps): ReactElement {
   // The crumb names what changed, as ci's own does and as the title below it
@@ -130,6 +139,8 @@ export function ChangePage({
         />
       }
       {...(open === undefined ? {} : { actions: open })}
+      {...(belowHead === undefined ? {} : { belowHead })}
+      {...(bodyClassName === undefined ? {} : { bodyClassName })}
     >
       {children}
     </Page>

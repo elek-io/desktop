@@ -19,6 +19,21 @@ export interface PageProps extends HTMLAttributes<HTMLElement> {
   count?: number | undefined;
   description?: ReactElement;
   actions?: ReactElement;
+  /**
+   * A row that stands below the head and above the body, such as the language
+   * switch of a change. It stays where it is while the body scrolls, which is
+   * what ci draws and what keeps a pane that opens scrolled to something from
+   * pushing that row out of view.
+   */
+  belowHead?: ReactElement;
+  /**
+   * Classes for the body the screen's children sit in, which carries the
+   * pane's text edge. A screen whose own parts reach the pane's edges, as the
+   * settings of a Collection do with the rule above their fields, takes that
+   * edge off here and pads each part itself, because a part that bleeds out of
+   * a padded body is laid out wider than the body it is drawn in.
+   */
+  bodyClassName?: string;
   children?: ReactNode;
   onDragOver?: DragEventHandler<HTMLElement>;
   onDragLeave?: DragEventHandler<HTMLElement>;
@@ -44,6 +59,8 @@ export function Page({
   count,
   description,
   actions,
+  belowHead,
+  bodyClassName,
   children,
   onDragOver,
   onDragLeave,
@@ -86,8 +103,14 @@ export function Page({
         ) : null}
       </PaneHead>
 
+      {belowHead === undefined ? null : (
+        <div className="flex-none px-(--pane-edge)">{belowHead}</div>
+      )}
+
       <ScrollArea className="flex-1">
-        <div className="px-(--pane-edge) pb-6">{children}</div>
+        <div className={cn('px-(--pane-edge) pb-6', bodyClassName)}>
+          {children}
+        </div>
       </ScrollArea>
     </main>
   );

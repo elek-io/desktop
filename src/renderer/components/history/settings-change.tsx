@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
@@ -60,6 +61,49 @@ interface FieldChanges {
   added: number;
   removed: number;
   changed: number;
+}
+
+/**
+ * What happened to the fields, in the words beside the language switch: only
+ * the kinds this change did, as ci's "1 field added" says one of them.
+ *
+ * A change that added one field and took one out says both rather than
+ * counting three kinds as changed, which would say "changed" of a field that
+ * carries no such mark. The parts are joined the way the language the app is
+ * read in joins a list of units, so nothing is worded around them.
+ *
+ * Call it during a render: each part is read from the catalog as it is built.
+ */
+function fieldChangeWords({
+  added,
+  removed,
+  changed,
+}: FieldChanges): string | null {
+  const parts = [
+    added === 0
+      ? null
+      : plural(added, { one: '# field added', other: '# fields added' }),
+    removed === 0
+      ? null
+      : plural(removed, { one: '# field removed', other: '# fields removed' }),
+    changed === 0
+      ? null
+      : plural(changed, { one: '# field changed', other: '# fields changed' }),
+  ].filter((part): part is string => part !== null);
+
+  if (parts.length === 0) {
+    return null;
+  }
+
+  return new Intl.ListFormat(i18n.locale, {
+    // Intl's own option names, which nobody reads, as the Project's languages
+    // are joined in `history/project-change.tsx`. A list of counts rather
+    // than of things, so English joins it with commas alone where German
+    // still ends it with "und".
+    /* eslint-disable-next-line lingui/no-unlocalized-strings */
+    style: 'long',
+    type: 'unit',
+  }).format(parts);
 }
 
 /**
@@ -167,19 +211,20 @@ function SettingsChange({
   // rather than once per render: switching the language and a read that lands
   // later must not pull the pane back to the first mark.
   const scrolledFor = useRef<string | null>(null);
-  const { added, removed, changed } = fieldChanges(marked);
-  const changedFields = added + removed + changed;
+  const counted = fieldChanges(marked);
+  const changedFields = isMarked ? fieldChangeWords(counted) : null;
 
   useLayoutEffect(() => {
     if (isReading || scrolledFor.current === commit.hash) {
       return;
     }
     scrolledFor.current = commit.hash;
-    // The first thing this change touched, in the order the settings are read,
-    // which is where ci opens the page: at the edge of a whole field rather
-    // than in the middle of one. The gap above it is the `scroll-mt-3` a read
-    // field and a marked preview carry, plus the 6 px of scroll padding the
-    // scroll area keeps for its own scrollbar.
+    // The first thing this change touched, in the order the settings are
+    // read, which is where ci opens the page: at the edge of a whole field
+    // rather than in the middle of one. The gap above it is the `scroll-mt-3`
+    // a read field and a marked preview carry, plus the 6 px of
+    // `scroll-padding` every scroll container in the app keeps for the focus
+    // ring, `src/renderer/index.css:56`.
     body.current
       /* eslint-disable-next-line lingui/no-unlocalized-strings -- the
       attribute a marked field carries, which nobody reads */
@@ -194,61 +239,64 @@ function SettingsChange({
       whatItIs={whatItIs}
       syncState={syncState}
       {...(open === undefined ? {} : { open })}
+      // The parts below pad themselves, so the rule above the fields crosses
+      // the whole pane, as the settings screen draws it.
+      bodyClassName="px-0"
+      {...(isReading === false &&
+      (changedFields !== null || supportedLanguages.length > 1)
+        ? {
+            belowHead: (
+              /* The switch stands below the head and above the settings, where
+              ci draws it, with what changed in the fields beside it, and it
+              stays there while the settings scroll. A Project of one language
+              has nothing to switch between, so it shows the count alone.
+
+              The row takes the room it needs rather than the pane's width, so
+              the sentence beside the switch stands 12 px after it the way ci
+              draws it, as an Entry's change does, and no more than that width,
+              so the sentence wraps inside the pane rather than reaching past
+              it. */
+              <div className="flex w-fit max-w-full items-center gap-3 pb-2">
+                {supportedLanguages.length > 1 ? (
+                  <LanguageSwitch
+                    languages={supportedLanguages.map((candidate) => ({
+                      language: candidate,
+                      missing: 0,
+                      hasError: false,
+                    }))}
+                    language={language}
+                    onLanguageChange={onLanguageChange}
+                  />
+                ) : null}
+                {changedFields === null ? null : (
+                  /* It gives way where the switch needs the room for ci's
+                  segments, so it wraps instead of the switch collapsing to a
+                  dropdown. */
+                  <span
+                    data-slot="changed-fields"
+                    className="min-w-0 text-small text-muted-foreground"
+                  >
+                    {changedFields}
+                  </span>
+                )}
+              </div>
+            ),
+          }
+        : {})}
     >
       {isReading ? (
         <ReadFieldsSkeleton label={t`Reading this change`} />
       ) : (
         <div ref={body}>
-          {/* The switch stands below the head and above the settings, where ci
-          draws it, with what changed in the fields beside it. A Project of one
-          language has nothing to switch between, so it shows the count
-          alone. */}
-          {isMarked || supportedLanguages.length > 1 ? (
-            /* The row takes the room it needs rather than the pane's width, so
-            the sentence beside the switch stands 12 px after it the way ci
-            draws it, as an Entry's change does. */
-            <div className="flex w-fit items-center gap-3 pb-2">
-              {supportedLanguages.length > 1 ? (
-                <LanguageSwitch
-                  languages={supportedLanguages.map((candidate) => ({
-                    language: candidate,
-                    missing: 0,
-                    hasError: false,
-                  }))}
-                  language={language}
-                  onLanguageChange={onLanguageChange}
-                />
-              ) : null}
-              {isMarked && changedFields > 0 ? (
-                /* It gives way where the switch needs the room for ci's
-                segments, so it wraps instead of the switch collapsing to a
-                dropdown. */
-                <span
-                  data-slot="changed-fields"
-                  className="min-w-0 text-small text-muted-foreground"
-                >
-                  {added === changedFields
-                    ? t`${plural(added, {
-                        one: '# field added',
-                        other: '# fields added',
-                      })}`
-                    : removed === changedFields
-                      ? t`${plural(removed, {
-                          one: '# field removed',
-                          other: '# fields removed',
-                        })}`
-                      : t`${plural(changedFields, {
-                          one: '# field changed',
-                          other: '# fields changed',
-                        })}`}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-          <ReadFields>{children}</ReadFields>
+          <div className="px-(--pane-edge)">
+            <ReadFields>{children}</ReadFields>
+          </div>
           {/* The fields in a section of their own, as the settings screen
           draws them: what they are for, then each field as editors see it. */}
-          <section className="mt-6 flex flex-col gap-4 border-t pt-6">
+          {/* The rule above the heading crosses the whole pane, as the
+          settings screen draws it, which is why this section carries the
+          pane's text edge itself rather than taking it from the body. */}
+          <section className="mt-6 flex flex-col gap-4 border-t px-(--pane-edge) pt-6">
             <div>
               <h2 className="text-h4">{heading}</h2>
               <p className="mt-1 text-small text-muted-foreground">

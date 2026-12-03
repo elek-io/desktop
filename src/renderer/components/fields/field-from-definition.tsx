@@ -391,22 +391,40 @@ function markedRules(
 ): ValueMark[] {
   const beforeModule = fieldModule(before);
   const module = fieldModule(fieldDefinition);
+  /**
+   * The runs with a space between a rule that went and the rule that came.
+   *
+   * What runs together on screen is read out as one word, so a limit that
+   * went from 200 to 400 would be read as "up to 200400 characters", a number
+   * that never stood anywhere. ci separates the two the same way, see the
+   * `<del>` and `<ins>` of its own marked Value.
+   */
+  const apart = (marks: ValueMark[]): ValueMark[] =>
+    marks.flatMap((run, at) =>
+      run.mark === 'added' && marks[at - 1]?.mark === 'removed'
+        ? [{ text: ' ', mark: null }, run]
+        : [run]
+    );
   // Whether the same folder still words this field, which is what a changed
   // type comes down to. The registry answers one module per type, so the two
   // modules say it without this asking which type either of them is.
   const types =
     beforeModule === module
       ? []
-      : valueMarks({
-          before: before.fieldType,
-          after: fieldDefinition.fieldType,
-          readsAsWords: false,
-        });
-  const rules = valueMarks({
-    before: fieldRulesLine(beforeModule.rules(before)) ?? '',
-    after: fieldRulesLine(module.rules(fieldDefinition)) ?? '',
-    readsAsWords: true,
-  });
+      : apart(
+          valueMarks({
+            before: before.fieldType,
+            after: fieldDefinition.fieldType,
+            readsAsWords: false,
+          })
+        );
+  const rules = apart(
+    valueMarks({
+      before: fieldRulesLine(beforeModule.rules(before)) ?? '',
+      after: fieldRulesLine(module.rules(fieldDefinition)) ?? '',
+      readsAsWords: true,
+    })
+  );
 
   if (types.length === 0) {
     return rules;

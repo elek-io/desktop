@@ -3,6 +3,11 @@ import { format } from 'date-fns';
 import { join } from 'node:path';
 
 import { colors } from '@elek-io/branding';
+import {
+  uuid,
+  type FieldDefinition,
+  type FieldDefinitionGroup,
+} from '@elek-io/core';
 
 import { test, testDataDirs } from '../fixtures/electronApp.js';
 import {
@@ -143,6 +148,24 @@ function brandColor(
   token: 'border' | 'card' | 'muted' | 'muted-foreground' | 'brand'
 ): [number, number, number] {
   return toBytes(parseColor(colors[mode][token].oklch));
+}
+
+/**
+ * A group of fields, which only Core writes today: Desktop's own editor shows
+ * a group's members as fields with no settings of their own.
+ */
+function fieldGroup(
+  id: string,
+  members: FieldDefinition[],
+  label = 'Address'
+): FieldDefinitionGroup {
+  return {
+    isGroup: true,
+    id,
+    label: { en: label },
+    description: null,
+    fieldDefinitions: members,
+  };
 }
 
 /** Waits for the chosen change to have drawn its fields before they are read. */
@@ -1311,10 +1334,10 @@ test.describe('The History of a Project', () => {
       { label: 'Subtitle', rules: 'Required', mark: 'Removed' },
       {
         label: 'Teaser',
-        rules: 'Required, up to 200400 characters',
+        rules: 'Required, up to 200 400 characters',
         mark: 'Changed',
       },
-      { label: 'Body', rules: 'texttextarea', mark: 'Changed' },
+      { label: 'Body', rules: 'text textarea', mark: 'Changed' },
       { label: 'Published on', rules: 'Required', mark: 'Changed' },
       // A toggle always holds a Value, so Required would name a rule nobody
       // can break and it says nothing about itself.
@@ -1348,12 +1371,11 @@ test.describe('The History of a Project', () => {
       added: [],
     });
 
-    // The line beside the language switch counts what happened to the fields,
-    // which is what tells a change of the fields from one of the texts. One
-    // added, one removed and three changed read as changed, since only a
-    // change that did one of the three says which.
+    // The line beside the language switch names every kind this change did
+    // and no other, which is what tells a change of the fields from one of
+    // the texts.
     await expect(mainWindow.locator('[data-slot="changed-fields"]')).toHaveText(
-      '5 fields changed'
+      '1 field added, 1 field removed, 3 fields changed'
     );
   });
 
@@ -1442,6 +1464,92 @@ test.describe('The History of a Project', () => {
     });
     await expect(mainWindow.locator('[data-slot="changed-fields"]')).toHaveText(
       '1 field removed'
+    );
+  });
+
+  test("marks the members of a group of fields inside the group's own frame", async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const street = textFieldDefinition({
+      slug: 'street',
+      label: { en: 'Street' },
+      max: 80,
+    });
+    const city = textFieldDefinition({ slug: 'city', label: { en: 'City' } });
+    const zip = textFieldDefinition({ slug: 'zip', label: { en: 'ZIP' } });
+    // Core matches a group by its id, as it matches a field, so the group
+    // itself stands in both states of the change below.
+    const groupId = uuid();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [title, fieldGroup(groupId, [street, city])],
+    });
+    // Inside the group: one field's rule changed, one went and one came,
+    // while the group itself and the field beside it are untouched.
+    await updateCollectionViaIpc(mainWindow, {
+      ...collection,
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        fieldGroup(groupId, [{ ...street, max: 40 }, zip]),
+      ],
+    });
+
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+    await waitForFields(mainWindow);
+
+    // The group is drawn as the frame its name heads, which is what the
+    // settings and an Entry draw around its fields.
+    const frame = mainWindow.locator('[data-slot="field-set"]');
+    await expect(frame).toHaveCount(1);
+    await expect(frame.locator('[data-slot="field-legend"]')).toHaveText(
+      'Address'
+    );
+
+    // Its members stand inside that frame, in the order they stood in, each
+    // marked like a field beside it, and the field outside it unmarked.
+    expect(
+      await frame
+        .locator('[data-slot="field-definition-preview"]')
+        .evaluateAll((previews) =>
+          previews.map(
+            (preview) =>
+              preview
+                .querySelector('[data-slot="field-label"]')
+                ?.textContent?.trim() ?? ''
+          )
+        )
+    ).toEqual(['StreetChanged', 'CityRemoved', 'ZIPAdded']);
+    expect(await previewsOf(mainWindow)).toEqual([
+      { label: 'Title', rules: 'Required', mark: '' },
+      {
+        label: 'Street',
+        rules: 'Required, up to 80 40 characters',
+        mark: 'Changed',
+      },
+      { label: 'City', rules: 'Required', mark: 'Removed' },
+      { label: 'ZIP', rules: 'Required', mark: 'Added' },
+    ]);
+    expect(await markedPartsOf(mainWindow, 'City')).toEqual({
+      removed: ['City'],
+      added: [],
+    });
+    expect(await markedPartsOf(mainWindow, 'ZIP')).toEqual({
+      removed: [],
+      added: ['ZIP'],
+    });
+
+    // And the line beside the switch counts a group's members with the fields
+    // beside them.
+    await expect(mainWindow.locator('[data-slot="changed-fields"]')).toHaveText(
+      '1 field added, 1 field removed, 1 field changed'
     );
   });
 
@@ -1655,11 +1763,44 @@ test.describe('The History of a Project', () => {
 
     // The pane opens scrolled to the field that changed, which starts below
     // the top of what the pane shows rather than in the middle of it: the 12
-    // px the field keeps above itself, after the 6 px of scroll padding the
-    // scroll area holds for its own scrollbar.
+    // px the field keeps above itself, after the 6 px of `scroll-padding`
+    // every scroll area keeps for the focus ring, see
+    // contributing/renderer/theming-and-styling.md and src/renderer/index.css.
     const scrolled = await measure();
     expect(scrolled.scrollTop).toBeGreaterThan(0);
     expect(Math.round(scrolled.field - scrolled.top)).toBe(18);
+
+    // And the row with the switch and the count stays where it is, because it
+    // stands below the head rather than inside what scrolls. So a change that
+    // opens scrolled to a field still says in which language it is read and
+    // what happened to its fields.
+    await expect(
+      mainWindow.locator(
+        'main [data-slot="scroll-area-viewport"] [data-slot="language-switch"]'
+      )
+    ).toHaveCount(0);
+    const row = await mainWindow.evaluate(() => {
+      const bottomOf = (selector: string): number => {
+        const node = document.querySelector(`main ${selector}`);
+        if (node === null) {
+          throw new Error(`The change draws no ${selector}`);
+        }
+        return node.getBoundingClientRect().bottom;
+      };
+      const viewport = document.querySelector(
+        'main [data-slot="scroll-area-viewport"]'
+      );
+      if (viewport === null) {
+        throw new Error('The change draws no scroll area');
+      }
+      return {
+        languageSwitch: bottomOf('[data-slot="language-switch"]'),
+        count: bottomOf('[data-slot="changed-fields"]'),
+        viewportTop: viewport.getBoundingClientRect().top,
+      };
+    });
+    expect(row.languageSwitch).toBeLessThanOrEqual(row.viewportTop);
+    expect(row.count).toBeLessThanOrEqual(row.viewportTop);
 
     // Switching the language leaves the pane where it was scrolled to, rather
     // than pulling it back to the mark, since the change is the same one.

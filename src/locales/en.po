@@ -73,8 +73,8 @@ msgid "{author} upgraded this Project"
 msgstr "{author} upgraded this Project"
 
 #: src/renderer/components/history/settings-change.tsx
-msgid "{changedFields, plural, one {# field changed} other {# fields changed}}"
-msgstr "{changedFields, plural, one {# field changed} other {# fields changed}}"
+msgid "{changed, plural, one {# field changed} other {# fields changed}}"
+msgstr "{changed, plural, one {# field changed} other {# fields changed}}"
 
 #: src/renderer/components/history/entry-change.tsx
 msgid "{changedHere, plural, one {# Value changed} other {# Values changed}} in {shownLanguage}"
