@@ -58,7 +58,14 @@ function needsAttention(state: LanguageState): boolean {
   return state.missing > 0 || state.hasError;
 }
 
-/** What a language of an Entry is missing, which is Values of its fields. */
+/**
+ * What a language of an Entry is missing, which is Values of its fields.
+ *
+ * The sentence below places this phrase rather than counting itself, so a
+ * language that agrees a verb with the count says so in the phrase, as German
+ * does with "1 Wert fehlt". It is read in that one sentence, see
+ * contributing/renderer/internationalization.md.
+ */
 function missingValueWords(count: number): string {
   return plural(count, { one: '# Value', other: '# Values' });
 }

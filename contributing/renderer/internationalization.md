@@ -139,13 +139,14 @@ form rather than each field opening a dialog of its own.
 
 ## The app's own words (Lingui)
 
-Every word elek.io Desktop shows comes from one message catalog, read through [Lingui](https://lingui.dev). That covers the renderer and the main process, which shows the native box that says Desktop could not start. What stays in the code reads the same in every language and says so at the line it sits on: elek.io's own names and a third party's, a version marker, a keyboard shortcut's symbols, a language code and a file size's unit symbol.
+Every word elek.io Desktop shows comes from one message catalog per language, English and German, read through [Lingui](https://lingui.dev). That covers the renderer and the main process, which shows the native box that says Desktop could not start. What stays in the code reads the same in every language and says so at the line it sits on: elek.io's own names and a third party's, a version marker, a keyboard shortcut's symbols, a language code and a file size's unit symbol.
 
 | Piece                                                                                      | Where                                                      |
 | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
 | The locales the app carries, and which one answers for a language                          | [`shared/locale.ts`](../../src/shared/locale.ts)           |
 | The catalogs and what activates one                                                        | [`shared/i18n.ts`](../../src/shared/i18n.ts)               |
-| The English catalog                                                                        | [`src/locales/en.po`](../../src/locales/en.po)             |
+| The English catalog, which the messages are written in                                     | [`src/locales/en.po`](../../src/locales/en.po)             |
+| The German catalog                                                                         | [`src/locales/de.po`](../../src/locales/de.po)             |
 | Which locales exist and where their catalogs live                                          | [`lingui.config.ts`](../../lingui.config.ts)               |
 | The plugin that compiles a catalog and turns the macros into runtime calls, in both builds | [`electron.vite.config.ts`](../../electron.vite.config.ts) |
 
@@ -230,23 +231,45 @@ Where a sentence changes with something that is not a count, such as whether a C
 
 `@lingui/vite-plugin` runs in the main build as well as the renderer's, so main imports the catalog like any other module and the macros compile there too. That is why `@lingui/core` is a `dependency` rather than a `devDependency`: the main bundle externalizes its imports. `@lingui/react` stays a `devDependency`, because only the renderer imports it and the renderer is bundled. See [build-and-packaging.md](../build-and-packaging.md#the-rule-for-dependencies-vs-devdependencies).
 
-Main's one string is the box shown when the app could not start. It takes the **system's** language through `app.getLocale()`, because nothing read a User at that point and Core may be what failed. The renderer takes the **User's** language instead, which `UserProvider` activates, and sets `lang` on the document to the locale that answered rather than the language asked for: a language Desktop carries no catalog for shows English, so that is what a screen reader has to be told.
+Main's one string is the box shown when the app could not start. It takes the **system's** language through `app.getLocale()`, because nothing read a User at that point and Core may be what failed.
 
-### Adding a language
+### Which language a screen is read in
+
+| While                                                    | The language comes from                            | Activated in                                                                          |
+| -------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| No User exists yet, which is Welcome and the first start | The computer, as Chromium's one application locale | [`app.tsx`](../../src/renderer/app.tsx), from `navigator.language`                    |
+| A User exists                                            | That User                                          | [`UserProvider`](../../src/renderer/providers/UserProvider.tsx), from `user.language` |
+| The app could not start at all                           | The computer                                       | [`main/index.ts`](../../src/main/index.ts), from `app.getLocale()`                    |
+
+- `navigator.language` in the renderer and `app.getLocale()` in the main process are Chromium's same application locale, and `resolveAppLocale` is the one rule both go through, so the native box and the first screen cannot disagree. A spec sets it with Electron's `--lang`.
+- The first start creates its User with the language the screen is already read in, so a computer set to German gets a German User without anything to switch, and one set to a language Desktop carries no words for gets `en`, which is what the user menu offers.
+- The language a User carries wins over the computer's from then on, because `UserProvider` activates it and keeps it there. It only follows the computer again while there is no User to read.
+- Both places set `lang` on the document to the locale that **answered** rather than the language asked for: a language Desktop carries no catalog for shows English, so that is what a screen reader has to be told. `UserProvider` leaves it alone until a User has answered, so the language the first screen set stands meanwhile.
+
+### Adding a language, and keeping one complete
 
 1. Add its code to `locales` in [`lingui.config.ts`](../../lingui.config.ts) and to `appLocales` in [`shared/locale.ts`](../../src/shared/locale.ts).
 2. Run `pnpm i18n:extract`, which writes `src/locales/<code>.po`.
 3. Translate that file and add it to `catalogs` in [`shared/i18n.ts`](../../src/shared/i18n.ts).
 
-No component changes. A message the new catalog does not carry shows English, because `lingui compile` fills a locale's gaps from the source catalog, which is also why a message id can never reach a screen.
+No component changes. The user menu offers every locale of `appLocales`, each named in its own language.
+
+A message a catalog does not carry shows English, because `lingui compile` fills a locale's gaps from the source catalog, which is also why a message id can never reach a screen. That fallback is a safety net rather than a way to ship a language half translated: `pnpm i18n:check` fails on a message any locale is missing, so a string added without its German is a red check rather than an English word in a German screen. Run `pnpm i18n:extract` after adding one and fill in the new `msgstr` of every catalog.
+
+German follows ci's rules for German: the informal "du", neutral wording with no gender symbols, the German domain words, and the German date format, which date-fns answers for from the User's locale. A count inside a sentence is a `plural` message, so ICU writes its number in the format of the language the sentence is read in. The count the sidebar draws beside a row goes through `i18n.number` for the same reason: the number on screen and the words a screen reader hears instead of it must not disagree over a thousand.
+
+Two things are worth knowing before a German message is reworded:
+
+- **A sentence that is built around a counted phrase is worded in that phrase.** The switch above a form says what a language is missing as "German, missing 1 Value", with the count coming in as one `plural` message. German agrees its verb with the count, which the sentence around the phrase cannot do, so the German `plural` carries the verb ("1 Wert fehlt", "2 Werte fehlen") and the sentence around it only places it. The phrase is used in that one sentence, see [`components/language-switch.tsx`](../../src/renderer/components/language-switch.tsx).
+- **A sentence that splices in a phrase of its own needs every case of it.** What a change of the History happened to is one `select` per kind of object inside the sentence rather than a phrase assembled before it, so each language writes its own article and case for a Collection, an Entry and the rest, see [`lib/changeSentence.ts`](../../src/renderer/lib/changeSentence.ts).
 
 ### The checks
 
-| Command             | Fails when                                                                                |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm lint`         | A string a person reads sits in the code rather than the catalog                          |
-| `pnpm i18n:check`   | The catalog is out of step with the code, or a translation is missing after the fallbacks |
-| `pnpm i18n:extract` | Never. It writes the catalog from the code                                                |
+| Command             | Fails when                                                                   |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `pnpm lint`         | A string a person reads sits in the code rather than the catalog             |
+| `pnpm i18n:check`   | A catalog is out of step with the code, or a locale is missing a translation |
+| `pnpm i18n:extract` | Never. It writes the catalog from the code                                   |
 
 `pnpm check` runs both of the first two. The lint rule is `lingui/no-unlocalized-strings`, configured in [`eslint.config.mjs`](../../eslint.config.mjs) with every exception it allows and the reason for each, plus `no-restricted-syntax` selectors for what it lets through:
 
