@@ -5,12 +5,15 @@ import { test, testDataDirs } from '../fixtures/electronApp.js';
 import {
   assetFieldDefinition,
   createCollectionViaIpc,
+  datetimeFieldDefinition,
   emailFieldDefinition,
   markdownFieldDefinition,
   navigateToCollection,
   navigateToCollectionCreate,
   navigateToCollectionSettings,
+  numberSelectFieldDefinition,
   referenceFieldDefinition,
+  selectFieldDefinition,
   textFieldDefinition,
   toggleFieldDefinition,
 } from '../helpers/collection.js';
@@ -20,7 +23,9 @@ import {
   entryRow,
   navigateToEntryCreate,
   navigateToEntryUpdate,
+  numberValue,
   stringValue,
+  temporalValue,
   updateEntryViaIpc,
 } from '../helpers/entry.js';
 import { stubCoreHang } from '../helpers/ipc.js';
@@ -1116,5 +1121,104 @@ test.describe('A form filled from its query', () => {
         .getByText('Untitled')
     ).toBeVisible();
     await expect(mainWindow.getByText(entry.id.slice(0, 8))).toHaveCount(0);
+  });
+
+  test('names an Entry by the chosen field of every kind the choice offers', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // One Collection per kind of Value the choice can be made of, each with a
+    // first field that holds text so the Entry would read differently if
+    // anything but the chosen field were read. What the name reads as is the
+    // chosen type's own `titleText`, which answers with the Value as it is
+    // stored, so a temporal field reads as its timestamp and a choice as the
+    // key its option is stored under, see ci's docs/desktop.md.
+    const words = textFieldDefinition({
+      slug: 'headline',
+      label: { en: 'Headline' },
+      isRequired: false,
+    });
+    const temporal = datetimeFieldDefinition({ isRequired: false });
+    const choiceOfWords = selectFieldDefinition();
+    const choiceOfNumbers = numberSelectFieldDefinition();
+    const kinds = [
+      {
+        plural: 'Articles',
+        slug: 'articles',
+        naming: words,
+        value: stringValue({ en: 'Spring opening' }),
+        reads: 'Spring opening',
+      },
+      {
+        plural: 'Events',
+        slug: 'events',
+        naming: temporal,
+        value: temporalValue({ en: '2026-03-01T13:30:00.000Z' }),
+        reads: '2026-03-01T13:30:00.000Z',
+      },
+      {
+        plural: 'Styles',
+        slug: 'styles',
+        naming: choiceOfWords,
+        value: stringValue({ en: 'primary' }),
+        reads: 'primary',
+      },
+      {
+        plural: 'Ratings',
+        slug: 'ratings',
+        naming: choiceOfNumbers,
+        value: numberValue({ en: 2 }),
+        // A number is no text, so the choice names no Entry and ci's word for
+        // an Entry without a title stands in.
+        reads: 'Untitled',
+      },
+    ];
+
+    for (const kind of kinds) {
+      const collection = await createCollectionViaIpc(mainWindow, {
+        projectId: project.id,
+        name: { singular: { en: kind.plural }, plural: { en: kind.plural } },
+        slug: { singular: kind.slug, plural: kind.slug },
+        fieldDefinitions: [
+          textFieldDefinition({ isRequired: false }),
+          kind.naming,
+        ],
+        entryTitleFieldDefinitionId: kind.naming.id,
+      });
+      const entry = await createEntryViaIpc(mainWindow, {
+        projectId: project.id,
+        collectionId: collection.id,
+        values: {
+          title: stringValue({ en: 'The first field' }),
+          [kind.naming.slug]: kind.value,
+        },
+      });
+
+      // The row of the list of Entries, which is where an editor meets the
+      // name first.
+      await navigateToCollection(mainWindow, {
+        projectId: project.id,
+        collectionId: collection.id,
+      });
+      await expect(
+        entryRow(mainWindow, kind.reads),
+        `the row of an Entry named by a ${kind.naming.fieldType} field`
+      ).toBeVisible();
+      await expect(entryRow(mainWindow, 'The first field')).toHaveCount(0);
+
+      // And the breadcrumb of that Entry, which says the same thing.
+      await navigateToEntryUpdate(mainWindow, {
+        projectId: project.id,
+        collectionId: collection.id,
+        entryId: entry.id,
+      });
+      await expect(
+        mainWindow
+          .getByRole('navigation', { name: 'breadcrumb' })
+          .getByText(kind.reads, { exact: true }),
+        `the breadcrumb of an Entry named by a ${kind.naming.fieldType} field`
+      ).toBeVisible();
+    }
   });
 });

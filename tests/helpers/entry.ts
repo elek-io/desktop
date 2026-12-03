@@ -37,6 +37,16 @@ export function booleanValue(
 }
 
 /**
+ * Build a translatable number Entry Value, which is what a number field, a
+ * range and a choice between numbers hold.
+ */
+export function numberValue(
+  content: Partial<Record<SupportedLanguage, number | null>>
+): CreateEntryProps['values'][string] {
+  return { objectType: 'value', valueType: 'number', content };
+}
+
+/**
  * Build a translatable temporal Entry Value (date, datetime or time). Core
  * stores all three as an ISO string in a translatable string Value (see Core's
  * fields docs), so the shape matches `stringValue`. Named for temporal fields to

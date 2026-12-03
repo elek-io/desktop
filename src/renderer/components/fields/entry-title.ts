@@ -20,9 +20,10 @@ import {
  * language the screen shows and otherwise in any language that holds
  * something.
  *
- * Where the chosen field holds nothing in any language, ci's word for an Entry
- * without a title stands in, so a row, a picker and a breadcrumb always say
- * something rather than an id, see ci's `docs/desktop.md`.
+ * Where the chosen field holds nothing in any language, or nothing its own
+ * module reads as text, as a choice between numbers holds, ci's word for an
+ * Entry without a title stands in, so a row, a picker and a breadcrumb always
+ * say something rather than an id, see ci's `docs/desktop.md`.
  *
  * Every place that names an Entry calls this: the list of Entries, the Entry
  * picker, the markdown editor's reference picker, the breadcrumb, the History

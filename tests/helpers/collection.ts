@@ -16,6 +16,7 @@ import {
   type Ipv4FieldDefinition,
   type MarkdownFieldDefinition,
   type NumberFieldDefinition,
+  type NumberSelectFieldDefinition,
   type RangeFieldDefinition,
   type SlugFieldDefinition,
   type StringSelectFieldDefinition,
@@ -286,6 +287,39 @@ export function selectFieldDefinition(
     options: [
       { value: 'primary', label: { en: 'Primary' } },
       { value: 'outline', label: { en: 'Outline' } },
+    ],
+    ...overrides,
+  };
+}
+
+/**
+ * Build an optional number select FieldDefinition with a caller-supplied id.
+ *
+ * The same field type as above with options that are numbers, which Core
+ * forces `min` and `max` to null for, since a fixed list of options sets the
+ * bounds itself. A number option is read as a number everywhere, which is why
+ * it names no Entry.
+ */
+export function numberSelectFieldDefinition(
+  overrides: Partial<NumberSelectFieldDefinition> = {}
+): NumberSelectFieldDefinition {
+  return {
+    id: uuid(),
+    slug: 'rating',
+    label: { en: 'Rating' },
+    description: null,
+    isRequired: false,
+    isDisabled: false,
+    isUnique: false,
+    inputWidth: '12',
+    valueType: 'number',
+    fieldType: 'select',
+    defaultValue: null,
+    min: null,
+    max: null,
+    options: [
+      { value: 1, label: { en: 'One' } },
+      { value: 2, label: { en: 'Two' } },
     ],
     ...overrides,
   };
