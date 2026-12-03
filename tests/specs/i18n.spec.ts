@@ -16,6 +16,7 @@ import {
   navigateToCollection,
   navigateToCollectionCreate,
   navigateToCollectionSettings,
+  numberFieldDefinition,
   textFieldDefinition,
 } from '../helpers/collection.js';
 import {
@@ -1023,6 +1024,53 @@ test.describe('A count in German', () => {
     await expect(row.locator('[data-slot="release-change-count"]')).toHaveText(
       '1.234'
     );
+  });
+});
+
+test.describe('A number inside a German sentence', () => {
+  test('is grouped where the language groups it, in a field rule and in a refusal', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'de' });
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        // Bounds an editor set, which is where a number in a sentence passes
+        // a thousand: how long a text may be, and how large a number may be.
+        textFieldDefinition({ min: 100, max: 20000 }),
+        numberFieldDefinition({ min: 1000, max: 500000 }),
+      ],
+    });
+
+    await navigate(
+      mainWindow,
+      `#/projects/${project.id}/collections/${collection.id}/create`
+    );
+
+    // The rules a field states before anybody saves, which splice both bounds
+    // into one sentence.
+    await expect(
+      mainPanel(mainWindow).getByText('Erforderlich, 100 bis 20.000 Zeichen')
+    ).toBeVisible();
+    await expect(
+      mainPanel(mainWindow).getByText('Erforderlich, 1.000 bis 500.000')
+    ).toBeVisible();
+
+    // And the words a refused Value is explained in, which carry the bound
+    // the Value broke. The Title is refused as well, since it asks for 100
+    // characters, which is what makes this one submit rather than two.
+    await mainWindow.getByLabel('Rating', { exact: true }).fill('900000');
+    await mainWindow.getByLabel('Title', { exact: true }).fill('Zwei Hallen');
+    await mainWindow
+      .getByRole('button', { name: 'Article anlegen', exact: true })
+      .click();
+    await expect(
+      mainPanel(mainWindow).getByText('Nutze 500.000 oder weniger.')
+    ).toBeVisible();
+    await expect(
+      mainPanel(mainWindow).getByText('Nutze mindestens 100 Zeichen.')
+    ).toBeVisible();
   });
 });
 
