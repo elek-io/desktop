@@ -270,6 +270,11 @@ export async function stubCoreRejectWithTypeWhere(
  * Mirrors `stubCoreReject`, including why it has to run in the main process.
  * The call never settles, so the test ends with it pending, which is fine since
  * the app is closed in teardown.
+ *
+ * Each pending call is kept in the main process, because the promise is all
+ * that holds Electron's reply of it: collect that promise and Electron answers
+ * the call with "reply was never sent", which reaches the renderer as a failed
+ * mutation and takes the screen the spec is reading to the error boundary.
  */
 export async function stubCoreHang(
   electronApp: ElectronApplication,
@@ -278,7 +283,12 @@ export async function stubCoreHang(
   await electronApp.evaluate(({ ipcMain }, ch) => {
     ipcMain.removeHandler(ch);
     ipcMain.handle(ch, async () => {
-      await new Promise(() => {});
+      const hanging = new Promise(() => {});
+      globalThis.hangingCoreCalls = [
+        ...(globalThis.hangingCoreCalls ?? []),
+        hanging,
+      ];
+      await hanging;
     });
   }, channel);
 }

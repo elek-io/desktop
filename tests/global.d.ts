@@ -227,6 +227,15 @@ declare var titleBarOverlayCalls: RecordedTitleBarOverlay[] | undefined;
 declare var heldCoreCalls: boolean | undefined;
 
 /**
+ * Every call a hung Core channel is still holding, kept in the main process so
+ * the promise each of them waits on stays reachable. Electron's reply of a
+ * call hangs off that promise alone, and a collected reply answers the call.
+ * See tests/helpers/ipc.ts.
+ */
+// eslint-disable-next-line no-var
+declare var hangingCoreCalls: Promise<unknown>[] | undefined;
+
+/**
  * Every address the app asked the system to open, kept in the main process the
  * same way. See tests/helpers/external.ts.
  */

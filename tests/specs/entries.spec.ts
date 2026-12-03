@@ -3508,6 +3508,10 @@ test.describe('An Entry in three panes', () => {
     await expect(save).toBeEnabled();
 
     await save.click();
+    // The toast is how a save that went through says so, which is what the
+    // read below needs: Save is blocked while the save is still on its way as
+    // well as after it, so the button alone would let the read run first.
+    await expect(mainWindow.getByText('Entry saved')).toBeVisible();
     await expect(save).toBeDisabled();
 
     // What is stored is the state the switch shows, in the language on screen
