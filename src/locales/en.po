@@ -16,6 +16,10 @@ msgstr "{0, plural, one {# Entry} other {# Entries}} need a Value before this ca
 msgid "{0, plural, one {# section} other {# sections}}"
 msgstr "{0, plural, one {# section} other {# sections}}"
 
+#: src/renderer/components/history/settings-change.tsx
+msgid "{added, plural, one {# field added} other {# fields added}}"
+msgstr "{added, plural, one {# field added} other {# fields added}}"
+
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} added {thing}"
 msgstr "{author} added {thing}"
@@ -67,6 +71,10 @@ msgstr "{author} upgraded it {when}"
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} upgraded this Project"
 msgstr "{author} upgraded this Project"
+
+#: src/renderer/components/history/settings-change.tsx
+msgid "{changedFields, plural, one {# field changed} other {# fields changed}}"
+msgstr "{changedFields, plural, one {# field changed} other {# fields changed}}"
 
 #: src/renderer/components/history/entry-change.tsx
 msgid "{changedHere, plural, one {# Value changed} other {# Values changed}} in {shownLanguage}"
@@ -217,6 +225,10 @@ msgstr "{published}, {author}"
 msgid "{published}, by {author}"
 msgstr "{published}, by {author}"
 
+#: src/renderer/components/history/settings-change.tsx
+msgid "{removed, plural, one {# field removed} other {# fields removed}}"
+msgstr "{removed, plural, one {# field removed} other {# fields removed}}"
+
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{section}, section {position} of {total} in {field}"
 msgstr "{section}, section {position} of {total} in {field}"
@@ -261,6 +273,10 @@ msgstr "A change of this Project"
 msgid "a Collection"
 msgstr "a Collection"
 
+#: src/renderer/components/history/settings-change.tsx
+msgid "A Collection"
+msgstr "A Collection"
+
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "A Collection or another Component still uses this Component, so it cannot be deleted. Take it out of the Fields that allow it first, then try again."
 msgstr "A Collection or another Component still uses this Component, so it cannot be deleted. Take it out of the Fields that allow it first, then try again."
@@ -289,6 +305,10 @@ msgstr "A Collection was renamed"
 #: src/renderer/lib/changeSentence.ts
 msgid "a Component"
 msgstr "a Component"
+
+#: src/renderer/components/history/settings-change.tsx
+msgid "A Component"
+msgstr "A Component"
 
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 #: src/renderer/routes/projects/$projectId/components/create.tsx
@@ -474,14 +494,14 @@ msgstr "Add section"
 msgid "Add to Assets"
 msgstr "Add to Assets"
 
+#: src/renderer/components/ui/change-marks.tsx
+msgid "Added"
+msgstr "Added"
+
 #: src/renderer/components/forms/project-form.tsx
 #: src/renderer/routes/projects/index.tsx
 msgid "Address"
 msgstr "Address"
-
-#: src/renderer/components/diff-container.tsx
-msgid "After"
-msgstr "After"
 
 #: src/renderer/components/fields/dynamic/definition.tsx
 msgid "Allowed Components"
@@ -676,10 +696,6 @@ msgstr "Back to Projects"
 msgid "Bed"
 msgstr "Bed"
 
-#: src/renderer/components/diff-container.tsx
-msgid "Before"
-msgstr "Before"
-
 #: src/renderer/lib/collectionIcons.ts
 msgid "Bicycle"
 msgstr "Bicycle"
@@ -781,7 +797,7 @@ msgstr "certain file types only"
 msgid "Certain file types only."
 msgstr "Certain file types only."
 
-#: src/renderer/components/history/read-field.tsx
+#: src/renderer/components/ui/change-marks.tsx
 msgid "Changed"
 msgstr "Changed"
 
@@ -953,13 +969,13 @@ msgstr "Collection {name} saved"
 msgid "Collection deleted"
 msgstr "Collection deleted"
 
-#: src/renderer/components/collection-diff.tsx
 #: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Collection name"
 msgstr "Collection name"
 
-#: src/renderer/components/collection-diff.tsx
 #: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Collection slug"
 msgstr "Collection slug"
 
@@ -987,13 +1003,13 @@ msgstr "Component {name} saved"
 msgid "Component deleted"
 msgstr "Component deleted"
 
-#: src/renderer/components/component-diff.tsx
 #: src/renderer/components/forms/component-form.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Component name"
 msgstr "Component name"
 
-#: src/renderer/components/component-diff.tsx
 #: src/renderer/components/forms/component-form.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Component slug"
 msgstr "Component slug"
 
@@ -1180,10 +1196,6 @@ msgstr "Create Release"
 msgid "Create your first Project"
 msgstr "Create your first Project"
 
-#: src/renderer/components/diff-container.tsx
-msgid "Created"
-msgstr "Created"
-
 #: src/renderer/components/release-dialog.tsx
 msgid "Creating Release"
 msgstr "Creating Release"
@@ -1231,10 +1243,12 @@ msgid "Default Value"
 msgstr "Default Value"
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Define this Collection's fields"
 msgstr "Define this Collection's fields"
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Define this Component's fields"
 msgstr "Define this Component's fields"
 
@@ -1273,16 +1287,10 @@ msgstr "Delete Component"
 msgid "Delete Project"
 msgstr "Delete Project"
 
-#: src/renderer/components/diff-container.tsx
-msgid "Deleted"
-msgstr "Deleted"
-
 #: src/renderer/components/forms/project-form.tsx
 msgid "Deleting the default language"
 msgstr "Deleting the default language"
 
-#: src/renderer/components/collection-diff.tsx
-#: src/renderer/components/component-diff.tsx
 #: src/renderer/components/forms/asset-form.tsx
 #: src/renderer/components/forms/collection-form.tsx
 #: src/renderer/components/forms/component-form.tsx
@@ -1290,6 +1298,7 @@ msgstr "Deleting the default language"
 #: src/renderer/components/forms/project-form.tsx
 #: src/renderer/components/history/asset-change.tsx
 #: src/renderer/components/history/project-change.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Description"
 msgstr "Description"
 
@@ -1395,18 +1404,22 @@ msgid "Editors can't save an Entry without it."
 msgstr "Editors can't save an Entry without it."
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Editors fill in these fields for all {name}, in this order."
 msgstr "Editors fill in these fields for all {name}, in this order."
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Editors fill in these fields for every Entry, in this order."
 msgstr "Editors fill in these fields for every Entry, in this order."
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Editors fill in these fields in every section built from {name}, in this order."
 msgstr "Editors fill in these fields in every section built from {name}, in this order."
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Editors fill in these fields in every section built from this Component, in this order."
 msgstr "Editors fill in these fields in every section built from this Component, in this order."
 
@@ -1527,8 +1540,8 @@ msgstr "Entry created"
 msgid "Entry deleted"
 msgstr "Entry deleted"
 
-#: src/renderer/components/collection-diff.tsx
 #: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Entry name"
 msgstr "Entry name"
 
@@ -1536,8 +1549,8 @@ msgstr "Entry name"
 msgid "Entry saved"
 msgstr "Entry saved"
 
-#: src/renderer/components/collection-diff.tsx
 #: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Entry slug"
 msgstr "Entry slug"
 
@@ -1788,6 +1801,7 @@ msgid "Hyphen (-)"
 msgstr "Hyphen (-)"
 
 #: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Icon"
 msgstr "Icon"
 
@@ -1954,10 +1968,6 @@ msgstr "Loading the Releases"
 #: src/renderer/components/fields/dynamic/control.tsx
 msgid "Loading this Project's Components"
 msgstr "Loading this Project's Components"
-
-#: src/renderer/components/diff-container.tsx
-msgid "Loading..."
-msgstr "Loading..."
 
 #: src/renderer/components/user-dropdown.tsx
 #: src/renderer/routes/user/profile.tsx
@@ -2356,6 +2366,7 @@ msgid "Open Release"
 msgstr "Open Release"
 
 #: src/renderer/components/history/project-change.tsx
+#: src/renderer/components/history/settings-change.tsx
 msgid "Open settings"
 msgstr "Open settings"
 
@@ -2547,6 +2558,7 @@ msgstr "Reading these Settings"
 #: src/renderer/components/history/asset-change.tsx
 #: src/renderer/components/history/entry-change.tsx
 #: src/renderer/components/history/project-change.tsx
+#: src/renderer/components/history/settings-change.tsx
 #: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
 msgid "Reading this change"
 msgstr "Reading this change"
@@ -2657,6 +2669,10 @@ msgstr "Remove the missing Asset from {label}"
 #: src/renderer/components/fields/entry/control.tsx
 msgid "Remove the missing Entry from {label}"
 msgstr "Remove the missing Entry from {label}"
+
+#: src/renderer/components/ui/change-marks.tsx
+msgid "Removed"
+msgstr "Removed"
 
 #. placeholder {0}: lostEntries.length
 #: src/renderer/components/refused-change-dialog.tsx
@@ -2805,6 +2821,7 @@ msgid "Settings"
 msgstr "Settings"
 
 #: src/renderer/components/entry-list.tsx
+#: src/renderer/components/history/settings-change.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 msgid "Settings of the {collectionName} Collection"
 msgstr "Settings of the {collectionName} Collection"
@@ -2813,6 +2830,7 @@ msgstr "Settings of the {collectionName} Collection"
 msgid "Settings of the {label} field"
 msgstr "Settings of the {label} field"
 
+#: src/renderer/components/history/settings-change.tsx
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "Settings of the {name} Component"
 msgstr "Settings of the {name} Component"

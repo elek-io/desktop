@@ -2,21 +2,20 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { createFileRoute } from '@tanstack/react-router';
 import { type ReactElement } from 'react';
 
-import { CollectionDiff } from '@renderer/components/collection-diff';
-import { ComponentDiff } from '@renderer/components/component-diff';
 import { AssetChange } from '@renderer/components/history/asset-change';
 import { ChangePage } from '@renderer/components/history/change-page';
 import { EntryChange } from '@renderer/components/history/entry-change';
 import { ProjectChange } from '@renderer/components/history/project-change';
 import { ReadFieldsSkeleton } from '@renderer/components/history/read-field';
 import { ReleaseChange } from '@renderer/components/history/release-change';
-import { Page } from '@renderer/components/page';
+import {
+  CollectionChange,
+  ComponentChange,
+} from '@renderer/components/history/settings-change';
 import { Pane } from '@renderer/components/pane';
-import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
 import { useProject } from '@renderer/hooks/useProject';
 import { useProjectState } from '@renderer/hooks/useProjectState';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
-import { changeSentence } from '@renderer/lib/changeSentence';
 import {
   changeSyncState,
   type ChangeSyncState,
@@ -68,46 +67,6 @@ function NothingToShow({
         <Trans>Desktop can&apos;t show what this change holds.</Trans>
       </p>
     </ChangePage>
-  );
-}
-
-/**
- * A Collection's and a Component's change, still shown as the two states side
- * by side.
- *
- * It is the last change the History draws that way. The screen that lays a
- * changed Collection and Component out like their settings, read-only and
- * marked, replaces it.
- */
-function ObjectDiffPage({
-  project,
-  commit,
-  isCollection,
-}: {
-  project: Project;
-  commit: GitCommit;
-  isCollection: boolean;
-}): ReactElement {
-  const {
-    userQuery: { data: user },
-  } = useProject();
-  const sentence = changeSentence(commit, user?.email === commit.author.email);
-  // Its crumb says what happened, as its title does, until the screen that
-  // names a changed Collection itself replaces this page.
-  useBreadcrumb(Route, sentence);
-
-  return (
-    // What happened, in the sentence the row of this change reads, until the
-    // head of a changed Collection names the Collection itself.
-    <Page title={sentence}>
-      <div className="grid grid-cols-12 gap-6">
-        {isCollection ? (
-          <CollectionDiff project={project} commit={commit} />
-        ) : (
-          <ComponentDiff project={project} commit={commit} />
-        )}
-      </div>
-    </Page>
   );
 }
 
@@ -183,13 +142,25 @@ function WhatItChanged({
         />
       );
     case 'collection':
-      return <ObjectDiffPage project={project} commit={commit} isCollection />;
-    case 'component':
       return (
-        <ObjectDiffPage
+        <CollectionChange
           project={project}
           commit={commit}
-          isCollection={false}
+          history={history}
+          syncState={syncState}
+          search={{ language }}
+          onLanguageChange={onLanguageChange}
+        />
+      );
+    case 'component':
+      return (
+        <ComponentChange
+          project={project}
+          commit={commit}
+          history={history}
+          syncState={syncState}
+          search={{ language }}
+          onLanguageChange={onLanguageChange}
         />
       );
     // A Value belongs to an Entry, whose own id the commit does not carry, so

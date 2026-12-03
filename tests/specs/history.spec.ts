@@ -19,13 +19,20 @@ import {
   dateFieldDefinition,
   deleteCollectionViaIpc,
   markdownFieldDefinition,
+  readCollectionViaIpc,
   referenceFieldDefinition,
   selectFieldDefinition,
   slugFieldDefinition,
+  textareaFieldDefinition,
   textFieldDefinition,
   toggleFieldDefinition,
+  updateCollectionViaIpc,
 } from '../helpers/collection.js';
 import { contrastRatio, parseColor, toBytes } from '../helpers/color.js';
+import {
+  createComponentViaIpc,
+  updateComponentViaIpc,
+} from '../helpers/component.js';
 import {
   assetReferenceValue,
   booleanValue,
@@ -195,6 +202,73 @@ async function rowsOf(page: Page): Promise<{ name: string; line: string }[]> {
           ?.textContent?.trim() ?? '',
     }))
   );
+}
+
+/**
+ * Each field the settings of a change show, as its label, the rules at its top
+ * right and the word that says what happened to it read.
+ *
+ * A field a change touched carries that word inside its label, so the label is
+ * read without it. Which part of either is struck through or underlined is read
+ * by `markedPartsOf`.
+ */
+async function previewsOf(
+  page: Page
+): Promise<{ label: string; rules: string; mark: string }[]> {
+  return page
+    .locator('[data-slot="field-definition-preview"]')
+    .evaluateAll((previews) =>
+      previews.map((preview) => {
+        const label = preview.querySelector('[data-slot="field-label"]');
+        const whole = label?.textContent?.trim() ?? '';
+        const mark =
+          label
+            ?.querySelector(
+              '[data-slot="field-added"],[data-slot="field-removed"],[data-slot="field-changed"]'
+            )
+            ?.textContent?.trim() ?? '';
+        return {
+          label:
+            mark === ''
+              ? whole
+              : whole.slice(0, whole.length - mark.length).trim(),
+          rules:
+            preview
+              .querySelector('[data-slot="field-rules"]')
+              ?.textContent?.trim() ?? '',
+          mark,
+        };
+      })
+    );
+}
+
+/** What one field of the settings says went and what came, by its label. */
+async function markedPartsOf(
+  page: Page,
+  label: string
+): Promise<{ removed: string[]; added: string[] }> {
+  return page.evaluate((shownLabel) => {
+    const preview = Array.from(
+      document.querySelectorAll('[data-slot="field-definition-preview"]')
+    ).find(
+      (candidate) =>
+        candidate
+          .querySelector('[data-slot="field-label"]')
+          ?.textContent?.includes(shownLabel) === true
+    );
+    if (preview === undefined) {
+      throw new Error(`The settings draw no "${shownLabel}" field`);
+    }
+    const runs = (slot: string): string[] =>
+      Array.from(preview.querySelectorAll(slot)).map(
+        (run) => run.textContent ?? ''
+      );
+
+    return {
+      removed: runs('[data-slot="value-removed"]'),
+      added: runs('[data-slot="value-added"]'),
+    };
+  }, label);
 }
 
 /** The words this change took out of the Values on screen. */
@@ -1094,6 +1168,445 @@ test.describe('The History of a Project', () => {
     ).toBeVisible();
   });
 
+  test('shows a changed Collection as its settings, with each field it touched marked', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      name: 'Autohaus Ebersfelde',
+    });
+    const title = textFieldDefinition({ max: 80 });
+    const subtitle = textFieldDefinition({
+      slug: 'subtitle',
+      label: { en: 'Subtitle' },
+    });
+    const teaser = textareaFieldDefinition({
+      slug: 'teaser',
+      label: { en: 'Teaser' },
+      max: 200,
+    });
+    const body = textFieldDefinition({
+      slug: 'body',
+      label: { en: 'Body' },
+      isRequired: false,
+    });
+    const published = dateFieldDefinition({
+      slug: 'published',
+      label: { en: 'Published on' },
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      icon: 'newspaper',
+      name: { singular: { en: 'Article' }, plural: { en: 'Articles' } },
+      slug: { singular: 'article', plural: 'articles' },
+      description: { en: 'News from the showroom' },
+      fieldDefinitions: [title, subtitle, teaser, body, published],
+    });
+
+    // One change that does everything the settings of a Collection can
+    // change: its icon, its description, a field's rule, a field's type, a
+    // field's label, a field taken out and a field added.
+    await updateCollectionViaIpc(mainWindow, {
+      ...collection,
+      projectId: project.id,
+      icon: 'layers',
+      description: { en: 'News from the showroom in Kassel' },
+      fieldDefinitions: [
+        title,
+        { ...teaser, max: 400 },
+        { ...body, fieldType: 'textarea' },
+        { ...published, label: { en: 'Published' } },
+        toggleFieldDefinition({ slug: 'featured', label: { en: 'Featured' } }),
+      ],
+    });
+
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+
+    // The Collection once, named by what it is called, with what it is and the
+    // way into its settings. Nothing here is a form.
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'Settings of the Articles Collection',
+      })
+    ).toBeVisible();
+    await expect(mainWindow.getByText('A Collection.')).toBeVisible();
+    await expect(
+      mainWindow.getByRole('link', { name: 'Open settings' })
+    ).toBeVisible();
+    await expect(mainWindow.locator('form')).toHaveCount(0);
+
+    // Its settings in the order its own screen shows them, with the icon read
+    // as the word editors choose it by and the slugs as the keys they are.
+    await waitForFields(mainWindow);
+    expect(await fieldsOf(mainWindow)).toEqual([
+      { label: 'Icon', value: 'NewspaperLayers', isChanged: true },
+      { label: 'Collection name', value: 'Articles', isChanged: false },
+      { label: 'Entry name', value: 'Article', isChanged: false },
+      { label: 'Collection slug', value: 'articles', isChanged: false },
+      { label: 'Entry slug', value: 'article', isChanged: false },
+      {
+        label: 'Description',
+        value: 'News from the showroom in Kassel',
+        isChanged: true,
+      },
+    ]);
+
+    // A slug reads as the key it is, in the mono font its own control draws
+    // it in, and the icon stands beside its word as decoration, so what is
+    // read out is the word alone.
+    const read = await mainWindow.evaluate(() => {
+      const of = (label: string): { font: string; icons: number } => {
+        const field = Array.from(
+          document.querySelectorAll('[data-slot="read-field"]')
+        ).find(
+          (candidate) =>
+            // The label of a field a change touched carries the word that
+            // says so right after it, which `fieldsOf` reads apart.
+            candidate
+              .querySelector('[data-slot="field-label"]')
+              ?.textContent?.trim()
+              .startsWith(label) === true
+        );
+        if (field === undefined) {
+          throw new Error(`The change draws no "${label}" field`);
+        }
+        const value = field.querySelector('[data-slot="read-value"]');
+        if (value === null) {
+          throw new Error(`The "${label}" field reads nothing`);
+        }
+        return {
+          font: getComputedStyle(value).getPropertyValue('font-family'),
+          // Only what stands beside the Value, so the icon of the word that
+          // says the field changed is not counted with it.
+          icons:
+            value.parentElement?.querySelectorAll('svg[aria-hidden="true"]')
+              .length ?? 0,
+        };
+      };
+      return { slug: of('Collection slug'), icon: of('Icon') };
+    });
+    expect(read.slug.font).toContain('Geist Mono');
+    expect(read.icon.font).not.toContain('Geist Mono');
+    expect(read.icon.icons).toBe(1);
+
+    // Then the fields it defines, as the settings head them and in the order
+    // they stood in: the field that went is back in its old place, between
+    // the two it stood between.
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: "Define this Collection's fields",
+      })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByText(
+        'Editors fill in these fields for all Articles, in this order.'
+      )
+    ).toBeVisible();
+    expect(await previewsOf(mainWindow)).toEqual([
+      { label: 'Title', rules: 'Required, up to 80 characters', mark: '' },
+      { label: 'Subtitle', rules: 'Required', mark: 'Removed' },
+      {
+        label: 'Teaser',
+        rules: 'Required, up to 200400 characters',
+        mark: 'Changed',
+      },
+      { label: 'Body', rules: 'texttextarea', mark: 'Changed' },
+      { label: 'Published on', rules: 'Required', mark: 'Changed' },
+      // A toggle always holds a Value, so Required would name a rule nobody
+      // can break and it says nothing about itself.
+      { label: 'Featured', rules: '', mark: 'Added' },
+    ]);
+
+    // An added field has its label underlined, a removed one its label struck
+    // through, and each says in words what happened to it.
+    expect(await markedPartsOf(mainWindow, 'Featured')).toEqual({
+      removed: [],
+      added: ['Featured'],
+    });
+    expect(await markedPartsOf(mainWindow, 'Subtitle')).toEqual({
+      removed: ['Subtitle'],
+      added: [],
+    });
+
+    // A changed rule is struck through and underlined among the rules at the
+    // top right, and a changed type shows the old and the new type there.
+    expect(await markedPartsOf(mainWindow, 'Teaser')).toEqual({
+      removed: ['200'],
+      added: ['400'],
+    });
+    expect(await markedPartsOf(mainWindow, 'Body')).toEqual({
+      removed: ['text'],
+      added: ['textarea'],
+    });
+    // A renamed field is marked in its label, word by word, as a Value is.
+    expect(await markedPartsOf(mainWindow, 'Published')).toEqual({
+      removed: [' on'],
+      added: [],
+    });
+
+    // The line beside the language switch counts what happened to the fields,
+    // which is what tells a change of the fields from one of the texts. One
+    // added, one removed and three changed read as changed, since only a
+    // change that did one of the three says which.
+    await expect(mainWindow.locator('[data-slot="changed-fields"]')).toHaveText(
+      '5 fields changed'
+    );
+  });
+
+  test('shows a changed Component the same way', async ({ mainWindow }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition({ max: 80 });
+    const featured = toggleFieldDefinition({
+      slug: 'featured',
+      label: { en: 'Featured' },
+    });
+    const component = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { en: 'Teaser' },
+      slug: 'teaser',
+      description: { en: 'A teaser of a page' },
+      fieldDefinitions: [title],
+    });
+    // One change that renames the Component and adds a field.
+    const renamed = await updateComponentViaIpc(mainWindow, {
+      ...component,
+      projectId: project.id,
+      name: { en: 'Page teaser' },
+      fieldDefinitions: [title, featured],
+    });
+
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'Settings of the Page teaser Component',
+      })
+    ).toBeVisible();
+    await expect(mainWindow.getByText('A Component.')).toBeVisible();
+    await expect(
+      mainWindow.getByRole('link', { name: 'Open settings' })
+    ).toBeVisible();
+
+    // One name and one slug, where a Collection has two of each, and the name
+    // that changed marked as a Collection's is.
+    await waitForFields(mainWindow);
+    expect(await fieldsOf(mainWindow)).toEqual([
+      { label: 'Component name', value: 'TeaserPage teaser', isChanged: true },
+      { label: 'Component slug', value: 'teaser', isChanged: false },
+      { label: 'Description', value: 'A teaser of a page', isChanged: false },
+    ]);
+    expect(await previewsOf(mainWindow)).toEqual([
+      { label: 'Title', rules: 'Required, up to 80 characters', mark: '' },
+      // A toggle always holds a Value, so Required would name a rule nobody
+      // can break and it says nothing about itself.
+      { label: 'Featured', rules: '', mark: 'Added' },
+    ]);
+    expect(await markedPartsOf(mainWindow, 'Featured')).toEqual({
+      removed: [],
+      added: ['Featured'],
+    });
+    // A change that only added says so, as ci words it.
+    await expect(mainWindow.locator('[data-slot="changed-fields"]')).toHaveText(
+      '1 field added'
+    );
+
+    // And one that only took a field out says that instead, with the field
+    // back in the place it stood in.
+    await updateComponentViaIpc(mainWindow, {
+      ...renamed,
+      projectId: project.id,
+      fieldDefinitions: [title],
+    });
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+    await waitForFields(mainWindow);
+    expect(await previewsOf(mainWindow)).toEqual([
+      { label: 'Title', rules: 'Required, up to 80 characters', mark: '' },
+      { label: 'Featured', rules: '', mark: 'Removed' },
+    ]);
+    expect(await markedPartsOf(mainWindow, 'Featured')).toEqual({
+      removed: ['Featured'],
+      added: [],
+    });
+    await expect(mainWindow.locator('[data-slot="changed-fields"]')).toHaveText(
+      '1 field removed'
+    );
+  });
+
+  test('opens a changed Collection on the language that changed', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    const title = textFieldDefinition({
+      label: { en: 'Title', de: 'Titel' },
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: { en: 'News', de: 'Neuigkeiten' },
+      fieldDefinitions: [title],
+    });
+    // Only the German description changes, so the change opens on German, and
+    // one field changes as well, which is marked in every language.
+    await updateCollectionViaIpc(mainWindow, {
+      ...collection,
+      projectId: project.id,
+      description: { en: 'News', de: 'Neuigkeiten aus Kassel' },
+      fieldDefinitions: [{ ...title, max: 40 }],
+    });
+
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+    await waitForFields(mainWindow);
+
+    // The switch stands on German, which is where the change is.
+    await expect(
+      mainWindow.getByRole('button', { name: /German/, pressed: true })
+    ).toBeVisible();
+    await expect(mainWindow.getByText('Neuigkeiten aus Kassel')).toBeVisible();
+    // The description is marked in German, where it changed, and the rules of
+    // the one field that changed are marked whatever language is on screen,
+    // since what a field says about itself is the same in every language.
+    expect(
+      (await fieldsOf(mainWindow)).find(
+        (field) => field.label === 'Description'
+      )
+    ).toEqual({
+      label: 'Description',
+      value: 'Neuigkeiten aus Kassel',
+      isChanged: true,
+    });
+    expect(await removedWords(mainWindow)).toEqual([]);
+    expect(await addedWords(mainWindow)).toEqual([
+      'aus Kassel',
+      ', up to 40 characters',
+    ]);
+
+    // Switching the language says what changed there instead.
+    await mainWindow.getByRole('button', { name: /English/ }).click();
+    await expect(mainWindow.getByText('News', { exact: true })).toBeVisible();
+    expect(
+      (await fieldsOf(mainWindow)).find(
+        (field) => field.label === 'Description'
+      )
+    ).toEqual({ label: 'Description', value: 'News', isChanged: false });
+  });
+
+  test('opens a changed Collection scrolled to the field that changed', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    // More fields than the pane shows at once, so it has somewhere to scroll
+    // to, and nothing above them changes, so the field that changed is the
+    // first thing this change touched.
+    const fields = Array.from({ length: 16 }, (_field, index) =>
+      textFieldDefinition({
+        slug: `field-${index}`,
+        label: { en: `Field ${index}`, de: `Feld ${index}` },
+      })
+    );
+    const changed = fields[7];
+    if (changed === undefined) {
+      throw new Error('The Collection has no field to change');
+    }
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: { en: 'News', de: 'Neuigkeiten' },
+      fieldDefinitions: fields,
+    });
+    // One field in the middle of the list, so the pane can put it at its top
+    // rather than running out of content below it.
+    await updateCollectionViaIpc(mainWindow, {
+      ...collection,
+      projectId: project.id,
+      fieldDefinitions: fields.map((field) =>
+        field.id === changed.id ? { ...field, max: 40 } : field
+      ),
+    });
+
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+    await waitForFields(mainWindow);
+
+    /** Where the change stands in the pane it is drawn in. */
+    const measure = async (): Promise<{
+      top: number;
+      field: number;
+      scrollTop: number;
+    }> =>
+      mainWindow.evaluate(() => {
+        const viewport = document.querySelector(
+          'main [data-slot="scroll-area-viewport"]'
+        );
+        const marked = document.querySelector(
+          '[data-slot="field-definition-preview"][data-changed="true"]'
+        );
+        if (viewport === null || marked === null) {
+          throw new Error('The change draws no marked field in a scroll area');
+        }
+        return {
+          top: viewport.getBoundingClientRect().top,
+          field: marked.getBoundingClientRect().top,
+          scrollTop: viewport.scrollTop,
+        };
+      });
+
+    // The pane opens scrolled to the field that changed, which starts below
+    // the top of what the pane shows rather than in the middle of it: the 12
+    // px the field keeps above itself, after the 6 px of scroll padding the
+    // scroll area holds for its own scrollbar.
+    const scrolled = await measure();
+    expect(scrolled.scrollTop).toBeGreaterThan(0);
+    expect(Math.round(scrolled.field - scrolled.top)).toBe(18);
+
+    // Switching the language leaves the pane where it was scrolled to, rather
+    // than pulling it back to the mark, since the change is the same one.
+    await mainWindow.evaluate(() => {
+      const viewport = document.querySelector(
+        'main [data-slot="scroll-area-viewport"]'
+      );
+      if (viewport !== null) {
+        viewport.scrollTop = 0;
+      }
+    });
+    await mainWindow.getByRole('button', { name: /German/ }).click();
+    await expect(
+      mainWindow.getByRole('button', { name: /German/, pressed: true })
+    ).toBeVisible();
+    expect((await measure()).scrollTop).toBe(0);
+  });
+
   for (const mode of ['light', 'dark'] as const) {
     test(`keeps the chosen change inside the smallest window in ${mode} mode, with its marks at contrast`, async ({
       electronApp,
@@ -1154,6 +1667,39 @@ test.describe('The History of a Project', () => {
         settings: project.settings,
       });
       const projectChange = await newestChange(mainWindow, project.id);
+      // A changed Collection, whose settings and whose fields are the widest
+      // thing the screen draws: the row of three at the top, the pair of
+      // slugs, and a field marked with the type it was and the rules it had.
+      const body = textFieldDefinition({
+        slug: 'body',
+        label: { en: 'Body' },
+        // Nothing has to be filled in, so the Entry this Collection already
+        // holds needs no Value for it and Core takes the change as it stands.
+        isRequired: false,
+        max: 200,
+      });
+      await updateCollectionViaIpc(mainWindow, {
+        ...collection,
+        projectId: project.id,
+        description: { en: 'Everything the showroom announces, as it happens' },
+        fieldDefinitions: [
+          ...collection.fieldDefinitions,
+          { ...body, fieldType: 'textarea' },
+        ],
+      });
+      const withBody = await readCollectionViaIpc(mainWindow, {
+        projectId: project.id,
+        id: collection.id,
+      });
+      await updateCollectionViaIpc(mainWindow, {
+        ...withBody,
+        projectId: project.id,
+        fieldDefinitions: [
+          ...collection.fieldDefinitions,
+          { ...body, max: 400 },
+        ],
+      });
+      const collectionChange = await newestChange(mainWindow, project.id);
 
       /**
        * What the panel holds at the smallest window.
@@ -1215,6 +1761,7 @@ test.describe('The History of a Project', () => {
       for (const [what, commitHash] of [
         ['an Asset', assetChange],
         ['the Project', projectChange],
+        ['a Collection', collectionChange],
         ['an Entry', entryChange],
       ] as const) {
         await navigateToChange(mainWindow, project.id, commitHash);
