@@ -24,6 +24,7 @@ import {
 } from 'react-hook-form';
 
 import { Button } from '@renderer/components/ui/button';
+import { Marks } from '@renderer/components/ui/change-marks';
 import {
   Field,
   FieldContent,
@@ -66,6 +67,7 @@ import {
 import { isLeavingThePage } from '@renderer/lib/leaveGuard';
 import { shownRefusalText } from '@renderer/lib/refusedValueText';
 import { cn } from '@renderer/lib/utils';
+import { type ValueMark } from '@renderer/lib/valueMarks';
 
 // The form layer: the one <form>, the one submit control, the one field shell
 // and the hook every form is built with. What Desktop knows about a single
@@ -94,6 +96,13 @@ export interface FieldShellProps {
    * `lib/fieldRules.ts`.
    */
   rules: FieldRules;
+  /**
+   * The same rules as the runs of a change, where the History marks a rule
+   * this change touched: the old rule struck through and the new one
+   * underlined. Drawn in place of the line, and read out as the runs' text run
+   * together, so a screen reader hears the rules rather than the marks.
+   */
+  rulesMarks?: ValueMark[];
   description?: ReactNode;
   /**
    * Something about the Value that keeps nobody from saving, such as a
@@ -144,6 +153,7 @@ export interface FieldShellProps {
 export function FieldShell({
   label,
   rules,
+  rulesMarks,
   description,
   warning,
   translateFrom,
@@ -161,7 +171,20 @@ export function FieldShell({
   const translateFromId = `${id}-translate-from`;
   const descriptionId = `${id}-description`;
   const errorId = `${id}-error`;
-  const rulesLine = fieldRulesLine(rules);
+  // What the rules read as, which is the line the field's own rules make or
+  // the text of the runs a change marked them with. Either way it is what the
+  // control names in `aria-describedby`, and nothing is named where there is
+  // nothing to say.
+  const markedLine =
+    rulesMarks === undefined
+      ? null
+      : rulesMarks.map((run) => run.text).join('');
+  const rulesLine =
+    markedLine === null
+      ? fieldRulesLine(rules)
+      : markedLine === ''
+        ? null
+        : markedLine;
   const warningPart =
     warning === undefined || warning === null ? null : (
       <FieldWarning id={warningId}>{warning}</FieldWarning>
@@ -210,7 +233,19 @@ export function FieldShell({
       : { className: 'border-warning bg-warning-surface' }),
   });
   const headerPart = (
-    <FieldHeader {...(rulesLine === null ? {} : { rules: rulesLine, rulesId })}>
+    <FieldHeader
+      {...(rulesLine === null
+        ? {}
+        : {
+            rules:
+              rulesMarks === undefined ? (
+                rulesLine
+              ) : (
+                <Marks marks={rulesMarks} />
+              ),
+            rulesId,
+          })}
+    >
       <FieldLabel {...(hasControl ? { htmlFor: controlId } : {})}>
         {label}
       </FieldLabel>
@@ -286,7 +321,7 @@ export interface AppFieldProps<
   TFieldValues extends FieldValues,
   TName extends FieldPath<TFieldValues>,
   TTransformedValues extends FieldValues = TFieldValues,
-> extends Omit<FieldShellProps, 'error' | 'children' | 'rules'> {
+> extends Omit<FieldShellProps, 'error' | 'children' | 'rules' | 'rulesMarks'> {
   form: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
   name: TName;
   /**

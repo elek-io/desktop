@@ -1,8 +1,11 @@
-import { Trans } from '@lingui/react/macro';
-import { PencilIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode } from 'react';
 
 import { FieldShell } from '@renderer/components/ui/app-form';
+import {
+  ChangedTag,
+  Marked,
+  Marks,
+} from '@renderer/components/ui/change-marks';
 import { Skeleton } from '@renderer/components/ui/skeleton';
 import { fieldRules } from '@renderer/lib/fieldRules';
 import { cn } from '@renderer/lib/utils';
@@ -13,64 +16,6 @@ import { type ValueMark } from '@renderer/lib/valueMarks';
 // Value reads as is in `value-reading.ts`.
 //
 // See contributing/renderer/forms.md#a-value-that-is-read-rather-than-edited.
-
-/** "Changed", right after the label, which is where ci puts it. */
-function ChangedTag(): ReactElement {
-  return (
-    <span
-      data-slot="field-changed"
-      className="inline-flex items-center gap-1 text-foreground"
-    >
-      {/* The word says it, so the icon is decoration. */}
-      <PencilIcon aria-hidden className="size-3" />
-      <Trans>Changed</Trans>
-    </span>
-  );
-}
-
-/**
- * One stretch of a change, struck through where it went, underlined where it
- * came, and as it stands where it did neither.
- *
- * Both marks carry a decoration as well as a color, so neither is told by its
- * color alone, which is what ci asks for and what WCAG 1.4.1 holds.
- */
-function Marked({
-  mark,
-  children,
-}: {
-  mark: ValueMark['mark'];
-  children: ReactNode;
-}): ReactElement {
-  if (mark === 'removed') {
-    return (
-      <del
-        data-slot="value-removed"
-        className="rounded-[3px] bg-error-surface px-0.5 text-error line-through"
-      >
-        {children}
-      </del>
-    );
-  }
-
-  if (mark === 'added') {
-    return (
-      <ins
-        data-slot="value-added"
-        className="rounded-[3px] bg-success-surface px-0.5 text-success underline underline-offset-[3px]"
-      >
-        {children}
-      </ins>
-    );
-  }
-
-  return <>{children}</>;
-}
-
-/** One run of the Value, struck through, underlined or as it stands. */
-function Mark({ run }: { run: ValueMark }): ReactElement {
-  return <Marked mark={run.mark}>{run.text}</Marked>;
-}
 
 export interface ReadValueProps {
   /** The Value's runs, in the order they are read. */
@@ -95,17 +40,12 @@ export function ReadValue({ marks, className }: ReadValueProps): ReactElement {
         className
       )}
     >
-      {marks.length === 0
-        ? // A non-breaking space, so an empty Value keeps the height of one.
-          '\u00a0'
-        : marks.map((run, index) => (
-            // A run's place in the Value is its identity: the whole list is
-            // worked out again from the two readings whenever either of them
-            // changes, so nothing is ever inserted between two runs, and a run
-            // holds no state of its own that reconciling by place could lose.
-            // eslint-disable-next-line react/no-array-index-key
-            <Mark key={index} run={run} />
-          ))}
+      {marks.length === 0 ? (
+        // A non-breaking space, so an empty Value keeps the height of one.
+        '\u00a0'
+      ) : (
+        <Marks marks={marks} />
+      )}
     </div>
   );
 }
@@ -213,7 +153,10 @@ export function ReadField({
       data-slot="read-field"
       data-changed={isChanged}
       className={cn(
-        'relative',
+        // A change the pane opens scrolled to one of its fields keeps a gap
+        // above it rather than starting flush at the pane's edge, see
+        // `settings-change.tsx`.
+        'relative scroll-mt-3',
         isChanged
           ? 'before:absolute before:inset-y-0 before:-left-3 before:w-0.5 before:rounded-full before:bg-foreground'
           : null,

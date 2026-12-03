@@ -122,8 +122,12 @@ function FieldHeader({
   children,
   ...props
 }: React.ComponentProps<'div'> & {
-  /** The field's rules as one line, or nothing where it has none. */
-  rules?: string | undefined;
+  /**
+   * The field's rules as one line, or nothing where it has none. A node rather
+   * than a string, because the History marks a rule that changed, see
+   * `FieldShell`.
+   */
+  rules?: React.ReactNode;
   /** The id the control names the rules by, so they are read out with it. */
   rulesId?: string | undefined;
 }): React.JSX.Element {
