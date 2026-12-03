@@ -14,7 +14,7 @@
  * here and in the config, extracting, and translating the new `.po` file. No
  * component changes.
  */
-export const appLocales = ['en'] as const;
+export const appLocales = ['en', 'de'] as const;
 
 export type AppLocale = (typeof appLocales)[number];
 
