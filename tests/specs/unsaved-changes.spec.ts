@@ -241,6 +241,44 @@ test.describe('A form while its own save runs', () => {
     await expect(url).toHaveValue(sent);
   });
 
+  test('stays on screen while the main process collects', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await navigateToSync(mainWindow, project.id);
+
+    const url = mainWindow.getByLabel('Git repository', { exact: true });
+    const sent = 'https://example.com/first.git';
+
+    await stubCoreHang(electronApp, 'core:projects:setRemoteOriginUrl');
+    await url.fill(sent);
+    await url.press('Enter');
+    await expect(url).toHaveAttribute('readonly', '');
+
+    // Allocation churn in the process that holds the reply of the call this
+    // save is waiting on, which is what a loaded machine does on its own.
+    // Electron answers a reply it collected with a failure of the call, which
+    // would take this page to the error screen and drop the field somebody is
+    // reading, so the reply has to stay reachable while the call hangs.
+    await electronApp.evaluate(() => {
+      let pieces = 0;
+      for (let round = 0; round < 60; round++) {
+        const hog: number[][] = [];
+        for (let piece = 0; piece < 40; piece++) {
+          hog.push(new Array<number>(200000).fill(round));
+        }
+        pieces += hog.length;
+      }
+
+      return pieces;
+    });
+
+    await expect(url).toHaveValue(sent);
+    await expect(url).toHaveAttribute('readonly', '');
+  });
+
   test('knows about an edit typed the moment the save is through', async ({
     mainWindow,
   }, testInfo) => {
