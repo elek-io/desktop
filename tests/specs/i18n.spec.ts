@@ -696,6 +696,38 @@ async function cutOff(locator: Locator): Promise<boolean> {
   return locator.evaluate((node) => node.scrollWidth - node.clientWidth > 1);
 }
 
+test.describe('A dialog in German', () => {
+  test('opens in German, like the screen it opens on', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'de' });
+    const project = await createProjectViaIpc(mainWindow);
+    await createCollectionViaIpc(mainWindow, { projectId: project.id });
+
+    // The Release dialog, which is the one that reads the Project before it
+    // can say anything, so its words arrive after it is open.
+    await navigate(mainWindow, `#/projects/${project.id}/releases`);
+    await mainWindow
+      .getByRole('button', { name: 'Release anlegen', exact: true })
+      .click();
+    const dialog = mainWindow.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: 'Release anlegen' })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: 'Abbrechen' })
+    ).toBeVisible();
+    await expect(dialog).toContainText('Version');
+
+    // Nothing of the dialog is left in English.
+    await expect(
+      dialog.getByRole('button', { name: 'Create Release' })
+    ).toBeHidden();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeHidden();
+  });
+});
+
 test.describe('A count in German', () => {
   test('is written the way the language on screen writes a thousand, on screen and for a screen reader', async ({
     electronApp,
@@ -717,10 +749,14 @@ test.describe('A count in German', () => {
         '[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"]'
       )
       .filter({ hasText: 'Articles' });
-    await expect(row).toContainText('1.234');
-    // The words a screen reader hears instead of the number, which carry the
-    // same number in the same format.
-    await expect(row).toContainText('1.234 Einträge');
+    // The number the row draws, read on its own rather than as part of the
+    // row, so the words below cannot stand in for it.
+    await expect(row.getByText('1.234', { exact: true })).toBeVisible();
+    // And the words a screen reader hears instead of it, which carry the same
+    // number in the same format.
+    await expect(
+      row.getByText('1.234 Einträge', { exact: true })
+    ).toBeAttached();
 
     // And in English, where both read the other way around.
     await setUserViaIpc(mainWindow, { language: 'en' });
@@ -734,8 +770,10 @@ test.describe('A count in German', () => {
         '[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"]'
       )
       .filter({ hasText: 'Articles' });
-    await expect(englishRow).toContainText('1,234');
-    await expect(englishRow).toContainText('1,234 Entries');
+    await expect(englishRow.getByText('1,234', { exact: true })).toBeVisible();
+    await expect(
+      englishRow.getByText('1,234 Entries', { exact: true })
+    ).toBeAttached();
   });
 });
 
