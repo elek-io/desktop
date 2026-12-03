@@ -8,7 +8,7 @@ Desktop now speaks German as well as English. Choosing Deutsch under Language in
 
 **A computer set to German opens Desktop in German.** Welcome and the first start are already German before there is anybody to have a preference, and the profile they create reads the app in German, so a new editor at a German client never has to find the setting first. On a computer set to a language Desktop has no words for yet, it opens in English, as it did.
 
-**The German is written for German readers**, with the domain words elek.io uses: a Sammlung, an Eintrag, a Wert and a Komponente, dates and counts in the German format, and the informal "du". Sync reads "Synchronisieren" on the button, and a Project's state says "3 Änderungen nicht synchron" where there is room for less.
+**The German is written for German readers**, with the domain words elek.io uses: a Sammlung, an Eintrag, a Wert and a Komponente, dates in the German format, and the informal "du". Sync reads "Synchronisieren" on the button, and a Project's state says "3 Änderungen nicht synchron" where there is room for less.
 
 Three things changed for everybody, whichever language they read:
 
