@@ -1445,6 +1445,77 @@ test.describe('The History of a Project', () => {
     );
   });
 
+  test('shows a created Collection without marks and a deleted one as it last stood', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      icon: 'newspaper',
+      name: { singular: { en: 'Article' }, plural: { en: 'Articles' } },
+      slug: { singular: 'article', plural: 'articles' },
+      description: { en: 'News from the showroom' },
+      fieldDefinitions: [textFieldDefinition({ max: 80 })],
+    });
+    const created = await newestChange(mainWindow, project.id);
+
+    // Everything a created Collection holds is new, so nothing in it is
+    // marked, and the line that counts the fields says nothing either.
+    await navigateToChange(mainWindow, project.id, created);
+    await waitForFields(mainWindow);
+    expect(await fieldsOf(mainWindow)).toEqual([
+      { label: 'Icon', value: 'Newspaper', isChanged: false },
+      { label: 'Collection name', value: 'Articles', isChanged: false },
+      { label: 'Entry name', value: 'Article', isChanged: false },
+      { label: 'Collection slug', value: 'articles', isChanged: false },
+      { label: 'Entry slug', value: 'article', isChanged: false },
+      {
+        label: 'Description',
+        value: 'News from the showroom',
+        isChanged: false,
+      },
+    ]);
+    expect(await previewsOf(mainWindow)).toEqual([
+      { label: 'Title', rules: 'Required, up to 80 characters', mark: '' },
+    ]);
+    await expect(
+      mainWindow.locator('[data-slot="changed-fields"]')
+    ).toHaveCount(0);
+
+    // A deleted Collection shows the settings it last stood in, and the head
+    // says it was deleted and offers no way into it.
+    await deleteCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+    await expect(mainWindow.getByText(/You deleted it/)).toBeVisible();
+    await waitForFields(mainWindow);
+    expect(await fieldsOf(mainWindow)).toEqual([
+      { label: 'Icon', value: 'Newspaper', isChanged: false },
+      { label: 'Collection name', value: 'Articles', isChanged: false },
+      { label: 'Entry name', value: 'Article', isChanged: false },
+      { label: 'Collection slug', value: 'articles', isChanged: false },
+      { label: 'Entry slug', value: 'article', isChanged: false },
+      {
+        label: 'Description',
+        value: 'News from the showroom',
+        isChanged: false,
+      },
+    ]);
+    expect(await previewsOf(mainWindow)).toEqual([
+      { label: 'Title', rules: 'Required, up to 80 characters', mark: '' },
+    ]);
+    await expect(
+      mainWindow.getByRole('link', { name: 'Open settings' })
+    ).toHaveCount(0);
+  });
+
   test('opens a changed Collection on the language that changed', async ({
     mainWindow,
   }) => {

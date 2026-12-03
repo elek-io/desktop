@@ -353,11 +353,11 @@ export function CollectionChange({
   const isReading =
     (method !== 'delete' && afterQuery.isPending) ||
     (previous !== undefined && beforeQuery.isPending);
-  const before = isMarked ? beforeQuery.data : undefined;
+  const before = beforeQuery.data;
   const after = afterQuery.data;
   // The Collection as this change left it, which is what the page names and
   // shows: the state after it, or the last one there was where it was deleted.
-  const shown = after ?? beforeQuery.data;
+  const shown = after ?? before;
   const textsIn = (
     language: SupportedLanguage
   ): { before: string; after: string }[] => {
@@ -414,8 +414,11 @@ export function CollectionChange({
     isMarked,
     readsAsWords: false,
   });
+  // A create and a delete mark nothing, so neither is given a state to mark
+  // against: everything a create added is new, and a delete shows what stood
+  // last, which is what ci asks for.
   const marked = definitionMarks(
-    before?.fieldDefinitions,
+    isMarked ? before?.fieldDefinitions : undefined,
     shown?.fieldDefinitions
   );
   // ci names the Collection by its plural here, as the Collection's own
@@ -574,9 +577,9 @@ export function ComponentChange({
   const isReading =
     (method !== 'delete' && afterQuery.isPending) ||
     (previous !== undefined && beforeQuery.isPending);
-  const before = isMarked ? beforeQuery.data : undefined;
+  const before = beforeQuery.data;
   const after = afterQuery.data;
-  const shown = after ?? beforeQuery.data;
+  const shown = after ?? before;
   const textsIn = (
     language: SupportedLanguage
   ): { before: string; after: string }[] => {
@@ -617,8 +620,11 @@ export function ComponentChange({
     after: after?.slug ?? '',
     isMarked,
   });
+  // A create and a delete mark nothing, so neither is given a state to mark
+  // against: everything a create added is new, and a delete shows what stood
+  // last, which is what ci asks for.
   const marked = definitionMarks(
-    before?.fieldDefinitions,
+    isMarked ? before?.fieldDefinitions : undefined,
     shown?.fieldDefinitions
   );
   // The Component's own name, under the name both messages below are worded
