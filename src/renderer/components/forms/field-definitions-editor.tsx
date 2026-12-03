@@ -20,7 +20,10 @@ import {
   SortableFieldArray,
 } from '@renderer/components/drag-and-drop';
 import { fieldModule, fieldTypeGroups } from '@renderer/components/fields';
-import { FieldDefinitionPreview } from '@renderer/components/fields/field-from-definition';
+import {
+  FieldDefinitionGroup,
+  FieldDefinitionPreview,
+} from '@renderer/components/fields/field-from-definition';
 import { type FieldDefinitionsOwner } from '@renderer/components/fields/module';
 import { FieldDefinitionEditor } from '@renderer/components/forms/field-definition-editor';
 import { PaneHead } from '@renderer/components/pane';
@@ -34,11 +37,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@renderer/components/ui/dropdown-menu';
-import {
-  FieldGroup,
-  FieldLegend,
-  FieldSet,
-} from '@renderer/components/ui/field';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
 import { useAppFormIsSaving } from '@renderer/hooks/useAppFormContext';
 import { type DefinitionsEditorState } from '@renderer/hooks/useDefinitionsEditor';
@@ -131,7 +129,6 @@ export function FieldDefinitionsList<
   owner,
   ownerNamePath,
 }: FieldDefinitionsListProps<TFieldValues, TTransformedValues>): ReactElement {
-  const { translateContent } = useProject();
   // While the page's own save runs the fields take no edit, as every field of
   // this form does: a row opens nothing and Add field takes no press, so
   // nothing is changed that the state the save brings back would drop, see
@@ -189,22 +186,18 @@ export function FieldDefinitionsList<
             // so its members are shown as fields with no settings of their own.
             if ('isGroup' in fieldDefinition) {
               return (
-                <FieldSet key={fieldDefinition.id} className="col-span-12">
-                  <FieldLegend>
-                    {translateContent({
-                      key: 'fieldDefinitionGroup.label',
-                      record: fieldDefinition.label,
-                    })}
-                  </FieldLegend>
-                  <FieldGroup className="grid grid-cols-12 gap-x-6 gap-y-2">
-                    {fieldDefinition.fieldDefinitions.map((member) => (
-                      <FieldDefinitionPreview
-                        key={member.id}
-                        fieldDefinition={member}
-                      />
-                    ))}
-                  </FieldGroup>
-                </FieldSet>
+                <FieldDefinitionGroup
+                  key={fieldDefinition.id}
+                  fieldDefinitionGroup={fieldDefinition}
+                  className="gap-y-2"
+                >
+                  {fieldDefinition.fieldDefinitions.map((member) => (
+                    <FieldDefinitionPreview
+                      key={member.id}
+                      fieldDefinition={member}
+                    />
+                  ))}
+                </FieldDefinitionGroup>
               );
             }
 

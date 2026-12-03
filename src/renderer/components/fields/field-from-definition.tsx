@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import * as React from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import {
   useWatch,
   type ControllerRenderProps,
@@ -18,14 +18,29 @@ import {
   type AppFieldRenderProps,
   type FieldRefusal,
 } from '@renderer/components/ui/app-form';
+import {
+  AddedTag,
+  ChangedTag,
+  Marked,
+  Marks,
+  RemovedTag,
+} from '@renderer/components/ui/change-marks';
+import {
+  FieldGroup,
+  FieldLegend,
+  FieldSet,
+} from '@renderer/components/ui/field';
 import { type FieldControlProps } from '@renderer/components/ui/field-controls';
 import { useErrorTarget } from '@renderer/hooks/useAppFormContext';
 import { useFormLanguage } from '@renderer/hooks/useFormLanguage';
 import { useProject } from '@renderer/hooks/useProject';
+import { type DefinitionMark } from '@renderer/lib/definitionMarks';
+import { fieldRulesLine } from '@renderer/lib/fieldRules';
 import { unknownRefusalText } from '@renderer/lib/refusedValueText';
 import { cn, fieldWidth, languageName } from '@renderer/lib/utils';
+import { valueMarks, type ValueMark } from '@renderer/lib/valueMarks';
 
-import type { FieldDefinition } from '@elek-io/core';
+import type { FieldDefinition, FieldDefinitionGroup } from '@elek-io/core';
 
 // A field drawn from a field definition, and the non-editable preview of one.
 // Both go through the one field shell, so a generated field and a hand-written
@@ -284,8 +299,134 @@ export function FieldFromDefinition<
   );
 }
 
+export interface FieldDefinitionGroupProps {
+  fieldDefinitionGroup: FieldDefinitionGroup;
+  /** The row gap of the grid inside it, which each screen sets its own. */
+  className?: string;
+  /** The fields of the group, drawn by whoever draws the group. */
+  children: ReactNode;
+}
+
+/**
+ * The frame of a group of fields: its name, then its members in the same grid
+ * of twelve the fields around it stand in.
+ *
+ * A group is presentational, so it is the one part of a Collection that is
+ * drawn the same wherever its fields are: filled in an Entry, as a preview in
+ * the settings, and read in the History.
+ */
+export function FieldDefinitionGroup({
+  fieldDefinitionGroup,
+  className,
+  children,
+}: FieldDefinitionGroupProps): ReactElement {
+  const { translateContent } = useProject();
+
+  return (
+    <FieldSet className="col-span-12">
+      <FieldLegend>
+        {translateContent({
+          key: 'fieldDefinitionGroup.label',
+          record: fieldDefinitionGroup.label,
+        })}
+      </FieldLegend>
+      <FieldGroup className={cn('grid grid-cols-12 gap-x-6', className)}>
+        {children}
+      </FieldGroup>
+    </FieldSet>
+  );
+}
+
+/**
+ * The field's label as a change marks it: underlined where the field was
+ * added, struck through where it went, and word by word where the label itself
+ * changed.
+ */
+function markedLabel(
+  label: string,
+  before: string | undefined,
+  mark: DefinitionMark | null
+): ReactNode {
+  if (mark === null) {
+    return label;
+  }
+
+  if (mark.kind === 'added' || mark.kind === 'removed') {
+    return <Marked mark={mark.kind}>{label}</Marked>;
+  }
+
+  return (
+    <Marks
+      marks={valueMarks({
+        before: before ?? '',
+        after: label,
+        readsAsWords: true,
+      })}
+    />
+  );
+}
+
+/** What happened to the field, in the word ci puts right after its label. */
+function MarkTag({ mark }: { mark: DefinitionMark }): ReactElement {
+  if (mark.kind === 'added') {
+    return <AddedTag />;
+  }
+  if (mark.kind === 'removed') {
+    return <RemovedTag />;
+  }
+  return <ChangedTag />;
+}
+
+/**
+ * The rules of a field a change touched, as the runs to draw at the top right:
+ * the type it was and the type it is where that changed, then the rules it had
+ * and the rules it has.
+ *
+ * The old line is built from the field as it stood, through that state's own
+ * module, since a change of the type changes which module words the rules.
+ */
+function markedRules(
+  fieldDefinition: FieldDefinition,
+  before: FieldDefinition
+): ValueMark[] {
+  const beforeModule = fieldModule(before);
+  const module = fieldModule(fieldDefinition);
+  // Whether the same folder still words this field, which is what a changed
+  // type comes down to. The registry answers one module per type, so the two
+  // modules say it without this asking which type either of them is.
+  const types =
+    beforeModule === module
+      ? []
+      : valueMarks({
+          before: before.fieldType,
+          after: fieldDefinition.fieldType,
+          readsAsWords: false,
+        });
+  const rules = valueMarks({
+    before: fieldRulesLine(beforeModule.rules(before)) ?? '',
+    after: fieldRulesLine(module.rules(fieldDefinition)) ?? '',
+    readsAsWords: true,
+  });
+
+  if (types.length === 0) {
+    return rules;
+  }
+  if (rules.length === 0) {
+    return types;
+  }
+  // The same separator the rules of one field are read with, so the type
+  // stands in front of them as one more thing the field says about itself.
+  return [...types, { text: ', ', mark: null }, ...rules];
+}
+
 export interface FieldDefinitionPreviewProps {
   fieldDefinition: FieldDefinition;
+  /**
+   * What a change did to this field, where the History draws it: added, gone,
+   * or changed with the field as it stood before. `null` in the settings
+   * themselves, where nothing is marked, see `lib/definitionMarks.ts`.
+   */
+  mark?: DefinitionMark | null;
   /**
    * Opens this field's settings. Undefined where the fields are read rather
    * than edited, and then the row is not a control at all.
@@ -317,6 +458,7 @@ export interface FieldDefinitionPreviewProps {
  */
 export function FieldDefinitionPreview({
   fieldDefinition,
+  mark = null,
   onChoose,
   rowRef,
   isChosen = false,
@@ -330,6 +472,15 @@ export function FieldDefinitionPreview({
     key: 'fieldDefinition.label',
     record: fieldDefinition.label,
   });
+  // What the field was called before this change, which is what its label is
+  // marked against where the label itself changed.
+  const labelBefore =
+    mark?.kind === 'changed'
+      ? translateContent({
+          key: 'fieldDefinition.label',
+          record: mark.before.label,
+        })
+      : undefined;
   const description =
     fieldDefinition.description === null
       ? null
@@ -349,9 +500,17 @@ export function FieldDefinitionPreview({
     <div
       data-slot="field-definition-preview"
       data-chosen={isChosen}
+      data-changed={mark !== null}
       className={cn(
         'relative col-span-12 py-2',
         fieldWidth(fieldDefinition.inputWidth),
+        // A field this change touched takes the bar 12 px to its left, in the
+        // gap of the grid, as every changed field of the History does, and
+        // keeps a gap above it where the change is scrolled to it, see
+        // `history/settings-change.tsx`.
+        mark === null
+          ? null
+          : 'scroll-mt-3 before:absolute before:inset-y-0 before:-left-3 before:w-0.5 before:rounded-full before:bg-foreground',
         // Every preview stands on the same text edge as the fields above it,
         // and the chosen row alone bleeds out to the pane's edge, which is
         // where ci draws its surface and its bar.
@@ -362,8 +521,16 @@ export function FieldDefinitionPreview({
       )}
     >
       <FieldShell
-        label={label}
+        label={
+          <>
+            {markedLabel(label, labelBefore, mark)}
+            {mark === null ? null : <MarkTag mark={mark} />}
+          </>
+        }
         rules={module.rules(fieldDefinition)}
+        {...(mark?.kind === 'changed'
+          ? { rulesMarks: markedRules(fieldDefinition, mark.before) }
+          : {})}
         {...(description === null ? {} : { description })}
       >
         {(controlProps): ReactNode =>

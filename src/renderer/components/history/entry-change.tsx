@@ -5,6 +5,7 @@ import { type ReactElement } from 'react';
 
 import { fieldModule } from '@renderer/components/fields';
 import { entryTitle } from '@renderer/components/fields/entry-title';
+import { FieldDefinitionGroup } from '@renderer/components/fields/field-from-definition';
 import { changeBefore } from '@renderer/components/history/change-before';
 import { ChangePage } from '@renderer/components/history/change-page';
 import {
@@ -19,11 +20,6 @@ import {
 } from '@renderer/components/history/value-reading';
 import { LanguageSwitch } from '@renderer/components/language-switch';
 import { Button } from '@renderer/components/ui/button';
-import {
-  FieldGroup,
-  FieldLegend,
-  FieldSet,
-} from '@renderer/components/ui/field';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { type ChangeSyncState } from '@renderer/lib/changeSyncState';
@@ -171,34 +167,28 @@ function EntryFields({
   /** The commit each state of the Entry was read at. */
   at: { before: string | undefined; after: string | undefined };
 }): ReactElement {
-  const { translateContent } = useProject();
-
   return (
     <ReadFields>
       {fieldDefinitions.map((fieldDefinition) => {
         if ('isGroup' in fieldDefinition) {
           return (
-            <FieldSet key={fieldDefinition.id} className="col-span-12">
-              <FieldLegend>
-                {translateContent({
-                  key: 'fieldDefinitionGroup.label',
-                  record: fieldDefinition.label,
-                })}
-              </FieldLegend>
-              <FieldGroup className="grid grid-cols-12 gap-x-6 gap-y-4">
-                {fieldDefinition.fieldDefinitions.map((member) => (
-                  <EntryField
-                    key={member.id}
-                    fieldDefinition={member}
-                    before={before}
-                    after={after}
-                    isMarked={isMarked}
-                    language={language}
-                    at={at}
-                  />
-                ))}
-              </FieldGroup>
-            </FieldSet>
+            <FieldDefinitionGroup
+              key={fieldDefinition.id}
+              fieldDefinitionGroup={fieldDefinition}
+              className="gap-y-4"
+            >
+              {fieldDefinition.fieldDefinitions.map((member) => (
+                <EntryField
+                  key={member.id}
+                  fieldDefinition={member}
+                  before={before}
+                  after={after}
+                  isMarked={isMarked}
+                  language={language}
+                  at={at}
+                />
+              ))}
+            </FieldDefinitionGroup>
           );
         }
 
