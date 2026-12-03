@@ -1447,6 +1447,45 @@ test.describe('The History of a Project', () => {
     ).toHaveCount(0);
   });
 
+  test('leaves the Entry title unmarked when the field that stays chosen is renamed', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [title],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    // One change that renames the field the Collection is titled by and moves
+    // the choice nowhere, which is what tells the two ids apart from the two
+    // labels: the label the line reads changes on its own.
+    await updateCollectionViaIpc(mainWindow, {
+      ...collection,
+      projectId: project.id,
+      fieldDefinitions: [{ ...title, label: { en: 'Headline' } }],
+    });
+
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+    await waitForFields(mainWindow);
+    // The same choice, read as the field's new label and carrying no mark.
+    // The rename is marked on the field's own preview instead.
+    expect(await fieldsOf(mainWindow)).toContainEqual({
+      label: 'Entry title',
+      value: 'Headline',
+      isChanged: false,
+    });
+    expect(await previewsOf(mainWindow)).toEqual([
+      { label: 'TitleHeadline', rules: 'Required', mark: 'Changed' },
+    ]);
+  });
+
   test('shows a changed Component the same way', async ({ mainWindow }) => {
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);

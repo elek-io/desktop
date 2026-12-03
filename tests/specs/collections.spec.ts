@@ -2,8 +2,10 @@ import { expect, type Page } from '@playwright/test';
 
 import {
   flattenFieldDefinitions,
+  uuid,
   type Collection,
   type Entry,
+  type FieldDefinitionGroup,
   type FieldType,
   type Project,
 } from '@elek-io/core';
@@ -1242,6 +1244,79 @@ test.describe('Collections', () => {
     ).toEqual(['name', 'title']);
     expect(saved.entryTitleFieldDefinitionId).toBe(naming.id);
     await expect(entryRow(mainWindow, 'Ada Lovelace')).toBeVisible();
+  });
+
+  test('offers and reads the chosen field inside a field group', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // A group of fields, which only Core writes today, holding the field the
+    // Entries are named by. Core takes the id of a field inside a group, so
+    // the control, the words that block Save and `entryTitle` all have to
+    // walk into one.
+    const street = textFieldDefinition({
+      slug: 'street',
+      label: { en: 'Street' },
+      isRequired: false,
+    });
+    const group: FieldDefinitionGroup = {
+      isGroup: true,
+      id: uuid(),
+      label: { en: 'Address' },
+      description: null,
+      fieldDefinitions: [street],
+    };
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition({ isRequired: false }), group],
+      entryTitleFieldDefinitionId: street.id,
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'The first field' }),
+        street: stringValue({ en: 'Hauptstrasse 1' }),
+      },
+    });
+
+    // Every place that names an Entry reads the field inside the group.
+    await navigateToCollection(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(entryRow(mainWindow, 'Hauptstrasse 1')).toBeVisible();
+    await expect(entryRow(mainWindow, 'The first field')).toHaveCount(0);
+
+    // The settings read it as the field it is, by its own label, so nothing
+    // blocks the save and the choice is not taken for a field that is gone.
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const choice = mainWindow
+      .getByRole('main')
+      .getByRole('combobox', { name: 'Entry title', exact: true });
+    await expect(choice.locator('[data-slot="select-value"]')).toHaveText(
+      'Street'
+    );
+    await expect(
+      mainWindow
+        .locator('[data-slot="field"]', { has: choice })
+        .locator('[data-slot="field-warning"]')
+    ).toHaveCount(0);
+    await expect(
+      mainWindow.locator('[data-slot="form-blocked-reason"]')
+    ).toHaveCount(0);
+
+    // And it is offered beside the field outside the group, so another field
+    // inside one can be chosen.
+    await choice.click();
+    expect(await mainWindow.getByRole('option').allInnerTexts()).toEqual([
+      'Title',
+      'Street',
+    ]);
   });
 
   test('follows each edit in the preview and keeps the field its id', async ({
