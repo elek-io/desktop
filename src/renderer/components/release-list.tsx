@@ -112,7 +112,7 @@ export function ReleaseListPane({
   project,
   releases,
 }: ReleaseListPaneProps): ReactElement {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   // The newest Release a site can build from, which is the list's one
   // highlight. A preview is none, so it never takes the brand marker.
   const latest =
@@ -131,7 +131,7 @@ export function ReleaseListPane({
           </span>
           {releases === undefined ? null : (
             <span className="font-normal text-muted-foreground">
-              {releases.length}
+              {i18n.number(releases.length)}
             </span>
           )}
         </h2>

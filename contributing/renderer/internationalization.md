@@ -227,6 +227,19 @@ const reach = t`Saving reaches ${plural(count, {
 
 Where a sentence changes with something that is not a count, such as whether a Collection or a Component owns a field, write one message per case rather than splicing a phrase in.
 
+**A number drawn on its own goes through `i18n.number`.** A plural message writes its own number, because ICU formats `#` in the language the message is read in, but a number beside a title or a label is drawn by the component and would otherwise carry the grouping of the machine's own default: a German screen writes a thousand as "1.234". `i18n` comes from `useLingui()` in a component and from `@lingui/core` in a plain function.
+
+```tsx
+const { i18n } = useLingui();
+
+// "1,234" in English and "1.234" in German
+<span className="text-muted-foreground">{i18n.number(count)}</span>;
+```
+
+It matters most where the same number is said twice. A row of the Project's navigation draws the number and hands a screen reader the plural message instead of it, so the two would disagree over a thousand. The places that draw one are the Project's navigation rows, the head of a page and of each list pane, the sections of the Projects page, the rows of a Release's changes and the Dashboard's facts, and `formatBytes` for the size of a file.
+
+A number that identifies rather than counts stays as it is: a Release's version, which is three numbers of its own, and a position such as "Section 2 of 3", where a grouped thousand would read as a second number.
+
 ### How the main process reads the catalog
 
 `@lingui/vite-plugin` runs in the main build as well as the renderer's, so main imports the catalog like any other module and the macros compile there too. That is why `@lingui/core` is a `dependency` rather than a `devDependency`: the main bundle externalizes its imports. `@lingui/react` stays a `devDependency`, because only the renderer imports it and the renderer is bundled. See [build-and-packaging.md](../build-and-packaging.md#the-rule-for-dependencies-vs-devdependencies).
@@ -256,7 +269,7 @@ No component changes. The user menu offers every locale of `appLocales`, each na
 
 A message a catalog does not carry shows English, because `lingui compile` fills a locale's gaps from the source catalog, which is also why a message id can never reach a screen. That fallback is a safety net rather than a way to ship a language half translated: `pnpm i18n:check` fails on a message any locale is missing, so a string added without its German is a red check rather than an English word in a German screen. Run `pnpm i18n:extract` after adding one and fill in the new `msgstr` of every catalog.
 
-German follows ci's rules for German: the informal "du", neutral wording with no gender symbols, the German domain words, and the German date format, which date-fns answers for from the User's locale. A count inside a sentence is a `plural` message, so ICU writes its number in the format of the language the sentence is read in. The count the sidebar draws beside a row goes through `i18n.number` for the same reason: the number on screen and the words a screen reader hears instead of it must not disagree over a thousand.
+German follows ci's rules for German: the informal "du", neutral wording with no gender symbols, the German domain words, and the German date format, which date-fns answers for from the User's locale. Its numbers follow [Adding a count](#adding-a-count): a count inside a sentence through ICU, and one drawn on its own through `i18n.number`.
 
 Two things are worth knowing before a German message is reworded:
 

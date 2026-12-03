@@ -1,4 +1,3 @@
-import { i18n } from '@lingui/core';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
@@ -116,7 +115,7 @@ export function ComponentListPane({
   projectId,
   components,
 }: ComponentListPaneProps): ReactElement {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { translateContent } = useProject();
   const {
     entriesByComponent,
@@ -164,7 +163,7 @@ export function ComponentListPane({
           </span>
           {components === undefined ? null : (
             <span className="font-normal text-muted-foreground">
-              {components.length}
+              {i18n.number(components.length)}
             </span>
           )}
         </h2>

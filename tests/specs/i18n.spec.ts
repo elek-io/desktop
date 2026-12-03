@@ -36,6 +36,7 @@ import {
 } from '../helpers/entry.js';
 import { stubCoreReject, stubCoreResolve } from '../helpers/ipc.js';
 import {
+  mainPanel,
   navigate,
   navigationRows,
   projectCard,
@@ -758,6 +759,12 @@ test.describe('A count in German', () => {
       row.getByText('1.234 Einträge', { exact: true })
     ).toBeAttached();
 
+    // The same count stands in the Dashboard's own facts beside that row, so
+    // the two cannot write a thousand differently on one screen.
+    await expect(
+      mainPanel(mainWindow).getByText('1.234', { exact: true })
+    ).toBeVisible();
+
     // And in English, where both read the other way around.
     await setUserViaIpc(mainWindow, { language: 'en' });
     await reloadWindow(mainWindow);
@@ -774,6 +781,57 @@ test.describe('A count in German', () => {
     await expect(
       englishRow.getByText('1,234 Entries', { exact: true })
     ).toBeAttached();
+    await expect(
+      mainPanel(mainWindow).getByText('1,234', { exact: true })
+    ).toBeVisible();
+  });
+
+  test('stands in the head of a screen and in the size of a file the same way', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'de' });
+    const project = await createProjectViaIpc(mainWindow);
+    // A file of a megabyte and a half, which is where a size takes a decimal
+    // separator rather than a group separator.
+    const filePath = makeTempFile(
+      testInfo,
+      'prospekt.png',
+      Buffer.concat([pngBytes, Buffer.alloc(1536000 - pngBytes.length)])
+    );
+    const asset = await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath,
+      name: 'prospekt',
+    });
+
+    // How many Assets the Project holds is Core's own number, which the head
+    // of the screen draws beside its title. Stubbed with the one Asset that
+    // is really there, so the grid draws a card to read the size off.
+    const listed = { total: 1234, list: [asset] };
+    await stubCoreResolve(electronApp, 'core:assets:list', listed);
+    await navigate(mainWindow, `#/projects/${project.id}/assets`);
+
+    const head = mainPanel(mainWindow).getByRole('heading', { level: 1 });
+    await expect(head).toContainText('Assets');
+    await expect(head.getByText('1.234', { exact: true })).toBeVisible();
+    await expect(
+      mainPanel(mainWindow).getByText('PNG, 1,46 MB', { exact: true })
+    ).toBeVisible();
+
+    // And in English, where both read the other way around.
+    await setUserViaIpc(mainWindow, { language: 'en' });
+    await reloadWindow(mainWindow);
+    await stubCoreResolve(electronApp, 'core:assets:list', listed);
+    await navigate(mainWindow, `#/projects/${project.id}/assets`);
+
+    const englishHead = mainPanel(mainWindow).getByRole('heading', {
+      level: 1,
+    });
+    await expect(englishHead.getByText('1,234', { exact: true })).toBeVisible();
+    await expect(
+      mainPanel(mainWindow).getByText('PNG, 1.46 MB', { exact: true })
+    ).toBeVisible();
   });
 });
 

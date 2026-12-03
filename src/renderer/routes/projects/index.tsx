@@ -152,10 +152,12 @@ function SectionHead({
   title: ReactNode;
   count: number;
 }): ReactElement {
+  const { i18n } = useLingui();
+
   return (
     <div className="flex items-baseline gap-2 pb-3">
       <h2 className="text-label">{title}</h2>
-      <span className="text-muted-foreground">{count}</span>
+      <span className="text-muted-foreground">{i18n.number(count)}</span>
     </div>
   );
 }

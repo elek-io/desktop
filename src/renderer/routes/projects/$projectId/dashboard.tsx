@@ -1,4 +1,3 @@
-import { i18n } from '@lingui/core';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createFileRoute, Link } from '@tanstack/react-router';
@@ -92,7 +91,7 @@ function Facts({ children }: { children: ReactNode }): ReactElement {
  * which the sidebar's Project card draws beside this screen.
  */
 function DashboardFacts({ project }: { project: Project }): ReactElement {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
 
   const { formatInUserLocale } = useProject();
   const projectId = project.id;
@@ -155,7 +154,7 @@ function DashboardFacts({ project }: { project: Project }): ReactElement {
           isListingCollections || isCountingEntries ? (
             <FactPlaceholder />
           ) : (
-            entryTotal
+            i18n.number(entryTotal)
           )
         }
         line={
@@ -166,7 +165,9 @@ function DashboardFacts({ project }: { project: Project }): ReactElement {
       />
       <Fact
         label={<Trans>Assets</Trans>}
-        value={isListingAssets ? <FactPlaceholder /> : assets.total}
+        value={
+          isListingAssets ? <FactPlaceholder /> : i18n.number(assets.total)
+        }
         line={
           isListingAssets ? null : (
             <AssetsLine

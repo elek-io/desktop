@@ -139,7 +139,7 @@ export function EntryListPane({
   collection,
   entries,
 }: EntryListPaneProps): ReactElement {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const {
     translateContent,
     userQuery: { data: user },
@@ -232,7 +232,7 @@ export function EntryListPane({
           <span className="truncate">{collectionName}</span>
           {entries === undefined ? null : (
             <span className="font-normal text-muted-foreground">
-              {entries.length}
+              {i18n.number(entries.length)}
             </span>
           )}
         </h2>

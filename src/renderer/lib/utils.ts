@@ -134,11 +134,15 @@ const BYTES_UNIT = msg`Bytes`;
 /**
  * Formats given number of bytes into a human readable format
  *
+ * The number is written in the language the app is read in, so a file reads
+ * "1,46 MB" in German and "1.46 MB" in English, while the unit symbol after it
+ * is the same in every language.
+ *
  * @param bytes Number of bytes
  */
 export function formatBytes(bytes: number): string {
   const bytesUnit = i18n._(BYTES_UNIT);
-  if (bytes === 0) return `0 ${bytesUnit}`;
+  if (bytes === 0) return `${i18n.number(0)} ${bytesUnit}`;
   const k = 1024,
     decimals = 2,
     // The remaining unit symbols are the same in every language, so they stay
@@ -147,7 +151,9 @@ export function formatBytes(bytes: number): string {
     sizes = [bytesUnit, 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'],
     i = Math.floor(Math.log(bytes) / Math.log(k));
   return (
-    parseFloat((bytes / Math.pow(k, i)).toFixed(decimals)) + ' ' + sizes[i]
+    i18n.number(parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))) +
+    ' ' +
+    sizes[i]
   );
 }
 

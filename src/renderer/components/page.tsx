@@ -1,3 +1,4 @@
+import { useLingui } from '@lingui/react/macro';
 import {
   type DragEventHandler,
   type HTMLAttributes,
@@ -68,6 +69,8 @@ export function Page({
   onDrop,
   ...props
 }: PageProps): ReactElement {
+  const { i18n } = useLingui();
+
   return (
     <main
       className={cn('flex min-h-0 flex-1 flex-col', className)}
@@ -88,7 +91,7 @@ export function Page({
             <span>{title}</span>
             {count === undefined ? null : (
               <span className="text-ui font-normal text-muted-foreground">
-                {count}
+                {i18n.number(count)}
               </span>
             )}
           </h1>

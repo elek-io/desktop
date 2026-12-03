@@ -75,7 +75,7 @@ export function ReleaseSummary({
   diff,
   reason,
 }: ReleaseSummaryProps): ReactElement {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { currentVersion, nextVersion, bump } = diff;
   // ci gives Entries and Assets a row each, because they are what somebody
   // reading a Project's content meets, and the sentence above the rows carries
@@ -171,7 +171,7 @@ export function ReleaseSummary({
                 data-slot="release-change-count"
                 className="ml-auto text-small text-muted-foreground"
               >
-                {row.count}
+                {i18n.number(row.count)}
               </span>
             </li>
           ))}
