@@ -62,9 +62,15 @@ export function UserProvider({
   // rather than where it is read, so one language drives the whole app, and
   // `lang` on the document follows the catalog that answered rather than the
   // language asked for: a language Desktop has no catalog for shows English, so
-  // that is what a screen reader has to be told. See
+  // that is what a screen reader has to be told. Until a User answers there is
+  // no language to follow, and the system's, which `app.tsx` activated before
+  // the first render, stands. See
   // contributing/renderer/internationalization.md.
   React.useEffect(() => {
+    if (language === undefined) {
+      return;
+    }
+
     document.documentElement.lang = activateAppLocale(language);
   }, [language]);
 

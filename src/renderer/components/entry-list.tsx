@@ -140,7 +140,10 @@ export function EntryListPane({
   entries,
 }: EntryListPaneProps): ReactElement {
   const { t } = useLingui();
-  const { translateContent } = useProject();
+  const {
+    translateContent,
+    userQuery: { data: user },
+  } = useProject();
   const [filter, setFilter] = useState('');
   const collectionName =
     collection === undefined
@@ -201,11 +204,15 @@ export function EntryListPane({
     isReadingComponents,
   ]);
 
+  // The filter reads each row's own title, in the language the row shows it
+  // in, so what is typed matches what is on screen rather than the Project's
+  // default language.
+  const shownLanguage = user?.language ?? defaultLanguage;
   const needle = filter.trim().toLowerCase();
   const shown = (entries ?? []).filter(
     (entry) =>
       needle === '' ||
-      entryTitle({ entry, fieldDefinitions, language: defaultLanguage })
+      entryTitle({ entry, fieldDefinitions, language: shownLanguage })
         .toLowerCase()
         .includes(needle)
   );

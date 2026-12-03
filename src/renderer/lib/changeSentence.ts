@@ -1,6 +1,6 @@
-import { t } from '@lingui/core/macro';
+import { select, t } from '@lingui/core/macro';
 
-import { type GitCommit, type ObjectType } from '@elek-io/core';
+import { type GitCommit } from '@elek-io/core';
 
 // What one change of a Project says it is, in the sentence a row of the
 // History shows.
@@ -33,54 +33,92 @@ export function changeContext({
   return t`${name}, ${when}`;
 }
 
-/** What a change happened to, with the article a sentence needs for it. */
-function changedThing(objectType: ObjectType): string {
-  switch (objectType) {
-    case 'project':
-      return t`this Project`;
-    case 'collection':
-      return t`a Collection`;
-    case 'component':
-      return t`a Component`;
-    case 'entry':
-      return t`an Entry`;
-    case 'asset':
-      return t`an Asset`;
-    case 'value':
-      return t`a Value`;
-  }
-}
-
 /**
  * What happened, in one sentence: who did it and what they did.
  *
  * One message per shape rather than a verb dropped into one sentence, because
  * a verb carries grammar that cannot be translated on its own, and one per
  * author too, since a language words what somebody else did differently from
- * what you did. What was changed is a placeholder, because it is already a
- * phrase of the catalog carrying its own article.
+ * what you did. What was changed is one variant of the same message per kind
+ * of object, so a language writes its own article and its own case for each of
+ * them rather than taking a phrase that has to fit every sentence.
  *
  * Call it during a render, so the words come out of the catalog in use.
  */
 export function changeSentence(commit: GitCommit, byYou: boolean): string {
   const author = commit.author.name;
-  const thing = changedThing(commit.message.reference.objectType);
+  // Named so the variants reach a translator under the name of what they
+  // choose on. `other` is never reached, since Core's object types are the
+  // cases above it, and ICU asks every select for one.
+  const objectType = commit.message.reference.objectType;
 
   switch (commit.message.method) {
     case 'create':
       // Nobody adds a Project to itself, so a Project's own first change is
       // the one that created it.
-      if (commit.message.reference.objectType === 'project') {
+      if (objectType === 'project') {
         return byYou
           ? t`You created this Project`
           : t`${author} created this Project`;
       }
 
-      return byYou ? t`You added ${thing}` : t`${author} added ${thing}`;
+      return byYou
+        ? t`You added ${select(objectType, {
+            collection: 'a Collection',
+            component: 'a Component',
+            entry: 'an Entry',
+            asset: 'an Asset',
+            value: 'a Value',
+            other: 'something',
+          })}`
+        : t`${author} added ${select(objectType, {
+            collection: 'a Collection',
+            component: 'a Component',
+            entry: 'an Entry',
+            asset: 'an Asset',
+            value: 'a Value',
+            other: 'something',
+          })}`;
     case 'update':
-      return byYou ? t`You changed ${thing}` : t`${author} changed ${thing}`;
+      return byYou
+        ? t`You changed ${select(objectType, {
+            project: 'this Project',
+            collection: 'a Collection',
+            component: 'a Component',
+            entry: 'an Entry',
+            asset: 'an Asset',
+            value: 'a Value',
+            other: 'something',
+          })}`
+        : t`${author} changed ${select(objectType, {
+            project: 'this Project',
+            collection: 'a Collection',
+            component: 'a Component',
+            entry: 'an Entry',
+            asset: 'an Asset',
+            value: 'a Value',
+            other: 'something',
+          })}`;
     case 'delete':
-      return byYou ? t`You deleted ${thing}` : t`${author} deleted ${thing}`;
+      return byYou
+        ? t`You deleted ${select(objectType, {
+            project: 'this Project',
+            collection: 'a Collection',
+            component: 'a Component',
+            entry: 'an Entry',
+            asset: 'an Asset',
+            value: 'a Value',
+            other: 'something',
+          })}`
+        : t`${author} deleted ${select(objectType, {
+            project: 'this Project',
+            collection: 'a Collection',
+            component: 'a Component',
+            entry: 'an Entry',
+            asset: 'an Asset',
+            value: 'a Value',
+            other: 'something',
+          })}`;
     case 'upgrade':
       return byYou
         ? t`You upgraded this Project`

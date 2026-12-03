@@ -53,10 +53,14 @@ function logReactError(
   }).catch(() => undefined);
 }
 
-// The source locale before the first render. `I18nProvider` renders nothing
-// until a catalog is active, and the User's language is only known once Core
-// answers, so the app starts in English and re-activates from `UserProvider`.
-activateAppLocale(null);
+// The system's language before the first render, which is Chromium's one
+// application locale. `I18nProvider` renders nothing until a catalog is
+// active, and the User's language is only known once Core answers, so the
+// first start and Welcome are drawn in the language of the computer they are
+// opened on, and `UserProvider` re-activates once there is a User to follow.
+// The document declares the locale that answered rather than the language
+// asked for, since a language Desktop carries no words for shows English.
+document.documentElement.lang = activateAppLocale(navigator.language);
 
 // The words every refused Value is explained in, set once for every schema the
 // renderer parses with, Core's generated ones included. Each sentence is read

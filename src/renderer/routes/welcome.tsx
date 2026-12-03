@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { resolveAppLocale } from '@root/src/shared/locale';
 import { useMutation } from '@tanstack/react-query';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
@@ -58,8 +59,10 @@ function FirstStartPage(): ReactElement {
       id: null,
       name: '',
       email: '',
-      // The language the app starts in, which the user menu changes.
-      language: 'en',
+      // The language the app starts in, which the user menu changes. The
+      // computer's language where Desktop has words for it, which is the
+      // language this screen is already read in, see `shared/locale.ts`.
+      language: resolveAppLocale(navigator.language),
       // What the Profile offers, where the local API is set up. It is off until
       // somebody switches it on there.
       localApi: {

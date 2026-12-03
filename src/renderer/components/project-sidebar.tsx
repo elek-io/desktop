@@ -100,7 +100,9 @@ function ProjectSearch(): React.JSX.Element {
  * The number stands at the right as ci draws it, and a long name is cut instead
  * of pushing it out of the row. A row whose own name does not say what the
  * number counts, which is every Collection, passes `counted` and says it in
- * words instead of reading out the bare number.
+ * words instead of reading out the bare number. Both are written in the format
+ * of the language the app is read in, so the row and the words a screen reader
+ * hears cannot disagree over a thousand.
  *
  * Its icon stands 11 px inside the row, which is ci's one column for the
  * sidebar, rather than the registry's 8 px. The row itself spans the sidebar's
@@ -125,6 +127,8 @@ function NavigationRow({
    */
   counted?: string | undefined;
 }): React.JSX.Element {
+  const { i18n } = useLingui();
+
   return (
     <SidebarMenuItem className="shrink-0">
       <SidebarMenuButton
@@ -139,7 +143,7 @@ function NavigationRow({
               aria-hidden={counted === undefined ? undefined : 'true'}
               className="ml-auto shrink-0 text-small text-muted-foreground"
             >
-              {count}
+              {i18n.number(count)}
             </span>
             {counted === undefined ? null : (
               <span className="sr-only">{counted}</span>

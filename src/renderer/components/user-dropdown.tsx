@@ -188,14 +188,14 @@ export function UserDropdown({ user }: { user: User }): React.JSX.Element {
         <DropdownMenuGroup>
           {/*
             The menu ends 12 px from the window's edge, too close for a
-            submenu, so Theme and Language open theirs to the left, as their
-            chevrons point, see ci's docs/desktop.md.
+            submenu, so Appearance and Language open theirs to the left, as
+            their chevrons point, see ci's docs/desktop.md.
           */}
           <DropdownMenuSub>
             <DropdownMenuSubTrigger side="left">
               <SunMoon />
               <span className="flex-1">
-                <Trans>Theme</Trans>
+                <Trans>Appearance</Trans>
               </span>
               <SetTo>{themeNames[theme]}</SetTo>
             </DropdownMenuSubTrigger>

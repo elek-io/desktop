@@ -21,16 +21,16 @@ msgid "{added, plural, one {# field added} other {# fields added}}"
 msgstr "{added, plural, one {# field added} other {# fields added}}"
 
 #: src/renderer/lib/changeSentence.ts
-msgid "{author} added {thing}"
-msgstr "{author} added {thing}"
+msgid "{author} added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgstr "{author} added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} added it {when}"
 msgstr "{author} added it {when}"
 
 #: src/renderer/lib/changeSentence.ts
-msgid "{author} changed {thing}"
-msgstr "{author} changed {thing}"
+msgid "{author} changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgstr "{author} changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} changed it {when}"
@@ -45,8 +45,8 @@ msgid "{author} created this Project"
 msgstr "{author} created this Project"
 
 #: src/renderer/lib/changeSentence.ts
-msgid "{author} deleted {thing}"
-msgstr "{author} deleted {thing}"
+msgid "{author} deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgstr "{author} deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} deleted it {when}"
@@ -269,10 +269,6 @@ msgstr "1/4"
 msgid "A change of this Project"
 msgstr "A change of this Project"
 
-#: src/renderer/lib/changeSentence.ts
-msgid "a Collection"
-msgstr "a Collection"
-
 #: src/renderer/components/history/settings-change.tsx
 msgid "A Collection"
 msgstr "A Collection"
@@ -301,10 +297,6 @@ msgstr "A Collection was removed"
 #: src/renderer/lib/release.ts
 msgid "A Collection was renamed"
 msgstr "A Collection was renamed"
-
-#: src/renderer/lib/changeSentence.ts
-msgid "a Component"
-msgstr "a Component"
 
 #: src/renderer/components/history/settings-change.tsx
 msgid "A Component"
@@ -426,10 +418,6 @@ msgstr "A toggle is always required, since it is either on or off."
 msgid "A unique field takes no Default Value, since every Entry would start with the same one."
 msgstr "A unique field takes no Default Value, since every Entry would start with the same one."
 
-#: src/renderer/lib/changeSentence.ts
-msgid "a Value"
-msgstr "a Value"
-
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "Add a field"
 msgstr "Add a field"
@@ -511,10 +499,6 @@ msgstr "Allowed Components"
 msgid "Also send my logs"
 msgstr "Also send my logs"
 
-#: src/renderer/lib/changeSentence.ts
-msgid "an Asset"
-msgstr "an Asset"
-
 #: src/renderer/components/history/asset-change.tsx
 msgid "An Asset"
 msgstr "An Asset"
@@ -550,10 +534,6 @@ msgstr "An empty repository that supports Git LFS."
 #: src/renderer/routes/projects/$projectId/settings/version-control.tsx
 msgid "An empty repository that supports Git LFS. Once it is saved, Sync uploads the Project there."
 msgstr "An empty repository that supports Git LFS. Once it is saved, Sync uploads the Project there."
-
-#: src/renderer/lib/changeSentence.ts
-msgid "an Entry"
-msgstr "an Entry"
 
 #: src/renderer/components/history/entry-change.tsx
 msgid "An Entry in the {collectionName} Collection"
@@ -609,6 +589,10 @@ msgstr "Another Git host"
 #: src/renderer/components/forms/project-form.tsx
 msgid "Any content already translated into {languagePendingRemoval} stays in the Collection and Entry files but is no longer reachable, and saving does not remove it for you. This is a breaking change for anything consuming this Project's content. You can still discard it by leaving without saving."
 msgstr "Any content already translated into {languagePendingRemoval} stays in the Collection and Entry files but is no longer reachable, and saving does not remove it for you. This is a breaking change for anything consuming this Project's content. You can still discard it by leaving without saving."
+
+#: src/renderer/components/user-dropdown.tsx
+msgid "Appearance"
+msgstr "Appearance"
 
 #: src/renderer/components/markdown/link-dialog.tsx
 msgid "Apply link"
@@ -3280,10 +3264,6 @@ msgstr "The whole Project. You released it on {when}"
 msgid "Thematic break"
 msgstr "Thematic break"
 
-#: src/renderer/components/user-dropdown.tsx
-msgid "Theme"
-msgstr "Theme"
-
 #: src/renderer/components/forms/collection-form.tsx
 #: src/renderer/components/forms/component-form.tsx
 msgid "these settings"
@@ -3459,10 +3439,6 @@ msgstr "this page of these Settings"
 #: src/renderer/routes/user/profile.tsx
 msgid "This port is already in use. Choose a different one."
 msgstr "This port is already in use. Choose a different one."
-
-#: src/renderer/lib/changeSentence.ts
-msgid "this Project"
-msgstr "this Project"
 
 #: src/renderer/components/fields/dynamic/control.tsx
 msgid "This Project has no Component this field allows, so no section can be added. Create one, or allow another one on this field."
@@ -3765,8 +3741,8 @@ msgid "Writes the slug in small letters."
 msgstr "Writes the slug in small letters."
 
 #: src/renderer/lib/changeSentence.ts
-msgid "You added {thing}"
-msgstr "You added {thing}"
+msgid "You added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgstr "You added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You added it {when}"
@@ -3777,8 +3753,8 @@ msgid "You can set the address again in the Project's Sync settings, and sync fr
 msgstr "You can set the address again in the Project's Sync settings, and sync from the sidebar."
 
 #: src/renderer/lib/changeSentence.ts
-msgid "You changed {thing}"
-msgstr "You changed {thing}"
+msgid "You changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgstr "You changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You changed it {when}"
@@ -3793,8 +3769,8 @@ msgid "You created this Project"
 msgstr "You created this Project"
 
 #: src/renderer/lib/changeSentence.ts
-msgid "You deleted {thing}"
-msgstr "You deleted {thing}"
+msgid "You deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgstr "You deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You deleted it {when}"
