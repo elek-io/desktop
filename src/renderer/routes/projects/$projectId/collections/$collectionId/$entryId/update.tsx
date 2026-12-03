@@ -159,11 +159,7 @@ function UpdateEntryPage(): ReactElement {
   const title =
     isReadingEntryForm || user === null || user === undefined
       ? ''
-      : entryTitle({
-          entry,
-          fieldDefinitions,
-          language: user.language,
-        });
+      : entryTitle({ entry, collection, language: user.language });
 
   // What keeps this Entry from being saved, in the words below Save. Core
   // refuses it until every language of the Project holds each required Value,

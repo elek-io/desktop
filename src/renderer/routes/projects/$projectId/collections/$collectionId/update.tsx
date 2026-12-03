@@ -196,6 +196,7 @@ function ProjectCollectionUpdate(): ReactElement {
         singular: '',
         plural: '',
       },
+      entryTitleFieldDefinitionId: '',
       fieldDefinitions: [],
     },
     // Filled from the query rather than reset in an effect, so a refetch keeps

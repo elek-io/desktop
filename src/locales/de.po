@@ -348,6 +348,10 @@ msgstr "Ein Feld, das es nicht mehr gibt"
 msgid "A Field was renamed to {slug}"
 msgstr "Ein Feld wurde zu {slug} umbenannt"
 
+#: src/renderer/components/forms/collection-form.tsx
+msgid "A field with no label"
+msgstr "Ein Feld ohne Bezeichnung"
+
 #: src/renderer/lib/release.ts
 msgid "A language was added"
 msgstr "Eine Sprache wurde hinzugefügt"
@@ -434,6 +438,10 @@ msgstr "Gib einen Namen an, oder leere die E-Mail-Adresse, um das anonym zu send
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "Add a text field first, then come back to choose it."
 msgstr "Füge zuerst ein Textfeld hinzu, dann kannst du es hier wählen."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Add a text field, then choose it for the Entry title."
+msgstr "Füge ein Textfeld hinzu und wähle es für den Titel des Eintrags."
 
 #: src/renderer/components/report-dialog.tsx
 msgid "Add an email, or clear your name to send this anonymously."
@@ -882,6 +890,10 @@ msgstr "Wähle eine Zeit."
 #: src/renderer/lib/settingsRefusals.ts
 msgid "Choose the Default Value from the options above."
 msgstr "Wähle den Standardwert aus den Optionen oben."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Choose the field for the Entry title."
+msgstr "Wähle das Feld für den Titel des Eintrags."
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Clock"
@@ -1538,6 +1550,11 @@ msgstr "Eintrag gespeichert"
 #: src/renderer/components/history/settings-change.tsx
 msgid "Entry slug"
 msgstr "Slug des Eintrags"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Entry title"
+msgstr "Titel des Eintrags"
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Euro"
@@ -2880,6 +2897,10 @@ msgstr "Jemand anders hat während dieser Synchronisierung weiter mit dem Git-Re
 msgid "Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project."
 msgstr "Etwas außerhalb von elek.io Desktop hat die Dateien dieses Projekts geändert, deshalb können sie so nicht synchronisiert werden. Frag die Person, die dieses Projekt eingerichtet hat."
 
+#: src/renderer/lib/sync.ts
+msgid "Something outside elek.io Desktop opened another version of this Project's files, so they cannot be synced. Ask whoever set up this Project."
+msgstr "Etwas außerhalb von elek.io Desktop hat eine andere Version der Dateien dieses Projekts geöffnet, deshalb lassen sie sich nicht synchronisieren. Frag die Person, die dieses Projekt eingerichtet hat."
+
 #: src/main/index.ts
 msgid "Something went wrong while starting, so no window could open. Starting it again is the first thing to try."
 msgstr "Beim Starten ist etwas schiefgegangen, deshalb konnte kein Fenster öffnen. Es noch einmal zu starten ist das Erste, was du versuchen kannst."
@@ -3111,6 +3132,10 @@ msgstr "Das Feld {slug} wurde ein- oder ausgeschaltet"
 msgid "The Field {slug} writes its Values differently"
 msgstr "Das Feld {slug} schreibt seine Werte anders"
 
+#: src/renderer/lib/settingsRefusals.ts
+msgid "The field for the Entry title is gone. Choose another one."
+msgstr "Das Feld für den Titel des Eintrags gibt es nicht mehr. Wähle ein anderes."
+
 #: src/renderer/components/add-asset-button.tsx
 #: src/renderer/components/asset-pane.tsx
 msgid "The file {fileName} is added once it has a name and a description."
@@ -3248,6 +3273,10 @@ msgstr "Der Slug wird aus diesen Feldern geschrieben, in dieser Reihenfolge, wä
 msgid "The two ends of the slider."
 msgstr "Die beiden Enden des Schiebereglers."
 
+#: src/renderer/components/forms/collection-form.tsx
+msgid "The Value of the chosen field names each Entry."
+msgstr "Der Wert des gewählten Feldes benennt jeden Eintrag."
+
 #: src/renderer/components/history/project-change.tsx
 #: src/renderer/components/history/release-change.tsx
 msgid "The whole Project"
@@ -3356,6 +3385,10 @@ msgstr "Dieser Eintrag hat sich seit dem Anlegen nicht geändert."
 #: src/renderer/components/fields/entry/control.tsx
 msgid "This Entry is no longer available"
 msgstr "Diesen Eintrag gibt es nicht mehr"
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "This field can't hold the Entry title. Choose another one."
+msgstr "Dieses Feld eignet sich nicht für den Titel des Eintrags. Wähle ein anderes."
 
 #: src/renderer/lib/refusedValueText.ts
 msgid "This field can't hold what's in it. Please report it, so we can fix it."
@@ -3543,6 +3576,10 @@ msgstr "eindeutig"
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Unique"
 msgstr "Eindeutig"
+
+#: src/renderer/components/fields/entry-title.ts
+msgid "Untitled"
+msgstr "Ohne Titel"
 
 #. placeholder {0}: fieldDefinition.max
 #: src/renderer/components/fields/asset/control.tsx

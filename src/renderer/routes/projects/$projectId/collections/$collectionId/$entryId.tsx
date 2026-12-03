@@ -7,8 +7,6 @@ import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { queryOptions } from '@renderer/queries';
 
-import { flattenFieldDefinitions } from '@elek-io/core';
-
 export const Route = createFileRoute(
   '/projects/$projectId/collections/$collectionId/$entryId'
 )({
@@ -36,13 +34,7 @@ function ProjectCollectionEntryLayout(): ReactElement {
     Route,
     isReadingEntry || isReadingCollection || user === null || user === undefined
       ? undefined
-      : entryTitle({
-          entry,
-          fieldDefinitions: flattenFieldDefinitions(
-            collection.fieldDefinitions
-          ),
-          language: user.language,
-        })
+      : entryTitle({ entry, collection, language: user.language })
   );
 
   return <Outlet />;

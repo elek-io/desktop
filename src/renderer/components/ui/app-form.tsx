@@ -105,8 +105,9 @@ export interface FieldShellProps {
   rulesMarks?: ValueMark[];
   description?: ReactNode;
   /**
-   * Something about the Value that keeps nobody from saving, such as a
-   * translation it is still missing. A field that shows one also takes the
+   * Something about the Value that is no refusal of what it holds, such as a
+   * translation it is still missing, or a choice whose field is gone, which
+   * the form is blocked on as well. A field that shows one also takes the
    * warning border and surface on its control.
    */
   warning?: ReactNode;

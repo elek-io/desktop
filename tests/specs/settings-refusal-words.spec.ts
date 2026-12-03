@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import {
   createCollectionSchema,
   createComponentSchema,
+  entryTitleFieldTypeSchema,
   markdownFieldDefinitionSchema,
   numberFieldDefinitionSchema,
   slugFieldDefinitionSchema,
@@ -21,6 +22,7 @@ import {
   numberFieldDefinition,
   selectFieldDefinition,
   slugFieldDefinition,
+  textareaFieldDefinition,
   textFieldDefinition,
 } from '../helpers/collection.js';
 
@@ -28,12 +30,12 @@ import {
  * What the words for a refused setting answer for, checked without the app.
  *
  * `lib/settingsRefusals.ts` matches a refusal Core wrote its own English for by
- * the opening of its message, and anything it does not match falls to the one
- * sentence for a refusal nothing knows, which says nothing about what to
- * change. So every opening has to be text the installed Core really writes.
- * This triggers each of them against Core's own schemas, so a Core release that
- * rewords one fails here, where the words are still right, rather than on a
- * field where the sentence would go vague.
+ * the part of its message that stays the same, and anything it does not match
+ * falls to the one sentence for a refusal nothing knows, which says nothing
+ * about what to change. So every part has to be text the installed Core really
+ * writes. This triggers each of them against Core's own schemas, so a Core
+ * release that rewords one fails here, where the words are still right, rather
+ * than on a field where the sentence would go vague.
  *
  * It is the settings counterpart of `refusal-words.spec.ts`, which holds the
  * same line for the refusals an Entry's Values run into. What a field shows is
@@ -42,16 +44,31 @@ import {
 
 const A_COLLECTION = '16fd2706-8baf-433b-82eb-8c7fada847da';
 
-/** A Collection as its create form hands it over, around these definitions. */
+/**
+ * A Collection as its create form hands it over, around these definitions.
+ *
+ * It titles its Entries by the first definition that can, so a case drives the
+ * refusal it is about rather than the missing choice. A case about that choice
+ * passes its own.
+ */
 function collection(
-  fieldDefinitions: FieldDefinition[]
+  fieldDefinitions: FieldDefinition[],
+  entryTitleFieldDefinitionId = fieldDefinitions.find(
+    (fieldDefinition) =>
+      entryTitleFieldTypeSchema.safeParse(fieldDefinition.fieldType).success
+  )?.id
 ): CreateCollectionProps {
+  if (entryTitleFieldDefinitionId === undefined) {
+    throw new Error('None of these field definitions can title an Entry');
+  }
+
   return {
     projectId: A_COLLECTION,
     icon: 'home',
     name: { singular: { en: 'Article' }, plural: { en: 'Articles' } },
     description: { en: 'The articles of this blog' },
     slug: { singular: 'article', plural: 'articles' },
+    entryTitleFieldDefinitionId,
     fieldDefinitions,
   };
 }
@@ -252,6 +269,27 @@ const driven: {
       ),
   },
   {
+    key: 'goneEntryTitleField',
+    refused: () =>
+      // A Collection that titles its Entries by a field definition it does not
+      // hold, which is what removing that field leaves behind.
+      refusals(
+        createCollectionSchema,
+        collection([textFieldDefinition()], uuid())
+      ),
+  },
+  {
+    key: 'unusableEntryTitleField',
+    refused: () => {
+      // A textarea holds no single line to read, so it cannot title an Entry.
+      const retyped = textareaFieldDefinition();
+      return refusals(
+        createCollectionSchema,
+        collection([textFieldDefinition(), retyped], retyped.id)
+      );
+    },
+  },
+  {
     key: 'markdownDefault',
     refused: () =>
       refusals(
@@ -270,19 +308,19 @@ const driven: {
 ];
 
 test.describe('The words for a refused setting', () => {
-  test('every refusal Core words itself is matched by its opening', () => {
+  test('every refusal Core words itself is matched by its own text', () => {
     for (const { key, refused } of driven) {
-      const opening = settingsRefusals[key];
+      const part = settingsRefusals[key];
 
       expect(
-        refused().filter((message) => message.startsWith(opening)),
+        refused().filter((message) => message.includes(part)),
         `${key} matches nothing Core writes, so its words fall to the one sentence for a refusal nothing knows`
       ).not.toEqual([]);
     }
   });
 
-  test('every opening the settings match by is driven above', () => {
-    // So an opening added to the table without a refusal behind it fails here
+  test('every text the settings match by is driven above', () => {
+    // So a text added to the table without a refusal behind it fails here
     // rather than passing as watched.
     expect(driven.map(({ key }) => key).sort()).toEqual(
       Object.keys(settingsRefusals).sort()

@@ -120,10 +120,10 @@ export function SyncDialog({
  *
  * The Entry is named the way every other place names one, through
  * `entryTitle`, rather than by the id Core sent, so the row reads as the Entry
- * somebody wrote. Its Collection carries the field definitions that naming
- * needs, and the field's own label comes from wherever the field is defined:
- * the Collection for a field of its own, and the Component for a field inside
- * a Component item.
+ * somebody wrote. Its Collection carries the choice that naming needs, and the
+ * field's own label comes from wherever the field is defined: the Collection
+ * for a field of its own, and the Component for a field inside a Component
+ * item.
  */
 function SyncConflictList({
   references,
@@ -204,16 +204,15 @@ function SyncConflictList({
               });
         // Named the way every other place names an Entry, and left as the
         // field's own row while the Entry is still being read, so the row
-        // never shows an id of its own. An Entry is named by its Collection's
-        // fields, whichever field the broken reference sits in.
+        // never shows an id of its own. An Entry is named by the field its
+        // Collection chose, whichever field the broken reference sits in.
         const title =
-          entry === undefined || user === null || user === undefined
+          entry === undefined ||
+          collection === undefined ||
+          user === null ||
+          user === undefined
             ? undefined
-            : entryTitle({
-                entry,
-                fieldDefinitions: collectionDefinitions,
-                language: user.language,
-              });
+            : entryTitle({ entry, collection, language: user.language });
 
         return (
           <li

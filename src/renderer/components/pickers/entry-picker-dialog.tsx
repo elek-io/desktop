@@ -27,11 +27,7 @@ import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { cn } from '@renderer/lib/utils';
 import { queryOptions } from '@renderer/queries';
 
-import {
-  flattenFieldDefinitions,
-  type Collection,
-  type Entry,
-} from '@elek-io/core';
+import { type Collection, type Entry } from '@elek-io/core';
 
 // The one dialog that chooses Entries: the Entry field's Choose opens it, and
 // so does the markdown editor's Reference an Entry. Each Entry is a row like a
@@ -158,9 +154,7 @@ export function EntryPickerDialog({
           collection,
           title: entryTitle({
             entry,
-            fieldDefinitions: flattenFieldDefinitions(
-              collection.fieldDefinitions
-            ),
+            collection,
             language: titleLanguage,
           }),
         })),

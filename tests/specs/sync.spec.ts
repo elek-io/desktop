@@ -756,6 +756,10 @@ test.describe('Sync', () => {
         referenceFieldDefinition({ label: { en: 'Hero image' } }),
       ],
     });
+    const naming = textFieldDefinition({
+      slug: 'name',
+      label: { en: 'Name' },
+    });
     // Its own slug, since the arrangement below adds a Collection of its own
     // and Core refuses a second one under the same slug.
     const collection = await createCollectionViaIpc(mainWindow, {
@@ -764,16 +768,21 @@ test.describe('Sync', () => {
       slug: { singular: 'blog-post', plural: 'blog-posts' },
       fieldDefinitions: [
         textFieldDefinition(),
+        naming,
         referenceFieldDefinition(),
         dynamicFieldDefinition({ ofComponents: [component.id] }),
       ],
+      // The second field names the Entries, so each row below reads the field
+      // the Collection chose rather than the first one holding text.
+      entryTitleFieldDefinitionId: naming.id,
     });
     const section = uuid();
     const entry = await createEntryViaIpc(mainWindow, {
       projectId: project.id,
       collectionId: collection.id,
       values: {
-        title: stringValue({ en: 'Spring opening hours' }),
+        title: stringValue({ en: 'The first field' }),
+        name: stringValue({ en: 'Spring opening hours' }),
         related: referenceValue(),
         sections: componentValue([
           {
@@ -862,6 +871,7 @@ test.describe('Sync', () => {
     await expect(
       rows.filter({ hasText: 'Related' }).getByRole('link')
     ).toHaveText('Spring opening hours');
+    await expect(dialog.getByText('The first field')).toHaveCount(0);
 
     // The field inside the Component item keeps a row of its own, named by the
     // label that Component gave it rather than by the Collection's label for

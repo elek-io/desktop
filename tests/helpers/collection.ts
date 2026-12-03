@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import {
+  entryTitleFieldTypeSchema,
+  flattenFieldDefinitions,
   uuid,
   type AssetFieldDefinition,
   type Collection,
@@ -9,6 +11,7 @@ import {
   type DatetimeFieldDefinition,
   type DynamicFieldDefinition,
   type EmailFieldDefinition,
+  type FieldDefinitionOrGroup,
   type FieldType,
   type Ipv4FieldDefinition,
   type MarkdownFieldDefinition,
@@ -534,17 +537,47 @@ export function assetFieldDefinition(
 }
 
 /**
+ * The field definition these ones title an Entry by: the first of them whose
+ * type can, at the top level or inside a group.
+ *
+ * Core requires every Collection to name one, so a caller that passes field
+ * definitions of its own gets the same answer the create form offers rather
+ * than having to pick an id by hand. A set that holds no one-line field
+ * definition cannot title an Entry at all, so it says so here instead of
+ * reaching Core as a `BadRequest`.
+ */
+function entryTitleFieldDefinitionIdOf(
+  fieldDefinitions: FieldDefinitionOrGroup[]
+): string {
+  const titling = flattenFieldDefinitions(fieldDefinitions).find(
+    (fieldDefinition) =>
+      entryTitleFieldTypeSchema.safeParse(fieldDefinition.fieldType).success
+  );
+
+  if (titling === undefined) {
+    throw new Error(
+      'None of these field definitions can title an Entry, so Core refuses the Collection. Add a one-line field definition or pass entryTitleFieldDefinitionId.'
+    );
+  }
+  return titling.id;
+}
+
+/**
  * Create a Collection directly over IPC, bypassing the UI.
  *
  * Use this to arrange a precondition a test depends on but does not itself
  * verify. `projectId` is required, everything else defaults to a valid
- * single-language Collection with one required text field ("title"). To
- * exercise the create flow through the form, use `createCollection`.
+ * single-language Collection with one required text field ("title"), titling
+ * its Entries by the first field definition that can. To exercise the create
+ * flow through the form, use `createCollection`.
  */
 export async function createCollectionViaIpc(
   page: Page,
   overrides: Partial<CreateCollectionProps> & { projectId: string }
 ): Promise<Collection> {
+  const fieldDefinitions = overrides.fieldDefinitions ?? [
+    textFieldDefinition(),
+  ];
   const props: CreateCollectionProps = {
     icon: 'home',
     name: {
@@ -556,8 +589,10 @@ export async function createCollectionViaIpc(
       singular: 'article',
       plural: 'articles',
     },
-    fieldDefinitions: [textFieldDefinition()],
+    entryTitleFieldDefinitionId:
+      entryTitleFieldDefinitionIdOf(fieldDefinitions),
     ...overrides,
+    fieldDefinitions,
   };
 
   return page.evaluate(
@@ -803,9 +838,31 @@ export async function addFieldDefinition(
 }
 
 /**
+ * Choose the field whose Value titles this Collection's Entries, by the label
+ * that field carries.
+ *
+ * Core takes no Collection without the choice, so every create through the
+ * form makes it. The options are portaled out of the page, so the option is
+ * found on the window rather than inside the main area.
+ */
+export async function chooseEntryTitleField(
+  page: Page,
+  label: string
+): Promise<void> {
+  await page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Entry title', exact: true })
+    .click();
+  await page.getByRole('option', { name: label, exact: true }).click();
+}
+
+/**
  * Create a Collection through the form and wait for the redirect to its detail
  * page. Starts on the Collection create route, returns the new Collection's id
  * parsed from the resulting route.
+ *
+ * Its one field is also the field its Entries are titled by, which Core
+ * requires a Collection to name.
  */
 export async function createCollection(
   page: Page,
@@ -820,6 +877,7 @@ export async function createCollection(
 ): Promise<string> {
   await fillCollectionForm(page, props);
   await addFieldDefinition(page, props.field);
+  await chooseEntryTitleField(page, props.field.label);
 
   await page
     .getByRole('main')

@@ -20,7 +20,6 @@ import {
   flattenFieldDefinitions,
   type Collection,
   type Entry,
-  type FieldDefinition,
   type Project,
   type SupportedLanguage,
 } from '@elek-io/core';
@@ -47,13 +46,11 @@ function EntryRow({
   entry,
   collection,
   project,
-  fieldDefinitions,
   missing,
 }: {
   entry: Entry;
   collection: Collection;
   project: Project;
-  fieldDefinitions: FieldDefinition[];
   /** How many required Values each language is missing, or null while unknown. */
   missing: Map<SupportedLanguage, number> | null;
 }): ReactElement {
@@ -64,7 +61,7 @@ function EntryRow({
   } = useProject();
   const title = entryTitle({
     entry,
-    fieldDefinitions,
+    collection,
     language: user?.language ?? project.settings.language.default,
   });
   // The first language that misses a Value, and how many, which is what a
@@ -206,15 +203,18 @@ export function EntryListPane({
 
   // The filter reads each row's own title, in the language the row shows it
   // in, so what is typed matches what is on screen rather than the Project's
-  // default language.
+  // default language. The Collection holds the field a title is read from, so
+  // while it has not arrived nothing is named and nothing matches, which is
+  // the same answer the rows give.
   const shownLanguage = user?.language ?? defaultLanguage;
   const needle = filter.trim().toLowerCase();
   const shown = (entries ?? []).filter(
     (entry) =>
       needle === '' ||
-      entryTitle({ entry, fieldDefinitions, language: shownLanguage })
-        .toLowerCase()
-        .includes(needle)
+      (collection !== undefined &&
+        entryTitle({ entry, collection, language: shownLanguage })
+          .toLowerCase()
+          .includes(needle))
   );
 
   return (
@@ -295,7 +295,6 @@ export function EntryListPane({
                   entry={entry}
                   collection={collection}
                   project={project}
-                  fieldDefinitions={fieldDefinitions}
                   missing={missingByEntry.get(entry.id) ?? null}
                 />
               ))}

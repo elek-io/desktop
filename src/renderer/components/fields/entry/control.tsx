@@ -24,7 +24,6 @@ import { cn } from '@renderer/lib/utils';
 import { queryOptions } from '@renderer/queries';
 
 import {
-  flattenFieldDefinitions,
   type Collection,
   type EntryFieldDefinition,
   type ValueContentReferenceToEntry,
@@ -114,9 +113,7 @@ export function EntryControl<TFieldValues extends FieldValues>({
           collection,
           title: entryTitle({
             entry,
-            fieldDefinitions: flattenFieldDefinitions(
-              collection.fieldDefinitions
-            ),
+            collection,
             language: titleLanguage,
           }),
         }));

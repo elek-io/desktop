@@ -347,6 +347,10 @@ msgstr "A field that is gone"
 msgid "A Field was renamed to {slug}"
 msgstr "A Field was renamed to {slug}"
 
+#: src/renderer/components/forms/collection-form.tsx
+msgid "A field with no label"
+msgstr "A field with no label"
+
 #: src/renderer/lib/release.ts
 msgid "A language was added"
 msgstr "A language was added"
@@ -433,6 +437,10 @@ msgstr "Add a name, or clear the email to send this anonymously."
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "Add a text field first, then come back to choose it."
 msgstr "Add a text field first, then come back to choose it."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Add a text field, then choose it for the Entry title."
+msgstr "Add a text field, then choose it for the Entry title."
 
 #: src/renderer/components/report-dialog.tsx
 msgid "Add an email, or clear your name to send this anonymously."
@@ -881,6 +889,10 @@ msgstr "Choose a time."
 #: src/renderer/lib/settingsRefusals.ts
 msgid "Choose the Default Value from the options above."
 msgstr "Choose the Default Value from the options above."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Choose the field for the Entry title."
+msgstr "Choose the field for the Entry title."
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Clock"
@@ -1537,6 +1549,11 @@ msgstr "Entry saved"
 #: src/renderer/components/history/settings-change.tsx
 msgid "Entry slug"
 msgstr "Entry slug"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Entry title"
+msgstr "Entry title"
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Euro"
@@ -2879,6 +2896,10 @@ msgstr "Somebody else kept syncing with the Git repository while this sync ran. 
 msgid "Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project."
 msgstr "Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project."
 
+#: src/renderer/lib/sync.ts
+msgid "Something outside elek.io Desktop opened another version of this Project's files, so they cannot be synced. Ask whoever set up this Project."
+msgstr "Something outside elek.io Desktop opened another version of this Project's files, so they cannot be synced. Ask whoever set up this Project."
+
 #: src/main/index.ts
 msgid "Something went wrong while starting, so no window could open. Starting it again is the first thing to try."
 msgstr "Something went wrong while starting, so no window could open. Starting it again is the first thing to try."
@@ -3110,6 +3131,10 @@ msgstr "The Field {slug} was turned on or off"
 msgid "The Field {slug} writes its Values differently"
 msgstr "The Field {slug} writes its Values differently"
 
+#: src/renderer/lib/settingsRefusals.ts
+msgid "The field for the Entry title is gone. Choose another one."
+msgstr "The field for the Entry title is gone. Choose another one."
+
 #: src/renderer/components/add-asset-button.tsx
 #: src/renderer/components/asset-pane.tsx
 msgid "The file {fileName} is added once it has a name and a description."
@@ -3247,6 +3272,10 @@ msgstr "The slug is written from these fields, in this order, while an Entry is 
 msgid "The two ends of the slider."
 msgstr "The two ends of the slider."
 
+#: src/renderer/components/forms/collection-form.tsx
+msgid "The Value of the chosen field names each Entry."
+msgstr "The Value of the chosen field names each Entry."
+
 #: src/renderer/components/history/project-change.tsx
 #: src/renderer/components/history/release-change.tsx
 msgid "The whole Project"
@@ -3355,6 +3384,10 @@ msgstr "This Entry has not changed since it was created."
 #: src/renderer/components/fields/entry/control.tsx
 msgid "This Entry is no longer available"
 msgstr "This Entry is no longer available"
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "This field can't hold the Entry title. Choose another one."
+msgstr "This field can't hold the Entry title. Choose another one."
 
 #: src/renderer/lib/refusedValueText.ts
 msgid "This field can't hold what's in it. Please report it, so we can fix it."
@@ -3542,6 +3575,10 @@ msgstr "unique"
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Unique"
 msgstr "Unique"
+
+#: src/renderer/components/fields/entry-title.ts
+msgid "Untitled"
+msgstr "Untitled"
 
 #. placeholder {0}: fieldDefinition.max
 #: src/renderer/components/fields/asset/control.tsx

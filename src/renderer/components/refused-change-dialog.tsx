@@ -384,16 +384,13 @@ function RefusedChange({
     const collection = collectionOf(issue);
 
     if (entry === undefined || collection === undefined) {
-      // Only while the lists are still being read. The Entry is named by the
-      // start of its id then, as every other list does where nothing names it.
+      // Only while the lists are still being read, since the Collection is
+      // what holds the field an Entry is named by. The start of its id stands
+      // for it until they arrive.
       return issue.entryId.slice(0, 8);
     }
 
-    return entryTitle({
-      entry,
-      fieldDefinitions: flattenFieldDefinitions(collection.fieldDefinitions),
-      language,
-    });
+    return entryTitle({ entry, collection, language });
   }
 
   /** That Collection by its plural name, or nothing while it is being read. */

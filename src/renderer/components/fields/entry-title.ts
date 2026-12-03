@@ -1,45 +1,60 @@
+import { t } from '@lingui/core/macro';
+
 import { fieldModule } from '@renderer/components/fields';
 
-import type { Entry, FieldDefinition, SupportedLanguage } from '@elek-io/core';
+import {
+  flattenFieldDefinitions,
+  type Collection,
+  type Entry,
+  type SupportedLanguage,
+} from '@elek-io/core';
 
 /**
  * The one way Desktop names an Entry.
  *
- * An Entry has no title of its own yet, so it is named by the first of its
- * Collection's fields that holds text, in the language the screen shows and
- * otherwise in any language that holds something. Which of a type's Values can
- * name an Entry is the type's own answer, so each is asked for it. Where
- * nothing does, the start of the Entry's id stands in, so a row, a picker and a
- * breadcrumb always say something.
+ * An Entry has no title of its own, so it is named by the one field its
+ * Collection chose for that, which Core keeps in
+ * `entryTitleFieldDefinitionId`. Only that field is read, so reordering a
+ * Collection's fields renames nothing. Core allows a one-line field type
+ * there, and that type's own module answers what its Value reads as, in the
+ * language the screen shows and otherwise in any language that holds
+ * something.
+ *
+ * Where the chosen field holds nothing in any language, ci's word for an Entry
+ * without a title stands in, so a row, a picker and a breadcrumb always say
+ * something rather than an id, see ci's `docs/desktop.md`.
  *
  * Every place that names an Entry calls this: the list of Entries, the Entry
- * and Asset pickers, the markdown editor's reference picker and the breadcrumb.
- *
- * @todo Let an editor pick which field titles an Entry.
+ * picker, the markdown editor's reference picker, the breadcrumb, the History
+ * and the sync dialog.
  */
 export function entryTitle({
   entry,
-  fieldDefinitions,
+  collection,
   language,
 }: {
   entry: Entry;
-  /** The Collection's flattened field definitions, in their own order. */
-  fieldDefinitions: FieldDefinition[];
+  /** The Collection the Entry belongs to, which holds the choice. */
+  collection: Collection;
   /** The language the screen shows, preferred over every other. */
   language: SupportedLanguage;
 }): string {
-  for (const fieldDefinition of fieldDefinitions) {
-    const value = entry.values[fieldDefinition.slug];
-    if (value === undefined) {
-      continue;
-    }
-    const title = fieldModule(fieldDefinition).titleText({
-      content: value.content,
-      language,
-    });
-    if (title !== null && title !== '') {
-      return title;
-    }
-  }
-  return entry.id.slice(0, 8);
+  const fieldDefinition = flattenFieldDefinitions(
+    collection.fieldDefinitions
+  ).find(
+    (candidate) => candidate.id === collection.entryTitleFieldDefinitionId
+  );
+  const value =
+    fieldDefinition === undefined
+      ? undefined
+      : entry.values[fieldDefinition.slug];
+  const title =
+    fieldDefinition === undefined || value === undefined
+      ? null
+      : fieldModule(fieldDefinition).titleText({
+          content: value.content,
+          language,
+        });
+
+  return title === null || title === '' ? t`Untitled` : title;
 }

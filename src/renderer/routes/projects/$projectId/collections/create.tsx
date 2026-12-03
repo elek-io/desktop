@@ -87,6 +87,10 @@ function ProjectCollectionCreate(): ReactElement {
         singular: '',
         plural: '',
       },
+      // A Collection has no field yet, so there is nothing to title its
+      // Entries by either. The form says so below Save until the editor has
+      // added a field and chosen it, which Core requires.
+      entryTitleFieldDefinitionId: '',
       fieldDefinitions: [],
     },
     // A key per Project language, filled from the query rather than reset in an
@@ -115,6 +119,7 @@ function ProjectCollectionCreate(): ReactElement {
               singular: '',
               plural: '',
             },
+            entryTitleFieldDefinitionId: '',
             fieldDefinitions: [],
           },
         }),

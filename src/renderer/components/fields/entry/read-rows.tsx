@@ -16,8 +16,6 @@ import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { type ValueMark } from '@renderer/lib/valueMarks';
 import { queryOptions } from '@renderer/queries';
 
-import { flattenFieldDefinitions } from '@elek-io/core';
-
 import { type FieldTypeReadRowsProps } from '../module';
 
 // What a change shows of an Entry field: a row per Entry it points at, with its
@@ -90,7 +88,7 @@ function EntryRow({
       // app is read in, as the rows of the History name one.
       name={entryTitle({
         entry,
-        fieldDefinitions: flattenFieldDefinitions(collection.fieldDefinitions),
+        collection,
         language: user.language,
       })}
       line={translateContent({

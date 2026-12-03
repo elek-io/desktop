@@ -13,6 +13,7 @@ import { createAssetViaIpc, makeTempFile, pngBytes } from '../helpers/asset.js';
 import {
   addFieldDefinition,
   assetFieldDefinition,
+  chooseEntryTitleField,
   chooseFieldDefinition,
   collectionIconPicker,
   collectionIconPopup,
@@ -37,6 +38,7 @@ import {
   componentValue,
   createEntryViaIpc,
   entryReferencesValue,
+  entryRow,
   navigateToEntryUpdate,
   readEntryViaIpc,
   stringValue,
@@ -986,6 +988,262 @@ test.describe('Collections', () => {
     ).toEqual(['title', 'teaser']);
   });
 
+  test('offers the fields that can name an Entry and saves the chosen one', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await navigateToCollectionCreate(mainWindow, project.id);
+    const settings = mainWindow.getByRole('main');
+    const create = settings.getByRole('button', { name: 'Create Collection' });
+    // Found on the window rather than inside the main area, so it stands for
+    // the choice itself wherever it is read from: the field that holds it is
+    // matched by having it, which a locator rooted in another element cannot
+    // be.
+    const choice = mainWindow.getByRole('combobox', {
+      name: 'Entry title',
+      exact: true,
+    });
+    const reasonBesideTheChoice = mainWindow
+      .locator('[data-slot="field"]', { has: choice })
+      .locator('[data-slot="field-warning"]');
+    const reasonBelowSave = mainWindow.locator(
+      '[data-slot="form-blocked-reason"]'
+    );
+
+    // Nothing is filled in yet, so this Collection is missing every text as
+    // well. The choice is what the page says anyway, because Core refuses a
+    // Collection without it whatever else is still missing.
+    await expect(reasonBelowSave).toHaveText(
+      'Add a text field, then choose it for the Entry title.'
+    );
+
+    await fillCollectionForm(mainWindow, settingsOf);
+
+    // A Collection with no field has nothing to name its Entries by, so the
+    // page says what to add first, beside the choice and below Save, and
+    // pressing Create does nothing at all.
+    await expect(reasonBesideTheChoice).toHaveText(
+      'Add a text field, then choose it for the Entry title.'
+    );
+    await expect(reasonBelowSave).toHaveText(
+      'Add a text field, then choose it for the Entry title.'
+    );
+    await expect(create).toHaveAttribute('aria-disabled', 'true');
+    // Create keeps its place in the tab order, so what holds the save is the
+    // form rather than a control nobody can reach: Enter in a field raises a
+    // submit of its own and saves nothing either.
+    await settings
+      .getByLabel('Collection name', { exact: true })
+      .press('Enter');
+    await expect(mainWindow).toHaveURL(
+      /#\/projects\/[^/]+\/collections\/create/
+    );
+
+    // Three fields, of which one holds a single line. Core names which types
+    // can title an Entry, so a textarea and a number are not offered.
+    await addFieldDefinition(mainWindow, { label: 'Title' });
+    await addFieldDefinition(mainWindow, {
+      label: 'Teaser',
+      fieldType: 'textarea',
+    });
+    await addFieldDefinition(mainWindow, {
+      label: 'Rating',
+      fieldType: 'number',
+    });
+
+    // A field that could name an Entry is there, so the reason changes to the
+    // choice itself, which Core takes no Collection without.
+    await expect(reasonBesideTheChoice).toHaveText(
+      'Choose the field for the Entry title.'
+    );
+    await expect(reasonBelowSave).toHaveText(
+      'Choose the field for the Entry title.'
+    );
+    await expect(create).toHaveAttribute('aria-disabled', 'true');
+
+    await choice.click();
+    expect(
+      await mainWindow.getByRole('option').allInnerTexts(),
+      'the choice offers a field whose type cannot name an Entry'
+    ).toEqual(['Title']);
+    await mainWindow
+      .getByRole('option', { name: 'Title', exact: true })
+      .click();
+    await expect(reasonBesideTheChoice).toHaveCount(0);
+    await expect(reasonBelowSave).toHaveCount(0);
+
+    await create.click();
+    await expect(mainWindow).toHaveURL(
+      /#\/projects\/[^/]+\/collections\/[0-9a-f-]{36}$/
+    );
+    const collectionId = new URL(mainWindow.url()).hash.split('/')[4] ?? '';
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collectionId,
+    });
+    const title = flattenFieldDefinitions(saved.fieldDefinitions).find(
+      (found) => found.slug === 'title'
+    );
+    expect(saved.entryTitleFieldDefinitionId).toBe(title?.id);
+  });
+
+  test('waits for another choice once the chosen field is gone or retyped', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // Two fields that could name an Entry, the first of which does.
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        textFieldDefinition({
+          slug: 'name',
+          label: { en: 'Name' },
+          isRequired: false,
+        }),
+      ],
+    });
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const settings = mainWindow.getByRole('main');
+    const save = mainWindow.getByRole('button', { name: 'Save' });
+    const choice = mainWindow.getByRole('combobox', {
+      name: 'Entry title',
+      exact: true,
+    });
+    const reasonBesideTheChoice = mainWindow
+      .locator('[data-slot="field"]', { has: choice })
+      .locator('[data-slot="field-warning"]');
+    const reasonBelowSave = mainWindow.locator(
+      '[data-slot="form-blocked-reason"]'
+    );
+    // The settings open on the field the Collection already names, so the
+    // choice is read as well as made here.
+    await expect(choice.locator('[data-slot="select-value"]')).toHaveText(
+      'Title'
+    );
+
+    // Taking the chosen field to a type that holds no single line keeps Save
+    // blocked, with the reason beside the choice.
+    const pane = await chooseFieldDefinition(mainWindow, 'Title');
+    await pane.getByRole('combobox', { name: 'Type', exact: true }).click();
+    await mainWindow
+      .getByRole('option', { name: 'textarea', exact: true })
+      .click();
+    await expect(reasonBesideTheChoice).toHaveText(
+      "This field can't hold the Entry title. Choose another one."
+    );
+    await expect(reasonBelowSave).toHaveText(
+      "This field can't hold the Entry title. Choose another one."
+    );
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    // Enter in a field raises a submit of its own, which the form ignores
+    // while it is blocked, so nothing reaches Core and the page stays.
+    await settings
+      .getByLabel('Collection name', { exact: true })
+      .press('Enter');
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}/update`)
+    );
+
+    // Taking it back and removing it instead says the other reason, in the
+    // same two places.
+    await pane.getByRole('combobox', { name: 'Type', exact: true }).click();
+    await mainWindow.getByRole('option', { name: 'text', exact: true }).click();
+    await expect(reasonBesideTheChoice).toHaveCount(0);
+    await mainWindow.getByRole('button', { name: 'More for Title' }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Remove field' }).click();
+    await expect(reasonBesideTheChoice).toHaveText(
+      'The field for the Entry title is gone. Choose another one.'
+    );
+    // The form still holds the id of the field that went, which is nothing an
+    // editor can read, so the control shows nothing rather than that id.
+    await expect(choice.locator('[data-slot="select-value"]')).toHaveText('');
+    await expect(
+      mainWindow.getByText(collection.entryTitleFieldDefinitionId)
+    ).toHaveCount(0);
+    await expect(reasonBelowSave).toHaveText(
+      'The field for the Entry title is gone. Choose another one.'
+    );
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+
+    // The other field settles it, and the save reaches Core with it.
+    await chooseEntryTitleField(mainWindow, 'Name');
+    await expect(reasonBesideTheChoice).toHaveCount(0);
+    await expect(reasonBelowSave).toHaveCount(0);
+    await save.click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    const name = flattenFieldDefinitions(saved.fieldDefinitions).find(
+      (found) => found.slug === 'name'
+    );
+    expect(saved.entryTitleFieldDefinitionId).toBe(name?.id);
+  });
+
+  test('keeps an Entry named by the chosen field when the fields are reordered', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // The second field names the Entries, so the first one holding text is no
+    // longer what names them.
+    const naming = textFieldDefinition({
+      slug: 'name',
+      label: { en: 'Name' },
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition(), naming],
+      entryTitleFieldDefinitionId: naming.id,
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'The first field' }),
+        name: stringValue({ en: 'Ada Lovelace' }),
+      },
+    });
+    await navigateToCollection(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(entryRow(mainWindow, 'Ada Lovelace')).toBeVisible();
+    await expect(entryRow(mainWindow, 'The first field')).toHaveCount(0);
+
+    // Moving the chosen field to the front and the other one behind it is
+    // exactly what used to rename every Entry of the Collection.
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await chooseFieldDefinition(mainWindow, 'Name');
+    await mainWindow.getByRole('button', { name: 'More for Name' }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Move up' }).click();
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(
+      flattenFieldDefinitions(saved.fieldDefinitions).map((found) => found.slug)
+    ).toEqual(['name', 'title']);
+    expect(saved.entryTitleFieldDefinitionId).toBe(naming.id);
+    await expect(entryRow(mainWindow, 'Ada Lovelace')).toBeVisible();
+  });
+
   test('follows each edit in the preview and keeps the field its id', async ({
     mainWindow,
   }) => {
@@ -1081,15 +1339,28 @@ test.describe('Collections', () => {
   }) => {
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);
+    // A second one-line field titles the Entries, so the field this test
+    // retypes is not the one the Collection is named by: a Collection whose
+    // chosen field becomes a type that cannot title an Entry is not saved at
+    // all.
+    const naming = textFieldDefinition({
+      slug: 'headline',
+      label: { en: 'Headline' },
+      isRequired: false,
+    });
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
-      fieldDefinitions: [textFieldDefinition()],
+      fieldDefinitions: [textFieldDefinition(), naming],
+      entryTitleFieldDefinitionId: naming.id,
     });
     const stored = collection.fieldDefinitions[0];
     const entry = await createEntryViaIpc(mainWindow, {
       projectId: project.id,
       collectionId: collection.id,
-      values: { title: stringValue({ en: 'Launch day' }) },
+      values: {
+        title: stringValue({ en: 'Launch day' }),
+        headline: stringValue({ en: 'Launch' }),
+      },
     });
 
     await navigateToCollectionSettings(mainWindow, {
@@ -2017,6 +2288,11 @@ test.describe('Collections', () => {
     const project = await createProjectViaIpc(mainWindow);
     await navigateToCollectionCreate(mainWindow, project.id);
     await fillCollectionForm(mainWindow, settingsOf);
+    // A field to title the Entries by, which Core takes no Collection
+    // without, so what the page refuses below is the field under test rather
+    // than the missing choice.
+    await addFieldDefinition(mainWindow, { label: 'Title' });
+    await chooseEntryTitleField(mainWindow, 'Title');
     const create = mainWindow
       .getByRole('main')
       .getByRole('button', { name: 'Create Collection' });
@@ -2097,6 +2373,7 @@ test.describe('Collections', () => {
       isUnique: true,
       defaultValue: 'Untitled',
     });
+    await chooseEntryTitleField(mainWindow, 'Title');
     await mainWindow
       .getByRole('main')
       .getByRole('button', { name: 'Create Collection' })
@@ -2178,6 +2455,9 @@ test.describe('Collections', () => {
       }
     }
 
+    // The one of the 18 that titles the Entries, which the choice offers by
+    // its label among the one-line types alone.
+    await chooseEntryTitleField(mainWindow, 'A text field');
     await mainWindow
       .getByRole('main')
       .getByRole('button', { name: 'Create Collection' })
@@ -2224,6 +2504,9 @@ test.describe('Collections', () => {
       pane.getByLabel('Option 2 label', { exact: true })
     ).toHaveCount(0);
 
+    // A select holds one line, so it is a field the Entries can be titled by,
+    // and this Collection's only one.
+    await chooseEntryTitleField(mainWindow, 'Style');
     await mainWindow
       .getByRole('main')
       .getByRole('button', { name: 'Create Collection' })
@@ -2356,6 +2639,7 @@ test.describe('Collections', () => {
     await navigateToCollectionCreate(mainWindow, project.id);
     await fillCollectionForm(mainWindow, settingsOf);
     await addFieldDefinition(mainWindow, { label: 'Title' });
+    await chooseEntryTitleField(mainWindow, 'Title');
     const settings = mainWindow.getByRole('main');
     const create = settings.getByRole('button', { name: 'Create Collection' });
     await create.click();

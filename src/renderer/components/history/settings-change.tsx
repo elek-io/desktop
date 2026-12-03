@@ -40,6 +40,7 @@ import {
 import { queryOptions } from '@renderer/queries';
 
 import {
+  flattenFieldDefinitions,
   type Collection,
   type Component,
   type GitCommit,
@@ -379,6 +380,23 @@ export function CollectionChange({
     method === 'create' ? undefined : changeBefore(history, commit);
   const isMarked =
     method !== 'create' && method !== 'delete' && previous !== undefined;
+  /** The label of the field this Collection titled its Entries by. */
+  const entryTitleFieldLabel = (collection: Collection | undefined): string => {
+    if (collection === undefined) {
+      return '';
+    }
+    const titling = flattenFieldDefinitions(collection.fieldDefinitions).find(
+      (fieldDefinition) =>
+        fieldDefinition.id === collection.entryTitleFieldDefinitionId
+    );
+
+    return titling === undefined
+      ? ''
+      : translateContent({
+          key: 'fieldDefinition.label',
+          record: titling.label,
+        });
+  };
 
   // A change that deleted the Collection has no state after it to read.
   const afterQuery = useQueryNoError({
@@ -460,6 +478,21 @@ export function CollectionChange({
     before: before === undefined ? '' : collectionIconWord(before.icon),
     after: after === undefined ? '' : collectionIconWord(after.icon),
     isMarked,
+    readsAsWords: false,
+  });
+  // The field that titles an Entry reads as that field's own label, as the
+  // settings show it. The ids are what decide whether the choice changed,
+  // since the label of a field that stayed chosen can change on its own, as a
+  // Value is compared by what is stored rather than by what it reads as. It is
+  // one choice rather than words, so a change shows the old label beside the
+  // new.
+  const entryTitleReading = textReading({
+    before: entryTitleFieldLabel(before),
+    after: entryTitleFieldLabel(after),
+    isMarked:
+      isMarked &&
+      before?.entryTitleFieldDefinitionId !==
+        after?.entryTitleFieldDefinitionId,
     readsAsWords: false,
   });
   // A create and a delete mark nothing, so neither is given a state to mark
@@ -577,6 +610,15 @@ export function CollectionChange({
         className="col-span-12"
       >
         <ReadValue marks={descriptionReading.marks} />
+      </ReadField>
+      {/* The choice stands where the settings put it, above the fields it is
+      made from. */}
+      <ReadField
+        label={<Trans>Entry title</Trans>}
+        isChanged={entryTitleReading.isChanged}
+        className="col-span-12 @min-[344px]:col-span-6"
+      >
+        <ReadValue marks={entryTitleReading.marks} />
       </ReadField>
     </SettingsChange>
   );

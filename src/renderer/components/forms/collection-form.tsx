@@ -2,6 +2,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { type ReactElement, type ReactNode } from 'react';
 import {
+  useWatch,
   type FieldPath,
   type FieldValues,
   type SubmitHandler,
@@ -25,10 +26,28 @@ import {
   TextControl,
 } from '@renderer/components/ui/field-controls';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@renderer/components/ui/select';
 import { type DefinitionsEditorState } from '@renderer/hooks/useDefinitionsEditor';
+import { useProject } from '@renderer/hooks/useProject';
 import { alwaysFilledFieldRules, uniqueNote } from '@renderer/lib/fieldRules';
+import {
+  goneEntryTitleFieldText,
+  unusableEntryTitleFieldText,
+} from '@renderer/lib/settingsRefusals';
 
-import { type Project, type SupportedLanguage } from '@elek-io/core';
+import {
+  entryTitleFieldTypeSchema,
+  flattenFieldDefinitions,
+  type FieldDefinition,
+  type Project,
+  type SupportedLanguage,
+} from '@elek-io/core';
 
 // A Collection's settings: one page with its names, its slugs and its
 // description, then the fields it defines as editors see them, and the pane of
@@ -67,7 +86,11 @@ interface CollectionFormProps<
   onLanguageChange: (language: SupportedLanguage) => void;
   /** How many texts each language is still missing. */
   missingByLanguage: Map<SupportedLanguage, number>;
-  /** Why the Collection cannot be saved yet, see `AppForm`. */
+  /**
+   * Why the page knows the Collection cannot be saved yet, such as a language
+   * that is missing a text, see `AppForm`. The choice of the field that titles
+   * an Entry is added to it here, since the form is what holds that choice.
+   */
   blockedBy?: string | undefined;
   onFormSubmit?: SubmitHandler<TTransformedValues>;
   /** The page's title, which turns the leave guard on, see `AppForm`. */
@@ -93,6 +116,7 @@ export function CollectionForm<
   unsavedChangesTitle,
 }: CollectionFormProps<TFieldValues, TTransformedValues>): ReactElement {
   const { t } = useLingui();
+  const { translateContent } = useProject();
   const supportedLanguages = project.settings.language.supported;
   // Every form this serves holds these keys, but react-hook-form's FieldPath
   // cannot resolve a literal path for an unresolved generic, so each name is
@@ -105,6 +129,52 @@ export function CollectionForm<
   // saves rather than in the schema, so the field says it beside what the
   // schema says.
   const unique = [uniqueNote()];
+  // Every field definition of this Collection, a group's members included, as
+  // the form holds them right now, so the choice below follows an edit nobody
+  // has saved yet.
+  const fieldDefinitions = flattenFieldDefinitions(definitions.list);
+  // The ones Core lets title an Entry, which is exactly what the choice
+  // offers: Core owns that list, so Desktop keeps none of its own.
+  const titleFields = fieldDefinitions.filter(
+    (fieldDefinition) =>
+      entryTitleFieldTypeSchema.safeParse(fieldDefinition.fieldType).success
+  );
+  // A field by the label somebody gave it, the way every other part of this
+  // screen names one. A field nobody has named yet reads as what it is, since
+  // an option with no words is nothing to choose.
+  const fieldLabel = (fieldDefinition: FieldDefinition): string => {
+    const label = translateContent({
+      key: 'fieldDefinition.label',
+      record: fieldDefinition.label,
+    });
+
+    return label === '' ? t`A field with no label` : label;
+  };
+  const chosenTitleFieldId: unknown = useWatch({
+    control: collectionForm.control,
+    name: path('entryTitleFieldDefinitionId'),
+  });
+  const standsChosen = titleFields.some(
+    (fieldDefinition) => fieldDefinition.id === chosenTitleFieldId
+  );
+  // Why the Collection cannot be saved while no field of it titles its
+  // Entries. Core refuses the same two cases after a save, and both read the
+  // same sentence, see `lib/settingsRefusals.ts`.
+  const entryTitleBlockedBy = standsChosen
+    ? undefined
+    : titleFields.length === 0
+      ? t`Add a text field, then choose it for the Entry title.`
+      : typeof chosenTitleFieldId !== 'string' || chosenTitleFieldId === ''
+        ? t`Choose the field for the Entry title.`
+        : fieldDefinitions.some(
+              (fieldDefinition) => fieldDefinition.id === chosenTitleFieldId
+            )
+          ? unusableEntryTitleFieldText()
+          : goneEntryTitleFieldText();
+  // The one reason below Save. The choice comes first, because a Collection
+  // with no field to name its Entries by is refused whatever else is still
+  // missing.
+  const blocked = entryTitleBlockedBy ?? blockedBy;
   // Whether the pane beside the fields has anything to show, which is what
   // decides if the screen draws a second pane at all.
   const hasPane = definitions.isAddingField || definitions.chosen !== undefined;
@@ -114,7 +184,7 @@ export function CollectionForm<
       form={collectionForm}
       schema={schema}
       onSubmit={onFormSubmit}
-      blockedBy={blockedBy}
+      blockedBy={blocked}
       unsavedChangesTitle={unsavedChangesTitle}
       className="flex min-h-0 flex-1"
       fieldsetClassName="flex min-h-0 w-full flex-1"
@@ -127,7 +197,7 @@ export function CollectionForm<
             <PaneHead className="pb-1.5">
               <h1 className="min-w-0 flex-1 truncate text-h3">{title}</h1>
               {more}
-              <FormActions form={collectionForm} blockedBy={blockedBy}>
+              <FormActions form={collectionForm} blockedBy={blocked}>
                 {submit}
               </FormActions>
             </PaneHead>
@@ -276,6 +346,61 @@ export function CollectionForm<
                 >
                   {({ field, controlProps }) => (
                     <TextareaControl field={field} rows={2} {...controlProps} />
+                  )}
+                </AppField>
+
+                {/* The choice stands right above the fields it is made from,
+                so what names an Entry is read next to the fields that could.
+                Its words say what is wrong where the choice no longer holds,
+                which is the same thing the line below Save says. */}
+                <AppField
+                  form={collectionForm}
+                  name={path('entryTitleFieldDefinitionId')}
+                  label={<Trans>Entry title</Trans>}
+                  {...(entryTitleBlockedBy === undefined
+                    ? {}
+                    : { warning: entryTitleBlockedBy })}
+                  description={
+                    <Trans>
+                      The Value of the chosen field names each Entry.
+                    </Trans>
+                  }
+                  className="col-span-12 @min-[344px]:col-span-6"
+                >
+                  {({ field, controlProps, disabled, readOnly }) => (
+                    <Select
+                      items={Object.fromEntries(
+                        titleFields.map((fieldDefinition) => [
+                          fieldDefinition.id,
+                          fieldLabel(fieldDefinition),
+                        ])
+                      )}
+                      // A choice the Collection can no longer hold shows
+                      // nothing rather than the id it stored, and the words
+                      // below the control say why.
+                      value={standsChosen ? field.value : null}
+                      onValueChange={(value) => field.onChange(value)}
+                      // A select has no read-only of its own, so while the
+                      // form saves it takes no choice instead.
+                      disabled={disabled || readOnly}
+                    >
+                      {/* The trigger is the real focusable control, so the
+                      control-association props land there rather than on the
+                      root, which forwards none of them. */}
+                      <SelectTrigger className="w-full" {...controlProps}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {titleFields.map((fieldDefinition) => (
+                          <SelectItem
+                            key={fieldDefinition.id}
+                            value={fieldDefinition.id}
+                          >
+                            {fieldLabel(fieldDefinition)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   )}
                 </AppField>
               </div>

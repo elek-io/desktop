@@ -12,7 +12,7 @@ import { changeContext, changeSentence } from '@renderer/lib/changeSentence';
 import { type ChangeSyncState } from '@renderer/lib/changeSyncState';
 import { queryOptions } from '@renderer/queries';
 
-import { flattenFieldDefinitions, type GitCommit } from '@elek-io/core';
+import { type GitCommit } from '@elek-io/core';
 
 // The changes of a Project as ci's History draws them: a ruled row each, with
 // a marker, what happened, what it was about and when.
@@ -132,9 +132,9 @@ function ChangedEntry({
   const {
     userQuery: { data: user },
   } = useProject();
-  // The Collection as it stood at the change, because its field definitions are
-  // what name an Entry and it may have been deleted since, which would take the
-  // Entry with it.
+  // The Collection as it stood at the change, because the field it chose is
+  // what names an Entry and it may have been deleted since, which would take
+  // the Entry with it.
   const { data: collection } = useQueryNoError(
     queryOptions.collections.read({ projectId, id: collectionId, commitHash })
   );
@@ -156,9 +156,7 @@ function ChangedEntry({
       {changeContext({
         name: entryTitle({
           entry,
-          fieldDefinitions: flattenFieldDefinitions(
-            collection.fieldDefinitions
-          ),
+          collection,
           language: user.language,
         }),
         when,

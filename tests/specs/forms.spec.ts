@@ -772,6 +772,9 @@ test.describe('A form filled from its query', () => {
         ariaRequired: 'true',
       },
       { label: 'Description', rules: 'Required', ariaRequired: 'true' },
+      // The field the Collection's Entries are named by, which Core takes no
+      // Collection without, so its own schema says it is required.
+      { label: 'Entry title', rules: 'Required', ariaRequired: 'true' },
     ]);
 
     // A Component's description may be left empty, which is the one field of
@@ -990,16 +993,27 @@ test.describe('A form filled from its query', () => {
   }) => {
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);
+    // The Collection names its Entries by its second field rather than its
+    // first, so what every place below reads is the field the Collection
+    // chose and not the first one that holds text.
+    const naming = textFieldDefinition({
+      slug: 'name',
+      label: { en: 'Name' },
+    });
     const target = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
       name: { singular: { en: 'Author' }, plural: { en: 'Authors' } },
       slug: { singular: 'author', plural: 'authors' },
-      fieldDefinitions: [textFieldDefinition()],
+      fieldDefinitions: [textFieldDefinition(), naming],
+      entryTitleFieldDefinitionId: naming.id,
     });
     const author = await createEntryViaIpc(mainWindow, {
       projectId: project.id,
       collectionId: target.id,
-      values: { title: stringValue({ en: 'Ada Lovelace' }) },
+      values: {
+        title: stringValue({ en: 'The first field' }),
+        name: stringValue({ en: 'Ada Lovelace' }),
+      },
     });
 
     // The list of Entries shows the Value its field holds.
@@ -1008,6 +1022,7 @@ test.describe('A form filled from its query', () => {
       collectionId: target.id,
     });
     await expect(entryRow(mainWindow, 'Ada Lovelace')).toBeVisible();
+    await expect(entryRow(mainWindow, 'The first field')).toHaveCount(0);
 
     // The breadcrumb of that Entry names it the same way.
     await navigateToEntryUpdate(mainWindow, {
@@ -1057,5 +1072,49 @@ test.describe('A form filled from its query', () => {
     await expect(
       markdownPicker.getByRole('radio', { name: 'Ada Lovelace' })
     ).toBeVisible();
+    await expect(
+      markdownPicker.getByRole('radio', { name: 'The first field' })
+    ).toHaveCount(0);
+  });
+
+  test('names an Entry whose chosen field is empty in words, never by its id', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // The field the Entries are named by holds no Value, which Core allows:
+    // it does not force the chosen field to be required.
+    const naming = textFieldDefinition({ isRequired: false });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [naming],
+      entryTitleFieldDefinitionId: naming.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: null }) },
+    });
+
+    // An id says nothing about which Entry a row is, so the row reads the
+    // word ci gives an Entry without a title, and so does the breadcrumb.
+    await navigateToCollection(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(entryRow(mainWindow, 'Untitled')).toBeVisible();
+    await expect(mainWindow.getByText(entry.id.slice(0, 8))).toHaveCount(0);
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    await expect(
+      mainWindow
+        .getByRole('navigation', { name: 'breadcrumb' })
+        .getByText('Untitled')
+    ).toBeVisible();
+    await expect(mainWindow.getByText(entry.id.slice(0, 8))).toHaveCount(0);
   });
 });

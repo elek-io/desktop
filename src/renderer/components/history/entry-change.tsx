@@ -328,9 +328,12 @@ export function EntryChange({
   // sentence that words it takes it as a placeholder, see `languageName`.
   const shownLanguage = languageName(language);
   const title =
-    shown === undefined || user === null || user === undefined
+    shown === undefined ||
+    collection === undefined ||
+    user === null ||
+    user === undefined
       ? ''
-      : entryTitle({ entry: shown, fieldDefinitions, language: user.language });
+      : entryTitle({ entry: shown, collection, language: user.language });
   // ci names the Collection by its plural here, since German declines the name
   // in this sentence and a Collection's name takes no ending, see ci's
   // docs/desktop.md.

@@ -332,15 +332,25 @@ test.describe('The History of a Project', () => {
     const project = await createProjectViaIpc(mainWindow, {
       name: 'Autohaus Ebersfelde',
     });
+    // The Collection names its Entries by its second field, so the row below
+    // reads the field it chose rather than the first one holding text.
+    const naming = textFieldDefinition({
+      slug: 'name',
+      label: { en: 'Name' },
+    });
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
       name: { singular: { en: 'Article' }, plural: { en: 'Articles' } },
-      fieldDefinitions: [textFieldDefinition()],
+      fieldDefinitions: [textFieldDefinition(), naming],
+      entryTitleFieldDefinitionId: naming.id,
     });
     const entry = await createEntryViaIpc(mainWindow, {
       projectId: project.id,
       collectionId: collection.id,
-      values: { title: stringValue({ en: 'Spring opening hours' }) },
+      values: {
+        title: stringValue({ en: 'The first field' }),
+        name: stringValue({ en: 'Spring opening hours' }),
+      },
     });
 
     await navigateToHistory(mainWindow, project.id);
@@ -354,6 +364,7 @@ test.describe('The History of a Project', () => {
     const entryRow = changeRow(mainWindow, /added an Entry/i);
     await expect(entryRow).toContainText('You added an Entry');
     await expect(entryRow).toContainText('Spring opening hours');
+    await expect(entryRow).not.toContainText('The first field');
     await expect(entryRow).toContainText('less than a minute ago');
     await expect(changeRow(mainWindow, /added a Collection/i)).toContainText(
       'Articles'
@@ -390,7 +401,10 @@ test.describe('The History of a Project', () => {
     await createEntryViaIpc(mainWindow, {
       projectId: project.id,
       collectionId: collection.id,
-      values: { title: stringValue({ en: 'New showroom in Kassel' }) },
+      values: {
+        title: stringValue({ en: 'The first field' }),
+        name: stringValue({ en: 'New showroom in Kassel' }),
+      },
     });
     await setUserViaIpc(mainWindow, { name: 'Mara Klein' });
     await navigateToHistory(mainWindow, project.id);
@@ -1276,6 +1290,9 @@ test.describe('The History of a Project', () => {
         value: 'News from the showroom in Kassel',
         isChanged: true,
       },
+      // The field the Entries are named by, which this change left where it
+      // was, read as that field's own label.
+      { label: 'Entry title', value: 'Title', isChanged: false },
     ]);
 
     // A slug reads as the key it is, in the mono font its own control draws
@@ -1377,6 +1394,57 @@ test.describe('The History of a Project', () => {
     await expect(mainWindow.locator('[data-slot="changed-fields"]')).toHaveText(
       '1 field added, 1 field removed, 3 fields changed'
     );
+  });
+
+  test('marks a changed Entry title like the settings beside it', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const name = textFieldDefinition({
+      slug: 'name',
+      label: { en: 'Name' },
+      isRequired: false,
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [title, name],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    // One change that moves the Entry title to the other field and touches
+    // nothing else.
+    await updateCollectionViaIpc(mainWindow, {
+      ...collection,
+      projectId: project.id,
+      entryTitleFieldDefinitionId: name.id,
+    });
+
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+    await waitForFields(mainWindow);
+    // The one line this change touched, marked as every other changed setting
+    // is: the word that says so beside its label, and the old choice struck
+    // through beside the new one underlined, since it is one choice rather
+    // than words.
+    expect(
+      (await fieldsOf(mainWindow)).filter((field) => field.isChanged)
+    ).toEqual([{ label: 'Entry title', value: 'TitleName', isChanged: true }]);
+    expect(await removedWords(mainWindow)).toEqual(['Title']);
+    expect(await addedWords(mainWindow)).toEqual(['Name']);
+    // The choice is no field of the Collection, so the fields it defines
+    // carry no mark and the line beside the switch counts none.
+    expect(await previewsOf(mainWindow)).toEqual([
+      { label: 'Title', rules: 'Required', mark: '' },
+      { label: 'Name', rules: '', mark: '' },
+    ]);
+    await expect(
+      mainWindow.locator('[data-slot="changed-fields"]')
+    ).toHaveCount(0);
   });
 
   test('shows a changed Component the same way', async ({ mainWindow }) => {
@@ -1583,6 +1651,7 @@ test.describe('The History of a Project', () => {
         value: 'News from the showroom',
         isChanged: false,
       },
+      { label: 'Entry title', value: 'Title', isChanged: false },
     ]);
     expect(await previewsOf(mainWindow)).toEqual([
       { label: 'Title', rules: 'Required, up to 80 characters', mark: '' },
@@ -1615,6 +1684,7 @@ test.describe('The History of a Project', () => {
         value: 'News from the showroom',
         isChanged: false,
       },
+      { label: 'Entry title', value: 'Title', isChanged: false },
     ]);
     expect(await previewsOf(mainWindow)).toEqual([
       { label: 'Title', rules: 'Required, up to 80 characters', mark: '' },
