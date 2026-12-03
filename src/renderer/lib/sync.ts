@@ -125,6 +125,7 @@ export type SyncRefusalCauses = Record<CoreErrorReason, MessageDescriptor>;
  */
 export const SYNC_REFUSAL_CAUSES: SyncRefusalCauses = {
   uncommitted_changes: msg`Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project.`,
+  not_on_draft: msg`Something outside elek.io Desktop opened another version of this Project's files, so they cannot be synced. Ask whoever set up this Project.`,
   remote_holds_something_else: msg`The Git repository holds something other than this Project. Ask whoever set up this Project for an empty Git repository.`,
   remote_main_without_draft: msg`The Git repository holds a published Release this computer does not have. Sync on the computer that published it, then sync here again.`,
   remote_without_atomic_push: msg`This Git host cannot take all of the changes in one go, which elek.io Desktop needs. Ask whoever set up this Project for another Git host.`,
