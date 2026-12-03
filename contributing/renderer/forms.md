@@ -433,10 +433,11 @@ drives it on both pages that stay open after they saved.
 
 ## A Value that is read rather than edited
 
-The History shows the change it opens as the Entry, the Asset or the Project
-once, read rather than edited. Nothing there is a form: a Value that is read
-needs no control to hold it, which is what ci asks for, with the border in the
-divider color, no toolbar and no buttons.
+The History shows the change it opens once, read rather than edited: the Entry,
+the Asset, the Project, or the settings of the Collection or the Component it
+was about. Nothing there is a form: a Value that is read needs no control to
+hold it, which is what ci asks for, with the border in the divider color, no
+toolbar and no buttons. No form in the app is view-only.
 
 It still goes through the one field shell.
 [`components/history/read-field.tsx`](../../src/renderer/components/history/read-field.tsx)
@@ -486,30 +487,42 @@ beside the new one where it does not, which is that type's own
   Entry's own editor, and it opens on the language that changed, see
   [internationalization.md](./internationalization.md#one-language-at-a-time).
 
+### A changed Collection and a changed Component
+
+A changed Collection and a changed Component are their settings, read the same
+way: the names, the slugs and the description as read fields, then the fields
+they define, each as editors see it.
+[`components/history/settings-change.tsx`](../../src/renderer/components/history/settings-change.tsx)
+draws both, since the two screens differ only in the lines above their fields,
+as their settings do.
+
+- **A text that is no Value of a field type is read as the text it is**, which
+  is `textReading` beside `valueReading`, used by the Asset's and the Project's
+  change too. A slug reads as the key it is, in the mono font, and a
+  Collection's icon as the word editors choose it by, with the icon beside it
+  as decoration, the way its own control draws it.
+- **A field is drawn by the same preview the settings show**, which is
+  `FieldDefinitionPreview` with the mark of what happened to it, so a field
+  type Core adds shows up here with no extra work, see
+  [dynamic-form-field-generation.md](./dynamic-form-field-generation.md#drawing-a-field-from-a-definition).
+  [`lib/definitionMarks.ts`](../../src/renderer/lib/definitionMarks.ts) matches
+  the two states by id, as Core does, answers what changed through
+  `holdsSameContent`, walks a group's members the same way, and answers the
+  list the screen draws, with each removed field back in the place it stood in.
+- **The change is scrolled to**, which is the first field or text it touched,
+  put at the top of the pane with the gap `scroll-mt-3` keeps above it, so a
+  change deep in a long list of fields is on screen without anybody scrolling
+  for it. It happens once per change rather than once per render, so switching
+  the language leaves the pane where it was.
+- **The line beside the language switch counts the fields**, as ci's "1 field
+  added" does. A change that only added, or only removed, says which, and one
+  that did more than one of the three says how many fields it changed.
+
 [`tests/specs/history.spec.ts`](../../tests/specs/history.spec.ts) drives it on
-screen and [`tests/specs/value-marks.spec.ts`](../../tests/specs/value-marks.spec.ts)
-drives the runs without a window.
-
-## The two states of a changed Collection
-
-No form in the app is view-only. A form that nothing may be typed into while
-its own save runs holds its fields read-only, which keeps their look and their
-focus, see
-[a form is read-only while it saves](#a-form-is-read-only-while-it-saves), and
-a Value that is read rather than edited is no form at all, see
-[a Value that is read rather than edited](#a-value-that-is-read-rather-than-edited).
-
-A changed Collection and a changed Component are the one thing the History
-still shows as the two states side by side.
-[`components/collection-diff.tsx`](../../src/renderer/components/collection-diff.tsx)
-and
-[`components/component-diff.tsx`](../../src/renderer/components/component-diff.tsx)
-read the object at each commit and draw it through the one field shell with no
-form behind it, because those settings are a whole screen of three panes rather
-than a form body a dialog can hold, and because nothing in them is edited. The
-fields they define are drawn by `FieldDefinitionPreview`, which is the same
-preview the settings show, so a field type Core adds shows up there with no
-extra work.
+screen, [`tests/specs/value-marks.spec.ts`](../../tests/specs/value-marks.spec.ts)
+drives the runs of a Value without a window and
+[`tests/specs/definition-marks.spec.ts`](../../tests/specs/definition-marks.spec.ts)
+the marks of a field the same way.
 
 ## A Collection's settings
 
@@ -1046,6 +1059,13 @@ Project's supported languages are the case, where Core takes no empty list and
 zod's public API carries no minimum for an array.
 That is the way round ci asks for: the app marks what is needed, where the old
 " - optional" suffix marked what is not.
+
+A rule a change touched is drawn in the same place, struck through where it
+went and underlined where it came, which is `rulesMarks` on the shell: the
+runs replace the line, and their text run together is what the control names in
+`aria-describedby`, so a screen reader hears the rules rather than the marks.
+Only the History passes them, which is why an `AppField` leaves the prop out:
+a field a form binds has two states of nothing.
 
 Required also reaches assistive tech as the state, `aria-required`, on every
 control whose role takes it, which the field type's `acceptsAriaRequired`

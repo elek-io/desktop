@@ -213,7 +213,7 @@ function ProjectSettings() {
 
 #### Reading a Project's history
 
-A Project's commit history is not part of the Project read result. Fetch it with `queryOptions.projects.history({ id })`, which calls `core.projects.history()` through the `core:projects:history` IPC channel (exposed in [`preload/index.ts`](../../src/preload/index.ts), handled in [`main/index.ts`](../../src/main/index.ts), and typed in [`index.d.ts`](../../src/index.d.ts)). It returns a `ProjectHistoryResult` with a `history` array (changes to the Project itself, e.g. its settings) and a `fullHistory` array (every commit in the Project). The commit-detail and diff views, the history sidebar, and the dashboard's latest-changes widget all read `fullHistory` from this query.
+A Project's commit history is not part of the Project read result. Fetch it with `queryOptions.projects.history({ id })`, which calls `core.projects.history()` through the `core:projects:history` IPC channel (exposed in [`preload/index.ts`](../../src/preload/index.ts), handled in [`main/index.ts`](../../src/main/index.ts), and typed in [`index.d.ts`](../../src/index.d.ts)). It returns a `ProjectHistoryResult` with a `history` array (changes to the Project itself, e.g. its settings) and a `fullHistory` array (every commit in the Project). The chosen change, the list beside it and the dashboard's latest-changes widget all read `fullHistory` from this query, and so does each change view, to find the change before the one it shows.
 
 ```typescript
 const { data: history } = useQueryNoError(
@@ -423,9 +423,10 @@ Two rules follow:
   equal or not, and replaced the whole form.
 - **Fill exactly the keys the form holds.** react-hook-form infers the form's
   value type from its resolver, and a `values` carrying keys the schema does not
-  have takes part in that inference and makes the resolver unassignable. The
-  diff views are the case: they pass the handful of keys their form edits rather
-  than the whole stored object.
+  have takes part in that inference and makes the resolver unassignable. A
+  Project's General settings is the case: `projectFormValuesOf`
+  ([`lib/projectForm.ts`](../../src/renderer/lib/projectForm.ts)) passes the
+  handful of keys that form edits rather than the whole stored Project.
 
 A form whose own save is running is a different thing: its fields are held
 read-only until the state the save brings back has arrived, see
