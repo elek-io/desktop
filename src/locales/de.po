@@ -132,6 +132,10 @@ msgstr "{field} in {entry}, {place}"
 msgid "{field} in <0/>"
 msgstr "{field} in <0/>"
 
+#: src/renderer/lib/fieldRules.ts
+msgid "{highest, plural, one {up to # character} other {up to # characters}}"
+msgstr "{highest, plural, one {höchstens # Zeichen} other {höchstens # Zeichen}}"
+
 #: src/renderer/routes/projects/$projectId/dashboard.tsx
 msgid "{images, plural, one {# image} other {# images}} and {otherFiles, plural, one {# other file} other {# other files}}"
 msgstr "{images, plural, one {# Bild} other {# Bilder}} und {otherFiles, plural, one {# weitere Datei} other {# weitere Dateien}}"
@@ -146,17 +150,13 @@ msgstr "{incoming, plural, one {# eingehende Änderung} other {# eingehende Änd
 msgid "{language} is missing {missingValues, plural, one {# Value} other {# Values}}"
 msgstr "Auf {language} {missingValues, plural, one {fehlt # Wert} other {fehlen # Werte}}"
 
+#: src/renderer/lib/fieldRules.ts
+msgid "{lowest, plural, one {at least # character} other {at least # characters}}"
+msgstr "{lowest, plural, one {mindestens # Zeichen} other {mindestens # Zeichen}}"
+
 #: src/renderer/lib/refusedValueText.ts
-msgid "{largest, plural, one {Use up to # character.} other {Use up to # characters.}}"
-msgstr "{largest, plural, one {Nutze höchstens # Zeichen.} other {Nutze höchstens # Zeichen.}}"
-
-#: src/renderer/lib/fieldRules.ts
-msgid "{max, plural, one {up to # character} other {up to # characters}}"
-msgstr "{max, plural, one {höchstens # Zeichen} other {höchstens # Zeichen}}"
-
-#: src/renderer/lib/fieldRules.ts
-msgid "{min, plural, one {at least # character} other {at least # characters}}"
-msgstr "{min, plural, one {mindestens # Zeichen} other {mindestens # Zeichen}}"
+msgid "{maximum, plural, one {Use up to # character.} other {Use up to # characters.}}"
+msgstr "{maximum, plural, one {Nutze höchstens # Zeichen.} other {Nutze höchstens # Zeichen.}}"
 
 #: src/renderer/lib/fieldRules.ts
 msgid "{min} to {max}"
@@ -165,6 +165,10 @@ msgstr "{min} bis {max}"
 #: src/renderer/lib/fieldRules.ts
 msgid "{min} to {max} characters"
 msgstr "{min} bis {max} Zeichen"
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "{minimum, plural, one {Use at least # character.} other {Use at least # characters.}}"
+msgstr "{minimum, plural, one {Nutze mindestens # Zeichen.} other {Nutze mindestens # Zeichen.}}"
 
 #: src/renderer/lib/emptyFields.ts
 msgid "{missing, plural, one {# field is still empty} other {# fields are still empty}}"
@@ -233,10 +237,6 @@ msgstr "{removed, plural, one {# Feld entfernt} other {# Felder entfernt}}"
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{section}, section {position} of {total} in {field}"
 msgstr "{section}, Abschnitt {position} von {total} in {field}"
-
-#: src/renderer/lib/refusedValueText.ts
-msgid "{smallest, plural, one {Use at least # character.} other {Use at least # characters.}}"
-msgstr "{smallest, plural, one {Nutze mindestens # Zeichen.} other {Nutze mindestens # Zeichen.}}"
 
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{step} of {outward}"
@@ -2846,7 +2846,7 @@ msgstr "Den Verlauf dieses Eintrags anzeigen"
 
 #: src/renderer/components/project-sidebar.tsx
 msgid "Show why"
-msgstr "Warum anzeigen"
+msgstr "Warum"
 
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Shown above the input, such as \"Date of birth\"."
@@ -2932,7 +2932,7 @@ msgstr "Synchronisieren"
 #: src/renderer/components/sync-dialog.tsx
 #: src/renderer/queries/options/projectOptions.ts
 msgid "Sync failed"
-msgstr "Synchronisierung fehlgeschlagen"
+msgstr "Sync fehlgeschlagen"
 
 #: src/renderer/components/history/change-page.tsx
 msgid "synced"
@@ -3143,7 +3143,7 @@ msgstr "Das Git-Repository hält vielleicht schon etwas, oder es kann die Assets
 
 #: src/renderer/components/project-state.tsx
 msgid "The Git repository refused access"
-msgstr "Das Git-Repository hat den Zugriff verweigert"
+msgstr "Git-Repository verweigert Zugriff"
 
 #: src/renderer/routes/projects/create.tsx
 msgid "The Git repository refused access, so ask whoever set it up."

@@ -346,7 +346,12 @@ test.describe('A form while its own save runs', () => {
       mainWindow.getByRole('button', { name: 'Remove en' })
     ).toBeDisabled();
 
-    await mainWindow.keyboard.type('A name typed during the save');
+    // Typed into the field itself rather than wherever focus happens to be:
+    // the two assertions above take time, and a re-render in between can drop
+    // focus to something that answers a space. `pressSequentially` focuses the
+    // field first and presses the keys, where `fill` would wait for a field it
+    // may write to and this one must not be writable.
+    await name.pressSequentially('A name typed during the save');
     await expect(name).toHaveValue(sent);
   });
 

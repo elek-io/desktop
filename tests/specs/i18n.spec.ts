@@ -22,6 +22,7 @@ import {
   componentRow,
   createComponentViaIpc,
   fillComponentForm,
+  listComponentsViaIpc,
   navigateToComponent,
   navigateToComponentCreate,
   openDeleteComponent,
@@ -31,6 +32,7 @@ import {
   createEntryViaIpc,
   entryRow,
   fillEntryForm,
+  listEntriesViaIpc,
   navigateToEntryCreate,
   stringValue,
 } from '../helpers/entry.js';
@@ -45,10 +47,12 @@ import {
 } from '../helpers/navigation.js';
 import {
   createProjectViaIpc,
+  listProjectsViaIpc,
   navigateToAssets,
   navigateToProjectSettings,
   setRemoteOriginUrlViaIpc,
 } from '../helpers/project.js';
+import { createReleaseViaIpc, listReleasesViaIpc } from '../helpers/release.js';
 import { setupRemote } from '../helpers/remote.js';
 import { setTheme } from '../helpers/theme.js';
 import {
@@ -835,6 +839,193 @@ test.describe('A count in German', () => {
   });
 });
 
+/**
+ * As many of a thing as it takes to tell the two formats apart, each a copy
+ * of the one that is really there, so every row draws what a real row draws.
+ * `apart` gives each copy what the list keys its rows by, since two rows under
+ * one key would be a React warning rather than a row.
+ */
+function manyOf<T>(
+  one: T,
+  howMany: number,
+  apart: (index: number) => Partial<T>
+): T[] {
+  return Array.from({ length: howMany }, (_, index) => ({
+    ...one,
+    ...apart(index),
+  }));
+}
+
+/** An id of the shape Core writes, with the index in front of it. */
+function idAt(index: number, like: string): string {
+  return `${index}`.padStart(8, '0') + like.slice(8);
+}
+
+test.describe('A count in German', () => {
+  test('stands in the head of every list the same way', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    test.slow();
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'de' });
+    const project = await createProjectViaIpc(mainWindow, {
+      name: 'Autohaus Ebersfelde',
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition()],
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Zwei Hallen, ein Dach' }) },
+    });
+    await createComponentViaIpc(mainWindow, { projectId: project.id });
+    await createReleaseViaIpc(mainWindow, { projectId: project.id });
+
+    // What Core really answers for each list, which is what the copies below
+    // are made of: a shape built by hand would be a stub of this suite's own
+    // making rather than what a screen draws.
+    const entries = await listEntriesViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const components = await listComponentsViaIpc(mainWindow, project.id);
+    const releases = await listReleasesViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    const projects = await listProjectsViaIpc(mainWindow);
+    const entry = entries[0]!;
+    const component = components.list[0]!;
+    const release = releases.list[0]!;
+    const theProject = projects.list[0]!;
+
+    // Four heads, each drawing how many its own list holds. Stubbed rather
+    // than written, since a thousand of anything is a thousand commits.
+    const stubLists = async (): Promise<void> => {
+      await stubCoreResolve(electronApp, 'core:entries:list', {
+        total: 1234,
+        list: manyOf(entry, 1234, (index) => ({ id: idAt(index, entry.id) })),
+      });
+      await stubCoreResolve(electronApp, 'core:components:list', {
+        total: 1234,
+        list: manyOf(component, 1234, (index) => ({
+          id: idAt(index, component.id),
+        })),
+      });
+      await stubCoreResolve(electronApp, 'core:releases:list', {
+        total: 1234,
+        list: manyOf(release, 1234, (index) => ({
+          version: `0.1.${index}`,
+        })),
+      });
+      await stubCoreResolve(electronApp, 'core:projects:list', {
+        total: 1234,
+        list: manyOf(theProject, 1234, (index) => ({
+          id: idAt(index, theProject.id),
+        })),
+      });
+      // A card of the Projects page reads the Project's own state as well,
+      // which is the Releases above and, only for a Project with a Git
+      // repository, a check this one never makes.
+    };
+
+    const heads = (language: 'de' | 'en'): { hash: string; name: RegExp }[] => [
+      {
+        hash: `#/projects/${project.id}/collections/${collection.id}`,
+        name: /^Articles/,
+      },
+      {
+        hash: `#/projects/${project.id}/components`,
+        name: language === 'de' ? /^Komponenten/ : /^Components/,
+      },
+      { hash: `#/projects/${project.id}/releases`, name: /^Releases/ },
+      {
+        hash: '#/projects',
+        name: language === 'de' ? /^Auf diesem Computer/ : /^On this computer/,
+      },
+    ];
+
+    for (const [language, grouped] of [
+      ['de', '1.234'],
+      ['en', '1,234'],
+    ] as const) {
+      if (language === 'en') {
+        await setUserViaIpc(mainWindow, { language: 'en' });
+        await reloadWindow(mainWindow);
+      }
+
+      for (const head of heads(language)) {
+        await stubLists();
+        await navigate(mainWindow, head.hash);
+
+        // The number the head draws beside its title, read on its own so the
+        // rows below it cannot stand in for it. It is the title's own last
+        // word in a pane's head and the span beside it on the Projects page,
+        // so the head around the title is what holds both.
+        const title = mainPanel(mainWindow)
+          .getByRole('heading', { name: head.name })
+          .first();
+        await expect(title, `${head.hash} in ${language}`).toBeVisible();
+        await expect(
+          title.locator('..').getByText(grouped, { exact: true }),
+          `${head.hash} in ${language}`
+        ).toBeVisible();
+      }
+    }
+  });
+
+  test('stands in a row of what a Release would publish', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'de' });
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition()],
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Zwei Hallen, ein Dach' }) },
+    });
+
+    // What Core would publish, read for real and then stubbed with as many
+    // Entry changes as it takes to tell the two formats apart, so the row
+    // keeps the shape Core answers with.
+    const diff = await mainWindow.evaluate(
+      async (projectId) => window.ipc.core.releases.prepare({ projectId }),
+      project.id
+    );
+    const added = diff.entryChanges.filter(
+      (change) => change.changeType === 'added'
+    );
+    expect(added.length).toBeGreaterThan(0);
+    await stubCoreResolve(electronApp, 'core:releases:prepare', {
+      ...diff,
+      entryChanges: Array.from(
+        { length: 1234 },
+        (_, index) => added[index % added.length]
+      ),
+    });
+
+    await navigate(mainWindow, `#/projects/${project.id}/releases`);
+    await mainWindow
+      .getByRole('button', { name: 'Release anlegen', exact: true })
+      .click();
+    const dialog = mainWindow.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    const row = dialog
+      .locator('[data-slot="release-changes"] li')
+      .filter({ hasText: 'Einträge hinzugefügt' });
+    await expect(row.locator('[data-slot="release-change-count"]')).toHaveText(
+      '1.234'
+    );
+  });
+});
+
 test.describe('German at the smallest window', () => {
   for (const theme of ['light', 'dark'] as const) {
     test(`fits every word where its English one stands, in ${theme} mode`, async ({
@@ -907,6 +1098,19 @@ test.describe('German at the smallest window', () => {
 
       await setTheme(mainWindow, theme);
 
+      // What a Project's card says once it has read the Project: where it
+      // lives, and below that the way to set sync up in the sidebar's card or
+      // the last Release on the Projects page's own. Each line arrives after
+      // the screen itself, so a measurement taken before them reads one card
+      // in one language and another in the other, and the walk would report
+      // that difference as German's. Every screen here but the Profile
+      // carries a card.
+      const settled = {
+        where: { en: 'This computer only', de: 'Nur dieser Computer' },
+        onTheProjectsPage: { en: 'No Release yet', de: 'Noch kein Release' },
+        inTheSidebar: { en: 'Set up sync in Settings', de: 'Sync einrichten' },
+      };
+
       const walk = async (
         language: 'en' | 'de'
       ): Promise<Map<string, { text: string; over: number }>> => {
@@ -918,6 +1122,18 @@ test.describe('German at the smallest window', () => {
           await expect(
             mainWindow.getByText(screen.shows[language]).first()
           ).toBeVisible();
+          if (screen.hash !== '#/user/profile') {
+            const below =
+              screen.hash === '#/projects'
+                ? settled.onTheProjectsPage
+                : settled.inTheSidebar;
+            await expect(
+              mainWindow.getByText(settled.where[language]).first()
+            ).toBeVisible();
+            await expect(
+              mainWindow.getByText(below[language]).first()
+            ).toBeVisible();
+          }
           await waitForLayout(mainWindow);
 
           for (const part of await overflowingParts(mainWindow)) {

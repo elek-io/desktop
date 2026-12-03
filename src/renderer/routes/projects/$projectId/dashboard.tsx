@@ -180,7 +180,7 @@ function DashboardFacts({ project }: { project: Project }): ReactElement {
       />
       <Fact
         label={<Trans>Languages</Trans>}
-        value={supported.length}
+        value={i18n.number(supported.length)}
         line={languageList}
       />
       <Fact

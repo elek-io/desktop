@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core';
 import { plural, t } from '@lingui/core/macro';
 import { z } from 'zod';
 
@@ -146,15 +147,19 @@ const REFUSAL_WORDS: RefusalWords = {
   // open, so one Core's schemas never ask for, such as a file's size, falls to
   // the sentence for a refusal nothing has words for.
   too_small: (issue) => {
-    const smallest = Number(issue.minimum);
+    const minimum = Number(issue.minimum);
+    // A bound an editor set can pass a thousand, and a number spliced into a
+    // message is rendered as it stands, so it goes through `i18n.number`
+    // first. A `plural` takes the number itself, since ICU writes its own `#`.
+    const smallest = i18n.number(minimum);
 
     if (issue.origin === 'string') {
       // Core puts `min(1)` on every required string, so a smallest length of
       // one is how it says the field has to hold something, not a length worth
       // reading out.
-      return smallest <= 1
+      return minimum <= 1
         ? nothingThereText()
-        : plural(smallest, {
+        : plural(minimum, {
             one: 'Use at least # character.',
             other: 'Use at least # characters.',
           });
@@ -162,7 +167,7 @@ const REFUSAL_WORDS: RefusalWords = {
     if (issue.origin === 'array') {
       // The same for a list: Core asks for one item where the field is
       // required, and for more where the field's own minimum says so.
-      return smallest <= 1
+      return minimum <= 1
         ? nothingThereText()
         : t`This field needs at least ${smallest}.`;
     }
@@ -176,10 +181,11 @@ const REFUSAL_WORDS: RefusalWords = {
 
   /** What a Value may be at most, measured as `too_small` measures it. */
   too_big: (issue) => {
-    const largest = Number(issue.maximum);
+    const maximum = Number(issue.maximum);
+    const largest = i18n.number(maximum);
 
     if (issue.origin === 'string') {
-      return plural(largest, {
+      return plural(maximum, {
         one: 'Use up to # character.',
         other: 'Use up to # characters.',
       });
@@ -201,7 +207,7 @@ const REFUSAL_WORDS: RefusalWords = {
   invalid_format: (issue) => formatText(issue.format),
 
   not_multiple_of: (issue) => {
-    const divisor = issue.divisor;
+    const divisor = i18n.number(issue.divisor);
 
     return t`Use a multiple of ${divisor}.`;
   },

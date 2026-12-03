@@ -14,6 +14,6 @@ See what a Project holds on its Dashboard, keep its settings on two pages, and f
 
 **The Profile** is one form of 360 px: your name and your email address, the same note about them the first start shows, and the Local API's port with the address other apps on this computer read your Projects at. Save says which of its fields is still empty rather than letting you press it and find out, and saving keeps you on the page, as every other settings page does.
 
-**The user menu** holds Profile, Local API, Theme and Language. The app's language moved here from the Profile and offers the languages Desktop has words for, each named in its own language, in place of the 24 language codes Core knows and Desktop cannot speak. The Local API's switch is the one place it is turned on and off, and it now remembers your choice, so the API comes back the next time you open Desktop.
+**The user menu** holds Profile, Local API, Appearance and Language. The app's language moved here from the Profile and offers the languages Desktop has words for, each named in its own language, in place of the 24 language codes Core knows and Desktop cannot speak. The Local API's switch is the one place it is turned on and off, and it now remembers your choice, so the API comes back the next time you open Desktop.
 
 Nothing about your Projects changes, and nothing needs a migration.

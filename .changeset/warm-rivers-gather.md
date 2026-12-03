@@ -4,7 +4,7 @@
 
 Read every word the app shows from one catalog, and say in each message what happened rather than which call ran.
 
-Every word elek.io Desktop shows now comes from one English message catalog, in the window and in the native box the app shows when it cannot start. What stays as it is reads the same in every language: elek.io's own names and a third party's, a version number, a keyboard shortcut and a file size's unit. So the app can be shown in another language by translating that one file, and a language it carries no translation for reads English rather than a code nobody can make sense of. The box shown when the app cannot start follows your system's language, since nothing about you is known at that point, and the window follows the language on your profile. The page now says which language its words are in, so a screen reader pronounces them correctly.
+Every word elek.io Desktop shows now comes from one message catalog per language, in the window and in the native box the app shows when it cannot start. What stays as it is reads the same in every language: elek.io's own names and a third party's, a version number, a keyboard shortcut and a file size's unit. So the app can be shown in another language by translating one file, which is what the German in this release is, and a language it carries no translation for reads English rather than a code nobody can make sense of. The box shown when the app cannot start follows your system's language, since nothing about you is known at that point, and the window follows the language on your profile. The page now says which language its words are in, so a screen reader pronounces them correctly.
 
 Every message after a change says what happened to what, in your words:
 

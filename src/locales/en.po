@@ -131,6 +131,10 @@ msgstr "{field} in {entry}, {place}"
 msgid "{field} in <0/>"
 msgstr "{field} in <0/>"
 
+#: src/renderer/lib/fieldRules.ts
+msgid "{highest, plural, one {up to # character} other {up to # characters}}"
+msgstr "{highest, plural, one {up to # character} other {up to # characters}}"
+
 #: src/renderer/routes/projects/$projectId/dashboard.tsx
 msgid "{images, plural, one {# image} other {# images}} and {otherFiles, plural, one {# other file} other {# other files}}"
 msgstr "{images, plural, one {# image} other {# images}} and {otherFiles, plural, one {# other file} other {# other files}}"
@@ -145,17 +149,13 @@ msgstr "{incoming, plural, one {# incoming change} other {# incoming changes}}"
 msgid "{language} is missing {missingValues, plural, one {# Value} other {# Values}}"
 msgstr "{language} is missing {missingValues, plural, one {# Value} other {# Values}}"
 
+#: src/renderer/lib/fieldRules.ts
+msgid "{lowest, plural, one {at least # character} other {at least # characters}}"
+msgstr "{lowest, plural, one {at least # character} other {at least # characters}}"
+
 #: src/renderer/lib/refusedValueText.ts
-msgid "{largest, plural, one {Use up to # character.} other {Use up to # characters.}}"
-msgstr "{largest, plural, one {Use up to # character.} other {Use up to # characters.}}"
-
-#: src/renderer/lib/fieldRules.ts
-msgid "{max, plural, one {up to # character} other {up to # characters}}"
-msgstr "{max, plural, one {up to # character} other {up to # characters}}"
-
-#: src/renderer/lib/fieldRules.ts
-msgid "{min, plural, one {at least # character} other {at least # characters}}"
-msgstr "{min, plural, one {at least # character} other {at least # characters}}"
+msgid "{maximum, plural, one {Use up to # character.} other {Use up to # characters.}}"
+msgstr "{maximum, plural, one {Use up to # character.} other {Use up to # characters.}}"
 
 #: src/renderer/lib/fieldRules.ts
 msgid "{min} to {max}"
@@ -164,6 +164,10 @@ msgstr "{min} to {max}"
 #: src/renderer/lib/fieldRules.ts
 msgid "{min} to {max} characters"
 msgstr "{min} to {max} characters"
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "{minimum, plural, one {Use at least # character.} other {Use at least # characters.}}"
+msgstr "{minimum, plural, one {Use at least # character.} other {Use at least # characters.}}"
 
 #: src/renderer/lib/emptyFields.ts
 msgid "{missing, plural, one {# field is still empty} other {# fields are still empty}}"
@@ -232,10 +236,6 @@ msgstr "{removed, plural, one {# field removed} other {# fields removed}}"
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{section}, section {position} of {total} in {field}"
 msgstr "{section}, section {position} of {total} in {field}"
-
-#: src/renderer/lib/refusedValueText.ts
-msgid "{smallest, plural, one {Use at least # character.} other {Use at least # characters.}}"
-msgstr "{smallest, plural, one {Use at least # character.} other {Use at least # characters.}}"
 
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{step} of {outward}"

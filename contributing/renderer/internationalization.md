@@ -227,7 +227,7 @@ const reach = t`Saving reaches ${plural(count, {
 
 Where a sentence changes with something that is not a count, such as whether a Collection or a Component owns a field, write one message per case rather than splicing a phrase in.
 
-**A number drawn on its own goes through `i18n.number`.** A plural message writes its own number, because ICU formats `#` in the language the message is read in, but a number beside a title or a label is drawn by the component and would otherwise carry the grouping of the machine's own default: a German screen writes a thousand as "1.234". `i18n` comes from `useLingui()` in a component and from `@lingui/core` in a plain function.
+**A number that is not a plural's own `#` goes through `i18n.number`.** ICU formats `#` inside a `plural` in the language the message is read in, and nothing else: a number beside a title, and a number spliced into a message as a plain `{argument}`, are rendered as they stand and would carry the grouping of the machine's own default. A German screen writes a thousand as "1.234", so both go through `i18n.number` first. `i18n` comes from `useLingui()` in a component and from `@lingui/core` in a plain function.
 
 ```tsx
 const { i18n } = useLingui();
@@ -236,7 +236,16 @@ const { i18n } = useLingui();
 <span className="text-muted-foreground">{i18n.number(count)}</span>;
 ```
 
-It matters most where the same number is said twice. A row of the Project's navigation draws the number and hands a screen reader the plural message instead of it, so the two would disagree over a thousand. The places that draw one are the Project's navigation rows, the head of a page and of each list pane, the sections of the Projects page, the rows of a Release's changes and the Dashboard's facts, and `formatBytes` for the size of a file.
+It matters most where the same number is said twice. A row of the Project's navigation draws the number and hands a screen reader the plural message instead of it, so the two would disagree over a thousand. The places that draw one are the Project's navigation rows, the head of a page and of each list pane, the sections of the Projects page, the rows of a Release's changes and the Dashboard's facts, and `formatBytes` for the size of a file. The places that splice one into a sentence are a field's rules and the words a refused Value is explained in, both of which carry a bound an editor set and so a number that passes a thousand:
+
+```ts
+// "100 to 20,000 characters" in English and "100 bis 20.000 Zeichen" in German
+const min = i18n.number(lowest);
+const max = i18n.number(highest);
+return [t`${min} to ${max} characters`];
+```
+
+The placeholder keeps the name the message was extracted with, so formatting one changes no message id, while renaming the number a `plural` counts does.
 
 A number that identifies rather than counts stays as it is: a Release's version, which is three numbers of its own, and a position such as "Section 2 of 3", where a grouped thousand would read as a second number.
 

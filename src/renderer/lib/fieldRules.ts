@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core';
 import { plural, t } from '@lingui/core/macro';
 
 import { constraintsAt } from '@renderer/lib/schemaConstraints';
@@ -110,24 +111,36 @@ export function uniqueNote(): string {
   return t`unique`;
 }
 
-/** How long a text Value may be, in the words the label shows. */
+/**
+ * How long a text Value may be, in the words the label shows.
+ *
+ * A bound an editor set can pass a thousand, and a number spliced into a
+ * message is rendered as it stands, so each one goes through `i18n.number`
+ * first. A `plural` needs none, since ICU writes its own `#`. See
+ * contributing/renderer/internationalization.md.
+ */
 export function characterNotes(bounds: {
   min: number | null;
   max: number | null;
 }): string[] {
-  const { min, max } = bounds;
+  const { min: lowest, max: highest } = bounds;
 
-  if (min !== null && max !== null) {
+  if (lowest !== null && highest !== null) {
+    const min = i18n.number(lowest);
+    const max = i18n.number(highest);
     return [t`${min} to ${max} characters`];
   }
-  if (max !== null) {
+  if (highest !== null) {
     return [
-      plural(max, { one: 'up to # character', other: 'up to # characters' }),
+      plural(highest, {
+        one: 'up to # character',
+        other: 'up to # characters',
+      }),
     ];
   }
-  if (min !== null) {
+  if (lowest !== null) {
     return [
-      plural(min, {
+      plural(lowest, {
         one: 'at least # character',
         other: 'at least # characters',
       }),
@@ -169,15 +182,19 @@ export function amountNotes(bounds: {
   min: number | null;
   max: number | null;
 }): string[] {
-  const { min, max } = bounds;
+  const { min: lowest, max: highest } = bounds;
 
-  if (min !== null && max !== null) {
+  if (lowest !== null && highest !== null) {
+    const min = i18n.number(lowest);
+    const max = i18n.number(highest);
     return [t`${min} to ${max}`];
   }
-  if (max !== null) {
+  if (highest !== null) {
+    const max = i18n.number(highest);
     return [t`up to ${max}`];
   }
-  if (min !== null) {
+  if (lowest !== null) {
+    const min = i18n.number(lowest);
     return [t`at least ${min}`];
   }
   return [];

@@ -4,7 +4,7 @@ import { setupI18n } from '@lingui/core';
 import { expect, test } from '@playwright/test';
 import { ESLint } from 'eslint';
 import { execFile } from 'node:child_process';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -236,26 +236,56 @@ test.describe('The message catalog', () => {
     expect(resolveAppLocale(undefined)).toBe('en');
   });
 
-  test('a message without its German fails the check', async () => {
+  test('a message without its German fails the check', async (// No fixture of its own, since this runs the check rather than the app.
+  // eslint-disable-next-line no-empty-pattern
+  {}, testInfo) => {
     // What a message added without a translation looks like in the catalog:
     // extraction writes it with an empty one. The first German message stands
     // in for such a message, so this drives the check itself rather than a
     // copy of its rule.
-    const before = await readFile(germanCatalogPath, 'utf8');
-    const blanked = before.replace(/^msgstr "(?!")[^\n]*"$/m, 'msgstr ""');
-    expect(blanked).not.toBe(before);
+    //
+    // The copy with the gap in it, and the config that points the check at
+    // it, are written into this run's own output folder rather than over the
+    // catalog the app ships: a run killed in the middle of the check leaves
+    // nothing behind in the working tree, where a commit could pick it up.
+    const probe = testInfo.outputPath('catalog-probe');
+    const german = await readFile(germanCatalogPath, 'utf8');
+    const blanked = german.replace(/^msgstr "(?!")[^\n]*"$/m, 'msgstr ""');
+    expect(blanked).not.toBe(german);
 
-    try {
-      await writeFile(germanCatalogPath, blanked);
-      const failed = await runCatalogCheck(['check', 'missing']);
-      expect(failed.code).not.toBe(0);
-      expect(failed.output).toContain('missing');
-    } finally {
-      await writeFile(germanCatalogPath, before);
-    }
+    await mkdir(probe, { recursive: true });
+    await copyFile(catalogPath, path.join(probe, 'en.po'));
+    await writeFile(path.join(probe, 'de.po'), blanked);
+    const config = path.join(probe, 'lingui.config.mjs');
+    await writeFile(
+      config,
+      [
+        "import { formatter } from '@lingui/format-po';",
+        '',
+        'export default {',
+        "  sourceLocale: 'en',",
+        "  locales: ['en', 'de'],",
+        '  catalogs: [',
+        `    { path: '<rootDir>/{locale}', include: ['${root}/src'] },`,
+        '  ],',
+        '  format: formatter({ lineNumbers: false }),',
+        '};',
+        '',
+      ].join('\n')
+    );
 
-    // And it passes again with the German back, so the failure above was the
-    // blanked message rather than a catalog that was already short of one.
+    const failed = await runCatalogCheck([
+      'check',
+      'missing',
+      '--config',
+      config,
+    ]);
+    expect(failed.code).not.toBe(0);
+    expect(failed.output).toContain('missing');
+
+    // And the catalogs the app ships pass the same check, so the failure above
+    // was the blanked message rather than a catalog that was already short of
+    // one.
     const passed = await runCatalogCheck(['check', 'missing']);
     expect(passed.code).toBe(0);
   });
