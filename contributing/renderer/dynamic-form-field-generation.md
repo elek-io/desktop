@@ -112,6 +112,15 @@ The page has one Save, and the pane beside the fields edits the same form the pa
 - **Every control of a field's settings is an `AppField`** bound at `fieldDefinitions.<index>.<key>` of that form. That is what puts a refusal Core answers the save with below the field it is about, and what makes the preview follow each keystroke.
 - **A field keeps its id**, through every edit and through a type change, because Core matches field definitions by `id` and a new one would read as a removal plus an addition, see Core's [schema-changes doc](../../node_modules/@elek-io/core/docs/schema-changes.md).
 
+### The field that titles an Entry
+
+A Collection names the field whose Value titles its Entries, in Core's required `entryTitleFieldDefinitionId`, and `collection-form.tsx` is where an editor chooses it: an `AppField` with a select of that Collection's own field definitions, a group's members included.
+
+- **Core owns which types can be chosen.** The select offers the definitions whose `fieldType` `entryTitleFieldTypeSchema` parses, which are the one-line types, so a `textarea`, a `markdown` field or a number is never offered and Desktop keeps no list of its own.
+- **It reads the definitions the form holds**, through `useDefinitionsEditor`'s `list`, so adding, removing or retyping a field reaches the choice before anything is saved.
+- **A choice that no longer stands blocks the save**, with one sentence beside the control and the same one below Save: nothing to choose yet, nothing chosen, a chosen field that is gone, and a chosen field whose type cannot title an Entry. The last two read the words [`lib/settingsRefusals.ts`](../../src/renderer/lib/settingsRefusals.ts) gives Core's own refusal of them, so the page says the same thing before a save as Core does after one. Desktop never moves the choice itself, because that would rename every Entry of the Collection without asking.
+- **A changed choice is one more line of the settings** in the History, read as the chosen field's own label, see [forms.md](./forms.md#a-changed-collection-and-a-changed-component).
+
 ### A type's own settings
 
 Everything one field type knows about its own settings lives in its folder, as three members of its module:
@@ -216,7 +225,7 @@ const cell = fieldModule(fieldDefinition).listCell({
 Two derived helpers sit beside the registry, because each walks a Collection's definitions and asks their folders:
 
 - **`defaultEntryValue` / `defaultEntryValues`** ([`fields/value-defaults.ts`](../../src/renderer/components/fields/value-defaults.ts)) build the Values a new Entry holds.
-- **`entryTitle`** ([`fields/entry-title.ts`](../../src/renderer/components/fields/entry-title.ts)) is the one way the app names an Entry: the list of Entries, the Entry field, the Entry picker the field and the markdown editor share, and the breadcrumb all call it. An Entry has no title of its own yet, so it is named by the first of its Collection's fields that holds text, in the language the screen shows and otherwise in any language that holds something, and by the start of its id where nothing does.
+- **`entryTitle`** ([`fields/entry-title.ts`](../../src/renderer/components/fields/entry-title.ts)) is the one way the app names an Entry: the list of Entries, the Entry field, the Entry picker the field and the markdown editor share, the breadcrumb, the History and the sync dialog all call it. An Entry has no title of its own, so it is named by the one field its Collection chose for that, which Core keeps in `entryTitleFieldDefinitionId` and takes no Collection without, see Core's [fields doc](../../node_modules/@elek-io/core/docs/fields.md#titling-an-entry). Only that field is asked, through its own type's `titleText`, in the language the screen shows and otherwise in any language that holds something, so reordering a Collection's fields renames nothing. Where it holds nothing in any language, ci's word for an Entry without a title stands in, never an id.
 
 The contracts more than one type shares, such as "a per-language record holding the same default" or "the text of a text-like Value", are plain functions in [`fields/value-contracts.ts`](../../src/renderer/components/fields/value-contracts.ts) that a module opts into. Nothing there reads a type either: a module picks the contract that describes its Value.
 

@@ -275,8 +275,9 @@ const blockedBy = missing === 0 ? undefined : t`...`;
   mutation however the submit arrived, and the validator does not even run: a
   blocked form shows no field error from a press, which is what tells it apart
   from a form that is checked on submit.
-- **The words are the page's**, never the form layer's. What is missing is
-  something only the page knows, and there are two shapes of answer:
+- **The words are the page's or its screen's**, never the form layer's. What is
+  missing is something only the page or the screen it draws knows, and there
+  are three shapes of answer:
   - A form whose fields are generated from field definitions names the language,
     as ci's example does. `missingRequiredValues` in
     [`components/fields/missing-values.ts`](../../src/renderer/components/fields/missing-values.ts)
@@ -306,7 +307,13 @@ const blockedBy = missing === 0 ? undefined : t`...`;
     once, because the answer is the same wherever such a form stands, and which
     fields a form counts stays the form's own, as `missingProjectValues` is.
 
-  Both run without a validator, so either is cheap on every change.
+  - A screen two pages share answers for both, which is what a Collection's
+    settings do for the field its Entries are titled by: the choice is read
+    off the field definitions that form holds, so the screen says it and the
+    page passes whatever else it knows, see
+    [A Collection's settings](#a-collections-settings).
+
+  All three run without a validator, so each is cheap on every change.
 
 ## Keeping focus after a row is removed
 
@@ -500,7 +507,10 @@ as their settings do.
   is `textReading` beside `valueReading`, used by the Asset's and the Project's
   change too. A slug reads as the key it is, in the mono font, and a
   Collection's icon as the word editors choose it by, with the icon beside it
-  as decoration, the way its own control draws it.
+  as decoration, the way its own control draws it. The field a Collection
+  titles its Entries by reads as that field's own label, and whether the choice
+  changed is answered by comparing the two ids rather than the two labels,
+  since the label of a field that stayed chosen can change on its own.
 - **A field is drawn by the same preview the settings show**, which is
   `FieldDefinitionPreview` with the mark of what happened to it, so a field
   type Core adds shows up here with no extra work, see
@@ -554,6 +564,13 @@ is not needed at all.
   ([`hooks/useMissingTranslations.ts`](../../src/renderer/hooks/useMissingTranslations.ts))
   counts that, which is what the line below Save and the marks on the switch
   both read, so the two never disagree.
+- **Save is blocked too while no field of the Collection titles its Entries.**
+  Core takes no Collection without that choice, so the form says why beside the
+  control and below Save, and that reason comes first, see
+  [dynamic-form-field-generation.md](./dynamic-form-field-generation.md#the-field-that-titles-an-entry).
+  It is the one reason the screen holds rather than the page, because the
+  choice is read off the field definitions the form itself holds, and the page
+  passes whatever else it knows through `blockedBy` as before.
 
 ### A Component's settings
 
@@ -617,7 +634,7 @@ field as under a generated one. A refusal Core worded itself is the one that
 needs a second answer, and a field gets it either way:
 [`lib/settingsRefusals.ts`](../../src/renderer/lib/settingsRefusals.ts) words
 the refusals Core writes for a Collection, a Component and a field definition,
-matched by the opening of their text the same way, and
+matched by the part of their text that stays the same, and
 `shownRefusalText` reads it for any field that passes no `coreRefusalText` of
 its own. So a slug Core keeps for itself, a slug two fields share, a minimum
 above a maximum, a Default Value outside a field's own bounds and a type a
