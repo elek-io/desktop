@@ -2782,7 +2782,7 @@ test.describe('Components', () => {
   }) => {
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);
-    await createComponentViaIpc(mainWindow, {
+    const component = await createComponentViaIpc(mainWindow, {
       projectId: project.id,
       name: { en: 'Pull quote' },
       slug: 'pull-quote',
@@ -2794,16 +2794,16 @@ test.describe('Components', () => {
       .first()
       .click();
 
-    // The change is read at the commit and drawn without a form, so the
-    // Component appears by its name and never as a bare id. The card's own
-    // title is named exactly, since the row beside it says "You created this
-    // Project" of the Project's own first change.
+    // The change is read at the commit and drawn as the settings it left, so
+    // the Component appears by its name, in the head and in the crumb, and
+    // never as a bare id.
     await expect(
-      mainWindow.getByText('Created', { exact: true })
+      mainWindow.getByRole('heading', {
+        name: 'Settings of the Pull quote Component',
+      })
     ).toBeVisible();
-    await expect(
-      mainWindow.getByText('Pull quote', { exact: true })
-    ).toBeVisible();
+    await expect(mainWindow.getByText('A Component.')).toBeVisible();
+    await expect(mainWindow.getByRole('main')).not.toContainText(component.id);
   });
 
   // ci fixes Desktop's smallest window at 1168 by 560 px at 100% zoom, the size
