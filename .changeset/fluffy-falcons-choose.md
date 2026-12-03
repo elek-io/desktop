@@ -1,0 +1,29 @@
+---
+'@elek-io/desktop': minor
+---
+
+Choose which field names the Entries of a Collection.
+
+Until now elek.io Desktop picked that field itself, by taking the first one of the Collection that holds text. So moving a field to the front renamed every Entry in the Collection: a blog whose Date field was moved above its Title listed every article by its date, in the list of Entries, in the pickers, in the breadcrumb, in the History and in the sync dialog.
+
+A Collection's settings now carry Entry title, below the description and above the fields it is made from. It offers the Collection's own fields that hold a single line, such as a text, a date, a choice or a web address, each by its label, and the field you choose is what names every Entry of that Collection, everywhere. A field that holds more than one line is not offered, since a paragraph is nothing to name a row by. Reordering the fields renames nothing from now on.
+
+Every Collection names one, so Create Collection asks for it too, and Save waits until it is settled:
+
+- While the Collection has no field that could name an Entry, the page says to add a text field first.
+- While none is chosen, it says to choose one.
+- Remove the chosen field, or change it to a type that cannot hold a title, and it says so beside the choice and under Save until you pick another field. Nothing is moved for you, because that would rename every Entry of the Collection without asking.
+
+The History marks a changed choice like the Collection's other settings, with the field it was and the field it is now.
+
+An Entry whose chosen field is empty in every language now reads "Untitled" wherever it is named, instead of the first eight characters of its id.
+
+**A Project written by an earlier release needs one line added by hand.** elek.io Core requires the choice in every `collection.json`, with no migration, so until it is there that Collection does not open: it drops out of the list of Collections and reading it fails. Add the id of one of its single-line fields to each `collections/<id>/collection.json`:
+
+```diff
+   "icon": "home",
++  "entryTitleFieldDefinitionId": "<the id of one of its single-line field definitions>",
+   "fieldDefinitions": [
+```
+
+A Collection that holds no single-line field at all has nothing to name its Entries by, so give it one first and name that one. Its Entries hold no Value for it until each is saved, so they read "Untitled" until then.
