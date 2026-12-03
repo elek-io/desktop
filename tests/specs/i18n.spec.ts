@@ -34,7 +34,7 @@ import {
   navigateToEntryCreate,
   stringValue,
 } from '../helpers/entry.js';
-import { stubCoreReject } from '../helpers/ipc.js';
+import { stubCoreReject, stubCoreResolve } from '../helpers/ipc.js';
 import {
   navigate,
   navigationRows,
@@ -695,6 +695,49 @@ async function overflowingParts(
 async function cutOff(locator: Locator): Promise<boolean> {
   return locator.evaluate((node) => node.scrollWidth - node.clientWidth > 1);
 }
+
+test.describe('A count in German', () => {
+  test('is written the way the language on screen writes a thousand, on screen and for a screen reader', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'de' });
+    const project = await createProjectViaIpc(mainWindow);
+    await createCollectionViaIpc(mainWindow, { projectId: project.id });
+
+    // How many Entries a Collection holds is Core's own count, and four
+    // digits of them is what tells the two formats apart. Stubbed rather than
+    // written, since a thousand Entries is a thousand commits.
+    await stubCoreResolve(electronApp, 'core:entries:count', 1234);
+    await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
+    await waitForProjectCard(mainWindow, 'Test Project');
+
+    const row = mainWindow
+      .locator(
+        '[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"]'
+      )
+      .filter({ hasText: 'Articles' });
+    await expect(row).toContainText('1.234');
+    // The words a screen reader hears instead of the number, which carry the
+    // same number in the same format.
+    await expect(row).toContainText('1.234 Einträge');
+
+    // And in English, where both read the other way around.
+    await setUserViaIpc(mainWindow, { language: 'en' });
+    await reloadWindow(mainWindow);
+    await stubCoreResolve(electronApp, 'core:entries:count', 1234);
+    await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
+    await waitForProjectCard(mainWindow, 'Test Project');
+
+    const englishRow = mainWindow
+      .locator(
+        '[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"]'
+      )
+      .filter({ hasText: 'Articles' });
+    await expect(englishRow).toContainText('1,234');
+    await expect(englishRow).toContainText('1,234 Entries');
+  });
+});
 
 test.describe('German at the smallest window', () => {
   for (const theme of ['light', 'dark'] as const) {

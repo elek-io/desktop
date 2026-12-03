@@ -150,7 +150,11 @@ export function ComponentListPane({
   return (
     // The rows are the way from one Component to the next, which is what makes
     // this a navigation rather than a column of content.
-    <nav aria-label={t`Components`} className="flex min-h-0 flex-1 flex-col">
+    <nav
+      data-slot="component-list-pane"
+      aria-label={t`Components`}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <PaneHead>
         {/* The chosen Component beside it carries the screen's h1, so the
         list's own title is the heading below it. */}
