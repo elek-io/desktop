@@ -5,6 +5,7 @@ import { test, testDataDirs } from '../fixtures/electronApp.js';
 import {
   assetFieldDefinition,
   createCollectionViaIpc,
+  dateFieldDefinition,
   datetimeFieldDefinition,
   emailFieldDefinition,
   markdownFieldDefinition,
@@ -15,6 +16,7 @@ import {
   referenceFieldDefinition,
   selectFieldDefinition,
   textFieldDefinition,
+  timeFieldDefinition,
   toggleFieldDefinition,
 } from '../helpers/collection.js';
 import { navigateToComponentCreate } from '../helpers/component.js';
@@ -1139,6 +1141,8 @@ test.describe('A form filled from its query', () => {
       label: { en: 'Headline' },
       isRequired: false,
     });
+    const day = dateFieldDefinition({ isRequired: false });
+    const clock = timeFieldDefinition({ isRequired: false });
     const temporal = datetimeFieldDefinition({ isRequired: false });
     const choiceOfWords = selectFieldDefinition();
     const choiceOfNumbers = numberSelectFieldDefinition();
@@ -1149,6 +1153,20 @@ test.describe('A form filled from its query', () => {
         naming: words,
         value: stringValue({ en: 'Spring opening' }),
         reads: 'Spring opening',
+      },
+      {
+        plural: 'Issues',
+        slug: 'issues',
+        naming: day,
+        value: temporalValue({ en: '2026-03-01' }),
+        reads: '2026-03-01',
+      },
+      {
+        plural: 'Openings',
+        slug: 'openings',
+        naming: clock,
+        value: temporalValue({ en: '14:30:00' }),
+        reads: '14:30:00',
       },
       {
         plural: 'Events',
