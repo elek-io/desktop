@@ -928,10 +928,12 @@ follow:
   the recursive Collection schema, produces a "two unrelated types" error. A
   static schema like `createProjectSchema` has no such divergence, so
   `useAppForm<CreateProjectProps>` is fine there.
-- **Shared form components are generic over the schema input shape**, not the
-  `*Props` union, so a concrete caller, a create or an update, is
-  assignable without variance errors. They take
-  `UseFormReturn<TFieldValues, unknown, TTransformedValues>`.
+- **A shared form body that stays generic is generic over the schema input
+  shape**, not the `*Props` union, so a concrete caller, a create or an update,
+  is assignable without variance errors. It takes
+  `UseFormReturn<TFieldValues, unknown, TTransformedValues>`. A body that serves
+  one object is concrete over that object's values instead, which is what checks
+  the names it binds, see below.
 
 ### Resolve against Core's language-aware schema, not the wire schema
 
@@ -956,12 +958,16 @@ to an empty set until it loads, exactly as the Entry routes do:
 ```typescript
 const schema =
   isReadingProject === false
-    ? getUpdateCollectionSchemaFromLanguages(
+    ? getCreateCollectionSchemaFromLanguages(
         project.settings.language.supported
       )
-    : getUpdateCollectionSchemaFromLanguages([]);
+    : getCreateCollectionSchemaFromLanguages([]);
 const form = useAppForm({ resolver: zodResolver(schema) /* ... */ });
 ```
+
+A Collection's and a Component's settings resolve against the create factory on
+both of their routes, since the id of the one being changed goes with the save
+rather than into a field.
 
 This keeps Core the single source of truth: the form needs no compensating
 pre-seed and no refinement of its own.
@@ -969,29 +975,62 @@ pre-seed and no refinement of its own.
 No form views its form as something else. The whole-form laundering cast is a
 lint error everywhere, with no exemption left.
 
-`ProjectForm` is concrete instead: it takes a `UseFormReturn<ProjectFormValues>`,
-where `ProjectFormValues` is every key of a Project a person edits. An update
-carries the Project's id beside the save rather than in a field, so the create
-and the update form are the same shape and check against the same Core schema.
-Prefer that shape for a shared form body.
+**A shared form body is concrete over one values type.** `ProjectForm` takes a
+`UseFormReturn<ProjectFormValues>`, where `ProjectFormValues` is every key of a
+Project a person edits. An update carries the Project's id beside the save
+rather than in a field, so the create and the update form are the same shape and
+check against the same Core schema. A Collection's and a Component's settings
+are built that way too:
+[`forms/collection-form.tsx`](../../src/renderer/components/forms/collection-form.tsx)
+takes a `UseFormReturn<CollectionSettingsValues, unknown, CreateCollectionProps>`
+and
+[`forms/component-form.tsx`](../../src/renderer/components/forms/component-form.tsx)
+the Component's equivalent. Each exports its values type beside its form as the
+input of Core's own create factory, such as
+`z.input<ReturnType<typeof getCreateCollectionSchemaFromLanguages>>`, so every
+name the body binds is written out literally and a misspelled one is a compile
+error on the line that writes it.
+[`tests/specs/form-typing.spec.ts`](../../tests/specs/form-typing.spec.ts) drives
+that with a copy of each body that misspells one name.
 
-A body that genuinely has to stay generic over its caller's values, because the
-create and the update shapes diverge in a key it edits, asserts only the field
-name (`as FieldPath<T>`), never the whole form. `CollectionForm`,
-`ComponentForm`, `EntryForm`, `FieldDefinitionsList`, `useDefinitionsEditor` and
-`FieldDefinitionEditor` do that, each at the one line that names the path. The
-last of them is where a field type's own settings name their keys: the key is
-typed against that type's own definition, so a key the type does not hold is a
-compile error where it is written, and only the path onto the page's form is
-asserted. An assertion there still compiles for a path the
-form does not hold, so prefer taking the path in from the caller, where the form
-type is concrete: the report dialog's `ContactFields` and `AssetForm` do that,
-and a wrong path is a compile error at their call sites.
+Both routes that change one resolve against that same create factory and add the
+id from the route param at submit. Core's update schema is its create schema plus
+`id`, `resolutions` and `acceptedContentLoss`, and it layers the same refinement,
+so nothing the screen edits is checked any differently, while the dialog of a
+refused change adds the other two keys at submit, see
+[a changed Collection and a changed Component](#a-changed-collection-and-a-changed-component).
 
-None of them constrains its `TFieldValues` to a shape holding `fieldDefinitions`
-either, although each reads exactly that key. A generated Core schema's **input**
-type for the array is not `FieldDefinitionOrGroup[]` itself, so such a constraint
-rejects every real caller.
+**A body that stays generic over its caller's values takes every path in from
+that caller**, where the form type is concrete and a wrong path is a compile
+error at the call site. `FieldDefinitionsList` and `useDefinitionsEditor` take
+the path the field definitions sit at, and `AssetForm` and the report dialog's
+`ContactFields` the paths of the fields they draw. None of them constrains its
+`TFieldValues` to a shape holding `fieldDefinitions`, although two of them read
+exactly that key: a generated Core schema's **input** type for the array is not
+`FieldDefinitionOrGroup[]` itself, so such a constraint rejects every real
+caller.
+
+**One asserted path is left in these settings**, in `definitionPath`
+([`hooks/useDefinitionsEditor.ts`](../../src/renderer/hooks/useDefinitionsEditor.ts)),
+which is where a field's own settings bind a path inside that array: they address
+the row they edit by its index, which no literal path can name. The key beside
+that prefix is typed rather than asserted, as `DefinitionKey<FieldType>`, so a
+key no field definition holds is a compile error where it is written.
+`FieldDefinitionEditor`'s `path` and `set`, the two keys `changeType` writes back
+and `DefinitionTexts`, which a field group's settings draw as well, all go
+through that one helper, since a group's label and description are two of a field
+definition's own keys.
+
+**An Entry's form cannot be made concrete the same way.** Core's generated entry
+schema types the Values as an object keyed by field slug, with an index signature
+rather than a key per field, so even over the input of that very schema
+react-hook-form reduces the paths below the Values to `` `values.${string}` ``:
+`values.<a slug nothing holds>.content` is as much a path of it as a slug the
+Collection defines, while a name misspelled above the Values is refused. A
+misspelled slug there is therefore no compile error, which is why `EntryForm`
+asserts the one line that names a Value's path and why every field of an Entry is
+generated from the field definitions Core stored rather than written out by
+hand.
 
 A cast that only erases the third generic needs none either. `EntryForm` used to
 carry one, because `FieldFromDefinition` declared its `form` as
