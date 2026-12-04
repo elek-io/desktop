@@ -1590,9 +1590,15 @@ test.describe('The History of a Project', () => {
     // Core matches a group by its id, as it matches a field, so the group
     // itself stands in both states of the change below.
     const groupId = uuid();
+    // A group with no fields in it, which a change leaves as it is.
+    const emptyId = uuid();
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
-      fieldDefinitions: [title, fieldGroup(groupId, [street, city])],
+      fieldDefinitions: [
+        title,
+        fieldGroup(groupId, [street, city]),
+        fieldGroup(emptyId, [], 'Contact'),
+      ],
     });
     // Inside the group: one field's rule changed, one went and one came,
     // while the group itself and the field beside it are untouched.
@@ -1602,6 +1608,7 @@ test.describe('The History of a Project', () => {
       fieldDefinitions: [
         title,
         fieldGroup(groupId, [{ ...street, max: 40 }, zip]),
+        fieldGroup(emptyId, [], 'Contact'),
       ],
     });
 
@@ -1614,11 +1621,22 @@ test.describe('The History of a Project', () => {
 
     // The group is drawn as the frame its label heads, which is what the
     // settings and an Entry draw around its fields.
-    const frame = mainWindow.locator('[data-slot="field-definition-group"]');
-    await expect(frame).toHaveCount(1);
+    await expect(
+      mainWindow.locator('[data-slot="field-definition-group"]')
+    ).toHaveCount(2);
+    const frame = mainWindow.getByRole('group', {
+      name: 'Address',
+      exact: true,
+    });
     await expect(
       frame.locator('[data-slot="field-definition-group-head"]')
     ).toHaveText('Address');
+    // A group with no fields says so here as it does wherever it is drawn.
+    await expect(
+      mainWindow
+        .getByRole('group', { name: 'Contact', exact: true })
+        .getByText('No fields in this group yet.')
+    ).toBeVisible();
 
     // Its members stand inside that frame, in the order they stood in, each
     // marked like a field beside it, and the field outside it unmarked.

@@ -1352,10 +1352,9 @@ test.describe('Collections', () => {
   /**
    * One arrow key of a keyboard drag, and what it then says.
    *
-   * dnd-kit spends an arrow key on bringing the row into the pane's view while
-   * the pane can still scroll that way, so the key is pressed until the drag
-   * itself has stepped. Whenever it steps, it steps one row, which is what
-   * each caller asserts of the words that come back.
+   * One key is one row, so one press is sent and the words that come back are
+   * what the caller asserts. A press that steps the drag nowhere fails here,
+   * which is what says a key is never spent on anything but a step.
    */
   async function stepDrag(
     page: Page,
@@ -1364,23 +1363,13 @@ test.describe('Collections', () => {
     const said = dragAnnouncement(page);
     const before = await said.innerText();
 
-    for (let press = 0; press < 10; press += 1) {
-      await page.keyboard.press(key);
-      // dnd-kit reads where the drag stands off the render the press before
-      // brought, so a press sent inside the same frame is one it cannot
-      // answer. A person pressing a key never outruns that, and the wait is
-      // what keeps a test from doing so.
-      await page.waitForTimeout(40);
-      const now = await said.innerText();
+    await page.keyboard.press(key);
+    // dnd-kit reads where the drag stands off the render the press before
+    // brought, so the words of the step are waited for rather than read off
+    // the same frame the key was sent in.
+    await expect(said).not.toHaveText(before);
 
-      if (now !== before) {
-        return now;
-      }
-    }
-
-    throw new Error(
-      `${key} stepped the drag nowhere, it still says "${before}"`
-    );
+    return said.innerText();
   }
 
   test('fills in the texts of a stored field group and of the fields inside it in every language, and saves', async ({
@@ -1543,8 +1532,25 @@ test.describe('Collections', () => {
       })
     ).toHaveValue('Articles');
 
-    // A group is added from where a field is added, and starts empty.
-    await addFieldDefinitionGroup(mainWindow, 'Address');
+    // A group is added from where a field is added, and starts empty. Before
+    // anybody has named it, its head is a row of its own that says what it is,
+    // rather than a sliver with no name at all.
+    const types = await openFieldTypes(mainWindow);
+    await types
+      .getByRole('button', { name: 'Field group', exact: true })
+      .click();
+    const unnamed = mainWindow.getByRole('button', {
+      name: 'Settings of the A field group with no label field group',
+    });
+    await expect(unnamed).toBeVisible();
+    expect((await unnamed.boundingBox())?.height ?? 0).toBeGreaterThan(30);
+    await expect(
+      mainWindow.getByRole('group', { name: 'A field group with no label' })
+    ).toBeVisible();
+    await mainWindow
+      .getByRole('complementary', { name: /^The .*field group$/ })
+      .getByLabel('Label', { exact: true })
+      .fill('Address');
     expect(await fieldDefinitionRows(mainWindow)).toEqual([
       'Settings of the Title field',
       'Settings of the Street field',
@@ -1623,13 +1629,56 @@ test.describe('Collections', () => {
       'Settings of the City field',
     ]);
 
+    // Move down is the same move the other way within the group, and the
+    // field standing last in a group is offered none.
+    await chooseFieldDefinition(mainWindow, 'Street');
+    await mainWindow.getByRole('button', { name: 'More for Street' }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Move down' }).click();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the City field',
+      'Settings of the Street field',
+    ]);
+    await mainWindow.getByRole('button', { name: 'More for Street' }).click();
+    await expect(
+      mainWindow.getByRole('menuitem', { name: 'Move down' })
+    ).toHaveAttribute('data-disabled', '');
+    await mainWindow.getByRole('menuitem', { name: 'Move up' }).click();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+    ]);
+
     // A group is no field, so it is offered no way into another group.
     await addFieldDefinitionGroup(mainWindow, 'Contact');
     await mainWindow.getByRole('button', { name: 'More for Contact' }).click();
     await expect(
       mainWindow.getByRole('menuitem', { name: /^Move into/ })
     ).toHaveCount(0);
+    // It moves up and down the Collection's own list as any row does, past
+    // the group beside it with the fields inside that one.
+    await mainWindow.getByRole('menuitem', { name: 'Move up' }).click();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Contact field group',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+    ]);
+    await mainWindow.getByRole('button', { name: 'More for Contact' }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Move down' }).click();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+      'Settings of the Contact field group',
+    ]);
     // It goes the way it came, from its own More menu, with the fields in it.
+    await mainWindow.getByRole('button', { name: 'More for Contact' }).click();
     await mainWindow
       .getByRole('menuitem', { name: 'Remove field group' })
       .click();
@@ -2259,6 +2308,72 @@ test.describe('Collections', () => {
       'title',
       'Contact: ',
       'Address: body',
+    ]);
+  });
+
+  test('steps one row per arrow key of a keyboard drag', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        ...['Two', 'Three', 'Four'].map((label) =>
+          textFieldDefinition({
+            slug: label.toLowerCase(),
+            label: { en: label },
+            isRequired: false,
+          })
+        ),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    await chooseFieldDefinition(mainWindow, 'Four');
+    const grip = mainWindow.getByRole('button', { name: 'Drag to reorder' });
+    await grip.press('Space');
+    await expect(dragAnnouncement(mainWindow)).toHaveText(
+      'Picked up Four, among the fields, 4 of 4.'
+    );
+    // One key is one row of the list, which is what the sortable's own
+    // coordinates answer. A step of so many pixels would say nothing about the
+    // list the row is in, and the pane scrolling along costs no key either.
+    expect([
+      await stepDrag(mainWindow, 'ArrowUp'),
+      await stepDrag(mainWindow, 'ArrowUp'),
+      await stepDrag(mainWindow, 'ArrowUp'),
+    ]).toEqual([
+      'Four would go among the fields, 3 of 4.',
+      'Four would go among the fields, 2 of 4.',
+      'Four would go among the fields, 1 of 4.',
+    ]);
+    // And the same back down, one row per key.
+    expect([
+      await stepDrag(mainWindow, 'ArrowDown'),
+      await stepDrag(mainWindow, 'ArrowDown'),
+    ]).toEqual([
+      'Four would go among the fields, 2 of 4.',
+      'Four would go among the fields, 3 of 4.',
+    ]);
+    await mainWindow.keyboard.press('Space');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Two field',
+      'Settings of the Four field',
+      'Settings of the Three field',
     ]);
   });
 
