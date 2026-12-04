@@ -9,7 +9,6 @@ import {
   useSensor,
   useSensors,
   type Announcements,
-  type CollisionDetection,
   type DraggableAttributes,
   type DraggableSyntheticListeners,
   type DragEndEvent,
@@ -274,9 +273,11 @@ function DraggableComponent({
   } = useSortable({
     id,
     // While a group is dragged nothing inside a group is a target at all,
-    // since Core lets no group hold a group. dnd-kit's own way of saying so
-    // reaches the arrow keys too, which pick what they step onto themselves,
-    // so a key steps from row to row of the list a group can land in.
+    // since Core lets no group hold a group. This and the same on a group's
+    // inside are where that is said: dnd-kit offers collision detection the
+    // targets that are left, and `sortableKeyboardCoordinates` steps between
+    // those same ones, so neither the pointer nor a key reaches a place
+    // inside a group and nothing filters the targets a second time.
     disabled: {
       draggable: false,
       droppable: insideGroup && entersGroups === false,
@@ -576,21 +577,6 @@ function SortableFieldArray({
   const screenReaderInstructions: ScreenReaderInstructions = {
     draggable: t`Press space or enter to pick this up. Use the arrow keys to choose where it goes, then press space or enter to drop it. Press escape to stop.`,
   };
-  // A group holds no group, so a dragged group is offered the rows of the
-  // Collection's own list and nothing inside a group.
-  const collisionDetection: CollisionDetection = (args) => {
-    if (canEnterGroup(String(args.active.id))) {
-      return closestCenter(args);
-    }
-    const top = new Set(items.map((row) => row.id));
-
-    return closestCenter({
-      ...args,
-      droppableContainers: args.droppableContainers.filter((container) =>
-        top.has(String(container.id))
-      ),
-    });
-  };
 
   /** Where the drop would leave the dragged row, read off the rows and the over. */
   function landingFor(
@@ -603,16 +589,7 @@ function SortableFieldArray({
     if (over === null || String(over.id) === activeId) {
       return drag?.id === activeId ? drag.landing : null;
     }
-    const target = targetOf(String(over.id));
-
-    if (
-      target === null ||
-      (target.groupId !== null && canEnterGroup(activeId) === false)
-    ) {
-      return null;
-    }
-
-    return target;
+    return targetOf(String(over.id));
   }
 
   function handleDragOver(event: DragOverEvent): void {
@@ -659,7 +636,11 @@ function SortableFieldArray({
   return (
     <DndContext
       accessibility={{ announcements, screenReaderInstructions }}
-      collisionDetection={collisionDetection}
+      // The row whose middle is nearest, over dnd-kit's own default of the
+      // first rectangle the dragged row overlaps, which says nothing while a
+      // row stands over two of them. Which rows it is offered is the drop
+      // targets a row has, and that is where a group is kept out of a group.
+      collisionDetection={closestCenter}
       onDragStart={({ active }) =>
         setDrag({ id: String(active.id), landing: null })
       }
