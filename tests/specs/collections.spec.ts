@@ -1754,6 +1754,69 @@ test.describe('Collections', () => {
     expect(storedShape(saved.fieldDefinitions)).toEqual(['title']);
   });
 
+  test('makes the fields that stay forget a field a removed group held', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const street = textFieldDefinition({
+      slug: 'street',
+      label: { en: 'Street' },
+      isRequired: false,
+    });
+    const group = fieldDefinitionGroup({ fieldDefinitions: [street] });
+    // A slug written from the field inside the group, which Core refuses once
+    // that field is gone, so the fields that stay have to forget it.
+    const handle = slugFieldDefinition({ ofFieldDefinitions: [street.id] });
+    const title = textFieldDefinition();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [title, group, handle],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+    const pane = await chooseFieldDefinition(mainWindow, 'Handle');
+    await expect(pane.getByText('Street', { exact: true })).toBeVisible();
+
+    await chooseFieldDefinitionGroup(mainWindow, 'Address');
+    await mainWindow.getByRole('button', { name: 'More for Address' }).click();
+    await mainWindow
+      .getByRole('menuitem', { name: 'Remove field group' })
+      .click();
+
+    // The slug no longer says it is written from a field that is gone, and the
+    // save goes through rather than being refused for it.
+    const stillThere = await chooseFieldDefinition(mainWindow, 'Handle');
+    await expect(stillThere.getByText('Street', { exact: true })).toHaveCount(
+      0
+    );
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(storedShape(saved.fieldDefinitions)).toEqual(['title', 'handle']);
+    const savedSlug = saved.fieldDefinitions[1];
+    if (savedSlug === undefined || 'isGroup' in savedSlug) {
+      throw new Error('Expected the slug field to stand on its own');
+    }
+    expect(
+      savedSlug.fieldType === 'slug' ? savedSlug.ofFieldDefinitions : undefined
+    ).toEqual([]);
+  });
+
   test('names what removing a field group would delete, and changes nothing when it is cancelled', async ({
     mainWindow,
   }) => {
@@ -1989,6 +2052,22 @@ test.describe('Collections', () => {
         exact: true,
       })
     ).toHaveValue('Articles');
+
+    // A field inside a group is dragged as any other field is, out of its
+    // group and into the Collection's own list, one row at a time.
+    const street = await chooseFieldDefinition(mainWindow, 'Street');
+    await expect(street).toBeVisible();
+    const streetGrip = mainWindow.getByRole('button', {
+      name: 'Drag to reorder',
+    });
+    await streetGrip.press('Space');
+    await expect(dragAnnouncement(mainWindow)).toHaveText(
+      'Picked up Street, in the field group Address, 1 of 1.'
+    );
+    expect(await stepDrag(mainWindow, 'ArrowDown')).toBe(
+      'Street would go among the fields, 3 of 4.'
+    );
+    await mainWindow.keyboard.press('Escape');
 
     // The chosen row carries the grip, which is what a keyboard drag is
     // started from.
