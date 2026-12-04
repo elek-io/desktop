@@ -991,7 +991,8 @@ input of Core's own create factory, such as
 name the body binds is written out literally and a misspelled one is a compile
 error on the line that writes it.
 [`tests/specs/form-typing.spec.ts`](../../tests/specs/form-typing.spec.ts) drives
-that with a copy of each body that misspells one name.
+that with a copy of each body that misspells a plain name, a name written per
+language and the name it hands on to the list of fields.
 
 Both routes that change one resolve against that same create factory and add the
 id from the route param at submit. Core's update schema is its create schema plus
