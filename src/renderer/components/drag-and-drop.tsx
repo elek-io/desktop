@@ -167,7 +167,12 @@ const DragScope = React.createContext<{
   entersGroups: boolean;
   /** The group the dragged row would land in, and `null` where that is none. */
   entering: string | null;
-}>({ entersGroups: true, entering: null });
+  /**
+   * The rows as they stand, which is not what the drag draws while a row is
+   * drawn in another list than its own.
+   */
+  rows: SortableRow[];
+}>({ entersGroups: true, entering: null, rows: [] });
 
 /**
  * The one `useSortable` of a row, which its grip takes rather than calling for
@@ -337,8 +342,8 @@ function DraggableComponent({
  * The area is what an empty group takes a drop on, and it marks the group a
  * field would enter, as ci asks: the 1 px ring in the input color around the
  * group's inside, rather than a surface, which would not reach WCAG 1.4.11.
- * It is a drop target only while the group is empty, so an arrow key steps
- * from row to row rather than onto an area the rows already cover.
+ * It is a drop target only while the group itself holds no field, so an arrow
+ * key steps from row to row rather than onto an area the rows already cover.
  */
 function SortableGroupFields({
   groupId,
@@ -352,12 +357,14 @@ function SortableGroupFields({
   className?: string;
   children: React.ReactNode;
 }): React.ReactElement {
-  const { entersGroups, entering } = React.useContext(DragScope);
+  const { entersGroups, entering, rows } = React.useContext(DragScope);
   const { setNodeRef } = useDroppable({
     id: insideId(groupId),
-    // A group that draws a row of its own is reached by that row, and no
-    // group at all takes a group.
-    disabled: fields.length > 0 || entersGroups === false,
+    // A group that holds a row of its own is reached by that row, and no group
+    // at all takes a group. Which fields the group holds is read off the rows
+    // as they stand rather than off the ones the drag draws, so drawing the
+    // dragged row in here leaves the area it would land on standing.
+    disabled: listIn(rows, groupId).length > 0 || entersGroups === false,
   });
   // A field already in this group is not entering it, so nothing is marked
   // while its own rows give way around it.
@@ -420,18 +427,16 @@ function SortableFieldArray({
   // list no row is moved by a transform on top of that, see `stays`.
   //
   // Where it lands and what it says are read off the rows as they stand, so
-  // what a drop writes is the place that was announced.
+  // what a drop writes is the place that was announced. A group holding no
+  // field is drawn into like any other list, which costs one step: an arrow
+  // key down from inside one finds nothing past the group, see
+  // contributing/renderer/forms.md#a-collections-settings.
   const landing = drag?.landing ?? null;
   // The group the dragged row would land in, while that is not the list it
   // came from, which is the group the drag marks.
   const entering = landing === null ? null : landing.groupId;
-  // A group that holds no field draws the area a drop lands on instead of a
-  // row, and that area is no target once it holds one. So a row that would
-  // land in an empty group is left where it is, and the group's mark alone
-  // says where it would go: drawing it there would take the area out from
-  // under the drop and have it land back outside again.
   const drawn =
-    drag === null || landing === null || listIn(items, entering).length === 0
+    drag === null || landing === null
       ? items
       : rowsWithMove(items, drag.id, landing);
   const sensors = useSensors(
@@ -653,6 +658,7 @@ function SortableFieldArray({
         value={{
           entersGroups: drag === null || canEnterGroup(drag.id),
           entering,
+          rows: items,
         }}
       >
         <SortableContext

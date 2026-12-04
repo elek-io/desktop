@@ -576,25 +576,30 @@ is not needed at all.
 - **One drag holds the Collection's own list and one list per group.**
   [`components/drag-and-drop.tsx`](../../src/renderer/components/drag-and-drop.tsx)
   opens one `DndContext` with a `SortableContext` for the Collection's own rows
-  and one for the fields of each group, plus a drop area inside a group that is
-  empty, which draws no row a drop could land on. A drop on a group's head
-  lands before or after the group rather than inside it, which is why the head
-  is the row the group registers, as its drop target and as what is dragged,
+  and one for the fields of each group, plus a drop area inside a group that
+  holds no field of its own, which draws no row of its own a drop could land
+  on. A drop on a group's head lands before or after the group rather than
+  inside it, which is why the head is the row the group registers, as its drop
+  target and as what is dragged,
   while the whole of it is what moves. Where the dragged row would land is the
   one thing a drag holds, and the rows are drawn from it: a row that would land
   in another list is drawn in that list, since dnd-kit reads the transform that
   makes a row give way off one `SortableContext` and has no index for either
   side across an edge. The list it is drawn in moves no row by a transform on
   top of that, so the gap stands where the row lands. A group holding no field
-  is the one list a row is not drawn into, since its one drop area stops being
-  a target the moment it holds a row, which would land the drop outside again.
+  is drawn into like any other list, because its drop area is read off the
+  fields the group itself holds rather than the rows the drag draws, so the row
+  drawn into it leaves the area it lands on standing.
   Nothing is written until the drop, so Escape changes nothing, and
   every word the drag says comes from the message catalog: what it picked up,
   where that would land, by label and place, and how to move it from the
   keyboard. An arrow key steps one row, and the pane scrolls along at once
   rather than smoothly where that step would take the row outside its view, so
-  every key is spent on a step. The rows give way in dnd-kit's own 200 ms, and
-  stand where they end up at once where less motion was asked for:
+  every key is spent on a step. The one place that holds a drag up is a row
+  drawn into a group that holds no field: stepping down from there finds
+  nothing past the group, so the places below it take another drag or the More
+  menu. The rows give way in dnd-kit's own 200 ms, and stand where they end up
+  at once where less motion was asked for:
   `DraggableComponent` hands `useSortable` no transition while
   `usePrefersReducedMotion`
   ([`hooks/usePrefersReducedMotion.ts`](../../src/renderer/hooks/usePrefersReducedMotion.ts))

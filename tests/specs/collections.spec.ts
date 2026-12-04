@@ -1384,6 +1384,39 @@ test.describe('Collections', () => {
     return said.innerText();
   }
 
+  /**
+   * Pick a row up by its grip with the pointer and hold it over another box,
+   * with the button still down so what the drag draws can be read.
+   *
+   * dnd-kit pairs the row up by its own middle, so the grip is moved by the
+   * distance that puts that middle over the middle of the box it is held over,
+   * wherever in the row the grip sits.
+   */
+  async function holdOver(
+    page: Page,
+    grip: Locator,
+    held: Locator,
+    onto: Locator
+  ): Promise<void> {
+    const from = await grip.boundingBox();
+    const row = await held.boundingBox();
+    const target = await onto.boundingBox();
+
+    if (from === null || row === null || target === null) {
+      throw new Error(
+        'Expected the grip, the row it holds and the box it is held over'
+      );
+    }
+    const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(
+      start.x + (target.x + target.width / 2 - (row.x + row.width / 2)),
+      start.y + (target.y + target.height / 2 - (row.y + row.height / 2)),
+      { steps: 12 }
+    );
+  }
+
   test('fills in the texts of a stored field group and of the fields inside it in every language, and saves', async ({
     mainWindow,
   }) => {
@@ -2271,14 +2304,34 @@ test.describe('Collections', () => {
       })
     ).toHaveValue('Articles');
 
-    // An empty group draws no row, so its one sentence is what a field is
-    // dropped into.
+    // An empty group draws no row of its own, so the area its one sentence
+    // stands in is what a field is dropped into.
+    const address = mainWindow.getByRole('group', {
+      name: 'Address',
+      exact: true,
+    });
+    const contact = mainWindow.getByRole('group', {
+      name: 'Contact',
+      exact: true,
+    });
     await chooseFieldDefinition(mainWindow, 'Body');
     const grip = mainWindow.getByRole('button', { name: 'Drag to reorder' });
     await grip.press('Space');
     expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
       'Body would go in the field group Contact, 1 of 1.'
     );
+    // The group it would enter is marked, and the row is drawn inside it, so
+    // the gap it would land in stands there rather than under a sentence that
+    // still says the group holds nothing.
+    await expect(
+      contact.locator('[data-slot="field-group-inside"]')
+    ).toHaveAttribute('data-would-enter', 'true');
+    await expect(
+      contact.getByRole('button', { name: 'Settings of the Body field' })
+    ).toBeVisible();
+    await expect(
+      address.locator('[data-slot="field-group-inside"]')
+    ).toHaveAttribute('data-would-enter', 'false');
     await mainWindow.keyboard.press('Space');
     expect(await fieldDefinitionRows(mainWindow)).toEqual([
       'Settings of the Title field',
@@ -2317,10 +2370,6 @@ test.describe('Collections', () => {
     const groupGrip = mainWindow.getByRole('button', {
       name: 'Drag to reorder',
     });
-    const contact = mainWindow.getByRole('group', {
-      name: 'Contact',
-      exact: true,
-    });
     await expect(
       contact.locator('[data-slot="field-definition-group-head"]')
     ).toHaveAttribute('data-chosen', 'true');
@@ -2345,6 +2394,62 @@ test.describe('Collections', () => {
       'Settings of the Body field',
     ]);
 
+    // The pointer takes a field into an empty group the same way, and the row
+    // it draws there is what the drop lands on.
+    await chooseFieldDefinition(mainWindow, 'Body');
+    const body = mainWindow
+      .locator('[data-slot="field-definition-preview"]')
+      .filter({
+        has: mainWindow.getByRole('button', {
+          name: 'Settings of the Body field',
+        }),
+      });
+    await holdOver(
+      mainWindow,
+      grip,
+      body,
+      contact.locator('[data-slot="field-group-inside"]')
+    );
+    await expect(
+      contact.locator('[data-slot="field-group-inside"]')
+    ).toHaveAttribute('data-would-enter', 'true');
+    await expect(
+      contact.getByRole('button', { name: 'Settings of the Body field' })
+    ).toBeVisible();
+    await mainWindow.mouse.up();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Contact field group',
+      'Settings of the Body field',
+      'Settings of the Address field group',
+    ]);
+
+    // A group held over the inside of another group stays among the fields:
+    // while a group is dragged nothing inside a group is a target at all, so
+    // neither the pointer nor a key reaches one.
+    await chooseFieldDefinitionGroup(mainWindow, 'Contact');
+    const stood = await fieldDefinitionRows(mainWindow);
+    await holdOver(
+      mainWindow,
+      groupGrip,
+      contact.locator('[data-slot="field-definition-group-head"]'),
+      address.locator('[data-slot="field-group-inside"]')
+    );
+    await expect(dragAnnouncement(mainWindow)).toContainText(
+      'would go among the fields'
+    );
+    await expect(
+      address.locator('[data-slot="field-group-inside"]')
+    ).toHaveAttribute('data-would-enter', 'false');
+    await expect(
+      address.getByRole('button', {
+        name: 'Settings of the Contact field group',
+      })
+    ).toHaveCount(0);
+    await mainWindow.keyboard.press('Escape');
+    await mainWindow.mouse.up();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual(stood);
+
     await mainWindow.getByRole('button', { name: 'Save' }).click();
     await expect(mainWindow).toHaveURL(
       new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
@@ -2355,8 +2460,8 @@ test.describe('Collections', () => {
     });
     expect(storedShape(saved.fieldDefinitions)).toEqual([
       'title',
-      'Contact: ',
-      'Address: body',
+      'Contact: body',
+      'Address: ',
     ]);
   });
 
