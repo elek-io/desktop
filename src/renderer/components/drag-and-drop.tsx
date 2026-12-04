@@ -680,7 +680,7 @@ function SortableFieldArray({
           entersGroups: landing === null || canEnterGroup(landing.id),
           // The row the drag draws in another list than the one it came from,
           // which is the group it would enter.
-          movedId: entering ? (landing?.id ?? null) : null,
+          movedId: entering ? landing.id : null,
         }}
       >
         <SortableContext
