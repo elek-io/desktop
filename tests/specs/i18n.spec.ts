@@ -862,6 +862,9 @@ function idAt(index: number, like: string): string {
   return `${index}`.padStart(8, '0') + like.slice(8);
 }
 
+/** The list a head of a list says how many of, which is the one it counts. */
+type ListOfAHead = 'entries' | 'components' | 'releases' | 'projects';
+
 test.describe('A count in German', () => {
   test('stands in the head of every list the same way', async ({
     electronApp,
@@ -903,47 +906,89 @@ test.describe('A count in German', () => {
 
     // Four heads, each drawing how many its own list holds. Stubbed rather
     // than written, since a thousand of anything is a thousand commits.
-    const stubLists = async (): Promise<void> => {
-      await stubCoreResolve(electronApp, 'core:entries:list', {
-        total: 1234,
-        list: manyOf(entry, 1234, (index) => ({ id: idAt(index, entry.id) })),
-      });
-      await stubCoreResolve(electronApp, 'core:components:list', {
-        total: 1234,
-        list: manyOf(component, 1234, (index) => ({
-          id: idAt(index, component.id),
-        })),
-      });
-      await stubCoreResolve(electronApp, 'core:releases:list', {
-        total: 1234,
-        list: manyOf(release, 1234, (index) => ({
-          version: `0.1.${index}`,
-        })),
-      });
-      await stubCoreResolve(electronApp, 'core:projects:list', {
-        total: 1234,
-        list: manyOf(theProject, 1234, (index) => ({
-          id: idAt(index, theProject.id),
-        })),
-      });
-      // A card of the Projects page reads the Project's own state as well,
-      // which is the Releases above and, only for a Project with a Git
-      // repository, a check this one never makes.
+    //
+    // Only the list the head is about holds a thousand, and the other three
+    // answer what Core really answers, because every screen reads more than
+    // the list in its head: a card of the Projects page reads the Project's
+    // own state, which is the Releases above and, only for a Project with a
+    // Git repository, a check this one never makes, and the switcher in the
+    // sidebar reads the Projects. A thousand cards reading a thousand
+    // Releases each hand the renderer a million of them, and it draws nothing
+    // while it takes them in. A count stands or falls on the list of its own
+    // head either way.
+    const stubLists = async (thousandsOf: ListOfAHead): Promise<void> => {
+      await stubCoreResolve(
+        electronApp,
+        'core:entries:list',
+        thousandsOf === 'entries'
+          ? {
+              total: 1234,
+              list: manyOf(entry, 1234, (index) => ({
+                id: idAt(index, entry.id),
+              })),
+            }
+          : { total: entries.length, list: entries }
+      );
+      await stubCoreResolve(
+        electronApp,
+        'core:components:list',
+        thousandsOf === 'components'
+          ? {
+              total: 1234,
+              list: manyOf(component, 1234, (index) => ({
+                id: idAt(index, component.id),
+              })),
+            }
+          : components
+      );
+      await stubCoreResolve(
+        electronApp,
+        'core:releases:list',
+        thousandsOf === 'releases'
+          ? {
+              total: 1234,
+              list: manyOf(release, 1234, (index) => ({
+                version: `0.1.${index}`,
+              })),
+            }
+          : releases
+      );
+      await stubCoreResolve(
+        electronApp,
+        'core:projects:list',
+        thousandsOf === 'projects'
+          ? {
+              total: 1234,
+              list: manyOf(theProject, 1234, (index) => ({
+                id: idAt(index, theProject.id),
+              })),
+            }
+          : projects
+      );
     };
 
-    const heads = (language: 'de' | 'en'): { hash: string; name: RegExp }[] => [
+    const heads = (
+      language: 'de' | 'en'
+    ): { hash: string; name: RegExp; list: ListOfAHead }[] => [
       {
         hash: `#/projects/${project.id}/collections/${collection.id}`,
         name: /^Articles/,
+        list: 'entries',
       },
       {
         hash: `#/projects/${project.id}/components`,
         name: language === 'de' ? /^Komponenten/ : /^Components/,
+        list: 'components',
       },
-      { hash: `#/projects/${project.id}/releases`, name: /^Releases/ },
+      {
+        hash: `#/projects/${project.id}/releases`,
+        name: /^Releases/,
+        list: 'releases',
+      },
       {
         hash: '#/projects',
         name: language === 'de' ? /^Auf diesem Computer/ : /^On this computer/,
+        list: 'projects',
       },
     ];
 
@@ -957,7 +1002,7 @@ test.describe('A count in German', () => {
       }
 
       for (const head of heads(language)) {
-        await stubLists();
+        await stubLists(head.list);
         await navigate(mainWindow, head.hash);
 
         // The number the head draws beside its title, read on its own so the
