@@ -2,7 +2,6 @@ import { useRender } from '@base-ui/react/use-render';
 import {
   closestCenter,
   DndContext,
-  getClientRect,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
@@ -10,13 +9,11 @@ import {
   useSensor,
   useSensors,
   type Announcements,
-  type ClientRect,
   type CollisionDetection,
   type DraggableAttributes,
   type DraggableSyntheticListeners,
   type DragEndEvent,
   type DragOverEvent,
-  type MeasuringConfiguration,
   type ScreenReaderInstructions,
   type UniqueIdentifier,
 } from '@dnd-kit/core';
@@ -27,7 +24,7 @@ import {
   verticalListSortingStrategy,
   type SortingStrategy,
 } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { CSS, useCombinedRefs } from '@dnd-kit/utilities';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { GripVerticalIcon } from 'lucide-react';
 import * as React from 'react';
@@ -207,12 +204,7 @@ function DragHead({
 
   return useRender({
     render: children,
-    ...(drag === null
-      ? {}
-      : // The mark is what `measuring` finds the head by, since a row is
-        // measured from its own element and a group's is the box around
-        // everything it holds.
-        { ref: drag.headRef, props: { 'data-drag-head': '' } }),
+    ...(drag === null ? {} : { ref: drag.headRef }),
   });
 }
 
@@ -298,18 +290,25 @@ function DraggableComponent({
     // and the style it hands back is written on the row right below.
     ...(prefersReducedMotion ? { transition: null } : {}),
   });
+  // A group's head is the row dnd-kit knows: what a drop on the group pairs
+  // up with, and what every other row is measured against. Its own box holds
+  // the rows inside it, so measuring that would have dnd-kit pair a 205 px
+  // group up against heads of 37 px, which leaves places in the list a group
+  // cannot be dragged to at all. The whole of it still moves, since the style
+  // below is written on the row itself.
+  const headRef = useCombinedRefs(setDroppableNodeRef, setDraggableNodeRef);
   const drag = React.useMemo(
     () => ({
       attributes,
       listeners,
       setActivatorNodeRef,
-      headRef: setDroppableNodeRef,
+      headRef,
     }),
-    [attributes, listeners, setActivatorNodeRef, setDroppableNodeRef]
+    [attributes, listeners, setActivatorNodeRef, headRef]
   );
   const rendered = useRender({
     render: children,
-    ref: dropOnHead ? setDraggableNodeRef : setNodeRef,
+    ...(dropOnHead ? {} : { ref: setNodeRef }),
     props: {
       'data-dragging': isDragging,
       className: cn(
@@ -385,27 +384,6 @@ function SortableGroupFields({
     </SortableContext>
   );
 }
-
-/**
- * What a group's head is measured as, which is the row the group is.
- *
- * A group's own element is the box around everything it holds, while what it
- * registers as a drop target is its head. Measuring the box would leave the
- * two disagreeing: dnd-kit would pair up a dragged group by a box of 205 px
- * against heads of 37 px, which is what left places in the list a group could
- * not be dragged to at all.
- */
-const measuring: MeasuringConfiguration = {
-  draggable: {
-    measure: (element: HTMLElement): ClientRect => {
-      // A selector, which nobody reads as words.
-      // eslint-disable-next-line lingui/no-unlocalized-strings
-      const head = element.querySelector('[data-drag-head]');
-
-      return getClientRect(head instanceof HTMLElement ? head : element);
-    },
-  },
-};
 
 function SortableFieldArray({
   children,
@@ -661,7 +639,6 @@ function SortableFieldArray({
     <DndContext
       accessibility={{ announcements, screenReaderInstructions }}
       collisionDetection={collisionDetection}
-      measuring={measuring}
       onDragStart={({ active }) => {
         const id = String(active.id);
         const place = placeOf(items, id);

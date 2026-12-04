@@ -1363,14 +1363,19 @@ test.describe('Collections', () => {
     const said = dragAnnouncement(page);
     const before = await said.innerText();
 
-    // dnd-kit measures the rows a drag can land on after the render that
-    // picked the row up, and a key sent before that reaches no row at all.
-    // A person pressing a key never outruns two frames, and this is what
-    // keeps a test from doing so.
+    // dnd-kit measures the rows a drag can land on once the row is lifted, a
+    // frame after the render that lifts it, and a key sent before that reaches
+    // no row at all. A person pressing a key never outruns that, and this is
+    // what keeps a test from doing so.
+    await expect(page.locator('[data-dragging="true"]')).toHaveCount(1);
     await page.evaluate(
       async () =>
         new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          window.requestAnimationFrame(() =>
+            window.requestAnimationFrame(() => {
+              resolve();
+            })
+          );
         })
     );
     await page.keyboard.press(key);
@@ -2352,6 +2357,129 @@ test.describe('Collections', () => {
       'title',
       'Contact: ',
       'Address: body',
+    ]);
+  });
+
+  test('drags a field group with the fields inside it to another place', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        fieldDefinitionGroup({
+          fieldDefinitions: [
+            textFieldDefinition({
+              slug: 'street',
+              label: { en: 'Street' },
+              isRequired: false,
+            }),
+            textFieldDefinition({
+              slug: 'city',
+              label: { en: 'City' },
+              isRequired: false,
+            }),
+          ],
+        }),
+        textFieldDefinition({
+          slug: 'body',
+          label: { en: 'Body' },
+          isRequired: false,
+        }),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    // A group is one row of the Collection's own list, however many fields
+    // stand inside it, so one key is one row and every place is reachable.
+    await chooseFieldDefinitionGroup(mainWindow, 'Address');
+    const grip = mainWindow.getByRole('button', { name: 'Drag to reorder' });
+    await grip.press('Space');
+    await expect(dragAnnouncement(mainWindow)).toHaveText(
+      'Picked up Address, among the fields, 2 of 3.'
+    );
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Address would go among the fields, 1 of 3.'
+    );
+    await mainWindow.keyboard.press('Space');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+      'Settings of the Title field',
+      'Settings of the Body field',
+    ]);
+
+    // And back down the list, one row per key, to its last place.
+    await grip.press('Space');
+    expect([
+      await stepDrag(mainWindow, 'ArrowDown'),
+      await stepDrag(mainWindow, 'ArrowDown'),
+    ]).toEqual([
+      'Address would go among the fields, 2 of 3.',
+      'Address would go among the fields, 3 of 3.',
+    ]);
+    await mainWindow.keyboard.press('Space');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Body field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+    ]);
+
+    // The pointer takes it the same way, above the row before it.
+    const from = await grip.boundingBox();
+    const onto = await mainWindow
+      .getByRole('button', { name: 'Settings of the Title field' })
+      .boundingBox();
+    if (from === null || onto === null) {
+      throw new Error('Expected the grip and the row it is dragged onto');
+    }
+    await mainWindow.mouse.move(
+      from.x + from.width / 2,
+      from.y + from.height / 2
+    );
+    await mainWindow.mouse.down();
+    await mainWindow.mouse.move(
+      onto.x + onto.width / 2,
+      onto.y + onto.height / 2,
+      { steps: 14 }
+    );
+    await mainWindow.mouse.up();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+      'Settings of the Title field',
+      'Settings of the Body field',
+    ]);
+
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(storedShape(saved.fieldDefinitions)).toEqual([
+      'Address: street, city',
+      'title',
+      'body',
     ]);
   });
 
