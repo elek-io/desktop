@@ -1001,14 +1001,14 @@ refused change adds the other two keys at submit, see
 [a changed Collection and a changed Component](#a-changed-collection-and-a-changed-component).
 
 **A body that stays generic over its caller's values takes every path in from
-that caller**, where the form type is concrete and a wrong path is a compile
-error at the call site. `FieldDefinitionsList` and `useDefinitionsEditor` take
-the path the field definitions sit at, and `AssetForm` and the report dialog's
-`ContactFields` the paths of the fields they draw. None of them constrains its
-`TFieldValues` to a shape holding `fieldDefinitions`, although two of them read
-exactly that key: a generated Core schema's **input** type for the array is not
-`FieldDefinitionOrGroup[]` itself, so such a constraint rejects every real
-caller.
+that caller**, where the form type is concrete and a path the form does not
+hold is a compile error at the call site. `FieldDefinitionsList` and
+`useDefinitionsEditor` take the path the field definitions sit at, and
+`AssetForm` and the report dialog's `ContactFields` the paths of the fields they
+draw. None of them constrains its `TFieldValues` to a shape holding
+`fieldDefinitions`, although two of them read exactly that key: a generated Core
+schema's **input** type for the array is not `FieldDefinitionOrGroup[]` itself,
+so such a constraint rejects every real caller.
 
 **One asserted path is left in these settings**, in `definitionPath`
 ([`hooks/useDefinitionsEditor.ts`](../../src/renderer/hooks/useDefinitionsEditor.ts)),

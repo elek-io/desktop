@@ -131,9 +131,11 @@ export type DefinitionKey<T extends FieldType> = FieldPath<
  *
  * A field's settings are that type's own editor, drawn into the form the whole
  * page is saved from rather than a form of its own, so the page has one Save
- * and one unsaved state. `path` is the one place a path on that form is
- * asserted, which is what lets a type's editor name its own keys and have them
- * checked against its own definition type. See
+ * and one unsaved state. `path` names one of the definition's own keys, which
+ * is what lets a type's editor have its keys checked against its own
+ * definition type. It goes through `definitionPath`
+ * (`hooks/useDefinitionsEditor.ts`), which is the one place a path on that
+ * form is asserted. See
  * contributing/renderer/forms.md#a-collections-settings.
  */
 export interface DefinitionBinding<
