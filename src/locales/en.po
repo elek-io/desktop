@@ -359,7 +359,7 @@ msgstr "A Component's fields can't be unique."
 msgid "A dynamic field can't be unique."
 msgstr "A dynamic field can't be unique."
 
-#: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/hooks/useFieldGroupLabel.ts
 msgid "A field group with no label"
 msgstr "A field group with no label"
 
@@ -2226,7 +2226,7 @@ msgstr "No Entry matches the filter."
 msgid "No Entry yet in the Collections this field allows. Create one first."
 msgstr "No Entry yet in the Collections this field allows. Create one first."
 
-#: src/renderer/components/forms/entry-form.tsx
+#: src/renderer/components/fields/field-from-definition.tsx
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "No fields in this group yet."
 msgstr "No fields in this group yet."

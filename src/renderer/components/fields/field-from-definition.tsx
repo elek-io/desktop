@@ -1,4 +1,4 @@
-import { useLingui } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import * as React from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import {
@@ -27,6 +27,7 @@ import {
 } from '@renderer/components/ui/change-marks';
 import { type FieldControlProps } from '@renderer/components/ui/field-controls';
 import { useErrorTarget } from '@renderer/hooks/useAppFormContext';
+import { useFieldGroupLabel } from '@renderer/hooks/useFieldGroupLabel';
 import { useFormLanguage } from '@renderer/hooks/useFormLanguage';
 import { useProject } from '@renderer/hooks/useProject';
 import { type DefinitionMark } from '@renderer/lib/definitionMarks';
@@ -301,7 +302,10 @@ export interface FieldDefinitionGroupProps extends Omit<
   fieldDefinitionGroup: FieldDefinitionGroup;
   /** The row gap of the grid inside it, which each screen sets its own. */
   bodyClassName?: string;
-  /** The fields of the group, drawn by whoever draws the group. */
+  /**
+   * The fields of the group, drawn by whoever draws the group. A group handed
+   * none says that it holds none.
+   */
   children: ReactNode;
   /**
    * Opens the group's settings. Undefined where a group is read rather than
@@ -328,6 +332,11 @@ export interface FieldDefinitionGroupProps extends Omit<
  * History. In the settings the head is one control that opens the group's own
  * settings, and the chosen head takes the muted surface and the bar a chosen
  * field's row takes, as ci draws a chosen row.
+ *
+ * A group with no fields in it says so, wherever it is drawn, rather than
+ * standing as a head with nothing under it. A Collection's settings hand in
+ * that sentence themselves, since there it is also the box a field is dropped
+ * into.
  */
 export function FieldDefinitionGroup({
   fieldDefinitionGroup,
@@ -341,11 +350,7 @@ export function FieldDefinitionGroup({
   ...rest
 }: FieldDefinitionGroupProps): ReactElement {
   const { t } = useLingui();
-  const { translateContent } = useProject();
-  const label = translateContent({
-    key: 'fieldDefinitionGroup.label',
-    record: fieldDefinitionGroup.label,
-  });
+  const label = useFieldGroupLabel()(fieldDefinitionGroup);
 
   return (
     <div
@@ -399,7 +404,13 @@ export function FieldDefinitionGroup({
         data-slot="field-definition-group-fields"
         className={cn('grid grid-cols-12 gap-x-6', bodyClassName)}
       >
-        {children}
+        {React.Children.count(children) === 0 ? (
+          <p className="col-span-12 py-2 text-muted-foreground">
+            <Trans>No fields in this group yet.</Trans>
+          </p>
+        ) : (
+          children
+        )}
       </div>
     </div>
   );

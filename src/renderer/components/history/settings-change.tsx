@@ -137,8 +137,14 @@ function fieldChanges(marked: MarkedDefinition[]): FieldChanges {
   );
 }
 
-/** The fields of the settings, each as editors see it, with its mark. */
-function MarkedFields({ marked }: { marked: MarkedDefinition[] }): ReactNode {
+/**
+ * The fields of the settings, each as editors see it, with its mark.
+ *
+ * One row per marked definition rather than a component of its own, so a group
+ * is handed its members as the rows they are and a group that holds none says
+ * so, as it does everywhere else a group is drawn.
+ */
+function markedFields(marked: MarkedDefinition[]): ReactNode[] {
   return marked.map((item) =>
     'isGroup' in item.definition ? (
       <FieldDefinitionGroup
@@ -146,7 +152,7 @@ function MarkedFields({ marked }: { marked: MarkedDefinition[] }): ReactNode {
         fieldDefinitionGroup={item.definition}
         bodyClassName="gap-y-2"
       >
-        <MarkedFields marked={item.members} />
+        {markedFields(item.members)}
       </FieldDefinitionGroup>
     ) : (
       <FieldDefinitionPreview
@@ -305,7 +311,7 @@ function SettingsChange({
               </p>
             </div>
             <div className="@container grid grid-cols-12 gap-x-6 gap-y-2">
-              <MarkedFields marked={marked} />
+              {markedFields(marked)}
             </div>
           </section>
         </div>

@@ -1,4 +1,3 @@
-import { Trans } from '@lingui/react/macro';
 import { useMemo } from 'react';
 import {
   type FieldPath,
@@ -107,20 +106,14 @@ export function EntryForm<
                     fieldDefinitionGroup={fieldDefinition}
                     bodyClassName="gap-y-4"
                   >
-                    {fieldDefinition.fieldDefinitions.length === 0 ? (
-                      <p className="col-span-12 text-muted-foreground">
-                        <Trans>No fields in this group yet.</Trans>
-                      </p>
-                    ) : (
-                      fieldDefinition.fieldDefinitions.map((member) => (
-                        <FieldFromDefinition
-                          key={member.id}
-                          fieldDefinition={member}
-                          form={entryForm}
-                          name={valuePath(member.slug)}
-                        />
-                      ))
-                    )}
+                    {fieldDefinition.fieldDefinitions.map((member) => (
+                      <FieldFromDefinition
+                        key={member.id}
+                        fieldDefinition={member}
+                        form={entryForm}
+                        name={valuePath(member.slug)}
+                      />
+                    ))}
                   </FieldDefinitionGroup>
                 );
               }
