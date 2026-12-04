@@ -164,10 +164,19 @@ export async function fillComponentForm(
  * its list, so the toast that names the Component is what says the write
  * landed, as a Project's settings are waited on. `name` is the name the
  * Component carries after the save.
+ *
+ * A toast an earlier save of the same name left standing is waited out first,
+ * because it would answer this save's wait before Core had written anything.
+ * Sonner holds one for 4s, and the budget here stays far enough below the 30s
+ * test timeout that a toast which never goes reports as this assertion rather
+ * than as a less specific test timeout.
  */
 export async function saveComponent(page: Page, name: string): Promise<void> {
+  const saved = page.getByText(`Component ${name} saved`);
+
+  await expect(saved).toHaveCount(0, { timeout: 15000 });
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText(`Component ${name} saved`)).toBeVisible();
+  await expect(saved).toBeVisible();
 }
 
 /**
