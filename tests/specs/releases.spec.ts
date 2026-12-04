@@ -495,18 +495,25 @@ test.describe('Releases', () => {
     // the day it went out in the User's own locale, who released it and its
     // bump as a badge.
     expect(list.map((release) => release.version)).toEqual(['1.0.0', '0.1.0']);
-    expect(await releaseRowsOf(mainWindow)).toEqual([
-      [
-        '1.0.0',
-        `${format(new Date(latest.datetime), 'PP')}, Mara Klein`,
-        'Major',
-      ],
-      [
-        '0.1.0',
-        `${format(new Date(before.datetime), 'PP')}, Mara Klein`,
-        'Minor',
-      ],
-    ]);
+
+    // Re-read until they match, since `releaseRowsOf` is one read of the DOM
+    // while routing to the screen waits for the app rather than for the list,
+    // so a read right behind it can land on the pane before Core's answer is
+    // drawn. The reads below are single, because this one settles the list.
+    await expect
+      .poll(async () => releaseRowsOf(mainWindow))
+      .toEqual([
+        [
+          '1.0.0',
+          `${format(new Date(latest.datetime), 'PP')}, Mara Klein`,
+          'Major',
+        ],
+        [
+          '0.1.0',
+          `${format(new Date(before.datetime), 'PP')}, Mara Klein`,
+          'Minor',
+        ],
+      ]);
 
     // The latest Release is the list's one highlight, so it carries the brand
     // marker and every other row the gray one.
