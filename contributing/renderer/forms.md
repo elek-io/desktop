@@ -583,8 +583,8 @@ is not needed at all.
   moves. Nothing is written until the drop, so Escape changes nothing, and
   every word the drag says comes from the message catalog: what it picked up,
   where that would land, by label and place, and how to move it from the
-  keyboard. An arrow key steps one row, and dnd-kit spends one on bringing the
-  row into the pane's view where it would otherwise land outside it.
+  keyboard. An arrow key steps one row, and a key is spent on bringing the row
+  into the pane's view where the step would take it outside the view.
 - **Save is blocked too while no field of the Collection titles its Entries.**
   Core takes no Collection without that choice, so the form says why beside the
   control and below Save, and that reason comes first, see
