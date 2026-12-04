@@ -81,7 +81,30 @@ const RowDrag = React.createContext<{
   attributes: DraggableAttributes;
   listeners: DraggableSyntheticListeners;
   setActivatorNodeRef: (element: HTMLElement | null) => void;
+  /** What a row whose head is the drop target registers that head with. */
+  headRef: (element: HTMLElement | null) => void;
 } | null>(null);
+
+/**
+ * The head of a row, where a drop on the row is a drop on its head rather than
+ * anywhere in it, see `DraggableComponent`.
+ *
+ * Outside a row it draws the head as it is, which is how a group is drawn
+ * where nothing is dragged at all.
+ */
+function DragHead({
+  children,
+}: {
+  /** The head itself. It takes the ref, so it has to be one element. */
+  children: React.ReactElement;
+}): React.ReactElement {
+  const drag = React.useContext(RowDrag);
+
+  return useRender({
+    render: children,
+    ...(drag === null ? {} : { ref: drag.headRef }),
+  });
+}
 
 function DragHandle({
   className,
@@ -116,17 +139,27 @@ function DraggableComponent({
   id,
   children,
   className,
+  dropOnHead = false,
 }: {
   id: string;
   // The row to drag. It takes the drag props, so it has to be one element.
   children: React.ReactElement;
   className?: string;
+  /**
+   * Whether a drop on this row is a drop on its head rather than anywhere in
+   * it, which a field group needs: its own box holds the rows inside it, so a
+   * drop over one of those would read as a drop on the group itself. The whole
+   * of it still moves and is measured as one row, which is what gives way.
+   */
+  dropOnHead?: boolean;
 }): React.ReactElement {
   const { t } = useLingui();
   const {
     attributes,
     listeners,
     setActivatorNodeRef,
+    setDraggableNodeRef,
+    setDroppableNodeRef,
     transform,
     transition,
     setNodeRef,
@@ -138,12 +171,17 @@ function DraggableComponent({
     attributes: { roleDescription: t`draggable` },
   });
   const drag = React.useMemo(
-    () => ({ attributes, listeners, setActivatorNodeRef }),
-    [attributes, listeners, setActivatorNodeRef]
+    () => ({
+      attributes,
+      listeners,
+      setActivatorNodeRef,
+      headRef: setDroppableNodeRef,
+    }),
+    [attributes, listeners, setActivatorNodeRef, setDroppableNodeRef]
   );
   const rendered = useRender({
     render: children,
-    ref: setNodeRef,
+    ref: dropOnHead ? setDraggableNodeRef : setNodeRef,
     props: {
       'data-dragging': isDragging,
       className: cn(
@@ -231,8 +269,14 @@ function SortableFieldArray({
     useSensor(TouchSensor, {}),
     // Without the sortable's own coordinates an arrow key moves the row by a
     // fixed 25 px, which says nothing about the list it is in.
+    //
+    // A row that would land outside the pane's view is brought into it first,
+    // which dnd-kit spends one arrow key on. That scroll is at once rather
+    // than smooth, as ci asks of a part that moves, so the next arrow key
+    // steps the drag rather than being swallowed by a scroll still running.
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
+      scrollBehavior: 'auto',
     })
   );
 
@@ -349,6 +393,12 @@ function SortableFieldArray({
         : t`Picked up ${name}, ${place}.`;
     },
     onDragOver: ({ active, over }) => {
+      // Over itself, which is where a drag starts, nothing would change, so
+      // the words of the pickup stand rather than being said again. dnd-kit
+      // reads this region out on every change.
+      if (over !== null && over.id === active.id) {
+        return undefined;
+      }
       const { name, place } = said(
         String(active.id),
         over === null ? undefined : String(over.id)
@@ -426,6 +476,7 @@ function SortableFieldArray({
 export {
   DraggableComponent,
   DragHandle,
+  DragHead,
   SortableFieldArray,
   SortableGroupFields,
 };

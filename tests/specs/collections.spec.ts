@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 import {
   flattenFieldDefinitions,
@@ -6,6 +6,7 @@ import {
   type Collection,
   type Entry,
   type FieldDefinitionGroup,
+  type FieldDefinitionOrGroup,
   type FieldType,
   type Project,
 } from '@elek-io/core';
@@ -14,14 +15,18 @@ import { test } from '../fixtures/electronApp.js';
 import { createAssetViaIpc, makeTempFile, pngBytes } from '../helpers/asset.js';
 import {
   addFieldDefinition,
+  addFieldDefinitionGroup,
   assetFieldDefinition,
   chooseEntryTitleField,
   chooseFieldDefinition,
+  chooseFieldDefinitionGroup,
   collectionIconPicker,
   collectionIconPopup,
   dynamicFieldDefinition,
   createCollection,
   createCollectionViaIpc,
+  fieldDefinitionGroup,
+  fieldDefinitionRows,
   fillCollectionForm,
   navigateToCollection,
   navigateToCollectionCreate,
@@ -815,9 +820,14 @@ test.describe('Collections', () => {
       ).toBeVisible();
     }
     await expect(types.getByText('18 types')).toBeVisible();
+    // A field group is no field type, so it stands below them and the count
+    // above says the 18 types Core defines.
+    await expect(
+      types.getByRole('button', { name: 'Field group', exact: true })
+    ).toBeVisible();
     await expect(types.getByRole('button')).toHaveCount(
-      // The 18 types, plus the pane's own close button.
-      19
+      // The 18 types, the field group, plus the pane's own close button.
+      20
     );
 
     // Choosing a type adds the field and opens its settings at once, so there
@@ -1316,6 +1326,918 @@ test.describe('Collections', () => {
     expect(await mainWindow.getByRole('option').allInnerTexts()).toEqual([
       'Title',
       'Street',
+    ]);
+  });
+
+  /**
+   * The stored shape of a Collection's fields, which is what a move has to
+   * reach: a field by its slug, and a group by its label with the slugs inside
+   * it, in the order Core holds them.
+   */
+  function storedShape(fieldDefinitions: FieldDefinitionOrGroup[]): string[] {
+    return fieldDefinitions.map((row) =>
+      'isGroup' in row
+        ? `${row.label.en ?? ''}: ${row.fieldDefinitions
+            .map((member) => member.slug)
+            .join(', ')}`
+        : row.slug
+    );
+  }
+
+  /** What a screen reader was last told about the drag. */
+  function dragAnnouncement(page: Page): Locator {
+    return page.locator('[role="status"][aria-live="assertive"]');
+  }
+
+  /**
+   * One arrow key of a keyboard drag, and what it then says.
+   *
+   * dnd-kit spends an arrow key on bringing the row into the pane's view while
+   * the pane can still scroll that way, so the key is pressed until the drag
+   * itself has stepped. Whenever it steps, it steps one row, which is what
+   * each caller asserts of the words that come back.
+   */
+  async function stepDrag(
+    page: Page,
+    key: 'ArrowUp' | 'ArrowDown'
+  ): Promise<string> {
+    const said = dragAnnouncement(page);
+    const before = await said.innerText();
+
+    for (let press = 0; press < 10; press += 1) {
+      await page.keyboard.press(key);
+      // dnd-kit reads where the drag stands off the render the press before
+      // brought, so a press sent inside the same frame is one it cannot
+      // answer. A person pressing a key never outruns that, and the wait is
+      // what keeps a test from doing so.
+      await page.waitForTimeout(40);
+      const now = await said.innerText();
+
+      if (now !== before) {
+        return now;
+      }
+    }
+
+    throw new Error(
+      `${key} stepped the drag nowhere, it still says "${before}"`
+    );
+  }
+
+  test('fills in the texts of a stored field group and of the fields inside it in every language, and saves', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const street = textFieldDefinition({
+      slug: 'street',
+      label: { en: 'Street' },
+      isRequired: false,
+    });
+    const group = fieldDefinitionGroup({ fieldDefinitions: [street] });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [title, group],
+      entryTitleFieldDefinitionId: title.id,
+    });
+    // Adding a language touches only the Project file, so the group's own label
+    // and its field's are missing in German, which is the state an editor lands
+    // in with a Collection that holds a group.
+    await addProjectLanguageViaIpc(mainWindow, project, 'de');
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Launch day', de: 'Starttag' }),
+        street: stringValue({ en: 'Hauptstrasse 1', de: 'Hauptstrasse 1' }),
+      },
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const settings = mainWindow.getByRole('main');
+    await expect(
+      settings.getByLabel('Collection name', { exact: true })
+    ).toHaveValue('Articles');
+    // The group is a row of its own, which the fields inside it follow.
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+    ]);
+
+    const save = mainWindow.getByRole('button', { name: 'Save' });
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await chooseLanguage(mainWindow, 'de');
+    await settings
+      .getByLabel('Collection name', { exact: true })
+      .fill('Artikel');
+    await settings.getByLabel('Entry name', { exact: true }).fill('Artikel');
+    await settings
+      .getByLabel('Description', { exact: true })
+      .fill('Die Artikel');
+    const titlePane = await chooseFieldDefinition(mainWindow, 'Title');
+    await titlePane.getByLabel('Label', { exact: true }).fill('Titel');
+
+    // The group's own texts, which no control on this screen reached at all,
+    // and which Core refuses the Collection without.
+    const groupPane = await chooseFieldDefinitionGroup(mainWindow, 'Address');
+    await groupPane.getByLabel('Label', { exact: true }).fill('Adresse');
+    await groupPane
+      .getByLabel('Description', { exact: true })
+      .fill('Wo das Haus steht');
+    // A description holds a text in every language or in none, which is Core's
+    // own rule, so the one just written is owed in English too.
+    await expect(
+      mainWindow.getByText('English is missing 1 translation')
+    ).toBeVisible();
+    await chooseLanguage(mainWindow, 'en');
+    await groupPane
+      .getByLabel('Description', { exact: true })
+      .fill('Where the house stands');
+    await chooseLanguage(mainWindow, 'de');
+    // A field inside a group opens the same settings as any other field, with
+    // its group named beside its type.
+    const streetPane = await chooseFieldDefinition(mainWindow, 'Street');
+    // The group it sits in stands beside its type, read in the language the
+    // app itself is read in, as every other name of a group is.
+    await expect(streetPane).toContainText('text in Address');
+    await streetPane.getByLabel('Label', { exact: true }).fill('Strasse');
+
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+    await save.click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    const savedGroup = saved.fieldDefinitions[1];
+    if (savedGroup === undefined || 'isGroup' in savedGroup === false) {
+      throw new Error('Expected the second field definition to be a group');
+    }
+    expect(savedGroup.label['de']).toBe('Adresse');
+    expect(savedGroup.description?.['de']).toBe('Wo das Haus steht');
+    expect(savedGroup.fieldDefinitions[0]?.label['de']).toBe('Strasse');
+
+    // The Entry shows the group by its label, read the way every label is: in
+    // the language the app itself is read in.
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    await expect(
+      mainWindow.getByRole('group', { name: 'Address', exact: true })
+    ).toBeVisible();
+    await setUserViaIpc(mainWindow, { language: 'de' });
+    await reloadWindow(mainWindow);
+    await expect(
+      mainWindow.getByRole('group', { name: 'Adresse', exact: true })
+    ).toBeVisible();
+  });
+
+  test('creates a field group where a field is added, and moves fields into, out of and inside it', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        textFieldDefinition({
+          slug: 'street',
+          label: { en: 'Street' },
+          isRequired: false,
+        }),
+        textFieldDefinition({
+          slug: 'city',
+          label: { en: 'City' },
+          isRequired: false,
+        }),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Launch day' }),
+        street: stringValue({ en: 'Hauptstrasse 1' }),
+        city: stringValue({ en: 'Aachen' }),
+      },
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    // A group is added from where a field is added, and starts empty.
+    await addFieldDefinitionGroup(mainWindow, 'Address');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Street field',
+      'Settings of the City field',
+      'Settings of the Address field group',
+    ]);
+    await expect(
+      mainWindow.getByText('No fields in this group yet.')
+    ).toBeVisible();
+
+    // Each field moves into it from its own settings, without dragging.
+    for (const label of ['Street', 'City']) {
+      await chooseFieldDefinition(mainWindow, label);
+      await mainWindow
+        .getByRole('button', { name: `More for ${label}` })
+        .click();
+      await mainWindow
+        .getByRole('menuitem', { name: 'Move into Address' })
+        .click();
+    }
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+    ]);
+    await expect(
+      mainWindow.getByText('No fields in this group yet.')
+    ).toHaveCount(0);
+
+    // A field inside a group moves up and down within its group, like any
+    // other field in its list.
+    await chooseFieldDefinition(mainWindow, 'City');
+    await mainWindow.getByRole('button', { name: 'More for City' }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Move up' }).click();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the City field',
+      'Settings of the Street field',
+    ]);
+
+    await mainWindow.getByRole('button', { name: 'More for City' }).click();
+    // It cannot leave its group that way, so Move up stops at the first place,
+    // and a field inside a group is offered no way into another one.
+    await expect(
+      mainWindow.getByRole('menuitem', { name: 'Move up' })
+    ).toHaveAttribute('data-disabled', '');
+    await expect(
+      mainWindow.getByRole('menuitem', { name: /^Move into/ })
+    ).toHaveCount(0);
+    // Out of the group it lands right after it.
+    await mainWindow
+      .getByRole('menuitem', { name: 'Move out of the group' })
+      .click();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+    ]);
+
+    // A field of the Collection's own list is offered no way out of a group,
+    // and the way back in puts it where it came from.
+    await mainWindow.getByRole('button', { name: 'More for City' }).click();
+    await expect(
+      mainWindow.getByRole('menuitem', { name: 'Move out of the group' })
+    ).toHaveCount(0);
+    await mainWindow
+      .getByRole('menuitem', { name: 'Move into Address' })
+      .click();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+    ]);
+
+    // A group is no field, so it is offered no way into another group.
+    await addFieldDefinitionGroup(mainWindow, 'Contact');
+    await mainWindow.getByRole('button', { name: 'More for Contact' }).click();
+    await expect(
+      mainWindow.getByRole('menuitem', { name: /^Move into/ })
+    ).toHaveCount(0);
+    // It goes the way it came, from its own More menu, with the fields in it.
+    await mainWindow
+      .getByRole('menuitem', { name: 'Remove field group' })
+      .click();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the City field',
+    ]);
+
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(storedShape(saved.fieldDefinitions)).toEqual([
+      'title',
+      'Address: street, city',
+    ]);
+
+    // The Entry shows each field, with the Value it held, where it was put: a
+    // Value is keyed by its field's slug outside any group, so moving a field
+    // keeps it.
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    const address = mainWindow.getByRole('group', {
+      name: 'Address',
+      exact: true,
+    });
+    await expect(address.getByLabel('Street', { exact: true })).toHaveValue(
+      'Hauptstrasse 1'
+    );
+    await expect(address.getByLabel('City', { exact: true })).toHaveValue(
+      'Aachen'
+    );
+  });
+
+  test('removes a field inside a group, and a group with the fields in it', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const group = fieldDefinitionGroup({
+      fieldDefinitions: [
+        textFieldDefinition({
+          slug: 'street',
+          label: { en: 'Street' },
+          isRequired: false,
+        }),
+        textFieldDefinition({
+          slug: 'city',
+          label: { en: 'City' },
+          isRequired: false,
+        }),
+      ],
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [title, group],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    // A field inside a group is removed as any other field is, and the group
+    // it was in stays, even once its last field is gone.
+    for (const label of ['Street', 'City']) {
+      await chooseFieldDefinition(mainWindow, label);
+      await mainWindow
+        .getByRole('button', { name: `More for ${label}` })
+        .click();
+      await mainWindow.getByRole('menuitem', { name: 'Remove field' }).click();
+    }
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+    ]);
+    await expect(
+      mainWindow.getByText('No fields in this group yet.')
+    ).toBeVisible();
+    // The pane goes with the field it was open on.
+    await expect(
+      mainWindow.getByRole('complementary', { name: /^The .*field$/ })
+    ).toHaveCount(0);
+
+    // And the group itself is removed from its own pane.
+    await chooseFieldDefinitionGroup(mainWindow, 'Address');
+    await mainWindow.getByRole('button', { name: 'More for Address' }).click();
+    await mainWindow
+      .getByRole('menuitem', { name: 'Remove field group' })
+      .click();
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+    ]);
+    await expect(
+      mainWindow.getByRole('complementary', { name: /^The .*field group$/ })
+    ).toHaveCount(0);
+
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(storedShape(saved.fieldDefinitions)).toEqual(['title']);
+  });
+
+  test('names what removing a field group would delete, and changes nothing when it is cancelled', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const group = fieldDefinitionGroup({
+      fieldDefinitions: [
+        textFieldDefinition({
+          slug: 'street',
+          label: { en: 'Street' },
+          isRequired: false,
+        }),
+      ],
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [title, group],
+      entryTitleFieldDefinitionId: title.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Launch day' }),
+        street: stringValue({ en: 'Hauptstrasse 1' }),
+      },
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+    await chooseFieldDefinitionGroup(mainWindow, 'Address');
+    await mainWindow.getByRole('button', { name: 'More for Address' }).click();
+    await mainWindow
+      .getByRole('menuitem', { name: 'Remove field group' })
+      .click();
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+
+    // Removing the group removes the field inside it, so Core refuses the save
+    // and the dialog names the Entry whose Value would go.
+    const dialog = mainWindow.getByRole('dialog');
+    const lost = dialog.getByRole('listitem').filter({ hasText: 'Street' });
+    await expect(lost.getByRole('link', { name: 'Launch day' })).toBeVisible();
+    await expect(lost.locator('s')).toHaveText('Hauptstrasse 1');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+    // Cancel changes nothing: the settings are still open and the Entry still
+    // holds its Value.
+    await expect(dialog).toHaveCount(0);
+    const stillStored = await readEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      id: entry.id,
+    });
+    expect(stillStored.values['street']).toBeDefined();
+
+    // Pressed again, the same dialog applies the removal.
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await dialog
+      .getByRole('button', { name: 'Remove Street from 1 Entry' })
+      .click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(storedShape(saved.fieldDefinitions)).toEqual(['title']);
+    const storedEntry = await readEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      id: entry.id,
+    });
+    expect(storedEntry.values['street']).toBeUndefined();
+  });
+
+  test('keeps Save blocked with its reason once the group holding the field that names Entries is removed', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const street = textFieldDefinition({
+      slug: 'street',
+      label: { en: 'Street' },
+    });
+    const group = fieldDefinitionGroup({ fieldDefinitions: [street] });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition({ isRequired: false }), group],
+      entryTitleFieldDefinitionId: street.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+    const save = mainWindow.getByRole('button', { name: 'Save' });
+    // Nothing is wrong with the Collection as it stands, so the page says
+    // nothing below Save.
+    await expect(
+      mainWindow.locator('[data-slot="form-blocked-reason"]')
+    ).toHaveCount(0);
+
+    // Removing the field inside the group takes away what names every Entry,
+    // which Core refuses, so Save says so and waits.
+    await chooseFieldDefinition(mainWindow, 'Street');
+    await mainWindow.getByRole('button', { name: 'More for Street' }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Remove field' }).click();
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    const reason = mainWindow.locator('[data-slot="form-blocked-reason"]');
+    await expect(reason).toBeVisible();
+    const said = await reason.innerText();
+
+    // And the same holds when the group it sits in goes with it.
+    await reloadWindow(mainWindow);
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+    await chooseFieldDefinitionGroup(mainWindow, 'Address');
+    await mainWindow.getByRole('button', { name: 'More for Address' }).click();
+    await mainWindow
+      .getByRole('menuitem', { name: 'Remove field group' })
+      .click();
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(reason).toHaveText(said);
+  });
+
+  test('clears a description of a group and of a field inside one again', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const group = fieldDefinitionGroup({
+      description: { en: 'Where the house stands' },
+      fieldDefinitions: [
+        textFieldDefinition({
+          slug: 'street',
+          label: { en: 'Street' },
+          description: { en: 'The street and the number' },
+          isRequired: false,
+        }),
+      ],
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [title, group],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    const groupPane = await chooseFieldDefinitionGroup(mainWindow, 'Address');
+    await groupPane.getByLabel('Description', { exact: true }).fill('');
+    const streetPane = await chooseFieldDefinition(mainWindow, 'Street');
+    await streetPane.getByLabel('Description', { exact: true }).fill('');
+
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    const savedGroup = saved.fieldDefinitions[1];
+    if (savedGroup === undefined || 'isGroup' in savedGroup === false) {
+      throw new Error('Expected the second field definition to be a group');
+    }
+    // Core's own canonical "no description", rather than a record of empty
+    // strings, which it refuses.
+    expect(savedGroup.description).toBeNull();
+    expect(savedGroup.fieldDefinitions[0]?.description).toBeNull();
+  });
+
+  test('drags a field into a group, out of it and onto a group head with the keyboard', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        fieldDefinitionGroup({
+          fieldDefinitions: [
+            textFieldDefinition({
+              slug: 'street',
+              label: { en: 'Street' },
+              isRequired: false,
+            }),
+          ],
+        }),
+        textFieldDefinition({
+          slug: 'body',
+          label: { en: 'Body' },
+          isRequired: false,
+        }),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    // The chosen row carries the grip, which is what a keyboard drag is
+    // started from.
+    await chooseFieldDefinition(mainWindow, 'Body');
+    const grip = mainWindow.getByRole('button', { name: 'Drag to reorder' });
+    await expect(grip).toHaveCount(1);
+    await expect(grip).toHaveAttribute('aria-describedby', /.+/);
+    // The instructions say how to move it, in the app's own words.
+    const instructions = mainWindow.locator(
+      `#${await grip.getAttribute('aria-describedby')}`
+    );
+    await expect(instructions).toContainText(
+      'Press space or enter to pick this up.'
+    );
+
+    // Picked up, it says where it stands, by its label and in the app's words.
+    await grip.press('Space');
+    await expect(dragAnnouncement(mainWindow)).toHaveText(
+      'Picked up Body, among the fields, 3 of 3.'
+    );
+    // One step is one row, which is the field inside the group, and the group
+    // it would enter is marked.
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go in the field group Address, 1 of 2.'
+    );
+    await expect(
+      mainWindow.locator('[data-slot="field-group-inside"]')
+    ).toHaveAttribute('data-would-enter', 'true');
+    // Escape changes nothing at all.
+    await mainWindow.keyboard.press('Escape');
+    await expect(dragAnnouncement(mainWindow)).toHaveText(
+      'Moving Body was stopped. It stays where it was.'
+    );
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+      'Settings of the Body field',
+    ]);
+    await expect(
+      mainWindow.locator('[data-slot="field-group-inside"]')
+    ).toHaveAttribute('data-would-enter', 'false');
+
+    // The same drag, dropped, puts the field inside the group, and the focus
+    // stays on the field that was moved.
+    await grip.press('Space');
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go in the field group Address, 1 of 2.'
+    );
+    await mainWindow.keyboard.press('Space');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Body field',
+      'Settings of the Street field',
+    ]);
+    await expect(dragAnnouncement(mainWindow)).toHaveText(
+      'Body is now in the field group Address, 1 of 2.'
+    );
+    await expect(grip).toBeFocused();
+
+    // One step further is the group's head, which belongs to the Collection's
+    // own list, so the field lands outside the group again.
+    await grip.press('Space');
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go among the fields, 2 of 3.'
+    );
+    await mainWindow.keyboard.press('Space');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Body field',
+      'Settings of the Address field group',
+      'Settings of the Street field',
+    ]);
+
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(storedShape(saved.fieldDefinitions)).toEqual([
+      'title',
+      'body',
+      'Address: street',
+    ]);
+  });
+
+  test('drags a field into an empty group, and never a group into one', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        fieldDefinitionGroup({ label: { en: 'Address' } }),
+        fieldDefinitionGroup({ label: { en: 'Contact' } }),
+        textFieldDefinition({
+          slug: 'body',
+          label: { en: 'Body' },
+          isRequired: false,
+        }),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    // An empty group draws no row, so its one sentence is what a field is
+    // dropped into.
+    await chooseFieldDefinition(mainWindow, 'Body');
+    const grip = mainWindow.getByRole('button', { name: 'Drag to reorder' });
+    await grip.press('Space');
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go in the field group Contact, 1 of 1.'
+    );
+    await mainWindow.keyboard.press('Space');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Contact field group',
+      'Settings of the Body field',
+    ]);
+    await expect(
+      mainWindow
+        .getByRole('group', { name: 'Contact', exact: true })
+        .getByText('No fields in this group yet.')
+    ).toHaveCount(0);
+
+    // A group is dragged among the fields and never into another group, which
+    // Core would refuse.
+    await chooseFieldDefinitionGroup(mainWindow, 'Contact');
+    const groupGrip = mainWindow.getByRole('button', {
+      name: 'Drag to reorder',
+    });
+    await groupGrip.press('Space');
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Contact would go among the fields, 2 of 3.'
+    );
+    await mainWindow.keyboard.press('Space');
+
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(storedShape(saved.fieldDefinitions)).toEqual([
+      'title',
+      'Contact: body',
+      'Address: ',
+    ]);
+  });
+
+  test('drags a field to another place with the pointer', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        fieldDefinitionGroup({
+          fieldDefinitions: [
+            textFieldDefinition({
+              slug: 'street',
+              label: { en: 'Street' },
+              isRequired: false,
+            }),
+          ],
+        }),
+        textFieldDefinition({
+          slug: 'body',
+          label: { en: 'Body' },
+          isRequired: false,
+        }),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    await chooseFieldDefinition(mainWindow, 'Body');
+    const grip = mainWindow.getByRole('button', { name: 'Drag to reorder' });
+    const from = await grip.boundingBox();
+    const onto = await mainWindow
+      .getByRole('button', { name: 'Settings of the Street field' })
+      .boundingBox();
+    if (from === null || onto === null) {
+      throw new Error('Expected the grip and the row it is dragged onto');
+    }
+    await mainWindow.mouse.move(
+      from.x + from.width / 2,
+      from.y + from.height / 2
+    );
+    await mainWindow.mouse.down();
+    await mainWindow.mouse.move(
+      onto.x + onto.width / 2,
+      onto.y + onto.height / 2,
+      { steps: 12 }
+    );
+    await expect(
+      mainWindow.locator('[data-slot="field-group-inside"]')
+    ).toHaveAttribute('data-would-enter', 'true');
+    await mainWindow.mouse.up();
+
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Body field',
+      'Settings of the Street field',
+    ]);
+
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(storedShape(saved.fieldDefinitions)).toEqual([
+      'title',
+      'Address: body, street',
     ]);
   });
 

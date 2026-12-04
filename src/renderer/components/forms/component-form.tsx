@@ -111,7 +111,10 @@ export function ComponentForm<
   const unique = [uniqueNote()];
   // Whether the pane beside the fields has anything to show, which is what
   // decides if the screen draws a third pane at all.
-  const hasPane = definitions.isAddingField || definitions.chosen !== undefined;
+  const hasPane =
+    definitions.isAddingField ||
+    definitions.chosen !== undefined ||
+    definitions.chosenGroup !== undefined;
 
   return (
     <AppForm

@@ -9,7 +9,7 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 
-import { DragHandle } from '@renderer/components/drag-and-drop';
+import { DragHandle, DragHead } from '@renderer/components/drag-and-drop';
 import { fieldModule } from '@renderer/components/fields';
 import { isMissingValue } from '@renderer/components/fields/missing-values';
 import {
@@ -358,38 +358,42 @@ export function FieldDefinitionGroup({
       aria-label={label}
       className={cn('col-span-12', className)}
     >
-      <div
-        data-slot="field-definition-group-head"
-        className={cn(
-          'relative mb-3 flex items-center gap-2 border-b py-2',
-          // The chosen head alone bleeds out to the pane's edge, which is
-          // where ci draws its surface and its bar, as a chosen field's row
-          // does. The grip then sits in the room that leaves on the left.
-          isChosen
-            ? '-mx-(--pane-edge) bg-muted px-(--pane-edge) shadow-[inset_2px_0_0_var(--color-foreground)]'
-            : null
-        )}
-      >
-        <span className="min-w-0 flex-1 truncate text-label">{label}</span>
-        {onChoose === undefined ? null : (
-          // The whole head, as one control over the group it names. Its ring
-          // sits inside its own edge, as the rows beside it have it, since the
-          // chosen head reaches the pane's edge.
-          <button
-            type="button"
-            aria-pressed={isChosen}
-            aria-label={t`Settings of the ${label} field group`}
-            className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-            onClick={onChoose}
-            {...(rowRef === undefined ? {} : { ref: rowRef })}
-          />
-        )}
-        {/* Above the head's own control, so dragging the chosen group stays
-        possible for whoever prefers it, as ci keeps it. */}
-        {isChosen && isDraggable ? (
-          <DragHandle className="absolute top-1.5 left-1 z-10 size-5 bg-transparent" />
-        ) : null}
-      </div>
+      {/* A drop on this group is a drop on its head, since its own box holds
+      the rows inside it, see `DraggableComponent`. */}
+      <DragHead>
+        <div
+          data-slot="field-definition-group-head"
+          className={cn(
+            'relative mb-3 flex items-center gap-2 border-b py-2',
+            // The chosen head alone bleeds out to the pane's edge, which is
+            // where ci draws its surface and its bar, as a chosen field's row
+            // does. The grip then sits in the room that leaves on the left.
+            isChosen
+              ? '-mx-(--pane-edge) bg-muted px-(--pane-edge) shadow-[inset_2px_0_0_var(--color-foreground)]'
+              : null
+          )}
+        >
+          <span className="min-w-0 flex-1 truncate text-label">{label}</span>
+          {onChoose === undefined ? null : (
+            // The whole head, as one control over the group it names. Its ring
+            // sits inside its own edge, as the rows beside it have it, since
+            // the chosen head reaches the pane's edge.
+            <button
+              type="button"
+              aria-pressed={isChosen}
+              aria-label={t`Settings of the ${label} field group`}
+              className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              onClick={onChoose}
+              {...(rowRef === undefined ? {} : { ref: rowRef })}
+            />
+          )}
+          {/* Above the head's own control, so dragging the chosen group stays
+          possible for whoever prefers it, as ci keeps it. */}
+          {isChosen && isDraggable ? (
+            <DragHandle className="absolute top-1.5 left-1 z-10 size-5 bg-transparent" />
+          ) : null}
+        </div>
+      </DragHead>
       <div
         data-slot="field-definition-group-fields"
         className={cn('grid grid-cols-12 gap-x-6', bodyClassName)}

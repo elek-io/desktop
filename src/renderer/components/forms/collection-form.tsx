@@ -177,7 +177,10 @@ export function CollectionForm<
   const blocked = entryTitleBlockedBy ?? blockedBy;
   // Whether the pane beside the fields has anything to show, which is what
   // decides if the screen draws a second pane at all.
-  const hasPane = definitions.isAddingField || definitions.chosen !== undefined;
+  const hasPane =
+    definitions.isAddingField ||
+    definitions.chosen !== undefined ||
+    definitions.chosenGroup !== undefined;
 
   return (
     <AppForm

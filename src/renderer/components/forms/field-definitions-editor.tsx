@@ -242,6 +242,7 @@ export function FieldDefinitionsList<
                 <DraggableComponent
                   key={fieldDefinition.id}
                   id={fieldDefinition.id}
+                  dropOnHead
                 >
                   <FieldDefinitionGroup
                     fieldDefinitionGroup={fieldDefinition}

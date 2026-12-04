@@ -11,6 +11,7 @@ import {
   type DatetimeFieldDefinition,
   type DynamicFieldDefinition,
   type EmailFieldDefinition,
+  type FieldDefinitionGroup,
   type FieldDefinitionOrGroup,
   type FieldType,
   type Ipv4FieldDefinition,
@@ -54,6 +55,25 @@ export function textFieldDefinition(
     defaultValue: null,
     min: null,
     max: null,
+    ...overrides,
+  };
+}
+
+/**
+ * Build a field group holding the fields passed in, with a caller-supplied id.
+ *
+ * Only a Collection takes one, and Core lets no group hold a group, so the
+ * fields inside are plain field definitions.
+ */
+export function fieldDefinitionGroup(
+  overrides: Partial<FieldDefinitionGroup> = {}
+): FieldDefinitionGroup {
+  return {
+    isGroup: true,
+    id: uuid(),
+    label: { en: 'Address' },
+    description: null,
+    fieldDefinitions: [],
     ...overrides,
   };
 }
@@ -802,6 +822,58 @@ export async function chooseFieldDefinition(
   await expect(pane).toBeVisible();
 
   return pane;
+}
+
+/**
+ * Open the settings of the field group with this label, and return the pane so
+ * a caller can scope its locators to it.
+ *
+ * The group's head is the control that opens it, named after what it opens, as
+ * a field's own row is.
+ */
+export async function chooseFieldDefinitionGroup(
+  page: Page,
+  label: string
+): Promise<Locator> {
+  await page
+    .getByRole('button', { name: `Settings of the ${label} field group` })
+    .click();
+  const pane = page.getByRole('complementary', { name: /^The .*field group$/ });
+  await expect(pane).toBeVisible();
+
+  return pane;
+}
+
+/**
+ * Add a field group through the pane of field types and fill in its label.
+ *
+ * A group is offered below the types, since it is none, and choosing it adds
+ * the group and opens its settings, as choosing a type does for a field.
+ */
+export async function addFieldDefinitionGroup(
+  page: Page,
+  label: string
+): Promise<Locator> {
+  const types = await openFieldTypes(page);
+  await types.getByRole('button', { name: 'Field group', exact: true }).click();
+  const pane = page.getByRole('complementary', { name: /^The .*field group$/ });
+  await expect(pane).toBeVisible();
+  await pane.getByLabel('Label', { exact: true }).fill(label);
+
+  return pane;
+}
+
+/**
+ * Every row the fields of a Collection draw, in the order they stand in: each
+ * field by its own label, and a field group by its label, with the fields
+ * inside it following their group.
+ */
+export async function fieldDefinitionRows(page: Page): Promise<string[]> {
+  return page
+    .getByRole('button', { name: /^Settings of the/ })
+    .evaluateAll((found) =>
+      found.map((row) => row.getAttribute('aria-label') ?? '')
+    );
 }
 
 export interface AddFieldDefinitionOptions {
