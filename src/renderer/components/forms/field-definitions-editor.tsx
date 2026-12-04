@@ -48,6 +48,7 @@ import {
   type DefinitionsEditorState,
   type RowPlace,
 } from '@renderer/hooks/useDefinitionsEditor';
+import { useFieldGroupLabel } from '@renderer/hooks/useFieldGroupLabel';
 import { useProject } from '@renderer/hooks/useProject';
 
 import {
@@ -149,6 +150,7 @@ export function FieldDefinitionsList<
   const isSaving = useAppFormIsSaving();
   const { t } = useLingui();
   const { translateContent } = useProject();
+  const groupLabel = useFieldGroupLabel();
   const headingId = useId();
   // Every form this serves holds the array under this key, asserted once here
   // as the editor's own helpers do, see
@@ -159,12 +161,7 @@ export function FieldDefinitionsList<
   // tells a screen reader nothing.
   const rowLabel = (row: FieldDefinitionOrGroup): string => {
     if ('isGroup' in row) {
-      const named = translateContent({
-        key: 'fieldDefinitionGroup.label',
-        record: row.label,
-      });
-
-      return named === '' ? t`A field group with no label` : named;
+      return groupLabel(row);
     }
     const named = translateContent({
       key: 'fieldDefinition.label',
@@ -173,6 +170,18 @@ export function FieldDefinitionsList<
 
     return named === '' ? t`A field with no label` : named;
   };
+  // Every row by its id, which is how a row the drag draws somewhere else is
+  // found again: the drag knows ids and labels, the list draws definitions.
+  const definitionOf = new Map<string, FieldDefinitionOrGroup>(
+    definitions.list.flatMap((row) => [
+      [row.id, row] as const,
+      ...('isGroup' in row
+        ? row.fieldDefinitions.map(
+            (member) => [member.id, member] as [string, FieldDefinitionOrGroup]
+          )
+        : []),
+    ])
+  );
   const items: SortableRow[] = definitions.list.map((row) => ({
     id: row.id,
     label: rowLabel(row),
@@ -234,22 +243,97 @@ export function FieldDefinitionsList<
             ) === false
           }
         >
-          {definitions.list.map((fieldDefinition) => {
-            // A group is a row of its own, which opens the group's settings,
-            // with its fields as rows inside it.
-            if ('isGroup' in fieldDefinition) {
+          {/* The rows as the drag draws them, which is where a dragged row
+          would land: its own list while nothing is dragged, and the list a
+          dragged row crossed into while one is. */}
+          {(rows) =>
+            rows.map((row) => {
+              const fieldDefinition = definitionOf.get(row.id);
+
+              if (fieldDefinition === undefined) {
+                return null;
+              }
+              // A group is a row of its own, which opens the group's settings,
+              // with its fields as rows inside it.
+              if ('isGroup' in fieldDefinition) {
+                const members = (row.fields ?? []).flatMap((field) => {
+                  const member = definitionOf.get(field.id);
+
+                  return member === undefined || 'isGroup' in member
+                    ? []
+                    : [member];
+                });
+
+                return (
+                  <DraggableComponent
+                    key={fieldDefinition.id}
+                    id={fieldDefinition.id}
+                    dropOnHead
+                  >
+                    <FieldDefinitionGroup
+                      fieldDefinitionGroup={fieldDefinition}
+                      bodyClassName="gap-y-2"
+                      isChosen={
+                        definitions.chosenGroup?.id === fieldDefinition.id
+                      }
+                      isDraggable={isSaving === false}
+                      {...(isSaving
+                        ? {}
+                        : {
+                            onChoose: () =>
+                              definitions.choose(fieldDefinition.id),
+                            rowRef: definitions.focus.rowRef,
+                          })}
+                    >
+                      <SortableGroupFields
+                        groupId={fieldDefinition.id}
+                        fields={members}
+                        className="col-span-12 grid grid-cols-12 gap-x-6 gap-y-2"
+                      >
+                        {members.length === 0 ? (
+                          // An empty group says so, and that sentence is the
+                          // inside a field is dropped into, as ci asks, which
+                          // is why it stands here as well as in the group
+                          // itself.
+                          <p className="col-span-12 py-2 text-muted-foreground">
+                            <Trans>No fields in this group yet.</Trans>
+                          </p>
+                        ) : (
+                          members.map((member) => (
+                            <DraggableComponent
+                              key={member.id}
+                              id={member.id}
+                              insideGroup
+                            >
+                              <FieldDefinitionPreview
+                                fieldDefinition={member}
+                                isChosen={definitions.chosen?.id === member.id}
+                                isDraggable={isSaving === false}
+                                {...(isSaving
+                                  ? {}
+                                  : {
+                                      onChoose: () =>
+                                        definitions.choose(member.id),
+                                      rowRef: definitions.focus.rowRef,
+                                    })}
+                              />
+                            </DraggableComponent>
+                          ))
+                        )}
+                      </SortableGroupFields>
+                    </FieldDefinitionGroup>
+                  </DraggableComponent>
+                );
+              }
+
               return (
                 <DraggableComponent
                   key={fieldDefinition.id}
                   id={fieldDefinition.id}
-                  dropOnHead
                 >
-                  <FieldDefinitionGroup
-                    fieldDefinitionGroup={fieldDefinition}
-                    bodyClassName="gap-y-2"
-                    isChosen={
-                      definitions.chosenGroup?.id === fieldDefinition.id
-                    }
+                  <FieldDefinitionPreview
+                    fieldDefinition={fieldDefinition}
+                    isChosen={definitions.chosen?.id === fieldDefinition.id}
                     isDraggable={isSaving === false}
                     {...(isSaving
                       ? {}
@@ -258,61 +342,11 @@ export function FieldDefinitionsList<
                             definitions.choose(fieldDefinition.id),
                           rowRef: definitions.focus.rowRef,
                         })}
-                  >
-                    <SortableGroupFields
-                      groupId={fieldDefinition.id}
-                      fields={fieldDefinition.fieldDefinitions}
-                      className="col-span-12 grid grid-cols-12 gap-x-6 gap-y-2"
-                    >
-                      {fieldDefinition.fieldDefinitions.length === 0 ? (
-                        // An empty group says so, and that sentence is the
-                        // inside a field is dropped into, as ci asks.
-                        <p className="col-span-12 py-2 text-muted-foreground">
-                          <Trans>No fields in this group yet.</Trans>
-                        </p>
-                      ) : (
-                        fieldDefinition.fieldDefinitions.map((member) => (
-                          <DraggableComponent key={member.id} id={member.id}>
-                            <FieldDefinitionPreview
-                              fieldDefinition={member}
-                              isChosen={definitions.chosen?.id === member.id}
-                              isDraggable={isSaving === false}
-                              {...(isSaving
-                                ? {}
-                                : {
-                                    onChoose: () =>
-                                      definitions.choose(member.id),
-                                    rowRef: definitions.focus.rowRef,
-                                  })}
-                            />
-                          </DraggableComponent>
-                        ))
-                      )}
-                    </SortableGroupFields>
-                  </FieldDefinitionGroup>
+                  />
                 </DraggableComponent>
               );
-            }
-
-            return (
-              <DraggableComponent
-                key={fieldDefinition.id}
-                id={fieldDefinition.id}
-              >
-                <FieldDefinitionPreview
-                  fieldDefinition={fieldDefinition}
-                  isChosen={definitions.chosen?.id === fieldDefinition.id}
-                  isDraggable={isSaving === false}
-                  {...(isSaving
-                    ? {}
-                    : {
-                        onChoose: () => definitions.choose(fieldDefinition.id),
-                        rowRef: definitions.focus.rowRef,
-                      })}
-                />
-              </DraggableComponent>
-            );
-          })}
+            })
+          }
         </SortableFieldArray>
       </div>
 
@@ -513,6 +547,7 @@ export function FieldDefinitionsPane<
 >): ReactElement | null {
   const { t } = useLingui();
   const { translateContent } = useProject();
+  const groupLabel = useFieldGroupLabel();
   // The pane belongs to the same form as the fields beside it, so while the
   // page's own save runs it changes nothing either: no field is added, moved or
   // removed, as its own fields take no edit, see
@@ -523,11 +558,6 @@ export function FieldDefinitionsPane<
   const groups = definitions.list.flatMap<FieldDefinitionGroupType>((row) =>
     'isGroup' in row ? [row] : []
   );
-  const groupLabel = (group: FieldDefinitionGroupType): string =>
-    translateContent({
-      key: 'fieldDefinitionGroup.label',
-      record: group.label,
-    });
 
   if (definitions.isAddingField) {
     return (

@@ -2,6 +2,7 @@ import { useRender } from '@base-ui/react/use-render';
 import {
   closestCenter,
   DndContext,
+  getClientRect,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
@@ -9,10 +10,13 @@ import {
   useSensor,
   useSensors,
   type Announcements,
+  type ClientRect,
   type CollisionDetection,
   type DraggableAttributes,
   type DraggableSyntheticListeners,
   type DragEndEvent,
+  type DragOverEvent,
+  type MeasuringConfiguration,
   type ScreenReaderInstructions,
   type UniqueIdentifier,
 } from '@dnd-kit/core';
@@ -21,6 +25,7 @@ import {
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
+  type SortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -41,8 +46,9 @@ import { cn } from '@renderer/lib/utils';
 // would land is named the way ci writes it, such as "in the field group
 // Address, 2 of 3".
 //
-// One drop is one write, through the `onMove` the list hands in, so a drag
-// that is cancelled changes nothing at all.
+// Where the dragged row would land is the one thing a drag holds, and the rows
+// are drawn from it. One drop is one write, through the `onMove` the list hands
+// in, so a drag that is cancelled changes nothing at all.
 //
 // See contributing/renderer/forms.md#a-collections-settings.
 
@@ -68,6 +74,104 @@ function insideId(groupId: string): string {
   // eslint-disable-next-line lingui/no-unlocalized-strings
   return `inside-${groupId}`;
 }
+
+/** The rows one list holds: the Collection's own, or one group's fields. */
+function listIn(rows: SortableRow[], groupId: string | null): SortableField[] {
+  if (groupId === null) {
+    return rows;
+  }
+
+  return rows.find((row) => row.id === groupId)?.fields ?? [];
+}
+
+/** Which list the row with this id sits in, or `undefined` where it is gone. */
+function listOf(rows: SortableRow[], id: string): string | null | undefined {
+  if (rows.some((row) => row.id === id)) {
+    return null;
+  }
+
+  return rows.find(
+    (row) => row.fields?.some((field) => field.id === id) === true
+  )?.id;
+}
+
+/** Where the row with this id stands, as the target a drop writes. */
+function placeOf(rows: SortableRow[], id: string): MoveTarget | null {
+  const groupId = listOf(rows, id);
+
+  if (groupId === undefined) {
+    return null;
+  }
+  const index = listIn(rows, groupId).findIndex((row) => row.id === id);
+
+  return index === -1 ? null : { groupId, index };
+}
+
+/**
+ * The same rows with one of them taken out of its list and put where the
+ * target says, which is the list as the drop would leave it.
+ *
+ * It reads the target the way the write does: taken out first, so the place
+ * the target names is the place the row ends up in.
+ */
+function rowsWithMove(
+  rows: SortableRow[],
+  id: string,
+  target: MoveTarget
+): SortableRow[] {
+  const moved =
+    rows.find((row) => row.id === id) ??
+    rows.flatMap((row) => row.fields ?? []).find((field) => field.id === id);
+
+  if (moved === undefined) {
+    return rows;
+  }
+  const without = rows
+    .filter((row) => row.id !== id)
+    .map((row) =>
+      row.fields === undefined
+        ? row
+        : { ...row, fields: row.fields.filter((field) => field.id !== id) }
+    );
+
+  if (target.groupId === null) {
+    const next = [...without];
+    next.splice(target.index, 0, moved);
+
+    return next;
+  }
+  // Core lets no group hold a group, so a group stays where it is rather than
+  // being drawn somewhere it could never land.
+  if ('fields' in moved) {
+    return rows;
+  }
+
+  return without.map((row) => {
+    if (row.id !== target.groupId || row.fields === undefined) {
+      return row;
+    }
+    const fields = [...row.fields];
+    fields.splice(target.index, 0, moved);
+
+    return { ...row, fields };
+  });
+}
+
+/**
+ * The rows move nothing, which is what the list a drag has drawn a row into
+ * asks of dnd-kit: the rows around the place it would land have given way by
+ * standing where the drop leaves them, and the displacement dnd-kit reads off
+ * the row the drop is over would move them one place further again.
+ */
+const stays: SortingStrategy = () => ({ x: 0, y: 0, scaleX: 1, scaleY: 1 });
+
+/** What every row of one drag reads off the drag it is part of. */
+const DragScope = React.createContext<{
+  /** Whether what is dragged may go inside a group, which a group may not. */
+  entersGroups: boolean;
+  /** The row the drag draws somewhere else, while it draws one somewhere else. */
+  movedId: string | null;
+}>({ entersGroups: true, movedId: null });
 
 /**
  * The one `useSortable` of a row, which its grip takes rather than calling for
@@ -103,7 +207,12 @@ function DragHead({
 
   return useRender({
     render: children,
-    ...(drag === null ? {} : { ref: drag.headRef }),
+    ...(drag === null
+      ? {}
+      : // The mark is what `measuring` finds the head by, since a row is
+        // measured from its own element and a group's is the box around
+        // everything it holds.
+        { ref: drag.headRef, props: { 'data-drag-head': '' } }),
   });
 }
 
@@ -141,6 +250,7 @@ function DraggableComponent({
   children,
   className,
   dropOnHead = false,
+  insideGroup = false,
 }: {
   id: string;
   // The row to drag. It takes the drag props, so it has to be one element.
@@ -153,9 +263,12 @@ function DraggableComponent({
    * of it still moves and is measured as one row, which is what gives way.
    */
   dropOnHead?: boolean;
+  /** Whether this row stands inside a group rather than in the list itself. */
+  insideGroup?: boolean;
 }): React.ReactElement {
   const { t } = useLingui();
   const prefersReducedMotion = usePrefersReducedMotion();
+  const { entersGroups } = React.useContext(DragScope);
   const {
     attributes,
     listeners,
@@ -168,6 +281,14 @@ function DraggableComponent({
     isDragging,
   } = useSortable({
     id,
+    // While a group is dragged nothing inside a group is a target at all,
+    // since Core lets no group hold a group. dnd-kit's own way of saying so
+    // reaches the arrow keys too, which pick what they step onto themselves,
+    // so a key steps from row to row of the list a group can land in.
+    disabled: {
+      draggable: false,
+      droppable: insideGroup && entersGroups === false,
+    },
     // What a screen reader calls this, which dnd-kit otherwise words itself in
     // English.
     attributes: { roleDescription: t`draggable` },
@@ -196,7 +317,11 @@ function DraggableComponent({
         className
       ),
       style: {
-        transform: CSS.Transform.toString(transform),
+        // The move alone, never the scale dnd-kit hands back with it: without
+        // an overlay the row itself carries this style, and that scale is the
+        // size of whatever the drag is over, which would squash a row of
+        // another height to it. ci asks that the lifted row stay as built.
+        transform: CSS.Translate.toString(transform),
         transition: transition,
       },
     },
@@ -222,24 +347,29 @@ function SortableGroupFields({
   children,
 }: {
   groupId: string;
-  /** The fields the group holds, in the order it draws them. */
+  /** The fields the group holds, in the order the drag draws them. */
   fields: { id: string }[];
   className?: string;
   children: React.ReactNode;
 }): React.ReactElement {
-  const { active, isOver, over, setNodeRef } = useDroppable({
+  const { entersGroups, movedId } = React.useContext(DragScope);
+  const { setNodeRef } = useDroppable({
     id: insideId(groupId),
-    disabled: fields.length > 0,
+    // A group that draws a row of its own is reached by that row, and no
+    // group at all takes a group.
+    disabled: fields.length > 0 || entersGroups === false,
   });
-  const holds = (row: { id: UniqueIdentifier } | null): boolean =>
-    row !== null && fields.some((field) => field.id === String(row.id));
-  // A field already in this group is not entering it, so nothing is marked
-  // while its own rows give way around it. The over is one of its fields where
-  // the group holds any, and the area itself where it is empty.
-  const wouldEnter = holds(active) === false && (isOver || holds(over));
+  // The group a field would enter is the group the drag draws it in, which is
+  // this one once the field has crossed its edge. A field already in the group
+  // moves among its own rows and marks nothing.
+  const wouldEnter =
+    movedId !== null && fields.some((field) => field.id === movedId);
 
   return (
-    <SortableContext items={fields} strategy={verticalListSortingStrategy}>
+    <SortableContext
+      items={fields}
+      strategy={movedId === null ? verticalListSortingStrategy : stays}
+    >
       <div
         ref={setNodeRef}
         data-slot="field-group-inside"
@@ -256,13 +386,35 @@ function SortableGroupFields({
   );
 }
 
+/**
+ * What a group's head is measured as, which is the row the group is.
+ *
+ * A group's own element is the box around everything it holds, while what it
+ * registers as a drop target is its head. Measuring the box would leave the
+ * two disagreeing: dnd-kit would pair up a dragged group by a box of 205 px
+ * against heads of 37 px, which is what left places in the list a group could
+ * not be dragged to at all.
+ */
+const measuring: MeasuringConfiguration = {
+  draggable: {
+    measure: (element: HTMLElement): ClientRect => {
+      // A selector, which nobody reads as words.
+      // eslint-disable-next-line lingui/no-unlocalized-strings
+      const head = element.querySelector('[data-drag-head]');
+
+      return getClientRect(head instanceof HTMLElement ? head : element);
+    },
+  },
+};
+
 function SortableFieldArray({
   children,
   items,
   onMove,
   canEnterGroup,
 }: {
-  children: React.ReactNode;
+  /** The rows as the drag draws them, which is where a dragged row would land. */
+  children: (rows: SortableRow[]) => React.ReactNode;
   /** The rows to reorder, each with the fields it holds where it is a group. */
   items: SortableRow[];
   /** Writes one move, which is what a drop comes down to. */
@@ -271,39 +423,44 @@ function SortableFieldArray({
   canEnterGroup: (id: string) => boolean;
 }): React.ReactElement {
   const { t } = useLingui();
+  // Where the row a drag holds would land, which is the one thing a drag
+  // holds and nothing at all while no drag holds a row.
+  const [landing, setLanding] = React.useState<{
+    id: string;
+    target: MoveTarget;
+  } | null>(null);
+  // The rows as the drag draws them: a row that would land in another list is
+  // drawn in that list, so the row and the rows it would stand among are in
+  // one `SortableContext`. dnd-kit reads the transform that makes a row give
+  // way off that one context, and across an edge it has no index for either
+  // side, so nothing moves at all and the lifted row stands still.
+  //
+  // Drawing it there is the rows giving way, so while one is drawn in another
+  // list no row is moved by a transform on top of that, see `stays`.
+  //
+  // Where it lands and what it says are read off the rows as they stand, so
+  // what a drop writes is the place that was announced.
+  const entering =
+    landing !== null && landing.target.groupId !== listOf(items, landing.id);
+  const drawn =
+    landing === null || entering === false
+      ? items
+      : rowsWithMove(items, landing.id, landing.target);
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
     useSensor(TouchSensor, {}),
     // Without the sortable's own coordinates an arrow key moves the row by a
     // fixed 25 px, which says nothing about the list it is in.
     //
-    // A row that would land outside the pane's view is brought into it first,
-    // which dnd-kit spends one arrow key on. That scroll is at once rather
-    // than smooth, as ci asks of a part that moves, so the next arrow key
-    // steps the drag rather than being swallowed by a scroll still running.
+    // The pane scrolls along where a step would take the row outside its
+    // view, at once rather than smooth, as ci asks of a part that moves, so
+    // every key steps the drag rather than being swallowed by a scroll still
+    // running.
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
       scrollBehavior: 'auto',
     })
   );
-
-  /** Which list the row with this id sits in, or `undefined` where it is gone. */
-  function listOf(id: string): string | null | undefined {
-    if (items.some((row) => row.id === id)) {
-      return null;
-    }
-    return items.find(
-      (row) => row.fields?.some((field) => field.id === id) === true
-    )?.id;
-  }
-
-  /** How many rows one list holds right now. */
-  function rowsIn(groupId: string | null): number {
-    if (groupId === null) {
-      return items.length;
-    }
-    return items.find((row) => row.id === groupId)?.fields?.length ?? 0;
-  }
 
   /** Where the row the drop is over would put what is dragged. */
   function targetOf(overId: string): MoveTarget | null {
@@ -361,7 +518,8 @@ function SortableFieldArray({
     // The list as it stands once the row has landed in it, so a field moving
     // into a group is counted among the fields it joins.
     const count =
-      rowsIn(target.groupId) + (listOf(activeId) === target.groupId ? 0 : 1);
+      listIn(items, target.groupId).length +
+      (listOf(items, activeId) === target.groupId ? 0 : 1);
 
     if (target.groupId === null) {
       return t`among the fields, ${at} of ${count}`;
@@ -379,47 +537,44 @@ function SortableFieldArray({
   /** What the row being dragged is called, and where it would land. */
   function said(
     activeId: string,
-    overId: string | undefined
+    target: MoveTarget | null
   ): {
     name: string;
     place: string | null;
   } {
     return {
       name: labelOf(activeId),
-      place:
-        overId === undefined ? null : placeWords(activeId, targetOf(overId)),
+      place: placeWords(activeId, target),
     };
   }
 
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
-      const { name, place } = said(String(active.id), String(active.id));
+      const id = String(active.id);
+      const { name, place } = said(id, placeOf(items, id));
 
       return place === null
         ? t`Picked up ${name}.`
         : t`Picked up ${name}, ${place}.`;
     },
     onDragOver: ({ active, over }) => {
-      // Over itself, which is where a drag starts, nothing would change, so
-      // the words of the pickup stand rather than being said again. dnd-kit
-      // reads this region out on every change.
+      // Over itself, which is where a drag starts and where it stands once the
+      // row is drawn where it would land, nothing would change, so the words
+      // of the pickup stand rather than being said again. dnd-kit reads this
+      // region out on every change.
       if (over !== null && over.id === active.id) {
         return undefined;
       }
-      const { name, place } = said(
-        String(active.id),
-        over === null ? undefined : String(over.id)
-      );
+      const id = String(active.id);
+      const { name, place } = said(id, landingFor(id, over));
 
       return place === null
         ? t`${name} would stay where it is.`
         : t`${name} would go ${place}.`;
     },
     onDragEnd: ({ active, over }) => {
-      const { name, place } = said(
-        String(active.id),
-        over === null ? undefined : String(over.id)
-      );
+      const id = String(active.id);
+      const { name, place } = said(id, landingFor(id, over));
 
       return place === null
         ? t`${name} stays where it is.`
@@ -450,32 +605,91 @@ function SortableFieldArray({
     });
   };
 
+  /** Where the drop would leave the dragged row, read off the rows and the over. */
+  function landingFor(
+    activeId: string,
+    over: { id: UniqueIdentifier } | null
+  ): MoveTarget | null {
+    // Over the row itself nothing would change, so what the drag holds stands:
+    // the row it draws in another list is over itself as soon as it is drawn
+    // there.
+    if (over === null || String(over.id) === activeId) {
+      return landing?.id === activeId ? landing.target : null;
+    }
+    const target = targetOf(String(over.id));
+
+    if (
+      target === null ||
+      (target.groupId !== null && canEnterGroup(activeId) === false)
+    ) {
+      return null;
+    }
+
+    return target;
+  }
+
+  function handleDragOver(event: DragOverEvent): void {
+    const { active, over } = event;
+    const id = String(active.id);
+    const target = landingFor(id, over);
+
+    if (target !== null) {
+      setLanding({ id, target });
+    }
+  }
+
   // The one write of a drag, so Escape and a drop back where it started
   // change nothing.
   function handleDragEnd(event: DragEndEvent): void {
     const { active, over } = event;
+    const id = String(active.id);
+    const target = landingFor(id, over);
+    const from = placeOf(items, id);
 
-    if (over === null || active.id === over.id) {
+    setLanding(null);
+    if (
+      target === null ||
+      from === null ||
+      (target.groupId === from.groupId && target.index === from.index)
+    ) {
       return;
     }
-    const target = targetOf(String(over.id));
-
-    if (target === null) {
-      return;
-    }
-    onMove(String(active.id), target);
+    onMove(id, target);
   }
 
   return (
     <DndContext
       accessibility={{ announcements, screenReaderInstructions }}
       collisionDetection={collisionDetection}
+      measuring={measuring}
+      onDragStart={({ active }) => {
+        const id = String(active.id);
+        const place = placeOf(items, id);
+
+        if (place !== null) {
+          setLanding({ id, target: place });
+        }
+      }}
+      onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
+      onDragCancel={() => setLanding(null)}
       sensors={sensors}
     >
-      <SortableContext items={items} strategy={verticalListSortingStrategy}>
-        {children}
-      </SortableContext>
+      <DragScope
+        value={{
+          entersGroups: landing === null || canEnterGroup(landing.id),
+          // The row the drag draws in another list than the one it came from,
+          // which is the group it would enter.
+          movedId: entering ? (landing?.id ?? null) : null,
+        }}
+      >
+        <SortableContext
+          items={drawn}
+          strategy={entering ? stays : verticalListSortingStrategy}
+        >
+          {children(drawn)}
+        </SortableContext>
+      </DragScope>
     </DndContext>
   );
 }
