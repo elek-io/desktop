@@ -585,8 +585,10 @@ is not needed at all.
   in another list is drawn in that list, since dnd-kit reads the transform that
   makes a row give way off one `SortableContext` and has no index for either
   side across an edge. The list it is drawn in moves no row by a transform on
-  top of that, so the gap stands where the row lands. Nothing is written until
-  the drop, so Escape changes nothing, and
+  top of that, so the gap stands where the row lands. A group holding no field
+  is the one list a row is not drawn into, since its one drop area stops being
+  a target the moment it holds a row, which would land the drop outside again.
+  Nothing is written until the drop, so Escape changes nothing, and
   every word the drag says comes from the message catalog: what it picked up,
   where that would land, by label and place, and how to move it from the
   keyboard. An arrow key steps one row, and the pane scrolls along at once
