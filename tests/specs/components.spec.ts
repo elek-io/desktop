@@ -715,6 +715,44 @@ test.describe('Components', () => {
     expect(saved.name.en).toBe('Promo');
   });
 
+  test("saves a Component's description, and takes a blank one back to none", async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const component = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+
+    await navigateToComponent(mainWindow, {
+      projectId: project.id,
+      componentId: component.id,
+    });
+    const settings = mainWindow.getByRole('main');
+    await settings
+      .getByLabel('Description', { exact: true })
+      .fill('What a teaser is for');
+    await saveComponent(mainWindow, 'Teaser');
+
+    // Read back from Core, so this is what was written rather than what the
+    // cache held.
+    const described = await readComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      id: component.id,
+    });
+    expect(described.description?.en).toBe('What a teaser is for');
+
+    // Cleared again it reaches Core as no description at all, which is what
+    // Core stores for a Component nobody described.
+    await settings.getByLabel('Description', { exact: true }).fill('');
+    await saveComponent(mainWindow, 'Teaser');
+    const cleared = await readComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      id: component.id,
+    });
+    expect(cleared.description).toBeNull();
+  });
+
   test('holds Delete Component in the More menu, and asks before it deletes', async ({
     mainWindow,
   }) => {
