@@ -1417,6 +1417,20 @@ test.describe('Collections', () => {
     );
   }
 
+  /**
+   * Lets go of a held row, and waits out the click a drag swallows.
+   *
+   * dnd-kit's pointer sensor keeps a capturing `click` listener on the
+   * document for 50 ms once a drag ended, so that the click the pointer's own
+   * release produces activates nothing. A control pressed inside that window
+   * takes no press either, which a person releasing a row and reaching for a
+   * control never manages and a test does.
+   */
+  async function letGo(page: Page): Promise<void> {
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+  }
+
   test('fills in the texts of a stored field group and of the fields inside it in every language, and saves', async ({
     mainWindow,
   }) => {
@@ -2416,7 +2430,7 @@ test.describe('Collections', () => {
     await expect(
       contact.getByRole('button', { name: 'Settings of the Body field' })
     ).toBeVisible();
-    await mainWindow.mouse.up();
+    await letGo(mainWindow);
     expect(await fieldDefinitionRows(mainWindow)).toEqual([
       'Settings of the Title field',
       'Settings of the Contact field group',
@@ -2447,7 +2461,7 @@ test.describe('Collections', () => {
       })
     ).toHaveCount(0);
     await mainWindow.keyboard.press('Escape');
-    await mainWindow.mouse.up();
+    await letGo(mainWindow);
     expect(await fieldDefinitionRows(mainWindow)).toEqual(stood);
 
     await mainWindow.getByRole('button', { name: 'Save' }).click();
@@ -2564,7 +2578,7 @@ test.describe('Collections', () => {
       onto.y + onto.height / 2,
       { steps: 14 }
     );
-    await mainWindow.mouse.up();
+    await letGo(mainWindow);
     expect(await fieldDefinitionRows(mainWindow)).toEqual([
       'Settings of the Address field group',
       'Settings of the Street field',
@@ -2724,7 +2738,7 @@ test.describe('Collections', () => {
     // Under the pointer the row carries the move alone too, so it is drawn at
     // the size it stands at rather than at the size of what it is over.
     expect(await body.getAttribute('style')).not.toContain('scale');
-    await mainWindow.mouse.up();
+    await letGo(mainWindow);
 
     expect(await fieldDefinitionRows(mainWindow)).toEqual([
       'Settings of the Title field',
