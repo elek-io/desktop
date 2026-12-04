@@ -141,6 +141,7 @@ function ProjectComponentCreate(): ReactElement {
 
   const definitions = useDefinitionsEditor({
     form: createComponentForm,
+    name: 'fieldDefinitions',
     owner: 'component',
     supportedLanguages: isReadingProject
       ? []

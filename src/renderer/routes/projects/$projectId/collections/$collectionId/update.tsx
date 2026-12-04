@@ -7,9 +7,11 @@ import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { Check, Ellipsis, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
-import { type z } from 'zod';
 
-import { CollectionForm } from '@renderer/components/forms/collection-form';
+import {
+  CollectionForm,
+  type CollectionSettingsValues,
+} from '@renderer/components/forms/collection-form';
 import {
   RefusedChangeDialog,
   type RefusedChangeAnswer,
@@ -66,20 +68,12 @@ import { queryOptions } from '@renderer/queries';
 
 import {
   flattenFieldDefinitions,
-  getUpdateCollectionSchemaFromLanguages,
+  getCreateCollectionSchemaFromLanguages,
   type CoreErrorType,
+  type CreateCollectionProps,
   type SupportedLanguage,
   type UpdateCollectionProps,
 } from '@elek-io/core';
-
-/**
- * The settings as the form holds them, which is the input of the same Core
- * schema the form resolves against, so what is kept across a link to an Entry
- * goes back in exactly as it came out.
- */
-type CollectionSettingsValues = z.input<
-  ReturnType<typeof getUpdateCollectionSchemaFromLanguages>
->;
 
 export const Route = createFileRoute(
   '/projects/$projectId/collections/$collectionId/update'
@@ -162,12 +156,17 @@ function ProjectCollectionUpdate(): ReactElement {
   // the Project is missing that language, and Core's strict validator flags it
   // on the field itself. Falls back to an empty language set until the Project
   // loads, matching the Entry routes.
-  const generatedUpdateCollectionSchema =
+  //
+  // It is Core's create schema, which holds every key this screen edits and
+  // checks each of them exactly as the update does. The Collection's id goes
+  // with the save below rather than into a field, so creating one and changing
+  // one are the same shape, as a Project's settings have it.
+  const generatedCollectionSchema =
     isReadingProject === false
-      ? getUpdateCollectionSchemaFromLanguages(
+      ? getCreateCollectionSchemaFromLanguages(
           project.settings.language.supported
         )
-      : getUpdateCollectionSchemaFromLanguages([]);
+      : getCreateCollectionSchemaFromLanguages([]);
 
   // What these settings kept for themselves while an Entry of the dialog below
   // was being fixed, so coming back shows them as they were left.
@@ -180,7 +179,7 @@ function ProjectCollectionUpdate(): ReactElement {
 
   const updateCollectionForm = useAppForm({
     resolver: withBlankDefinitionDescriptionsAsNull(
-      zodResolver(generatedUpdateCollectionSchema)
+      zodResolver(generatedCollectionSchema)
     ),
     // Seed every bound value so each control is controlled from the first
     // render, before the Collection arrives.
@@ -221,6 +220,7 @@ function ProjectCollectionUpdate(): ReactElement {
   });
   const definitions = useDefinitionsEditor({
     form: updateCollectionForm,
+    name: 'fieldDefinitions',
     owner: 'collection',
     supportedLanguages: isReadingProject
       ? []
@@ -320,8 +320,10 @@ function ProjectCollectionUpdate(): ReactElement {
     });
   };
 
-  const onUpdate: SubmitHandler<UpdateCollectionProps> = async (props) => {
-    await save(props);
+  // The id comes from the address rather than from a field, so it is added
+  // here, where this one Collection is the one the page was opened on.
+  const onUpdate: SubmitHandler<CreateCollectionProps> = async (props) => {
+    await save({ ...props, id: collectionId });
   };
 
   /** Applies the refused change with what Core takes back. */
@@ -363,7 +365,7 @@ function ProjectCollectionUpdate(): ReactElement {
   return (
     <>
       <CollectionForm
-        schema={generatedUpdateCollectionSchema}
+        schema={generatedCollectionSchema}
         collectionForm={updateCollectionForm}
         project={project}
         definitions={definitions}

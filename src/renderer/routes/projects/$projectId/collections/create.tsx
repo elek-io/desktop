@@ -127,6 +127,7 @@ function ProjectCollectionCreate(): ReactElement {
   });
   const definitions = useDefinitionsEditor({
     form: createCollectionForm,
+    name: 'fieldDefinitions',
     owner: 'collection',
     supportedLanguages: isReadingProject
       ? []

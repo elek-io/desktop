@@ -1,12 +1,8 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { type ReactElement, type ReactNode } from 'react';
-import {
-  type FieldPath,
-  type FieldValues,
-  type SubmitHandler,
-  type UseFormReturn,
-} from 'react-hook-form';
+import { type SubmitHandler, type UseFormReturn } from 'react-hook-form';
+import { type z } from 'zod';
 
 import {
   FieldDefinitionsList,
@@ -29,7 +25,23 @@ import { uniqueNote } from '@renderer/lib/fieldRules';
 import { cn } from '@renderer/lib/utils';
 import { paneDividerVariants } from '@renderer/lib/variants';
 
-import { type Project, type SupportedLanguage } from '@elek-io/core';
+import {
+  type CreateComponentProps,
+  type getCreateComponentSchemaFromLanguages,
+  type Project,
+  type SupportedLanguage,
+} from '@elek-io/core';
+
+/**
+ * A Component's settings as the form holds them, which is the input of Core's
+ * own create schema. An update carries the Component's id beside the save
+ * rather than in a field, so creating one and changing one are the same shape
+ * and every name this screen binds is checked against it, see
+ * contributing/renderer/forms.md#form-typing.
+ */
+export type ComponentSettingsValues = z.input<
+  ReturnType<typeof getCreateComponentSchemaFromLanguages>
+>;
 
 // A Component's settings: one page with its name, its slug and its
 // description, then the fields it defines as editors see them, and the pane of
@@ -42,16 +54,12 @@ import { type Project, type SupportedLanguage } from '@elek-io/core';
 // the page has one Save, see
 // contributing/renderer/forms.md#a-components-settings.
 
-// TFieldValues is the schema input, TTransformedValues the schema output
-// handleSubmit yields. Neither is constrained to a shape holding the keys this
-// addresses: a generated Core schema's input type for the field definitions is
-// not `FieldDefinitionOrGroup[]` itself, so such a constraint would reject
-// every real caller. See contributing/renderer/forms.md#form-typing.
-interface ComponentFormProps<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues,
-> {
-  componentForm: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
+interface ComponentFormProps {
+  componentForm: UseFormReturn<
+    ComponentSettingsValues,
+    unknown,
+    CreateComponentProps
+  >;
   project: Project;
   /**
    * The Core schema this form checks against, which its fields read their own
@@ -73,15 +81,12 @@ interface ComponentFormProps<
   missingByLanguage: Map<SupportedLanguage, number>;
   /** Why the Component cannot be saved yet, see `AppForm`. */
   blockedBy?: string | undefined;
-  onFormSubmit?: SubmitHandler<TTransformedValues>;
+  onFormSubmit?: SubmitHandler<CreateComponentProps>;
   /** The page's title, which turns the leave guard on, see `AppForm`. */
   unsavedChangesTitle?: string | undefined;
 }
 
-export function ComponentForm<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues,
->({
+export function ComponentForm({
   componentForm,
   project,
   schema,
@@ -95,16 +100,9 @@ export function ComponentForm<
   blockedBy,
   onFormSubmit = () => {},
   unsavedChangesTitle,
-}: ComponentFormProps<TFieldValues, TTransformedValues>): ReactElement {
+}: ComponentFormProps): ReactElement {
   const { t } = useLingui();
   const supportedLanguages = project.settings.language.supported;
-  // Every form this serves holds these keys, but react-hook-form's FieldPath
-  // cannot resolve a literal path for an unresolved generic, so each name is
-  // asserted here. Asserting the name rather than the whole form is what keeps
-  // the form-cast guardrail intact, see
-  // contributing/renderer/forms.md#form-typing.
-  const path = (name: string): FieldPath<TFieldValues> =>
-    name as FieldPath<TFieldValues>;
   // A slug has to be unique within the Project, which Core enforces where it
   // saves rather than in the schema, so the field says it beside what the
   // schema says.
@@ -187,7 +185,7 @@ export function ComponentForm<
               <div className="@container grid grid-cols-12 gap-x-6 gap-y-4 px-(--pane-edge) pb-6">
                 <AppField
                   form={componentForm}
-                  name={path(`name.${language}`)}
+                  name={`name.${language}`}
                   label={<Trans>Component name</Trans>}
                   description={
                     <Trans>
@@ -204,7 +202,7 @@ export function ComponentForm<
 
                 <AppField
                   form={componentForm}
-                  name={path('slug')}
+                  name="slug"
                   label={<Trans>Component slug</Trans>}
                   notes={unique}
                   description={
@@ -224,7 +222,7 @@ export function ComponentForm<
 
                 <AppField
                   form={componentForm}
-                  name={path(`description.${language}`)}
+                  name={`description.${language}`}
                   label={<Trans>Description</Trans>}
                   description={
                     <Trans>
@@ -243,7 +241,10 @@ export function ComponentForm<
                 form={componentForm}
                 definitions={definitions}
                 owner="component"
-                ownerNamePath={path(`name.${language}`)}
+                // A form field's path, which react-hook-form reads.
+                // eslint-disable-next-line lingui/no-unlocalized-strings
+                ownerNamePath={`name.${language}`}
+                name="fieldDefinitions"
               />
             </ScrollArea>
           </main>

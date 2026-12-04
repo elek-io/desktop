@@ -7,9 +7,11 @@ import { createFileRoute } from '@tanstack/react-router';
 import { Check, Ellipsis, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
-import { type z } from 'zod';
 
-import { ComponentForm } from '@renderer/components/forms/component-form';
+import {
+  ComponentForm,
+  type ComponentSettingsValues,
+} from '@renderer/components/forms/component-form';
 import {
   RefusedChangeDialog,
   type RefusedChangeAnswer,
@@ -68,20 +70,12 @@ import { queryOptions } from '@renderer/queries';
 
 import {
   flattenFieldDefinitions,
-  getUpdateComponentSchemaFromLanguages,
+  getCreateComponentSchemaFromLanguages,
   type CoreErrorType,
+  type CreateComponentProps,
   type SupportedLanguage,
   type UpdateComponentProps,
 } from '@elek-io/core';
-
-/**
- * The Component as the form holds it, which is the input of the same Core
- * schema the form resolves against, so what is kept across a link to an Entry
- * goes back in exactly as it came out.
- */
-type ComponentSettingsValues = z.input<
-  ReturnType<typeof getUpdateComponentSchemaFromLanguages>
->;
 
 export const Route = createFileRoute(
   '/projects/$projectId/components/$componentId'
@@ -169,12 +163,17 @@ function ProjectComponentUpdate(): ReactElement {
   // every Project language. A Component written before a language was added to
   // the Project is missing that language, and Core's strict validator flags it
   // on the field itself.
-  const generatedUpdateComponentSchema =
+  //
+  // It is Core's create schema, which holds every key this screen edits and
+  // checks each of them exactly as the update does. The Component's id goes
+  // with the save below rather than into a field, so creating one and changing
+  // one are the same shape, as a Project's settings have it.
+  const generatedComponentSchema =
     isReadingProject === false
-      ? getUpdateComponentSchemaFromLanguages(
+      ? getCreateComponentSchemaFromLanguages(
           project.settings.language.supported
         )
-      : getUpdateComponentSchemaFromLanguages([]);
+      : getCreateComponentSchemaFromLanguages([]);
 
   // What these settings kept for themselves while an Entry of the dialog below
   // was being fixed, so coming back shows them as they were left.
@@ -187,13 +186,12 @@ function ProjectComponentUpdate(): ReactElement {
 
   const updateComponentForm = useAppForm({
     resolver: withBlankDefinitionDescriptionsAsNull(
-      withEmptyDescriptionAsNull(zodResolver(generatedUpdateComponentSchema))
+      withEmptyDescriptionAsNull(zodResolver(generatedComponentSchema))
     ),
     // Seed every bound value so each control is controlled from the first
     // render, before the Component arrives.
     defaultValues: {
       projectId,
-      id: componentId,
       name: {},
       slug: '',
       description: {},
@@ -221,6 +219,7 @@ function ProjectComponentUpdate(): ReactElement {
 
   const definitions = useDefinitionsEditor({
     form: updateComponentForm,
+    name: 'fieldDefinitions',
     owner: 'component',
     supportedLanguages: isReadingProject
       ? []
@@ -341,8 +340,10 @@ function ProjectComponentUpdate(): ReactElement {
     updateComponentForm.reset(updateComponentForm.getValues());
   };
 
-  const onUpdate: SubmitHandler<UpdateComponentProps> = async (props) => {
-    await save(props);
+  // The id comes from the address rather than from a field, so it is added
+  // here, where this one Component is the one the page was opened on.
+  const onUpdate: SubmitHandler<CreateComponentProps> = async (props) => {
+    await save({ ...props, id: componentId });
   };
 
   /**
@@ -391,7 +392,7 @@ function ProjectComponentUpdate(): ReactElement {
   return (
     <>
       <ComponentForm
-        schema={generatedUpdateComponentSchema}
+        schema={generatedComponentSchema}
         componentForm={updateComponentForm}
         project={project}
         definitions={definitions}

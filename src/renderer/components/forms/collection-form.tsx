@@ -3,11 +3,10 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { type ReactElement, type ReactNode } from 'react';
 import {
   useWatch,
-  type FieldPath,
-  type FieldValues,
   type SubmitHandler,
   type UseFormReturn,
 } from 'react-hook-form';
+import { type z } from 'zod';
 
 import { CollectionIconControl } from '@renderer/components/collection-icon';
 import {
@@ -44,10 +43,23 @@ import {
 import {
   entryTitleFieldTypeSchema,
   flattenFieldDefinitions,
+  type CreateCollectionProps,
   type FieldDefinition,
+  type getCreateCollectionSchemaFromLanguages,
   type Project,
   type SupportedLanguage,
 } from '@elek-io/core';
+
+/**
+ * A Collection's settings as the form holds them, which is the input of Core's
+ * own create schema. An update carries the Collection's id beside the save
+ * rather than in a field, so creating one and changing one are the same shape
+ * and every name this screen binds is checked against it, see
+ * contributing/renderer/forms.md#form-typing.
+ */
+export type CollectionSettingsValues = z.input<
+  ReturnType<typeof getCreateCollectionSchemaFromLanguages>
+>;
 
 // A Collection's settings: one page with its names, its slugs and its
 // description, then the fields it defines as editors see them, and the pane of
@@ -57,16 +69,12 @@ import {
 // beside the fields edits the same unsaved state the fields do and the page has
 // one Save, see contributing/renderer/forms.md#a-collections-settings.
 
-// TFieldValues is the schema input, TTransformedValues the schema output
-// handleSubmit yields. Neither is constrained to a shape holding the keys this
-// addresses: a generated Core schema's input type for the field definitions is
-// not `FieldDefinitionOrGroup[]` itself, so such a constraint would reject
-// every real caller. See contributing/renderer/forms.md#form-typing.
-interface CollectionFormProps<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues,
-> {
-  collectionForm: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
+interface CollectionFormProps {
+  collectionForm: UseFormReturn<
+    CollectionSettingsValues,
+    unknown,
+    CreateCollectionProps
+  >;
   project: Project;
   /**
    * The Core schema this form checks against, which its fields read their own
@@ -92,15 +100,12 @@ interface CollectionFormProps<
    * an Entry is added to it here, since the form is what holds that choice.
    */
   blockedBy?: string | undefined;
-  onFormSubmit?: SubmitHandler<TTransformedValues>;
+  onFormSubmit?: SubmitHandler<CreateCollectionProps>;
   /** The page's title, which turns the leave guard on, see `AppForm`. */
   unsavedChangesTitle?: string | undefined;
 }
 
-export function CollectionForm<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues,
->({
+export function CollectionForm({
   collectionForm,
   project,
   schema,
@@ -114,17 +119,10 @@ export function CollectionForm<
   blockedBy,
   onFormSubmit = () => {},
   unsavedChangesTitle,
-}: CollectionFormProps<TFieldValues, TTransformedValues>): ReactElement {
+}: CollectionFormProps): ReactElement {
   const { t } = useLingui();
   const { translateContent } = useProject();
   const supportedLanguages = project.settings.language.supported;
-  // Every form this serves holds these keys, but react-hook-form's FieldPath
-  // cannot resolve a literal path for an unresolved generic, so each name is
-  // asserted here. Asserting the name rather than the whole form is what keeps
-  // the form-cast guardrail intact, see
-  // contributing/renderer/forms.md#form-typing.
-  const path = (name: string): FieldPath<TFieldValues> =>
-    name as FieldPath<TFieldValues>;
   // A slug has to be unique within the Project, which Core enforces where it
   // saves rather than in the schema, so the field says it beside what the
   // schema says.
@@ -152,7 +150,7 @@ export function CollectionForm<
   };
   const chosenTitleFieldId: unknown = useWatch({
     control: collectionForm.control,
-    name: path('entryTitleFieldDefinitionId'),
+    name: 'entryTitleFieldDefinitionId',
   });
   const standsChosen = titleFields.some(
     (fieldDefinition) => fieldDefinition.id === chosenTitleFieldId
@@ -248,7 +246,7 @@ export function CollectionForm<
                 open. */}
                 <AppField
                   form={collectionForm}
-                  name={path('icon')}
+                  name="icon"
                   label={<Trans>Icon</Trans>}
                   // A Collection always holds an icon, so Required would name
                   // a rule nobody can break, see `lib/fieldRules.ts`.
@@ -270,7 +268,7 @@ export function CollectionForm<
 
                 <AppField
                   form={collectionForm}
-                  name={path(`name.plural.${language}`)}
+                  name={`name.plural.${language}`}
                   label={<Trans>Collection name</Trans>}
                   description={
                     <Trans>In plural, such as &quot;Blog posts&quot;.</Trans>
@@ -284,7 +282,7 @@ export function CollectionForm<
 
                 <AppField
                   form={collectionForm}
-                  name={path(`name.singular.${language}`)}
+                  name={`name.singular.${language}`}
                   label={<Trans>Entry name</Trans>}
                   description={
                     <Trans>
@@ -300,7 +298,7 @@ export function CollectionForm<
 
                 <AppField
                   form={collectionForm}
-                  name={path('slug.plural')}
+                  name="slug.plural"
                   label={<Trans>Collection slug</Trans>}
                   notes={unique}
                   description={
@@ -322,7 +320,7 @@ export function CollectionForm<
 
                 <AppField
                   form={collectionForm}
-                  name={path('slug.singular')}
+                  name="slug.singular"
                   label={<Trans>Entry slug</Trans>}
                   notes={unique}
                   description={<Trans>The Collection slug in singular.</Trans>}
@@ -340,7 +338,7 @@ export function CollectionForm<
 
                 <AppField
                   form={collectionForm}
-                  name={path(`description.${language}`)}
+                  name={`description.${language}`}
                   label={<Trans>Description</Trans>}
                   description={
                     <Trans>What this Collection holds, for your team.</Trans>
@@ -358,7 +356,7 @@ export function CollectionForm<
                 which is the same thing the line below Save says. */}
                 <AppField
                   form={collectionForm}
-                  name={path('entryTitleFieldDefinitionId')}
+                  name="entryTitleFieldDefinitionId"
                   label={<Trans>Entry title</Trans>}
                   {...(entryTitleBlockedBy === undefined
                     ? {}
@@ -415,7 +413,10 @@ export function CollectionForm<
                 form={collectionForm}
                 definitions={definitions}
                 owner="collection"
-                ownerNamePath={path(`name.plural.${language}`)}
+                // A form field's path, which react-hook-form reads.
+                // eslint-disable-next-line lingui/no-unlocalized-strings
+                ownerNamePath={`name.plural.${language}`}
+                name="fieldDefinitions"
               />
             </ScrollArea>
           </main>

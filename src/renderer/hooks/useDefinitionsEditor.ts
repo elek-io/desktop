@@ -234,6 +234,12 @@ export interface UseDefinitionsEditorProps<
   TTransformedValues extends FieldValues = TFieldValues,
 > {
   form: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
+  /**
+   * Where that form holds the field definitions, which the page names, since
+   * that is where the form type is concrete and a path it does not hold is a
+   * compile error, see contributing/renderer/forms.md#form-typing.
+   */
+  name: FieldPath<TFieldValues>;
   owner: FieldDefinitionsOwner;
   supportedLanguages: SupportedLanguage[];
 }
@@ -243,6 +249,7 @@ export function useDefinitionsEditor<
   TTransformedValues extends FieldValues = TFieldValues,
 >({
   form,
+  name,
   owner,
   supportedLanguages,
 }: UseDefinitionsEditorProps<
@@ -251,10 +258,6 @@ export function useDefinitionsEditor<
 >): DefinitionsEditorState {
   const [pane, setPane] = useState<OpenPane>({ kind: 'none' });
   const focus = useListFocus();
-  // Every form this serves holds the array under this key, but FieldPath cannot
-  // resolve a literal path for an unresolved generic, so the name is asserted
-  // once here, see contributing/renderer/forms.md#form-typing.
-  const name = 'fieldDefinitions' as FieldPath<TFieldValues>;
   const { field: bound } = useController({ control: form.control, name });
   // Kept as state and read again on every change at or below the array, rather
   // than off the bound field: a `Controller` is told about its own path, so a

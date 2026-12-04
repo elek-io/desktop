@@ -80,6 +80,8 @@ export interface FieldDefinitionsListProps<
    * Collection's plural name or the Component's own, in the language on screen.
    */
   ownerNamePath: FieldPath<TFieldValues>;
+  /** Where the form holds the field definitions themselves. */
+  name: FieldPath<TFieldValues>;
 }
 
 /**
@@ -142,6 +144,7 @@ export function FieldDefinitionsList<
   definitions,
   owner,
   ownerNamePath,
+  name,
 }: FieldDefinitionsListProps<TFieldValues, TTransformedValues>): ReactElement {
   // While the page's own save runs the fields take no edit, as every field of
   // this form does: a row opens nothing and Add field takes no press, so
@@ -152,10 +155,6 @@ export function FieldDefinitionsList<
   const { translateContent } = useProject();
   const groupLabel = useFieldGroupLabel();
   const headingId = useId();
-  // Every form this serves holds the array under this key, asserted once here
-  // as the editor's own helpers do, see
-  // contributing/renderer/forms.md#form-typing.
-  const name = 'fieldDefinitions' as FieldPath<TFieldValues>;
   // What the drag calls each row, which is the label somebody gave it. A row
   // nobody has named yet reads as what it is, since a sentence about nothing
   // tells a screen reader nothing.
