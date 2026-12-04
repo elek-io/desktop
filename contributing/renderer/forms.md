@@ -579,8 +579,14 @@ is not needed at all.
   and one for the fields of each group, plus a drop area inside a group that is
   empty, which draws no row a drop could land on. A drop on a group's head
   lands before or after the group rather than inside it, which is why the head
-  is what the group registers as its drop target while the whole of it is what
-  moves. Nothing is written until the drop, so Escape changes nothing, and
+  is the row the group registers, as its drop target and as what is dragged,
+  while the whole of it is what moves. Where the dragged row would land is the
+  one thing a drag holds, and the rows are drawn from it: a row that would land
+  in another list is drawn in that list, since dnd-kit reads the transform that
+  makes a row give way off one `SortableContext` and has no index for either
+  side across an edge. The list it is drawn in moves no row by a transform on
+  top of that, so the gap stands where the row lands. Nothing is written until
+  the drop, so Escape changes nothing, and
   every word the drag says comes from the message catalog: what it picked up,
   where that would land, by label and place, and how to move it from the
   keyboard. An arrow key steps one row, and the pane scrolls along at once
