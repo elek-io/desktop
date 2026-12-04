@@ -1363,10 +1363,17 @@ test.describe('Collections', () => {
     const said = dragAnnouncement(page);
     const before = await said.innerText();
 
+    // dnd-kit measures the rows a drag can land on after the render that
+    // picked the row up, and a key sent before that reaches no row at all.
+    // A person pressing a key never outruns two frames, and this is what
+    // keeps a test from doing so.
+    await page.evaluate(
+      async () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        })
+    );
     await page.keyboard.press(key);
-    // dnd-kit reads where the drag stands off the render the press before
-    // brought, so the words of the step are waited for rather than read off
-    // the same frame the key was sent in.
     await expect(said).not.toHaveText(before);
 
     return said.innerText();
