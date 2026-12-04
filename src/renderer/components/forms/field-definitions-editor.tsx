@@ -2,7 +2,9 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CornerLeftUpIcon,
   EllipsisIcon,
+  GroupIcon,
   PlusIcon,
   Trash2Icon,
   XIcon,
@@ -18,6 +20,8 @@ import {
 import {
   DraggableComponent,
   SortableFieldArray,
+  SortableGroupFields,
+  type SortableRow,
 } from '@renderer/components/drag-and-drop';
 import { fieldModule, fieldTypeGroups } from '@renderer/components/fields';
 import {
@@ -26,6 +30,7 @@ import {
 } from '@renderer/components/fields/field-from-definition';
 import { type FieldDefinitionsOwner } from '@renderer/components/fields/module';
 import { FieldDefinitionEditor } from '@renderer/components/forms/field-definition-editor';
+import { FieldDefinitionGroupEditor } from '@renderer/components/forms/field-definition-group-editor';
 import { PaneHead } from '@renderer/components/pane';
 import { FieldSubtreeError } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
@@ -39,10 +44,18 @@ import {
 } from '@renderer/components/ui/dropdown-menu';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
 import { useAppFormIsSaving } from '@renderer/hooks/useAppFormContext';
-import { type DefinitionsEditorState } from '@renderer/hooks/useDefinitionsEditor';
+import {
+  type DefinitionsEditorState,
+  type RowPlace,
+} from '@renderer/hooks/useDefinitionsEditor';
 import { useProject } from '@renderer/hooks/useProject';
 
-import { type FieldType, type SupportedLanguage } from '@elek-io/core';
+import {
+  type FieldDefinitionGroup as FieldDefinitionGroupType,
+  type FieldDefinitionOrGroup,
+  type FieldType,
+  type SupportedLanguage,
+} from '@elek-io/core';
 
 // The fields a Collection or a Component defines: each one as editors see it,
 // and the pane of 296 px beside them, which is either the field types or the
@@ -134,11 +147,44 @@ export function FieldDefinitionsList<
   // nothing is changed that the state the save brings back would drop, see
   // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
   const isSaving = useAppFormIsSaving();
+  const { t } = useLingui();
+  const { translateContent } = useProject();
   const headingId = useId();
   // Every form this serves holds the array under this key, asserted once here
   // as the editor's own helpers do, see
   // contributing/renderer/forms.md#form-typing.
   const name = 'fieldDefinitions' as FieldPath<TFieldValues>;
+  // What the drag calls each row, which is the label somebody gave it. A row
+  // nobody has named yet reads as what it is, since a sentence about nothing
+  // tells a screen reader nothing.
+  const rowLabel = (row: FieldDefinitionOrGroup): string => {
+    if ('isGroup' in row) {
+      const named = translateContent({
+        key: 'fieldDefinitionGroup.label',
+        record: row.label,
+      });
+
+      return named === '' ? t`A field group with no label` : named;
+    }
+    const named = translateContent({
+      key: 'fieldDefinition.label',
+      record: row.label,
+    });
+
+    return named === '' ? t`A field with no label` : named;
+  };
+  const items: SortableRow[] = definitions.list.map((row) => ({
+    id: row.id,
+    label: rowLabel(row),
+    ...('isGroup' in row
+      ? {
+          fields: row.fieldDefinitions.map((member) => ({
+            id: member.id,
+            label: rowLabel(member),
+          })),
+        }
+      : {}),
+  }));
 
   return (
     <section className="flex flex-col gap-4 border-t px-(--pane-edge) py-6">
@@ -178,26 +224,72 @@ export function FieldDefinitionsList<
         tabIndex={-1}
       >
         <SortableFieldArray
-          items={definitions.list}
-          onReorder={definitions.move}
+          items={items}
+          onMove={definitions.moveTo}
+          // Core lets no group hold a group, so a group is dragged among the
+          // fields and never into one.
+          canEnterGroup={(id) =>
+            definitions.list.some(
+              (row) => row.id === id && 'isGroup' in row
+            ) === false
+          }
         >
           {definitions.list.map((fieldDefinition) => {
-            // A group is presentational. Authoring one is not supported yet,
-            // so its members are shown as fields with no settings of their own.
+            // A group is a row of its own, which opens the group's settings,
+            // with its fields as rows inside it.
             if ('isGroup' in fieldDefinition) {
               return (
-                <FieldDefinitionGroup
+                <DraggableComponent
                   key={fieldDefinition.id}
-                  fieldDefinitionGroup={fieldDefinition}
-                  className="gap-y-2"
+                  id={fieldDefinition.id}
                 >
-                  {fieldDefinition.fieldDefinitions.map((member) => (
-                    <FieldDefinitionPreview
-                      key={member.id}
-                      fieldDefinition={member}
-                    />
-                  ))}
-                </FieldDefinitionGroup>
+                  <FieldDefinitionGroup
+                    fieldDefinitionGroup={fieldDefinition}
+                    bodyClassName="gap-y-2"
+                    isChosen={
+                      definitions.chosenGroup?.id === fieldDefinition.id
+                    }
+                    isDraggable={isSaving === false}
+                    {...(isSaving
+                      ? {}
+                      : {
+                          onChoose: () =>
+                            definitions.choose(fieldDefinition.id),
+                          rowRef: definitions.focus.rowRef,
+                        })}
+                  >
+                    <SortableGroupFields
+                      groupId={fieldDefinition.id}
+                      fields={fieldDefinition.fieldDefinitions}
+                      className="col-span-12 grid grid-cols-12 gap-x-6 gap-y-2"
+                    >
+                      {fieldDefinition.fieldDefinitions.length === 0 ? (
+                        // An empty group says so, and that sentence is the
+                        // inside a field is dropped into, as ci asks.
+                        <p className="col-span-12 py-2 text-muted-foreground">
+                          <Trans>No fields in this group yet.</Trans>
+                        </p>
+                      ) : (
+                        fieldDefinition.fieldDefinitions.map((member) => (
+                          <DraggableComponent key={member.id} id={member.id}>
+                            <FieldDefinitionPreview
+                              fieldDefinition={member}
+                              isChosen={definitions.chosen?.id === member.id}
+                              isDraggable={isSaving === false}
+                              {...(isSaving
+                                ? {}
+                                : {
+                                    onChoose: () =>
+                                      definitions.choose(member.id),
+                                    rowRef: definitions.focus.rowRef,
+                                  })}
+                            />
+                          </DraggableComponent>
+                        ))
+                      )}
+                    </SortableGroupFields>
+                  </FieldDefinitionGroup>
+                </DraggableComponent>
               );
             }
 
@@ -243,17 +335,22 @@ export function FieldDefinitionsList<
   );
 }
 
-/** The pane of field types, in ci's groups, each with its icon. */
+/**
+ * The pane of field types, in ci's groups, each with its icon, and Field group
+ * below them where the object takes one.
+ */
 function FieldTypesPane({
   owner,
   isSaving,
   onAdd,
+  onAddGroup,
   onClose,
 }: {
   owner: FieldDefinitionsOwner;
   /** Whether the page's own save is running, which adds no field meanwhile. */
   isSaving: boolean;
   onAdd: (fieldType: FieldType) => void;
+  onAddGroup: () => void;
   onClose: () => void;
 }): ReactElement {
   const { t } = useLingui();
@@ -319,9 +416,65 @@ function FieldTypesPane({
               </div>
             </div>
           ))}
+          {/* A group is no field type, so it stands on a line of its own below
+          them and outside the count above. Only a Collection takes one, since
+          Core's Components hold a flat list of fields. */}
+          {owner === 'collection' ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              Icon={GroupIcon}
+              className="justify-start"
+              disabled={isSaving}
+              onClick={onAddGroup}
+            >
+              <Trans>Field group</Trans>
+            </Button>
+          ) : null}
         </div>
       </ScrollArea>
     </aside>
+  );
+}
+
+/**
+ * Move up and Move down, which every row offers within its own list: the
+ * Collection's own or one group's.
+ *
+ * Moving a field needs no dragging, as WCAG 2.5.7 asks.
+ */
+function MoveItems({
+  id,
+  place,
+  isSaving,
+  onMoveBy,
+}: {
+  id: string;
+  /** Where the row stands in its own list, which says what it can still do. */
+  place: RowPlace | undefined;
+  isSaving: boolean;
+  onMoveBy: (id: string, offset: number) => void;
+}): ReactElement {
+  return (
+    <>
+      <DropdownMenuItem
+        disabled={isSaving || place === undefined || place.index <= 0}
+        onClick={() => onMoveBy(id, -1)}
+      >
+        <ArrowUpIcon />
+        <Trans>Move up</Trans>
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        disabled={
+          isSaving || place === undefined || place.index >= place.count - 1
+        }
+        onClick={() => onMoveBy(id, 1)}
+      >
+        <ArrowDownIcon />
+        <Trans>Move down</Trans>
+      </DropdownMenuItem>
+    </>
   );
 }
 
@@ -339,10 +492,10 @@ export interface FieldDefinitionsPaneProps<
 
 /**
  * The pane of 296 px beside the fields: the field types while a field is being
- * added, and otherwise the settings of the chosen field.
+ * added, and otherwise the settings of the chosen field or field group.
  *
- * It answers `null` while neither is open, so the screen draws no pane at all
- * rather than an empty one.
+ * It answers `null` while none of them is open, so the screen draws no pane at
+ * all rather than an empty one.
  */
 export function FieldDefinitionsPane<
   TFieldValues extends FieldValues,
@@ -364,7 +517,16 @@ export function FieldDefinitionsPane<
   // removed, as its own fields take no edit, see
   // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
   const isSaving = useAppFormIsSaving();
-  const { chosen } = definitions;
+  const { chosen, chosenGroup, place } = definitions;
+  // Every group of the object, which a field can be moved into.
+  const groups = definitions.list.flatMap<FieldDefinitionGroupType>((row) =>
+    'isGroup' in row ? [row] : []
+  );
+  const groupLabel = (group: FieldDefinitionGroupType): string =>
+    translateContent({
+      key: 'fieldDefinitionGroup.label',
+      record: group.label,
+    });
 
   if (definitions.isAddingField) {
     return (
@@ -372,8 +534,88 @@ export function FieldDefinitionsPane<
         owner={owner}
         isSaving={isSaving}
         onAdd={definitions.add}
+        onAddGroup={definitions.addGroup}
         onClose={definitions.close}
       />
+    );
+  }
+
+  if (chosenGroup !== undefined) {
+    const label = groupLabel(chosenGroup);
+
+    return (
+      <aside
+        // Named after the group rather than after what the head that opens it
+        // says, so a screen reader does not hear one name twice.
+        aria-label={t`The ${label} field group`}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <PaneHead className="gap-2">
+          <h2 className="min-w-0 flex-1 truncate text-label">{label}</h2>
+          <span className="text-small whitespace-nowrap text-muted-foreground">
+            <Trans>field group</Trans>
+          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  Icon={EllipsisIcon}
+                  aria-label={t`More for ${label}`}
+                />
+              }
+            />
+            <DropdownMenuPortal>
+              <DropdownMenuContent
+                align="end"
+                // This pane goes with the group, so the focus goes where the
+                // removal left it in the list rather than to a control that is
+                // no longer there, see `useListFocus`.
+                finalFocus={definitions.focus.finalFocus}
+              >
+                <MoveItems
+                  id={chosenGroup.id}
+                  place={place}
+                  isSaving={isSaving}
+                  onMoveBy={definitions.moveBy}
+                />
+                <DropdownMenuSeparator />
+                {/* The group goes with the fields inside it, which is what
+                Core stores it as. */}
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={isSaving}
+                  onClick={() => definitions.remove(chosenGroup.id)}
+                >
+                  <Trash2Icon />
+                  <Trans>Remove field group</Trans>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenuPortal>
+          </DropdownMenu>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            Icon={XIcon}
+            aria-label={t`Close ${label}`}
+            onClick={definitions.close}
+          />
+        </PaneHead>
+        <ScrollArea className="flex-1">
+          <div className="flex flex-col gap-5 px-(--pane-edge) pb-6">
+            <FieldDefinitionGroupEditor
+              // Keyed by the group, so what each field holds belongs to the
+              // group whose settings are open rather than to whichever was
+              // open first.
+              key={chosenGroup.id}
+              form={form}
+              prefix={definitions.chosenGroupPrefix}
+              language={language}
+            />
+          </div>
+        </ScrollArea>
+      </aside>
     );
   }
 
@@ -385,9 +627,17 @@ export function FieldDefinitionsPane<
     key: 'fieldDefinition.label',
     record: chosen.label,
   });
-  const at = definitions.list.findIndex(
-    (candidate) => candidate.id === chosen.id
+  // The group the field sits in, where it sits in one. Its name stands beside
+  // the type, so the pane says which list this field is in.
+  const inside = groups.find((group) =>
+    group.fieldDefinitions.some((member) => member.id === chosen.id)
   );
+  const fieldType = chosen.fieldType;
+  const insideName = inside === undefined ? undefined : groupLabel(inside);
+  // The type, and the group the field is in where it is in one, which is how
+  // ci names a field inside a group, such as "text in Address".
+  const typeWords =
+    insideName === undefined ? fieldType : t`${fieldType} in ${insideName}`;
 
   return (
     <aside
@@ -398,9 +648,7 @@ export function FieldDefinitionsPane<
     >
       <PaneHead className="gap-2">
         <h2 className="min-w-0 flex-1 truncate text-label">{label}</h2>
-        <span className="text-small text-muted-foreground">
-          {chosen.fieldType}
-        </span>
+        <span className="text-small text-muted-foreground">{typeWords}</span>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -420,23 +668,41 @@ export function FieldDefinitionsPane<
               // no longer there, see `useListFocus`.
               finalFocus={definitions.focus.finalFocus}
             >
-              {/* Moving a field needs no dragging, as WCAG 2.5.7 asks. */}
-              <DropdownMenuItem
-                disabled={isSaving || at <= 0}
-                onClick={() => definitions.moveBy(chosen.id, -1)}
-              >
-                <ArrowUpIcon />
-                <Trans>Move up</Trans>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={
-                  isSaving || at === -1 || at >= definitions.list.length - 1
-                }
-                onClick={() => definitions.moveBy(chosen.id, 1)}
-              >
-                <ArrowDownIcon />
-                <Trans>Move down</Trans>
-              </DropdownMenuItem>
+              <MoveItems
+                id={chosen.id}
+                place={place}
+                isSaving={isSaving}
+                onMoveBy={definitions.moveBy}
+              />
+              {inside === undefined ? null : (
+                <DropdownMenuItem
+                  disabled={isSaving}
+                  onClick={() => definitions.moveOut(chosen.id)}
+                >
+                  <CornerLeftUpIcon />
+                  <Trans>Move out of the group</Trans>
+                </DropdownMenuItem>
+              )}
+              {/* A field of the Collection's own list is offered every group
+              of it, so a group can be filled without dragging. */}
+              {inside === undefined
+                ? groups.map((group) => {
+                    const into = groupLabel(group);
+
+                    return (
+                      <DropdownMenuItem
+                        key={group.id}
+                        disabled={isSaving}
+                        onClick={() =>
+                          definitions.moveInto(chosen.id, group.id)
+                        }
+                      >
+                        <GroupIcon />
+                        {t`Move into ${into}`}
+                      </DropdownMenuItem>
+                    );
+                  })
+                : null}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"

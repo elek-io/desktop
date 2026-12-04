@@ -1,3 +1,4 @@
+import { Trans } from '@lingui/react/macro';
 import { useMemo } from 'react';
 import {
   type FieldPath,
@@ -6,15 +7,12 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 
-import { FieldFromDefinition } from '@renderer/components/fields/field-from-definition';
-import { AppForm } from '@renderer/components/ui/app-form';
 import {
-  FieldGroup,
-  FieldLegend,
-  FieldSet,
-} from '@renderer/components/ui/field';
+  FieldDefinitionGroup,
+  FieldFromDefinition,
+} from '@renderer/components/fields/field-from-definition';
+import { AppForm } from '@renderer/components/ui/app-form';
 import { FormLanguageContext } from '@renderer/hooks/useFormLanguage';
-import { useProject } from '@renderer/hooks/useProject';
 import { FieldDefinitionsProvider } from '@renderer/providers/FieldDefinitionsProvider';
 
 import {
@@ -70,7 +68,6 @@ export function EntryForm<
   blockedBy,
   unsavedChangesTitle,
 }: EntryFormProps<TFieldValues, TTransformedValues>): React.JSX.Element {
-  const { translateContent } = useProject();
   const defaultLanguage = project.settings.language.default;
   // Every generated field inside reads the language from here rather than
   // taking it as a prop, so one switch takes the whole Entry into another
@@ -101,28 +98,30 @@ export function EntryForm<
         >
           <div className="@container grid grid-cols-12 gap-x-6 gap-y-4 p-6">
             {fieldDefinitions.map((fieldDefinition) => {
-              // Groups are presentational, render their member fields inside a
-              // labeled FieldSet that spans the full width of the form grid.
+              // A group of fields is one frame, drawn the same here as in the
+              // Collection's settings and in the History.
               if ('isGroup' in fieldDefinition) {
                 return (
-                  <FieldSet key={fieldDefinition.id} className="col-span-12">
-                    <FieldLegend>
-                      {translateContent({
-                        key: 'fieldDefinitionGroup.label',
-                        record: fieldDefinition.label,
-                      })}
-                    </FieldLegend>
-                    <FieldGroup className="grid grid-cols-12 gap-x-6 gap-y-4">
-                      {fieldDefinition.fieldDefinitions.map((member) => (
+                  <FieldDefinitionGroup
+                    key={fieldDefinition.id}
+                    fieldDefinitionGroup={fieldDefinition}
+                    bodyClassName="gap-y-4"
+                  >
+                    {fieldDefinition.fieldDefinitions.length === 0 ? (
+                      <p className="col-span-12 text-muted-foreground">
+                        <Trans>No fields in this group yet.</Trans>
+                      </p>
+                    ) : (
+                      fieldDefinition.fieldDefinitions.map((member) => (
                         <FieldFromDefinition
                           key={member.id}
                           fieldDefinition={member}
                           form={entryForm}
                           name={valuePath(member.slug)}
                         />
-                      ))}
-                    </FieldGroup>
-                  </FieldSet>
+                      ))
+                    )}
+                  </FieldDefinitionGroup>
                 );
               }
 

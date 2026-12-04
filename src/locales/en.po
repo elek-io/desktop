@@ -131,6 +131,10 @@ msgstr "{field} in {entry}, {place}"
 msgid "{field} in <0/>"
 msgstr "{field} in <0/>"
 
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "{fieldType} in {insideName}"
+msgstr "{fieldType} in {insideName}"
+
 #: src/renderer/lib/fieldRules.ts
 msgid "{highest, plural, one {up to # character} other {up to # characters}}"
 msgstr "{highest, plural, one {up to # character} other {up to # characters}}"
@@ -183,6 +187,22 @@ msgstr "{missing} is missing {missingTexts, plural, one {# translation} other {#
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{missing} is missing {missingValues, plural, one {# Value} other {# Values}}"
 msgstr "{missing} is missing {missingValues, plural, one {# Value} other {# Values}}"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "{name} is now {place}."
+msgstr "{name} is now {place}."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "{name} stays where it is."
+msgstr "{name} stays where it is."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "{name} would go {place}."
+msgstr "{name} would go {place}."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "{name} would stay where it is."
+msgstr "{name} would stay where it is."
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{name}, {when}"
@@ -339,6 +359,10 @@ msgstr "A Component's fields can't be unique."
 msgid "A dynamic field can't be unique."
 msgstr "A dynamic field can't be unique."
 
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "A field group with no label"
+msgstr "A field group with no label"
+
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "A field that is gone"
 msgstr "A field that is gone"
@@ -348,6 +372,7 @@ msgid "A Field was renamed to {slug}"
 msgstr "A Field was renamed to {slug}"
 
 #: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "A field with no label"
 msgstr "A field with no label"
 
@@ -506,6 +531,10 @@ msgstr "Allowed Components"
 #: src/renderer/components/report-dialog.tsx
 msgid "Also send my logs"
 msgstr "Also send my logs"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "among the fields, {at} of {count}"
+msgstr "among the fields, {at} of {count}"
 
 #: src/renderer/components/history/asset-change.tsx
 msgid "An Asset"
@@ -1371,6 +1400,10 @@ msgstr "Download from another Git host"
 msgid "Drag to reorder"
 msgstr "Drag to reorder"
 
+#: src/renderer/components/drag-and-drop.tsx
+msgid "draggable"
+msgstr "draggable"
+
 #: src/renderer/lib/sync.ts
 msgid "Each field below points at an Entry or an Asset that no longer exists, because it was deleted here or on another computer. Open each Entry, choose something else or empty the field, then sync again."
 msgstr "Each field below points at an Entry or an Asset that no longer exists, because it was deleted here or on another computer. Open each Entry, choose something else or empty the field, then sync again."
@@ -1619,6 +1652,14 @@ msgstr "Everything you entered is on this computer. Nothing was synced with the 
 msgid "Feedback sent"
 msgstr "Feedback sent"
 
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "field group"
+msgstr "field group"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Field group"
+msgstr "Field group"
+
 #: src/renderer/components/history/asset-change.tsx
 msgid "File"
 msgstr "File"
@@ -1837,6 +1878,10 @@ msgstr "In Release {version}"
 #: src/renderer/components/forms/collection-form.tsx
 msgid "In singular, for one Entry, such as \"Blog post\"."
 msgstr "In singular, for one Entry, such as \"Blog post\"."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "in the field group {name}, {at} of {count}"
+msgstr "in the field group {name}, {at} of {count}"
 
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Inline code"
@@ -2067,6 +2112,14 @@ msgstr "More pages"
 msgid "Move down"
 msgstr "Move down"
 
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Move into {into}"
+msgstr "Move into {into}"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Move out of the group"
+msgstr "Move out of the group"
+
 #: src/renderer/components/fields/dynamic/control.tsx
 msgid "Move the {name} section down"
 msgstr "Move the {name} section down"
@@ -2078,6 +2131,10 @@ msgstr "Move the {name} section up"
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "Move up"
 msgstr "Move up"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "Moving {name} was stopped. It stays where it was."
+msgstr "Moving {name} was stopped. It stays where it was."
 
 #: src/renderer/components/forms/asset-form.tsx
 #: src/renderer/components/forms/project-form.tsx
@@ -2168,6 +2225,11 @@ msgstr "No Entry matches the filter."
 #: src/renderer/components/pickers/entry-picker-dialog.tsx
 msgid "No Entry yet in the Collections this field allows. Create one first."
 msgstr "No Entry yet in the Collections this field allows. Create one first."
+
+#: src/renderer/components/forms/entry-form.tsx
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "No fields in this group yet."
+msgstr "No fields in this group yet."
 
 #: src/renderer/components/collection-icon.tsx
 msgid "No icon matches the filter."
@@ -2455,6 +2517,14 @@ msgstr "Percent"
 msgid "Person"
 msgstr "Person"
 
+#: src/renderer/components/drag-and-drop.tsx
+msgid "Picked up {name}, {place}."
+msgstr "Picked up {name}, {place}."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "Picked up {name}."
+msgstr "Picked up {name}."
+
 #: src/renderer/lib/collectionIcons.ts
 msgid "Places and dates"
 msgstr "Places and dates"
@@ -2474,6 +2544,10 @@ msgstr "Port {port} is already in use"
 #: src/renderer/components/report-dialog.tsx
 msgid "Prefer to report this in the open?"
 msgstr "Prefer to report this in the open?"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "Press space or enter to pick this up. Use the arrow keys to choose where it goes, then press space or enter to drop it. Press escape to stop."
+msgstr "Press space or enter to pick this up. Use the arrow keys to choose where it goes, then press space or enter to drop it. Press escape to stop."
 
 #: src/renderer/components/release-list.tsx
 msgid "Preview"
@@ -2642,6 +2716,10 @@ msgstr "Remove {title} from {labelText}"
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "Remove field"
 msgstr "Remove field"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Remove field group"
+msgstr "Remove field group"
 
 #: src/renderer/routes/projects/$projectId/settings/general.tsx
 msgid "Remove from this computer"
@@ -2831,6 +2909,10 @@ msgstr "Settings of the {collectionName} Collection"
 msgid "Settings of the {label} field"
 msgstr "Settings of the {label} field"
 
+#: src/renderer/components/fields/field-from-definition.tsx
+msgid "Settings of the {label} field group"
+msgstr "Settings of the {label} field group"
+
 #: src/renderer/components/history/settings-change.tsx
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "Settings of the {name} Component"
@@ -2863,6 +2945,10 @@ msgstr "Show the History of this Entry"
 #: src/renderer/components/project-sidebar.tsx
 msgid "Show why"
 msgstr "Show why"
+
+#: src/renderer/components/forms/field-definition-group-editor.tsx
+msgid "Shown above the fields in this group, such as \"Address\"."
+msgstr "Shown above the fields in this group, such as \"Address\"."
 
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Shown above the input, such as \"Date of birth\"."
@@ -3002,6 +3088,10 @@ msgstr "Text"
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "The {label} field"
 msgstr "The {label} field"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "The {label} field group"
+msgstr "The {label} field group"
 
 #: src/renderer/lib/sync.ts
 msgid "The address this Project syncs with names no Project on elek.io Cloud. Ask whoever set up this Project to check it."
@@ -3693,6 +3783,10 @@ msgstr "What this Collection holds, for your team."
 #: src/renderer/components/forms/component-form.tsx
 msgid "What this Component is used for, for your team."
 msgstr "What this Component is used for, for your team."
+
+#: src/renderer/components/forms/field-definition-group-editor.tsx
+msgid "What this group of fields holds, for your team."
+msgstr "What this group of fields holds, for your team."
 
 #: src/renderer/components/forms/component-form.tsx
 msgid "What this group of fields is, in singular, such as \"Teaser\"."

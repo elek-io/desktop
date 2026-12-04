@@ -1,7 +1,13 @@
 import { i18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useEffect, useMemo, useRef, type ReactElement } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import {
   useWatch,
   type FieldPath,
@@ -150,6 +156,83 @@ function FieldTypeSelect({
   );
 }
 
+export interface DefinitionTextsProps<
+  TFieldValues extends FieldValues,
+  TTransformedValues extends FieldValues = TFieldValues,
+> {
+  form: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
+  /** Where the definition sits on the form, such as `fieldDefinitions.2`. */
+  prefix: string;
+  /** The language the switch above the page shows. */
+  language: SupportedLanguage;
+  /** The sentence below Label, which says what that text is for. */
+  labelHint: ReactNode;
+  /** The sentence below Description, which says what that text is for. */
+  descriptionHint: ReactNode;
+  /**
+   * What stands between the two texts, which for a field is its Type and its
+   * Slug, as ci orders a field's settings. A group has neither.
+   */
+  children?: ReactNode;
+}
+
+/**
+ * The label and the description of one field definition or one field group, in
+ * the language on screen.
+ *
+ * Both editors draw it, so the two texts Core asks of every definition are
+ * bound the same way wherever they are filled in, and a language the switch
+ * above the page sets reaches both. What each text is for differs between a
+ * field and a group, so the sentence below each control is the caller's.
+ *
+ * ci puts a field's Type and its Slug between the two, so those are drawn as
+ * this part's children and the order of the four lives in one place.
+ */
+export function DefinitionTexts<
+  TFieldValues extends FieldValues,
+  TTransformedValues extends FieldValues = TFieldValues,
+>({
+  form,
+  prefix,
+  language,
+  labelHint,
+  descriptionHint,
+  children,
+}: DefinitionTextsProps<TFieldValues, TTransformedValues>): ReactElement {
+  // The one place a path on the page's form is asserted for these two keys,
+  // see contributing/renderer/forms.md#form-typing.
+  const path = (key: string): FieldPath<TFieldValues> =>
+    `${prefix}.${key}` as FieldPath<TFieldValues>;
+
+  return (
+    <>
+      <AppField
+        form={form}
+        name={path(`label.${language}`)}
+        label={<Trans>Label</Trans>}
+        description={labelHint}
+      >
+        {({ field, controlProps }) => (
+          <TextControl field={field} type="text" {...controlProps} />
+        )}
+      </AppField>
+
+      {children}
+
+      <AppField
+        form={form}
+        name={path(`description.${language}`)}
+        label={<Trans>Description</Trans>}
+        description={descriptionHint}
+      >
+        {({ field, controlProps }) => (
+          <TextareaControl field={field} rows={2} {...controlProps} />
+        )}
+      </AppField>
+    </>
+  );
+}
+
 export interface FieldDefinitionEditorProps<
   TFieldValues extends FieldValues,
   TTransformedValues extends FieldValues = TFieldValues,
@@ -265,75 +348,61 @@ export function FieldDefinitionEditor<
     // definition of this type against, since the Collection's own schema
     // describes the array as a union it cannot see into.
     <FieldSchemaScopeContext value={scope}>
-      <AppField
+      <DefinitionTexts
         form={form}
-        name={labelPath}
-        label={<Trans>Label</Trans>}
-        description={
+        prefix={prefix}
+        language={language}
+        labelHint={
           <Trans>
             Shown above the input, such as &quot;Date of birth&quot;.
           </Trans>
         }
+        descriptionHint={<Trans>Shown below the input to guide editors.</Trans>}
       >
-        {({ field, controlProps }) => (
-          <TextControl field={field} type="text" {...controlProps} />
-        )}
-      </AppField>
-
-      <AppField
-        form={form}
-        name={path('fieldType')}
-        label={<Trans>Type</Trans>}
-        description={
-          <Trans>
-            Changing it checks every Entry&apos;s Value against the new type.
-          </Trans>
-        }
-      >
-        {/* Bound to the type it shows, although the change goes through the
+        <AppField
+          form={form}
+          name={path('fieldType')}
+          label={<Trans>Type</Trans>}
+          description={
+            <Trans>
+              Changing it checks every Entry&apos;s Value against the new type.
+            </Trans>
+          }
+        >
+          {/* Bound to the type it shows, although the change goes through the
         helper that rewrites the whole definition: a refusal Core answers with
         for the type, such as a slug field inside a Component, then stands
         below this field. */}
-        {({ controlProps, disabled, readOnly }) => (
-          <FieldTypeSelect
-            chosen={fieldDefinition.fieldType}
-            owner={owner}
-            onFieldTypeChange={onFieldTypeChange}
-            controlProps={controlProps}
-            // A select has no read-only of its own, so while the form saves it
-            // takes no choice instead, as the Project's languages do.
-            disabled={disabled || readOnly}
-          />
-        )}
-      </AppField>
+          {({ controlProps, disabled, readOnly }) => (
+            <FieldTypeSelect
+              chosen={fieldDefinition.fieldType}
+              owner={owner}
+              onFieldTypeChange={onFieldTypeChange}
+              controlProps={controlProps}
+              // A select has no read-only of its own, so while the form saves it
+              // takes no choice instead, as the Project's languages do.
+              disabled={disabled || readOnly}
+            />
+          )}
+        </AppField>
 
-      <AppField
-        form={form}
-        name={slugPath}
-        label={<Trans>Slug</Trans>}
-        description={<Trans>The key its Values are stored under.</Trans>}
-      >
-        {({ field, controlProps }) => (
-          <TextControl
-            field={field}
-            type="text"
-            transform={rawTextFromInput}
-            className="font-mono"
-            {...controlProps}
-          />
-        )}
-      </AppField>
-
-      <AppField
-        form={form}
-        name={path(`description.${language}`)}
-        label={<Trans>Description</Trans>}
-        description={<Trans>Shown below the input to guide editors.</Trans>}
-      >
-        {({ field, controlProps }) => (
-          <TextareaControl field={field} rows={2} {...controlProps} />
-        )}
-      </AppField>
+        <AppField
+          form={form}
+          name={slugPath}
+          label={<Trans>Slug</Trans>}
+          description={<Trans>The key its Values are stored under.</Trans>}
+        >
+          {({ field, controlProps }) => (
+            <TextControl
+              field={field}
+              type="text"
+              transform={rawTextFromInput}
+              className="font-mono"
+              {...controlProps}
+            />
+          )}
+        </AppField>
+      </DefinitionTexts>
 
       <AppField
         form={form}

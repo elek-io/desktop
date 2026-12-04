@@ -144,7 +144,7 @@ function MarkedFields({ marked }: { marked: MarkedDefinition[] }): ReactNode {
       <FieldDefinitionGroup
         key={item.definition.id}
         fieldDefinitionGroup={item.definition}
-        className="gap-y-2"
+        bodyClassName="gap-y-2"
       >
         <MarkedFields marked={item.members} />
       </FieldDefinitionGroup>

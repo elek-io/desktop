@@ -175,7 +175,7 @@ function EntryFields({
             <FieldDefinitionGroup
               key={fieldDefinition.id}
               fieldDefinitionGroup={fieldDefinition}
-              className="gap-y-4"
+              bodyClassName="gap-y-4"
             >
               {fieldDefinition.fieldDefinitions.map((member) => (
                 <EntryField

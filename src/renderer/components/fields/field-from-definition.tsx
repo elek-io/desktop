@@ -25,11 +25,6 @@ import {
   Marks,
   RemovedTag,
 } from '@renderer/components/ui/change-marks';
-import {
-  FieldGroup,
-  FieldLegend,
-  FieldSet,
-} from '@renderer/components/ui/field';
 import { type FieldControlProps } from '@renderer/components/ui/field-controls';
 import { useErrorTarget } from '@renderer/hooks/useAppFormContext';
 import { useFormLanguage } from '@renderer/hooks/useFormLanguage';
@@ -299,41 +294,109 @@ export function FieldFromDefinition<
   );
 }
 
-export interface FieldDefinitionGroupProps {
+export interface FieldDefinitionGroupProps extends Omit<
+  React.ComponentProps<'div'>,
+  'children'
+> {
   fieldDefinitionGroup: FieldDefinitionGroup;
   /** The row gap of the grid inside it, which each screen sets its own. */
-  className?: string;
+  bodyClassName?: string;
   /** The fields of the group, drawn by whoever draws the group. */
   children: ReactNode;
+  /**
+   * Opens the group's settings. Undefined where a group is read rather than
+   * edited, and then its head is not a control at all.
+   */
+  onChoose?: (() => void) | undefined;
+  /**
+   * Registers the head's own control, which is where the focus lands once the
+   * row before it was removed, see `useListFocus`.
+   */
+  rowRef?: React.RefCallback<HTMLElement> | undefined;
+  /** Whether this is the group whose settings the pane beside it shows. */
+  isChosen?: boolean;
+  /** Whether the chosen group can be dragged to another place. */
+  isDraggable?: boolean;
 }
 
 /**
- * The frame of a group of fields: its name, then its members in the same grid
- * of twelve the fields around it stand in.
+ * A group of fields: its label on a ruled head, then its fields in the same
+ * grid of twelve the fields around it stand in.
  *
- * A group is presentational, so it is the one part of a Collection that is
- * drawn the same wherever its fields are: filled in an Entry, as a preview in
- * the settings, and read in the History.
+ * It is the one part of a Collection that is drawn the same wherever its fields
+ * are: filled in an Entry, as previews in the settings, and read in the
+ * History. In the settings the head is one control that opens the group's own
+ * settings, and the chosen head takes the muted surface and the bar a chosen
+ * field's row takes, as ci draws a chosen row.
  */
 export function FieldDefinitionGroup({
   fieldDefinitionGroup,
+  bodyClassName,
   className,
   children,
+  onChoose,
+  rowRef,
+  isChosen = false,
+  isDraggable = false,
+  ...rest
 }: FieldDefinitionGroupProps): ReactElement {
+  const { t } = useLingui();
   const { translateContent } = useProject();
+  const label = translateContent({
+    key: 'fieldDefinitionGroup.label',
+    record: fieldDefinitionGroup.label,
+  });
 
   return (
-    <FieldSet className="col-span-12">
-      <FieldLegend>
-        {translateContent({
-          key: 'fieldDefinitionGroup.label',
-          record: fieldDefinitionGroup.label,
-        })}
-      </FieldLegend>
-      <FieldGroup className={cn('grid grid-cols-12 gap-x-6', className)}>
+    <div
+      {...rest}
+      data-slot="field-definition-group"
+      data-chosen={isChosen}
+      // A group of fields rather than a `fieldset`, as a dynamic field's
+      // sections are, so its head can hold the control that opens it.
+      role="group"
+      aria-label={label}
+      className={cn('col-span-12', className)}
+    >
+      <div
+        data-slot="field-definition-group-head"
+        className={cn(
+          'relative mb-3 flex items-center gap-2 border-b py-2',
+          // The chosen head alone bleeds out to the pane's edge, which is
+          // where ci draws its surface and its bar, as a chosen field's row
+          // does. The grip then sits in the room that leaves on the left.
+          isChosen
+            ? '-mx-(--pane-edge) bg-muted px-(--pane-edge) shadow-[inset_2px_0_0_var(--color-foreground)]'
+            : null
+        )}
+      >
+        <span className="min-w-0 flex-1 truncate text-label">{label}</span>
+        {onChoose === undefined ? null : (
+          // The whole head, as one control over the group it names. Its ring
+          // sits inside its own edge, as the rows beside it have it, since the
+          // chosen head reaches the pane's edge.
+          <button
+            type="button"
+            aria-pressed={isChosen}
+            aria-label={t`Settings of the ${label} field group`}
+            className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            onClick={onChoose}
+            {...(rowRef === undefined ? {} : { ref: rowRef })}
+          />
+        )}
+        {/* Above the head's own control, so dragging the chosen group stays
+        possible for whoever prefers it, as ci keeps it. */}
+        {isChosen && isDraggable ? (
+          <DragHandle className="absolute top-1.5 left-1 z-10 size-5 bg-transparent" />
+        ) : null}
+      </div>
+      <div
+        data-slot="field-definition-group-fields"
+        className={cn('grid grid-cols-12 gap-x-6', bodyClassName)}
+      >
         {children}
-      </FieldGroup>
-    </FieldSet>
+      </div>
+    </div>
   );
 }
 
@@ -437,7 +500,10 @@ function markedRules(
   return [...types, { text: ', ', mark: null }, ...rules];
 }
 
-export interface FieldDefinitionPreviewProps {
+export interface FieldDefinitionPreviewProps extends Omit<
+  React.ComponentProps<'div'>,
+  'children'
+> {
   fieldDefinition: FieldDefinition;
   /**
    * What a change did to this field, where the History draws it: added, gone,
@@ -482,6 +548,7 @@ export function FieldDefinitionPreview({
   isChosen = false,
   isDraggable = false,
   className,
+  ...rest
 }: FieldDefinitionPreviewProps): React.ReactElement {
   const { t } = useLingui();
   const { translateContent } = useProject();
@@ -516,6 +583,7 @@ export function FieldDefinitionPreview({
 
   return (
     <div
+      {...rest}
       data-slot="field-definition-preview"
       data-chosen={isChosen}
       data-changed={mark !== null}
@@ -585,10 +653,7 @@ export function FieldDefinitionPreview({
       {/* Above the row's own control, so dragging the chosen field stays
       possible for whoever prefers it, as ci keeps it. */}
       {isChosen && isDraggable ? (
-        <DragHandle
-          id={fieldDefinition.id}
-          className="absolute top-2.5 left-1 z-10 size-5 bg-transparent"
-        />
+        <DragHandle className="absolute top-2.5 left-1 z-10 size-5 bg-transparent" />
       ) : null}
     </div>
   );
