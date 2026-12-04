@@ -3188,6 +3188,118 @@ test.describe('Collections', () => {
     ).toBeVisible();
   });
 
+  test('saves the Collection on screen while another one holds unsaved settings', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const articles = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        textFieldDefinition({
+          slug: 'subtitle',
+          label: { en: 'Subtitle' },
+          isRequired: false,
+        }),
+      ],
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: articles.id,
+      values: {
+        title: stringValue({ en: 'Launch day' }),
+        subtitle: stringValue({ en: 'What ships today' }),
+      },
+    });
+    // A second Collection of the same Project, with a name and a field of its
+    // own, so what is on screen is told apart from what the other one holds.
+    const authors = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { singular: { en: 'Author' }, plural: { en: 'Authors' } },
+      description: { en: 'Who writes here' },
+      slug: { singular: 'author', plural: 'authors' },
+      fieldDefinitions: [
+        textFieldDefinition({ slug: 'biography', label: { en: 'Biography' } }),
+      ],
+    });
+
+    // The Articles settings keep what nobody saved, which is what following the
+    // dialog's link to an Entry does.
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: articles.id,
+    });
+    await chooseFieldDefinition(mainWindow, 'Subtitle');
+    await mainWindow.getByRole('button', { name: 'More for Subtitle' }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Remove field' }).click();
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await mainWindow
+      .getByRole('dialog')
+      .getByRole('link', { name: 'Launch day' })
+      .click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${articles.id}/[^/]+/update`)
+    );
+
+    // Through the app to the other Collection's settings, which is the way
+    // somebody gets there while that draft is still kept.
+    await projectSidebar(mainWindow)
+      .getByRole('link', { name: /^Authors/ })
+      .click();
+    await mainWindow
+      .getByRole('link', { name: 'Settings of the Authors Collection' })
+      .click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${authors.id}/update$`)
+    );
+
+    // They open on their own name and their own fields, never on what the
+    // other Collection kept.
+    const settings = mainWindow.getByRole('main');
+    await expect(
+      settings.getByLabel('Collection name', { exact: true })
+    ).toHaveValue('Authors');
+    await expect(
+      mainWindow.getByRole('button', {
+        name: 'Settings of the Biography field',
+      })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Settings of the Title field' })
+    ).toHaveCount(0);
+
+    // And saving them changes this Collection alone: it keeps its own field,
+    // while the one that kept a draft still holds both of its own, the field
+    // that draft removed included.
+    await settings
+      .getByLabel('Description', { exact: true })
+      .fill('Who writes here, by name');
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${authors.id}$`)
+    );
+    const savedAuthors = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: authors.id,
+    });
+    expect(savedAuthors.description.en).toBe('Who writes here, by name');
+    expect(
+      flattenFieldDefinitions(savedAuthors.fieldDefinitions).map(
+        (fieldDefinition) => fieldDefinition.slug
+      )
+    ).toEqual(['biography']);
+    const storedArticles = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: articles.id,
+    });
+    expect(
+      flattenFieldDefinitions(storedArticles.fieldDefinitions).map(
+        (fieldDefinition) => fieldDefinition.slug
+      )
+    ).toEqual(['title', 'subtitle']);
+  });
+
   test('keeps the buttons of a refused change in view at the smallest window, in light and in dark mode', async ({
     electronApp,
     mainWindow,
