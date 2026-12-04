@@ -352,7 +352,7 @@ control over what it shows where the whole row is one:
 | The Collections, Components, blocks, source fields and file types a field allows | The row's Remove, which says what it takes out of what                                                                                    |
 | A reference field's picked Assets and Entries                                    | The row's Remove                                                                                                                          |
 | The Project's languages                                                          | The chip's Remove                                                                                                                         |
-| A Collection's and a Component's fields                                          | The row, which is one control over the field it shows                                                                                     |
+| A Collection's and a Component's fields                                          | The row, which is one control over the field it shows. A field group's head is a row of its own, which the fields inside it follow        |
 
 What follows from that order:
 
@@ -564,6 +564,27 @@ is not needed at all.
   ([`hooks/useMissingTranslations.ts`](../../src/renderer/hooks/useMissingTranslations.ts))
   counts that, which is what the line below Save and the marks on the switch
   both read, so the two never disagree.
+- **A field group is one more row of that list**, with the fields inside it as
+  rows of their own. Its head opens the group's own settings, which hold its
+  label and its description, and whose More menu holds Move up, Move down and
+  Remove field group, taking the fields inside it with it. The settings of a
+  field inside a group are that field's own, with the group named beside its
+  type, and its More menu moves it within the group, out of the group and away.
+  A field of the Collection's own list is offered Move into each group instead.
+  Every one of those moves is also a drag, and every drag is one write, see
+  [dynamic-form-field-generation.md](./dynamic-form-field-generation.md#one-form-one-unsaved-state).
+- **One drag holds the Collection's own list and one list per group.**
+  [`components/drag-and-drop.tsx`](../../src/renderer/components/drag-and-drop.tsx)
+  opens one `DndContext` with a `SortableContext` for the Collection's own rows
+  and one for the fields of each group, plus a drop area inside a group that is
+  empty, which draws no row a drop could land on. A drop on a group's head
+  lands before or after the group rather than inside it, which is why the head
+  is what the group registers as its drop target while the whole of it is what
+  moves. Nothing is written until the drop, so Escape changes nothing, and
+  every word the drag says comes from the message catalog: what it picked up,
+  where that would land, by label and place, and how to move it from the
+  keyboard. An arrow key steps one row, and dnd-kit spends one on bringing the
+  row into the pane's view where it would otherwise land outside it.
 - **Save is blocked too while no field of the Collection titles its Entries.**
   Core takes no Collection without that choice, so the form says why beside the
   control and below Save, and that reason comes first, see

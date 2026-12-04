@@ -1612,13 +1612,13 @@ test.describe('The History of a Project', () => {
     );
     await waitForFields(mainWindow);
 
-    // The group is drawn as the frame its name heads, which is what the
+    // The group is drawn as the frame its label heads, which is what the
     // settings and an Entry draw around its fields.
-    const frame = mainWindow.locator('[data-slot="field-set"]');
+    const frame = mainWindow.locator('[data-slot="field-definition-group"]');
     await expect(frame).toHaveCount(1);
-    await expect(frame.locator('[data-slot="field-legend"]')).toHaveText(
-      'Address'
-    );
+    await expect(
+      frame.locator('[data-slot="field-definition-group-head"]')
+    ).toHaveText('Address');
 
     // Its members stand inside that frame, in the order they stood in, each
     // marked like a field beside it, and the field outside it unmarked.

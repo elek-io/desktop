@@ -278,7 +278,7 @@ test.describe('Components', () => {
     await expect(componentRow(mainWindow, 'Teaser')).toBeVisible();
   });
 
-  test('offers no slug field inside a Component, and locks uniqueness there', async ({
+  test('offers no slug field and no field group inside a Component, and locks uniqueness there', async ({
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
@@ -286,10 +286,14 @@ test.describe('Components', () => {
     await navigateToComponentCreate(mainWindow, project.id);
 
     // Core forbids a slug field and uniqueness inside a Component, so neither
-    // is offered and then refused on save.
+    // is offered and then refused on save. Its fields are a flat list, so a
+    // field group is not offered either.
     const types = await openFieldTypes(mainWindow);
     await expect(
       types.getByRole('button', { name: 'slug', exact: true })
+    ).toHaveCount(0);
+    await expect(
+      types.getByRole('button', { name: 'Field group', exact: true })
     ).toHaveCount(0);
     await expect(
       types.getByRole('button', { name: 'text', exact: true })

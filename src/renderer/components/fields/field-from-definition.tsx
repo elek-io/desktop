@@ -351,7 +351,6 @@ export function FieldDefinitionGroup({
     <div
       {...rest}
       data-slot="field-definition-group"
-      data-chosen={isChosen}
       // A group of fields rather than a `fieldset`, as a dynamic field's
       // sections are, so its head can hold the control that opens it.
       role="group"
@@ -363,6 +362,8 @@ export function FieldDefinitionGroup({
       <DragHead>
         <div
           data-slot="field-definition-group-head"
+          // The mark of a chosen group goes on its head alone, as ci asks.
+          data-chosen={isChosen}
           className={cn(
             'relative mb-3 flex items-center gap-2 border-b py-2',
             // The chosen head alone bleeds out to the pane's edge, which is

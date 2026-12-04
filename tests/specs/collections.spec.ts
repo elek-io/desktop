@@ -2131,6 +2131,23 @@ test.describe('Collections', () => {
         .getByText('No fields in this group yet.')
     ).toHaveCount(0);
 
+    // And from one group into another, which is one drag rather than a way out
+    // and a way in.
+    await grip.press('Space');
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go among the fields, 2 of 3.'
+    );
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go in the field group Address, 1 of 1.'
+    );
+    await mainWindow.keyboard.press('Space');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Body field',
+      'Settings of the Contact field group',
+    ]);
+
     // A group is dragged among the fields and never into another group, which
     // Core would refuse.
     await chooseFieldDefinitionGroup(mainWindow, 'Contact');
@@ -2142,6 +2159,12 @@ test.describe('Collections', () => {
       'Contact would go among the fields, 2 of 3.'
     );
     await mainWindow.keyboard.press('Space');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Contact field group',
+      'Settings of the Address field group',
+      'Settings of the Body field',
+    ]);
 
     await mainWindow.getByRole('button', { name: 'Save' }).click();
     await expect(mainWindow).toHaveURL(
@@ -2153,8 +2176,8 @@ test.describe('Collections', () => {
     });
     expect(storedShape(saved.fieldDefinitions)).toEqual([
       'title',
-      'Contact: body',
-      'Address: ',
+      'Contact: ',
+      'Address: body',
     ]);
   });
 
