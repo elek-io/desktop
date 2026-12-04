@@ -2134,8 +2134,10 @@ test.describe('Collections', () => {
     // And from one group into another, which is one drag rather than a way out
     // and a way in.
     await grip.press('Space');
+    // Out of the group it was in first, since the head of that group is the
+    // row above it and belongs to the Collection's own list.
     expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
-      'Body would go among the fields, 2 of 3.'
+      'Body would go among the fields, 3 of 4.'
     );
     expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
       'Body would go in the field group Address, 1 of 1.'
