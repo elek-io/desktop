@@ -29,6 +29,7 @@ import * as React from 'react';
 
 import { Button } from '@renderer/components/ui/button';
 import { type MoveTarget } from '@renderer/hooks/useDefinitionsEditor';
+import { usePrefersReducedMotion } from '@renderer/hooks/usePrefersReducedMotion';
 import { cn } from '@renderer/lib/utils';
 
 // Dragging a row of a list to another place, for the fields a Collection
@@ -154,6 +155,7 @@ function DraggableComponent({
   dropOnHead?: boolean;
 }): React.ReactElement {
   const { t } = useLingui();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const {
     attributes,
     listeners,
@@ -169,6 +171,11 @@ function DraggableComponent({
     // What a screen reader calls this, which dnd-kit otherwise words itself in
     // English.
     attributes: { roleDescription: t`draggable` },
+    // A row that gives way moves in dnd-kit's own 200 ms, and stands where it
+    // ends up at once where less motion was asked for, as ci asks of every
+    // part. No transition at all is how dnd-kit itself drops that movement,
+    // and the style it hands back is written on the row right below.
+    ...(prefersReducedMotion ? { transition: null } : {}),
   });
   const drag = React.useMemo(
     () => ({

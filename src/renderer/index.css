@@ -132,19 +132,6 @@ html.dark .on-plate {
 }
 
 /*
-  A row that gives way while another is dragged over it moves in 200 ms, which
-  dnd-kit writes as an inline style on the row, and under reduced motion it
-  stands where it ends up at once, as ci asks of every part. An inline style
-  can only be answered by an important rule, and every row of a drag carries
-  `data-dragging`, so one rule reaches all of them.
-*/
-@media (prefers-reduced-motion: reduce) {
-  [data-dragging] {
-    transition: none !important;
-  }
-}
-
-/*
   The marker of a Release arrives like that period: one gap, 8 px, from the
   right, fading in on the way, in the same 500 ms after the same 200 ms delay,
   see ci's docs/logo.md. The utility that plays it carries `motion-reduce`, so

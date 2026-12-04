@@ -2345,6 +2345,68 @@ test.describe('Collections', () => {
     ]);
   });
 
+  test('moves a row that gives way in 200 ms, and stands it still where less motion was asked for', async ({
+    mainWindow,
+  }) => {
+    await mainWindow.emulateMedia({ reducedMotion: 'no-preference' });
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        textFieldDefinition({
+          slug: 'body',
+          label: { en: 'Body' },
+          isRequired: false,
+        }),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    await chooseFieldDefinition(mainWindow, 'Body');
+    const grip = mainWindow.getByRole('button', { name: 'Drag to reorder' });
+    // The row the dragged field is stepped over, which is the one that gives
+    // way to it.
+    const givesWay = mainWindow
+      .locator('[data-slot="field-definition-preview"]')
+      .first();
+
+    // It moves out of the way in the 200 ms ci rules, which dnd-kit writes on
+    // the row itself.
+    await grip.press('Space');
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go among the fields, 1 of 2.'
+    );
+    await expect(givesWay).not.toHaveCSS('transform', 'none');
+    await expect(givesWay).toHaveCSS('transition-property', 'transform');
+    await expect(givesWay).toHaveCSS('transition-duration', '0.2s');
+    await mainWindow.keyboard.press('Escape');
+
+    // Where less motion was asked for it stands where it ends up at once, so
+    // the row is given way to with no transition on it at all.
+    await mainWindow.emulateMedia({ reducedMotion: 'reduce' });
+    await grip.press('Space');
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go among the fields, 1 of 2.'
+    );
+    await expect(givesWay).not.toHaveCSS('transform', 'none');
+    await expect(givesWay).toHaveCSS('transition-property', 'all');
+    await expect(givesWay).toHaveCSS('transition-duration', '0s');
+    await mainWindow.keyboard.press('Escape');
+  });
+
   test('follows each edit in the preview and keeps the field its id', async ({
     mainWindow,
   }) => {

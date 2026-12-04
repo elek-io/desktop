@@ -584,7 +584,12 @@ is not needed at all.
   every word the drag says comes from the message catalog: what it picked up,
   where that would land, by label and place, and how to move it from the
   keyboard. An arrow key steps one row, and a key is spent on bringing the row
-  into the pane's view where the step would take it outside the view.
+  into the pane's view where the step would take it outside the view. The rows
+  give way in dnd-kit's own 200 ms, and stand where they end up at once where
+  less motion was asked for: `DraggableComponent` hands `useSortable` no
+  transition while `usePrefersReducedMotion`
+  ([`hooks/usePrefersReducedMotion.ts`](../../src/renderer/hooks/usePrefersReducedMotion.ts))
+  matches, since the style that moves a row is one dnd-kit writes inline.
 - **Save is blocked too while no field of the Collection titles its Entries.**
   Core takes no Collection without that choice, so the form says why beside the
   control and below Save, and that reason comes first, see
