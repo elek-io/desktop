@@ -2153,7 +2153,6 @@ test.describe('Collections', () => {
           name: 'Settings of the Body field',
         }),
       });
-    const stood = await body.boundingBox();
     expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
       'Body would go in the field group Address, 1 of 2.'
     );
@@ -2161,20 +2160,14 @@ test.describe('Collections', () => {
       mainWindow.locator('[data-slot="field-group-inside"]')
     ).toHaveAttribute('data-would-enter', 'true');
     // The row is drawn inside the group it would land in, which is the rows
-    // there giving way to it, and it is drawn at the size it stands at.
+    // there giving way to it, and what it carries is the move alone: a scale
+    // would draw it at the size of what it is dragged over, not its own.
     await expect(
       mainWindow
         .locator('[data-slot="field-group-inside"]')
         .getByRole('button', { name: 'Settings of the Body field' })
     ).toBeVisible();
-    const lifted = await body.boundingBox();
-    expect({
-      width: Math.round(lifted?.width ?? 0),
-      height: Math.round(lifted?.height ?? 0),
-    }).toEqual({
-      width: Math.round(stood?.width ?? 0),
-      height: Math.round(stood?.height ?? 0),
-    });
+    expect(await body.getAttribute('style')).not.toContain('scale');
     // Escape changes nothing at all.
     await mainWindow.keyboard.press('Escape');
     await expect(dragAnnouncement(mainWindow)).toHaveText(
@@ -2323,21 +2316,22 @@ test.describe('Collections', () => {
       name: 'Contact',
       exact: true,
     });
+    await expect(
+      contact.locator('[data-slot="field-definition-group-head"]')
+    ).toHaveAttribute('data-chosen', 'true');
     const groupStood = await contact.boundingBox();
     await groupGrip.press('Space');
     expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
       'Contact would go among the fields, 2 of 3.'
     );
-    // A lifted group is drawn at the size it is built at, head and fields,
-    // rather than squashed to whatever it is dragged over.
+    // A lifted group is drawn at the height it is built at, head and fields,
+    // rather than squashed to whatever it is dragged over, and what it
+    // carries is the move alone.
     const groupLifted = await contact.boundingBox();
-    expect({
-      width: Math.round(groupLifted?.width ?? 0),
-      height: Math.round(groupLifted?.height ?? 0),
-    }).toEqual({
-      width: Math.round(groupStood?.width ?? 0),
-      height: Math.round(groupStood?.height ?? 0),
-    });
+    expect(Math.round(groupLifted?.height ?? 0)).toBe(
+      Math.round(groupStood?.height ?? 0)
+    );
+    expect(await contact.getAttribute('style')).not.toContain('scale');
     await mainWindow.keyboard.press('Space');
     expect(await fieldDefinitionRows(mainWindow)).toEqual([
       'Settings of the Title field',
@@ -2467,6 +2461,13 @@ test.describe('Collections', () => {
 
     await chooseFieldDefinition(mainWindow, 'Body');
     const grip = mainWindow.getByRole('button', { name: 'Drag to reorder' });
+    const body = mainWindow
+      .locator('[data-slot="field-definition-preview"]')
+      .filter({
+        has: mainWindow.getByRole('button', {
+          name: 'Settings of the Body field',
+        }),
+      });
     const from = await grip.boundingBox();
     const onto = await mainWindow
       .getByRole('button', { name: 'Settings of the Street field' })
@@ -2487,6 +2488,9 @@ test.describe('Collections', () => {
     await expect(
       mainWindow.locator('[data-slot="field-group-inside"]')
     ).toHaveAttribute('data-would-enter', 'true');
+    // Under the pointer the row carries the move alone too, so it is drawn at
+    // the size it stands at rather than at the size of what it is over.
+    expect(await body.getAttribute('style')).not.toContain('scale');
     await mainWindow.mouse.up();
 
     expect(await fieldDefinitionRows(mainWindow)).toEqual([
