@@ -2146,12 +2146,35 @@ test.describe('Collections', () => {
     );
     // One step is one row, which is the field inside the group, and the group
     // it would enter is marked.
+    const body = mainWindow
+      .locator('[data-slot="field-definition-preview"]')
+      .filter({
+        has: mainWindow.getByRole('button', {
+          name: 'Settings of the Body field',
+        }),
+      });
+    const stood = await body.boundingBox();
     expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
       'Body would go in the field group Address, 1 of 2.'
     );
     await expect(
       mainWindow.locator('[data-slot="field-group-inside"]')
     ).toHaveAttribute('data-would-enter', 'true');
+    // The row is drawn inside the group it would land in, which is the rows
+    // there giving way to it, and it is drawn at the size it stands at.
+    await expect(
+      mainWindow
+        .locator('[data-slot="field-group-inside"]')
+        .getByRole('button', { name: 'Settings of the Body field' })
+    ).toBeVisible();
+    const lifted = await body.boundingBox();
+    expect({
+      width: Math.round(lifted?.width ?? 0),
+      height: Math.round(lifted?.height ?? 0),
+    }).toEqual({
+      width: Math.round(stood?.width ?? 0),
+      height: Math.round(stood?.height ?? 0),
+    });
     // Escape changes nothing at all.
     await mainWindow.keyboard.press('Escape');
     await expect(dragAnnouncement(mainWindow)).toHaveText(
@@ -2166,6 +2189,11 @@ test.describe('Collections', () => {
     await expect(
       mainWindow.locator('[data-slot="field-group-inside"]')
     ).toHaveAttribute('data-would-enter', 'false');
+    await expect(
+      mainWindow
+        .locator('[data-slot="field-group-inside"]')
+        .getByRole('button', { name: 'Settings of the Body field' })
+    ).toHaveCount(0);
 
     // The same drag, dropped, puts the field inside the group, and the focus
     // stays on the field that was moved.
@@ -2291,10 +2319,25 @@ test.describe('Collections', () => {
     const groupGrip = mainWindow.getByRole('button', {
       name: 'Drag to reorder',
     });
+    const contact = mainWindow.getByRole('group', {
+      name: 'Contact',
+      exact: true,
+    });
+    const groupStood = await contact.boundingBox();
     await groupGrip.press('Space');
     expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
       'Contact would go among the fields, 2 of 3.'
     );
+    // A lifted group is drawn at the size it is built at, head and fields,
+    // rather than squashed to whatever it is dragged over.
+    const groupLifted = await contact.boundingBox();
+    expect({
+      width: Math.round(groupLifted?.width ?? 0),
+      height: Math.round(groupLifted?.height ?? 0),
+    }).toEqual({
+      width: Math.round(groupStood?.width ?? 0),
+      height: Math.round(groupStood?.height ?? 0),
+    });
     await mainWindow.keyboard.press('Space');
     expect(await fieldDefinitionRows(mainWindow)).toEqual([
       'Settings of the Title field',
