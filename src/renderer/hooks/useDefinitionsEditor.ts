@@ -7,7 +7,10 @@ import {
 } from 'react-hook-form';
 
 import { fieldModule } from '@renderer/components/fields';
-import { type FieldDefinitionsOwner } from '@renderer/components/fields/module';
+import {
+  type DefinitionKey,
+  type FieldDefinitionsOwner,
+} from '@renderer/components/fields/module';
 import { useListFocus, type ListFocus } from '@renderer/hooks/useListFocus';
 import { translatableDefault } from '@renderer/lib/utils';
 
@@ -132,6 +135,26 @@ function prefixOf(spot: Spot | undefined): string {
     : // The same key one level down, which Core nests a group's fields under.
       // eslint-disable-next-line lingui/no-unlocalized-strings
       `${own}.fieldDefinitions.${String(spot.index)}`;
+}
+
+/**
+ * Where one key of the row at this prefix sits on the page's form, such as
+ * `fieldDefinitions.2.isRequired`.
+ *
+ * The one path on that form that is asserted, since react-hook-form cannot
+ * resolve a literal path for a form whose values are still a generic. The key
+ * is checked rather than asserted: it is one of the keys a field definition of
+ * some type holds, so a key no type holds is a compile error where it is
+ * written. A field group's label and its description are the same two keys a
+ * field definition holds, so a group's settings name them through this as well.
+ *
+ * See contributing/renderer/forms.md#form-typing.
+ */
+export function definitionPath<TFieldValues extends FieldValues>(
+  prefix: string,
+  key: DefinitionKey<FieldType>
+): FieldPath<TFieldValues> {
+  return `${prefix}.${key}` as FieldPath<TFieldValues>;
 }
 
 /**
@@ -359,14 +382,14 @@ export function useDefinitionsEditor<
     // pins one is never handed the other field's answer.
     if (module.requiredNote?.(next) == null) {
       form.setValue(
-        `${chosenPrefix}.isRequired` as FieldPath<TFieldValues>,
+        definitionPath<TFieldValues>(chosenPrefix, 'isRequired'),
         chosen.isRequired as never,
         { shouldDirty: true }
       );
     }
     if (owner === 'collection' && module.uniquenessNote?.(next) == null) {
       form.setValue(
-        `${chosenPrefix}.isUnique` as FieldPath<TFieldValues>,
+        definitionPath<TFieldValues>(chosenPrefix, 'isUnique'),
         chosen.isUnique as never,
         { shouldDirty: true }
       );

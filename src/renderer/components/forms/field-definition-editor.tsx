@@ -18,6 +18,7 @@ import {
 import { fieldModule, fieldTypeGroups } from '@renderer/components/fields';
 import {
   type DefinitionBinding,
+  type DefinitionKey,
   type FieldDefinitionsOwner,
 } from '@renderer/components/fields/module';
 import { AppField } from '@renderer/components/ui/app-form';
@@ -40,6 +41,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@renderer/components/ui/toggle-group';
+import { definitionPath } from '@renderer/hooks/useDefinitionsEditor';
 import {
   FieldSchemaScopeContext,
   type FieldSchemaScopeValue,
@@ -199,16 +201,11 @@ export function DefinitionTexts<
   descriptionHint,
   children,
 }: DefinitionTextsProps<TFieldValues, TTransformedValues>): ReactElement {
-  // The one place a path on the page's form is asserted for these two keys,
-  // see contributing/renderer/forms.md#form-typing.
-  const path = (key: string): FieldPath<TFieldValues> =>
-    `${prefix}.${key}` as FieldPath<TFieldValues>;
-
   return (
     <>
       <AppField
         form={form}
-        name={path(`label.${language}`)}
+        name={definitionPath<TFieldValues>(prefix, `label.${language}`)}
         label={<Trans>Label</Trans>}
         description={labelHint}
       >
@@ -221,7 +218,7 @@ export function DefinitionTexts<
 
       <AppField
         form={form}
-        name={path(`description.${language}`)}
+        name={definitionPath<TFieldValues>(prefix, `description.${language}`)}
         label={<Trans>Description</Trans>}
         description={descriptionHint}
       >
@@ -278,13 +275,13 @@ export function FieldDefinitionEditor<
 }: FieldDefinitionEditorProps<TFieldValues, TTransformedValues>): ReactElement {
   const { t } = useLingui();
   const module = fieldModule(fieldDefinition);
-  // The one place a path on the page's form is asserted. A type's own editor
-  // names its keys against its own definition type, so a key that type does
-  // not hold is a compile error where it is written, see
+  // A type's own editor names its keys against its own definition type, and
+  // every key written here is checked the same way, so a key no field
+  // definition holds is a compile error where it is written, see
   // contributing/renderer/forms.md#form-typing.
-  const path = (key: string): FieldPath<TFieldValues> =>
-    `${prefix}.${key}` as FieldPath<TFieldValues>;
-  const set = (key: string, value: unknown): void => {
+  const path = (key: DefinitionKey<FieldType>): FieldPath<TFieldValues> =>
+    definitionPath<TFieldValues>(prefix, key);
+  const set = (key: DefinitionKey<FieldType>, value: unknown): void => {
     form.setValue(
       path(key),
       // This definition's own value, typed against its key where it is

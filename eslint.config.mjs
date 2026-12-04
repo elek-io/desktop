@@ -631,12 +631,14 @@ export default [
             '*.clearErrors',
             '*.trigger',
             '*.register',
-            // The definition forms assert a field's path through a local
-            // helper, since react-hook-form's FieldPath cannot reduce it for
-            // an unresolved generic. `set` writes one of a definition's own
-            // keys back through the same kind of helper, and `at` reads a key
-            // out of what a form holds, so both take a key rather than words.
+            // A field definition's settings name a path on the page's form
+            // through one helper, since react-hook-form's FieldPath cannot
+            // reduce it for an unresolved generic. `set` writes one of a
+            // definition's own keys back through the same kind of helper, and
+            // `at` reads a key out of what a form holds, so each of them takes
+            // a key rather than words.
             'base',
+            'definitionPath',
             'path',
             'set',
             'at',
