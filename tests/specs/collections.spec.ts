@@ -1075,10 +1075,11 @@ test.describe('Collections', () => {
     await expect(create).toHaveAttribute('aria-disabled', 'true');
 
     await choice.click();
-    expect(
-      await mainWindow.getByRole('option').allInnerTexts(),
+    await expectOptions(
+      mainWindow,
+      ['Title'],
       'the choice offers a field whose type cannot name an Entry'
-    ).toEqual(['Title']);
+    );
     await mainWindow
       .getByRole('option', { name: 'Title', exact: true })
       .click();
@@ -1323,10 +1324,11 @@ test.describe('Collections', () => {
     // And it is offered beside the field outside the group, so another field
     // inside one can be chosen.
     await choice.click();
-    expect(await mainWindow.getByRole('option').allInnerTexts()).toEqual([
-      'Title',
-      'Street',
-    ]);
+    await expectOptions(
+      mainWindow,
+      ['Title', 'Street'],
+      'the choice offers the field inside the group beside the one outside it'
+    );
   });
 
   /**
@@ -1342,6 +1344,23 @@ test.describe('Collections', () => {
             .join(', ')}`
         : row.slug
     );
+  }
+
+  /**
+   * Assert what an open choice offers, in the order it offers them.
+   *
+   * Polled, because `allInnerTexts` is one read of the DOM and the options
+   * arrive with the popup the click opens, which on a slow runner is after the
+   * click has returned.
+   */
+  async function expectOptions(
+    page: Page,
+    options: string[],
+    message: string
+  ): Promise<void> {
+    await expect
+      .poll(async () => page.getByRole('option').allInnerTexts(), { message })
+      .toEqual(options);
   }
 
   /** What a screen reader was last told about the drag. */
