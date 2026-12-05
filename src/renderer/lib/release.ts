@@ -74,7 +74,7 @@ const COLLECTION_CHANGES: Record<
   MessageDescriptor
 > = {
   added: msg`A Collection was added`,
-  deleted: msg`A Collection was removed`,
+  deleted: msg`A Collection was deleted`,
   slugChanged: msg`A Collection was renamed`,
 };
 
@@ -83,20 +83,20 @@ const COMPONENT_CHANGES: Record<
   MessageDescriptor
 > = {
   added: msg`A Component was added`,
-  deleted: msg`A Component was removed`,
+  deleted: msg`A Component was deleted`,
   slugChanged: msg`A Component was renamed`,
 };
 
 const ASSET_CHANGES: Record<AssetChange['changeType'], MessageDescriptor> = {
   added: msg`An Asset was added`,
-  deleted: msg`An Asset was removed`,
+  deleted: msg`An Asset was deleted`,
   binaryChanged: msg`An Asset's file was replaced`,
   metadataChanged: msg`An Asset's name or description changed`,
 };
 
 const ENTRY_CHANGES: Record<EntryChange['changeType'], MessageDescriptor> = {
   added: msg`An Entry was added`,
-  deleted: msg`An Entry was removed`,
+  deleted: msg`An Entry was deleted`,
   modified: msg`An Entry was changed`,
 };
 

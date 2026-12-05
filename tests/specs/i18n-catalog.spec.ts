@@ -79,6 +79,26 @@ async function runCatalogCheck(
   }
 }
 
+/**
+ * The German catalog as one pair per message: the English the code is written
+ * in, and the German it is read in.
+ *
+ * Both stand on one line each, which is how the `po` formatter writes them,
+ * so a pair is read off the two lines rather than through a parser. The
+ * catalog's own header is the one entry without an English message, and it is
+ * left out.
+ */
+async function germanMessages(): Promise<{ id: string; german: string }[]> {
+  const catalog = await readFile(germanCatalogPath, 'utf8');
+  return [
+    ...catalog.matchAll(
+      /^msgid "((?:[^"\\]|\\.)*)"\nmsgstr "((?:[^"\\]|\\.)*)"$/gm
+    ),
+  ]
+    .map((match) => ({ id: match[1] ?? '', german: match[2] ?? '' }))
+    .filter((message) => message.id !== '');
+}
+
 test.describe('The message catalog', () => {
   test('the lint rule refuses a user-facing literal outside the catalog', async () => {
     // Written to disk rather than linted from a string, because the renderer's
@@ -326,6 +346,35 @@ test.describe('The message catalog', () => {
     expect(
       sentences.filter((sentence) => sentence.includes('project {'))
     ).toHaveLength(4);
+  });
+
+  test('a deleted Entry, Collection, Component or Asset is said to be deleted, in both languages', async () => {
+    const messages = await germanMessages();
+
+    // One sentence per kind of object a Release can carry the deletion of.
+    // Deleted is what is gone, and removed stays for what is taken out of
+    // something that keeps it, such as a field of a Collection or a language a
+    // Project no longer supports, so neither word stands in for the other.
+    for (const object of [
+      'A Collection',
+      'A Component',
+      'An Asset',
+      'An Entry',
+    ]) {
+      const sentence = messages.find(
+        (message) => message.id === `${object} was deleted`
+      );
+      expect(sentence, `${object} was deleted`).toBeDefined();
+      expect(sentence?.german, sentence?.german).toContain('gelöscht');
+    }
+
+    // And nothing says of one of them that it was removed.
+    const removed = messages
+      .map((message) => message.id)
+      .filter((id) =>
+        /^(A Collection|A Component|An Asset|An Entry) was removed$/.test(id)
+      );
+    expect(removed).toEqual([]);
   });
 
   test('the English names a Collection and a Component as the domain words they are', async () => {

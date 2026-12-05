@@ -311,8 +311,8 @@ msgid "A Collection was added"
 msgstr "A Collection was added"
 
 #: src/renderer/lib/release.ts
-msgid "A Collection was removed"
-msgstr "A Collection was removed"
+msgid "A Collection was deleted"
+msgstr "A Collection was deleted"
 
 #: src/renderer/lib/release.ts
 msgid "A Collection was renamed"
@@ -340,8 +340,8 @@ msgid "A Component was added"
 msgstr "A Component was added"
 
 #: src/renderer/lib/release.ts
-msgid "A Component was removed"
-msgstr "A Component was removed"
+msgid "A Component was deleted"
+msgstr "A Component was deleted"
 
 #: src/renderer/lib/release.ts
 msgid "A Component was renamed"
@@ -553,8 +553,8 @@ msgid "An Asset was added"
 msgstr "An Asset was added"
 
 #: src/renderer/lib/release.ts
-msgid "An Asset was removed"
-msgstr "An Asset was removed"
+msgid "An Asset was deleted"
+msgstr "An Asset was deleted"
 
 #: src/renderer/lib/release.ts
 msgid "An Asset's file was replaced"
@@ -593,8 +593,8 @@ msgid "An Entry was changed"
 msgstr "An Entry was changed"
 
 #: src/renderer/lib/release.ts
-msgid "An Entry was removed"
-msgstr "An Entry was removed"
+msgid "An Entry was deleted"
+msgstr "An Entry was deleted"
 
 #: src/renderer/routes/__root.tsx
 msgid "An unexpected error stopped this screen"

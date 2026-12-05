@@ -442,18 +442,20 @@ test.describe('Releases', () => {
     );
     expect(since).toBe(6);
 
-    // A removed Entry breaks what a site reads, so the Release is major and the
+    // A deleted Entry breaks what a site reads, so the Release is major and the
     // badge says so in words rather than by its color alone.
     await expect(dialog.getByText('Major', { exact: true })).toBeVisible();
     await expect(dialog.getByText('0.1.0 becomes 1.0.0')).toBeVisible();
     await expect(dialog.getByText('1.0.0', { exact: true })).toBeVisible();
 
-    // And the sentence names the change that drove it, which is the removed
-    // Asset: the diff carries its Assets before its Entries, and both removals
-    // are major, so the first of them is the one named.
+    // And the sentence names the change that drove it, which is the deleted
+    // Asset: the diff carries its Assets before its Entries, and both deletions
+    // are major, so the first of them is the one named. What was deleted is
+    // said to be deleted rather than removed, which is left for what is taken
+    // out of something that keeps it.
     await expect(
       dialog.getByText(
-        'Desktop sets the version from what changed. This is a major Release, because an Asset was removed.'
+        'Desktop sets the version from what changed. This is a major Release, because an Asset was deleted.'
       )
     ).toBeVisible();
   });
