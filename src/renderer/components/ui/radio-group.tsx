@@ -31,9 +31,14 @@ function RadioGroupItem({
       )}
       {...props}
     >
+      {/*
+        The box the dot is centered in takes the circle it stands in rather than
+        the circle's own 16 px, which the circle's border leaves 2 px too little
+        room for and which would stand outside it.
+      */}
       <RadioPrimitive.Indicator
         data-slot="radio-group-indicator"
-        className="flex size-4 items-center justify-center"
+        className="flex size-full items-center justify-center"
       >
         <span className="absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground" />
       </RadioPrimitive.Indicator>

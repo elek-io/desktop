@@ -215,10 +215,14 @@ export const inputGroupAddonVariants = cva(
   {
     variants: {
       align: {
+        // A control of 32 px leaves an addon beside the input 30 px, which the
+        // registry's own vertical padding and the pull it gives a button both
+        // reach past, so the addon keeps the button where the registry puts it
+        // by taking the room off its own padding instead.
         'inline-start':
-          'order-first pl-2 has-[>button]:-ml-1 has-[>kbd]:ml-[-0.15rem]',
+          'order-first py-0 pl-2 has-[>button]:pl-1 has-[>kbd]:ml-[-0.15rem]',
         'inline-end':
-          'order-last pr-2 has-[>button]:-mr-1 has-[>kbd]:mr-[-0.15rem]',
+          'order-last py-0 pr-2 has-[>button]:pr-1 has-[>kbd]:mr-[-0.15rem]',
         'block-start':
           'order-first w-full justify-start px-2.5 pt-2 group-has-[>input]/input-group:pt-2 [.border-b]:pb-2',
         'block-end':
