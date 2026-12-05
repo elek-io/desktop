@@ -61,9 +61,9 @@ test.describe('The smallest window every screen holds', () => {
   );
 
   // A measurement rather than a test, so it is given the room to walk every
-  // screen at one size after another.
+  // screen at one size after another, all the way to the floor below.
   test.beforeEach(() => {
-    test.setTimeout(45 * 60 * 1000);
+    test.setTimeout(4 * 60 * 60 * 1000);
   });
 
   test('lists what no screen holds at the size the design names', async ({
@@ -94,6 +94,17 @@ test.describe('The smallest window every screen holds', () => {
   }, testInfo) => {
     const seed = await prepare(electronApp, mainWindow, testInfo);
     const lines: string[] = [];
+    /**
+     * Write a line as the probe reaches it, rather than only at the end.
+     *
+     * A run that is cut short, by the clock or by a stop it cannot reach, has
+     * then still said every size it got to, which is what the measurement is
+     * for.
+     */
+    const note = (line: string): void => {
+      lines.push(line);
+      console.log(`[minimum window] ${line}`);
+    };
     const holds = async (size: {
       width: number;
       height: number;
@@ -106,45 +117,77 @@ test.describe('The smallest window every screen holds', () => {
             { shoot: false }
           );
           if (faults.length > 0) {
-            lines.push(...faults);
+            for (const fault of faults) {
+              note(fault);
+            }
             return false;
           }
         }
       }
       return true;
     };
+    /**
+     * Ask the window for the next size and walk it, or say which of the three
+     * ways the step down ends it is.
+     *
+     * A window that will not take a size is one of them, and it is bounded
+     * here rather than left to the resize: the system draws no window below a
+     * size of its own, and the probe would otherwise end on that rather than
+     * on a measurement.
+     */
+    const stepTo = async (size: {
+      width: number;
+      height: number;
+    }): Promise<'holds' | 'a screen stops' | 'the window refuses'> => {
+      try {
+        await resizeWindow(electronApp, mainWindow, size);
+      } catch {
+        return 'the window refuses';
+      }
+
+      return (await holds(size)) ? 'holds' : 'a screen stops';
+    };
 
     // Each side on its own, as the design steps it: the width down to where a
     // screen stops holding, then the height at the width that answered.
     let { width, height } = MINIMUM_WINDOW_SIZE;
+    let sideways: 'holds' | 'a screen stops' | 'the window refuses' = 'holds';
+    let upAndDown: 'holds' | 'a screen stops' | 'the window refuses' = 'holds';
 
-    while (
-      width - STEP >= FLOOR.width &&
-      (await holds({ width: width - STEP, height }))
-    ) {
+    while (width - STEP >= FLOOR.width) {
+      sideways = await stepTo({ width: width - STEP, height });
+      if (sideways !== 'holds') {
+        break;
+      }
       width -= STEP;
-      lines.push(`every screen holds ${String(width)} by ${String(height)} px`);
+      note(`every screen holds ${String(width)} by ${String(height)} px`);
     }
-    while (
-      height - STEP >= FLOOR.height &&
-      (await holds({ width, height: height - STEP }))
-    ) {
+    while (height - STEP >= FLOOR.height) {
+      upAndDown = await stepTo({ width, height: height - STEP });
+      if (upAndDown !== 'holds') {
+        break;
+      }
       height -= STEP;
-      lines.push(`every screen holds ${String(width)} by ${String(height)} px`);
+      note(`every screen holds ${String(width)} by ${String(height)} px`);
     }
 
-    // A side that reached the floor has no size at which a screen stops
-    // holding, so the probe says that rather than naming the floor it tried as
-    // a minimum: what the design names for that side is a choice about how
-    // little of a screen is still worth showing.
-    lines.push(
-      width - STEP < FLOOR.width
-        ? `no screen stops holding down to ${String(width)} px wide, the floor this probe tries`
-        : `the narrowest window every screen holds is ${String(width)} px`,
-      height - STEP < FLOOR.height
-        ? `no screen stops holding down to ${String(height)} px high, the floor this probe tries`
-        : `the lowest window every screen holds is ${String(height)} px`
-    );
+    // How each side ended: a screen that stopped holding is the measurement,
+    // and the floor and a window that would go no lower are both "nothing
+    // stops it", which leaves what the design names for that side a choice
+    // about how little of a screen is still worth showing.
+    const ended = (
+      how: 'holds' | 'a screen stops' | 'the window refuses',
+      side: 'wide' | 'high',
+      at: number
+    ): string =>
+      how === 'a screen stops'
+        ? `the smallest window every screen holds is ${String(at)} px ${side}`
+        : how === 'the window refuses'
+          ? `no screen stops holding down to ${String(at)} px ${side}, which is as low as the window went`
+          : `no screen stops holding down to ${String(at)} px ${side}, the floor this probe tries`;
+
+    note(ended(sideways, 'wide', width));
+    note(ended(upAndDown, 'high', height));
     await say(testInfo, 'the step down in 8 px', lines);
   });
 });
@@ -227,7 +270,9 @@ async function say(
 ): Promise<void> {
   const text = lines.join('\n');
   // The probe answers a number for the design rather than a pass or a fail, so
-  // it writes what it measured where whoever ran it reads it.
+  // it writes what it measured where whoever ran it reads it. The step down
+  // has said each of these as it reached it, and this is the whole of it in
+  // one place.
   console.log(`\n=== ${what} ===\n${text}\n`);
   await testInfo.attach(what, { body: text, contentType: 'text/plain' });
 }

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { colors } from '@elek-io/branding';
@@ -11,7 +11,9 @@ import { navigate } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
 import {
   appWordsIn,
+  DIALOGS_THE_APP_DRAWS,
   dialogsOf,
+  namesOfEveryDialogStop,
   readTheAppIn,
   ROUTES_NO_WALK_OF_A_PROJECT_OPENS,
   routesOfEveryStop,
@@ -109,6 +111,133 @@ test.describe('The window', () => {
       });
     }
   }
+
+  test('keeps what a control draws inside the control at the smallest size', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    // The three parts the design draws inside a control of its own, each of
+    // which stood outside the box that draws it before this was read: the icon
+    // of a Project's state line in its lead column, the addon beside a slug's
+    // input in its input group, and the box a chosen radio button's dot is
+    // centered in. None of them is cut, because each of those boxes shows what
+    // stands outside it, so the walks cannot read them.
+    const seed = await seedTheApp(
+      mainWindow,
+      makeTempFile(testInfo, WALKED_ASSET_FILE, pngBytes)
+    );
+    await navigate(
+      mainWindow,
+      `#/projects/${seed.project.id}/collections/${seed.collection.id}/${seed.entry.id}/update`
+    );
+    await expect(
+      mainWindow.locator('[data-slot="radio-group-item"]').first()
+    ).toBeVisible();
+    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+    await waitForLayout(mainWindow);
+
+    const held = await mainWindow.evaluate(() => {
+      /** How far what a control draws stands outside the box that draws it. */
+      const outside = (
+        holder: string,
+        part: string
+      ): { sideways: number; upAndDown: number } => {
+        const box = document.querySelector(holder);
+        const drawn = box?.querySelector(part) ?? null;
+        if (box === null || drawn === null) {
+          throw new Error(`${holder} draws no ${part}`);
+        }
+        const style = getComputedStyle(box);
+        const outer = box.getBoundingClientRect();
+        // The padding box, which is what a box holds what it draws in.
+        const left = outer.left + parseFloat(style.borderLeftWidth);
+        const top = outer.top + parseFloat(style.borderTopWidth);
+        const rect = drawn.getBoundingClientRect();
+
+        return {
+          sideways: Math.max(
+            left - rect.left,
+            rect.right - (left + box.clientWidth)
+          ),
+          upAndDown: Math.max(
+            top - rect.top,
+            rect.bottom - (top + box.clientHeight)
+          ),
+        };
+      };
+
+      return {
+        stateIcon: outside(
+          '[data-slot="sidebar"] [data-slot="project-state-line"] > span',
+          'svg'
+        ),
+        slugAddon: outside(
+          '[data-slot="input-group"]',
+          '[data-slot="input-group-addon"]'
+        ),
+        radioDot: outside(
+          '[data-slot="radio-group-item"]',
+          '[data-slot="radio-group-indicator"]'
+        ),
+      };
+    });
+
+    for (const [what, how] of Object.entries(held)) {
+      expect(how.sideways, what).toBeLessThanOrEqual(1);
+      expect(how.upAndDown, what).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('walks every dialog the app draws, at the smallest size', async () => {
+    // A dialog stands on the route of the screen it opens on, so the route
+    // check above cannot catch one that no walk opens. Read off the places the
+    // app writes a dialog instead, so one added to the app fails this until a
+    // stop opens it.
+    const renderer = path.resolve(import.meta.dirname, '../../src/renderer');
+    const drawn: string[] = [];
+    const walk = async (folder: string): Promise<void> => {
+      for (const entry of await readdir(folder, { withFileTypes: true })) {
+        const inside = path.join(folder, entry.name);
+        if (entry.isDirectory()) {
+          // `ui/` holds the dialog itself rather than one the app draws.
+          if (entry.name !== 'ui') {
+            await walk(inside);
+          }
+          continue;
+        }
+        if (entry.name.endsWith('.tsx') === false) {
+          continue;
+        }
+        const written = (await readFile(inside, 'utf8')).split(
+          /<(?:Alert)?DialogContent/u
+        ).length;
+        for (let which = 1; which < written; which++) {
+          drawn.push(
+            `${path
+              .relative(path.resolve(import.meta.dirname, '../..'), inside)
+              .split(path.sep)
+              .join('/')}#${String(which)}`
+          );
+        }
+      }
+    };
+    await walk(renderer);
+    expect(drawn.length).toBeGreaterThan(20);
+
+    // Every dialog the app draws stands in the list, and nothing stands in it
+    // that the app no longer draws.
+    const listed = Object.keys(DIALOGS_THE_APP_DRAWS);
+    expect(drawn.filter((one) => listed.includes(one) === false)).toEqual([]);
+    expect(listed.filter((one) => drawn.includes(one) === false)).toEqual([]);
+
+    // And each of them names a stop a walk opens.
+    const opened = namesOfEveryDialogStop();
+    expect(
+      Object.values(DIALOGS_THE_APP_DRAWS).filter(
+        (stop) => opened.includes(stop) === false
+      )
+    ).toEqual([]);
+  });
 
   test("keeps a German slug in its input and a Component's title readable at the smallest size", async ({
     electronApp,

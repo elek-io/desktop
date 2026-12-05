@@ -100,9 +100,8 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
       </div>
 
       {/*
-        ci gives a card's state lines a wider column for the marker and the
-        12 px icon than the sidebar's card does, 6 px between them, and no row
-        height of its own, so each line is as tall as its own words.
+        ci gives a card's state lines 6 px between them and no row height of
+        its own, so each line is as tall as its own words.
       */}
       <div className="flex flex-col gap-1.5 text-muted-foreground [--state-line-height:auto]">
         <WhereItSyncs remoteOriginUrl={project.remoteOriginUrl} />

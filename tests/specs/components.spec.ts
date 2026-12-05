@@ -1924,9 +1924,9 @@ test.describe('Components', () => {
     expect(bounds.places).toBe(3);
     expect(bounds.clippedPlaces).toStrictEqual([]);
     expect(bounds.scrollsSideways).toBe(false);
-    // The dialog's own height is read to the sub-pixel, which a scaled display
-    // lands just over a whole one, so the budget carries the same half pixel
-    // the reads of its edges do.
+    // The dialog's own height is read as a fraction, which a height that lands
+    // on a whole pixel comes back as too, so the budget carries the same half
+    // pixel the reads of its edges do.
     expect(bounds.height).toBeLessThanOrEqual(528.5);
 
     // And the loss goes in for every section, the nested one included.
@@ -2652,8 +2652,12 @@ test.describe('Components', () => {
 
       // The dialog stands inside the window with ci's gap to each edge, and
       // nothing pushes the question or the buttons out of it. Each edge is
-      // read to the sub-pixel, which a scaled display lands just over a whole
-      // one, so each budget carries the same half pixel the reads above do.
+      // read as a fraction, which an edge that lands on a whole pixel comes
+      // back as too: `bounds.content.bottom` was once read as
+      // 544.0000152587891 of the 544 it sits on, a 1/65536 px of the float
+      // the browser answers with. So each budget carries half a pixel, which
+      // is far more than such a read is ever out by and far less than a
+      // dialog leaving the window.
       const subPixel = 0.5;
       expect(bounds.content.height, theme).toBeLessThanOrEqual(528 + subPixel);
       expect(bounds.content.top, theme).toBeGreaterThanOrEqual(16 - subPixel);

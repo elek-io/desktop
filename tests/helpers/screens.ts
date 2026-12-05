@@ -35,6 +35,7 @@ import { stubFileDialog } from './dialog.js';
 import {
   assetReferencesValuePerLanguage,
   booleanValue,
+  chooseLanguage,
   createEntryViaIpc,
   entryReferencesValuePerLanguage,
   markdownValue,
@@ -802,6 +803,26 @@ export function screensOf(seed: WalkedThings): Stop[] {
         await waitForTheSidebar(walk);
       },
     },
+    {
+      // Last, because it is the one screen that stands in the place of
+      // whatever was open, and the address that opens it names a Project that
+      // is not there.
+      name: 'the error screen',
+      route: '/projects/$projectId/dashboard',
+      reach: async (walk) => {
+        await navigate(
+          walk.page,
+          '#/projects/00000000-0000-0000-0000-000000000000/dashboard'
+        );
+        // The read is tried again a few times before it reaches the boundary,
+        // so the screen is given the slack of a slow read.
+        await expect(
+          walk.page.getByRole('heading', {
+            name: walk.say('An unexpected error stopped this screen'),
+          })
+        ).toBeVisible({ timeout: 20000 });
+      },
+    },
   ];
 }
 
@@ -1009,6 +1030,37 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
       },
     },
     {
+      name: 'a Collection that could not be deleted',
+      route: '/projects/$projectId/collections/$collectionId/update',
+      reach: async (walk) => {
+        // Core refuses to delete a Collection whose Entries another one still
+        // points at, which is the one refusal these settings answer in a
+        // dialog of their own.
+        await stubCoreRejectWithType(
+          walk.app,
+          'core:collections:delete',
+          'Conflict'
+        );
+        await navigate(walk.page, at.collectionSettings);
+        await waitForTheSidebar(walk);
+        await walk.page
+          .getByRole('button', {
+            name: walk.say('More for {collectionName}', {
+              collectionName: WALKED.collection.plural,
+            }),
+          })
+          .click();
+        await walk.page
+          .getByRole('menuitem', { name: walk.say('Delete Collection') })
+          .click();
+        await walk.page
+          .getByRole('alertdialog')
+          .getByRole('button', { name: walk.say('Delete Collection') })
+          .click();
+        await openedDialog(walk.page);
+      },
+    },
+    {
       name: 'Delete Component',
       route: '/projects/$projectId/components/$componentId',
       reach: async (walk) => {
@@ -1023,6 +1075,99 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
           .getByRole('menuitem', { name: walk.say('Delete Component') })
           .click();
         await openedDialog(walk.page, 'alertdialog');
+      },
+    },
+    {
+      name: 'a Component that could not be deleted',
+      route: '/projects/$projectId/components/$componentId',
+      reach: async (walk) => {
+        // Core refuses to delete a Component a Collection or another Component
+        // still uses, which these settings answer in a dialog of their own.
+        await stubCoreRejectWithType(
+          walk.app,
+          'core:components:delete',
+          'Conflict'
+        );
+        await navigate(walk.page, at.component);
+        await waitForTheSidebar(walk);
+        await walk.page
+          .getByRole('button', {
+            name: walk.say('More for {name}', { name: WALKED.component }),
+          })
+          .click();
+        await walk.page
+          .getByRole('menuitem', { name: walk.say('Delete Component') })
+          .click();
+        await walk.page
+          .getByRole('alertdialog')
+          .getByRole('button', {
+            name: walk.say('Delete Component'),
+            exact: true,
+          })
+          .click();
+        await openedDialog(walk.page);
+      },
+    },
+    {
+      name: 'a Component that could not be saved',
+      route: '/projects/$projectId/components/$componentId',
+      reach: async (walk) => {
+        // A Component whose dynamic field reaches back into itself is what
+        // Core refuses a save for, and these settings answer it in a dialog.
+        await stubCoreRejectWithType(
+          walk.app,
+          'core:components:update',
+          'BadRequest'
+        );
+        await navigate(walk.page, at.component);
+        await waitForTheSidebar(walk);
+        // Save takes no press while nothing was changed, so the name is
+        // written again before it is pressed.
+        await walk.page
+          .getByRole('textbox', {
+            name: walk.say('Component name'),
+            exact: true,
+          })
+          .fill(`${WALKED.component} 2`);
+        await walk.page
+          .getByRole('button', { name: walk.say('Save'), exact: true })
+          .click();
+        await openedDialog(walk.page);
+      },
+    },
+    {
+      name: 'a Component that could not be created',
+      route: '/projects/$projectId/components/create',
+      reach: async (walk) => {
+        await stubCoreRejectWithType(
+          walk.app,
+          'core:components:create',
+          'BadRequest'
+        );
+        await navigate(walk.page, at.createComponent);
+        await waitForTheSidebar(walk);
+        const name = walk.page.getByRole('textbox', {
+          name: walk.say('Component name'),
+          exact: true,
+        });
+        await name.fill('Hinweis');
+        await walk.page
+          .getByRole('textbox', {
+            name: walk.say('Component slug'),
+            exact: true,
+          })
+          .fill('hinweis');
+        // A Component takes a name in every language of the Project, so until
+        // the other one has one the form says why and takes no submit.
+        await chooseLanguage(walk.page, 'de');
+        await name.fill('Hinweis');
+        await walk.page
+          .getByRole('button', {
+            name: walk.say('Create Component'),
+            exact: true,
+          })
+          .click();
+        await openedDialog(walk.page);
       },
     },
     {
@@ -1199,6 +1344,57 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
 }
 
 /**
+ * Every place the app draws a dialog, by the file it is written in and which
+ * of that file's dialogs it is, with the stop that opens it.
+ *
+ * A dialog has no address of its own, so the check that none of them goes
+ * unwalked cannot read the router's tree the way the routes are read. It reads
+ * the places `DialogContent` and `AlertDialogContent` are written instead, and
+ * a dialog added to the app fails a test until it stands here with a stop.
+ */
+export const DIALOGS_THE_APP_DRAWS: Record<string, string> = {
+  'src/renderer/components/add-asset-button.tsx#1':
+    'Add Asset, inside the Asset picker',
+  'src/renderer/components/asset-pane.tsx#1': 'Delete Asset',
+  'src/renderer/components/asset-pane.tsx#2':
+    'an Asset that could not be deleted',
+  'src/renderer/components/discard-changes-dialog.tsx#1':
+    'the question before changes nobody saved are lost',
+  'src/renderer/components/forms/project-form.tsx#1':
+    'Remove a language from the Project',
+  'src/renderer/components/forms/project-form.tsx#2':
+    "the Project's default language, which cannot be removed",
+  'src/renderer/components/markdown/link-dialog.tsx#1':
+    'the link dialog of a Markdown field',
+  'src/renderer/components/pickers/asset-picker-dialog.tsx#1':
+    'the Asset picker of a field',
+  'src/renderer/components/pickers/entry-picker-dialog.tsx#1':
+    'the Entries picker of a field',
+  'src/renderer/components/refused-change-dialog.tsx#1':
+    'the refused change of a field definition',
+  'src/renderer/components/release-dialog.tsx#1': 'the Release dialog',
+  'src/renderer/components/report-dialog.tsx#1': 'Report an issue',
+  'src/renderer/components/sync-dialog.tsx#1': 'a sync that failed',
+  'src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx#1':
+    'Delete Collection',
+  'src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx#2':
+    'a Collection that could not be deleted',
+  'src/renderer/routes/projects/$projectId/components/$componentId.tsx#1':
+    'Delete Component',
+  'src/renderer/routes/projects/$projectId/components/$componentId.tsx#2':
+    'a Component that could not be deleted',
+  'src/renderer/routes/projects/$projectId/components/$componentId.tsx#3':
+    'a Component that could not be saved',
+  'src/renderer/routes/projects/$projectId/components/create.tsx#1':
+    'a Component that could not be created',
+  'src/renderer/routes/projects/$projectId/settings/general.tsx#1':
+    'Delete Project',
+  'src/renderer/routes/projects/create.tsx#1':
+    'a new Project that was created but not synced',
+  'src/renderer/routes/projects/index.tsx#1': 'Download from another Git host',
+};
+
+/**
  * The route every stop of a walk stands on.
  *
  * Built from nothing, because what a route is does not depend on the Project a
@@ -1219,6 +1415,22 @@ export function routesOfEveryStop(): string[] {
   };
 
   return [...screensOf(things), ...dialogsOf(things)].map((stop) => stop.route);
+}
+
+/** What every dialog stop of a walk is called, for the check above. */
+export function namesOfEveryDialogStop(): string[] {
+  const nothing = { id: '' };
+
+  return dialogsOf({
+    project: nothing,
+    collection: nothing,
+    entry: nothing,
+    component: nothing,
+    asset: { id: '', name: '', extension: '' },
+    release: { tagId: '' },
+    change: '',
+    pickedFile: '',
+  }).map((stop) => stop.name);
 }
 
 /**

@@ -10,6 +10,6 @@ Help is new, and it holds the documentation, Report an issue and the versions of
 
 A part of a screen that is still reading now shows still rows where its content will be, instead of a pulsing block: nothing moves while a screen loads. A part whose content cannot be read says so in one sentence in its own place, with Try again, and the rest of the window keeps working. Until now a single read that failed replaced the whole screen with the error screen. A failed save still goes there, where you can report it.
 
-The window cannot be made smaller than 1168 by 560 px, which is the smallest size every screen holds at. A window that opens smaller than that opens at it instead.
+The window cannot be made smaller than 1168 by 560 px, which is the smallest size it opens at. A window that opens smaller than that opens at it instead.
 
 Nothing about your Projects changes, and nothing needs a migration.

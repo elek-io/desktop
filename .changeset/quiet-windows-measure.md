@@ -9,7 +9,7 @@ The smallest window elek.io Desktop opens at, 1168 by 560 px, was measured again
 Two things did not hold at that size, and now do:
 
 - A Collection's settings with a field's settings open pushed that pane past the right edge of the window in German, so the field's type, its slug and the rules beside each of its labels were cut off. Those settings now give way the way a Component's already did.
-- The Dashboard's list of changes stood 24 px outside the section it is drawn in to reach the pane's edges, and the dot of a chosen radio button and the button inside a slug's input each stood a couple of pixels outside the control they belong to. None of it showed, and none of it is there now.
+- The Dashboard's list of changes stood 24 px outside the section it is drawn in to reach the pane's edges, the box a chosen radio button's dot is centered in stood 2 px outside that button, and the addon the button inside a slug's input stands in stood 4 px outside its input. None of those boxes draws anything, so none of it showed, and the dot and the button themselves never moved.
 
 The lines below a Project's name in the sidebar, which say where it lives and what its last Release was, start 5 px further in, because the column their marker and their icon share is now as wide as the icon.
 

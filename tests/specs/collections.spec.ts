@@ -538,11 +538,10 @@ test.describe('Collections', () => {
           popupBottom: content.getBoundingClientRect().bottom,
         };
       });
-      // Both edges carry one pixel of slack. A popup is placed at the whole
-      // pixel of the display, while the trigger it is placed against ends on a
-      // fraction of one, so the two edges that should meet are read up to one
-      // pixel apart without the popup covering the trigger or leaving the
-      // window.
+      // Both edges carry one pixel of slack. The popup's top was once read as
+      // 196.25 where the bottom of the trigger it opens under was read as 197,
+      // so the two edges that should meet come back up to a pixel apart
+      // without the popup covering the trigger or leaving the window.
       const onThePixelGrid = 1;
       expect(measured.popupTop, theme).toBeGreaterThanOrEqual(
         measured.triggerBottom - onThePixelGrid
@@ -3517,9 +3516,9 @@ test.describe('Collections', () => {
       });
 
       // The body is what scrolls, so the buttons stand inside the window
-      // rather than below its edge. Each edge is read to the sub-pixel, which
-      // a scaled display lands just over a whole one, so each budget carries
-      // the same half pixel the reads of a dialog's edges do.
+      // rather than below its edge. Each edge is read as a fraction, which an
+      // edge that lands on a whole pixel comes back as too, so each budget
+      // carries the same half pixel the reads of a dialog's edges do.
       const subPixel = 0.5;
       expect(measured.scrolls, theme).toBe(true);
       expect(measured.footer, theme).toBeLessThanOrEqual(
