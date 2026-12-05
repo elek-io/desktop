@@ -596,10 +596,15 @@ is not needed at all.
   transforms: while such a landing stands no row of the dragged row's own list
   moves, the lifted row included, since dnd-kit has no index for that area in
   that `SortableContext`. Which landing a drag holds is read off the row it is
-  over again only once dnd-kit's own collision box for the drag has moved,
-  because drawing a row where it would land moves the rows it lands among and
-  so hands dnd-kit another row to be over, and the place after a group and the
-  inside of one sit near enough that each layout names the other. What makes
+  over again only once the person has moved the drag through the list, because
+  drawing a row where it would land moves the rows it lands among and so hands
+  dnd-kit another row to be over, and the place after a group and the inside of
+  one sit near enough that each layout names the other. The two sensors measure
+  that move differently: a pointer moves the drag by the translate alone, so it
+  is read against dnd-kit's own collision box for the drag, while a key moves it
+  by translating the row or by scrolling the pane under a standing box, so it is
+  read against the row's place plus dnd-kit's own drag delta, which carries that
+  scroll. Both stand still while the rows are redrawn under them. What makes
   them name each other is the measuring: dnd-kit's `getClientRect` inverts an
   element's own transform alone, so a drop area inside a row that gives way is
   measured through that row's transform while the rows it competes with are

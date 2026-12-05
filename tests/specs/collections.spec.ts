@@ -2536,6 +2536,86 @@ test.describe('Collections', () => {
     ]);
   });
 
+  test('steps a keyboard drag out of one field group and into another at the smallest window', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const title = textFieldDefinition();
+    const body = textFieldDefinition({
+      slug: 'body',
+      label: { en: 'Body' },
+      isRequired: false,
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        fieldDefinitionGroup({ label: { en: 'Address' } }),
+        fieldDefinitionGroup({
+          label: { en: 'Contact' },
+          fieldDefinitions: [body],
+        }),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    // The window is pinned, because which keys of a drag scroll the pane
+    // rather than move the row is the pane's own height, and the window the
+    // app opens at is the runner's screen. At the smallest window the app
+    // supports, the step into the group above has to scroll the pane, which is
+    // the step a key used to be spent on without moving the drag anywhere.
+    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await expect(
+      mainWindow.getByRole('main').getByLabel('Collection name', {
+        exact: true,
+      })
+    ).toHaveValue('Articles');
+
+    await chooseFieldDefinition(mainWindow, 'Body');
+    await mainWindow
+      .getByRole('button', { name: 'Drag to reorder' })
+      .press('Space');
+    await expect(dragAnnouncement(mainWindow)).toHaveText(
+      'Picked up Body, in the field group Contact, 1 of 1.'
+    );
+    // Out of the group it was in, onto the head of that group, which belongs
+    // to the Collection's own list.
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go among the fields, 3 of 4.'
+    );
+    // And into the group above it, which the pane scrolls for.
+    expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
+      'Body would go in the field group Address, 1 of 1.'
+    );
+    await mainWindow.keyboard.press('Space');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Body field',
+      'Settings of the Contact field group',
+    ]);
+
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const stored = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(storedShape(stored.fieldDefinitions)).toEqual([
+      'title',
+      'Address: body',
+      'Contact: ',
+    ]);
+  });
+
   test('drags a field group with the fields inside it to another place', async ({
     mainWindow,
   }) => {

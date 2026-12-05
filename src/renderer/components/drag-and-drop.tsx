@@ -8,7 +8,6 @@ import {
   useDroppable,
   useSensor,
   useSensors,
-  type Active,
   type Announcements,
   type DraggableAttributes,
   type DraggableSyntheticListeners,
@@ -24,7 +23,7 @@ import {
   verticalListSortingStrategy,
   type SortingStrategy,
 } from '@dnd-kit/sortable';
-import { CSS, useCombinedRefs } from '@dnd-kit/utilities';
+import { CSS, isKeyboardEvent, useCombinedRefs } from '@dnd-kit/utilities';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { GripVerticalIcon } from 'lucide-react';
 import * as React from 'react';
@@ -423,6 +422,15 @@ function SortableFieldArray({
      */
     at: { left: number; top: number } | null;
   } | null>(null);
+  // The landing the last `onDragOver` left the drag with, which the words
+  // read: dnd-kit asks for them in the render the state is written from, where
+  // the state is still the one before, and hands them no move of the person's
+  // own to read a landing against, see `boxOf`. It is cleared with the state,
+  // so the two have one lifetime.
+  const decided = React.useRef<{
+    id: string;
+    landing: MoveTarget | null;
+  } | null>(null);
   // The rows as the drag draws them: a row that would land in another list is
   // drawn in that list, so the row and the rows it would stand among are in
   // one `SortableContext`. dnd-kit reads the transform that makes a row give
@@ -586,7 +594,11 @@ function SortableFieldArray({
       // same place.
       const { name, place } = said(
         id,
-        placeOfDrop(id, over, landingAfter(active, over))
+        placeOfDrop(
+          id,
+          over,
+          decided.current?.id === id ? decided.current.landing : null
+        )
       );
 
       return place === null
@@ -664,13 +676,34 @@ function SortableFieldArray({
   }
 
   /**
-   * The box dnd-kit ranks this drag's collisions against: the row's place as
-   * it was picked up plus what the pointer or the keys have moved it by.
+   * Where the person has moved this drag to in the list, which the two sensors
+   * measure differently.
+   *
+   * A pointer moves it by the translate alone, so a pointer is read against
+   * the box dnd-kit ranks its collisions against, the row's place as it was
+   * picked up plus that translate. The pane's own auto-scroll under a pointer
+   * that rests is dnd-kit moving the list rather than the person moving the
+   * drag, and that box does not follow it.
+   *
+   * A key moves it either by translating the row or, where the step would take
+   * the row outside the pane, by scrolling the pane under a standing box and
+   * returning before `handleMove` (`core.esm.js:1275`, `:1286`). So a key is
+   * read against the row's place plus dnd-kit's own `delta`, which is that
+   * translate and the scroll since the pickup.
    *
    * Drawing the row somewhere else moves its place and the translate that
-   * follows it by the same step, so this stands still while the person does.
+   * follows it by the same step, so both stand still while the person does.
    */
-  function boxOf(active: Active): { left: number; top: number } | null {
+  function boxOf(event: DragOverEvent): { left: number; top: number } | null {
+    const { active, activatorEvent, delta } = event;
+
+    if (isKeyboardEvent(activatorEvent)) {
+      const node = active.rect.current.initial;
+
+      return node === null
+        ? null
+        : { left: node.left + delta.x, top: node.top + delta.y };
+    }
     const box = active.rect.current.translated;
 
     return box === null ? null : { left: box.left, top: box.top };
@@ -680,25 +713,25 @@ function SortableFieldArray({
    * The landing one `over` leaves the drag with, which is the state it holds,
    * the group the ring marks and the place the words say.
    *
-   * The state and the announcement read one call of this, because dnd-kit says
-   * the words in the render the state is written from, where the state itself
-   * is still the one before.
+   * `handleDragOver` is the one caller, and what it decides is what the words
+   * read, because dnd-kit says them in the render the state is written from,
+   * where the state itself is still the one before.
    */
-  function landingAfter(
-    active: Active,
-    over: { id: UniqueIdentifier } | null
-  ): MoveTarget | null {
+  function landingAfter(event: DragOverEvent): MoveTarget | null {
+    const { active, over } = event;
     const id = String(active.id);
     const held = drag?.id === id ? drag.landing : null;
     const target = landingFor(id, over);
-    const at = boxOf(active);
+    const at = boxOf(event);
 
     if (target === null) {
       return held;
     }
     // A landing is what the person pointed at, so it is read again only once
-    // they have moved, on either axis, since `closestCenter` ranks on both and
-    // a group's inside is inset from a row's full width. Drawing a row where
+    // they have moved the drag through the list, on either axis, since
+    // `closestCenter` ranks on both and a group's inside is inset from a row's
+    // full width, and by a key that scrolls the pane as much as by one that
+    // translates the row, see `boxOf`. Drawing a row where
     // it would land moves the rows it lands among, which hands dnd-kit another
     // row to be over, and taking that for a move would have the two answers
     // write each other until React gives up: the place after a group and the
@@ -720,16 +753,16 @@ function SortableFieldArray({
   }
 
   function handleDragOver(event: DragOverEvent): void {
-    const { active, over } = event;
-    const id = String(active.id);
-    const next = landingAfter(active, over);
+    const id = String(event.active.id);
+    const next = landingAfter(event);
 
+    decided.current = { id, landing: next };
     if (
       next?.groupId !== landing?.groupId ||
       next?.index !== landing?.index ||
       drag?.id !== id
     ) {
-      setDrag({ id, landing: next, at: boxOf(active) });
+      setDrag({ id, landing: next, at: boxOf(event) });
     }
   }
 
@@ -741,6 +774,7 @@ function SortableFieldArray({
     const target = landedAt(id, over);
     const from = placeOf(items, id);
 
+    decided.current = null;
     setDrag(null);
     if (
       target === null ||
@@ -760,12 +794,16 @@ function SortableFieldArray({
       // row stands over two of them. Which rows it is offered is the drop
       // targets a row has, and that is where a group is kept out of a group.
       collisionDetection={closestCenter}
-      onDragStart={({ active }) =>
-        setDrag({ id: String(active.id), landing: null, at: null })
-      }
+      onDragStart={({ active }) => {
+        decided.current = { id: String(active.id), landing: null };
+        setDrag({ id: String(active.id), landing: null, at: null });
+      }}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
-      onDragCancel={() => setDrag(null)}
+      onDragCancel={() => {
+        decided.current = null;
+        setDrag(null);
+      }}
       sensors={sensors}
     >
       <DragScope
