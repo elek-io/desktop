@@ -2353,14 +2353,18 @@ test.describe('Collections', () => {
     expect(await stepDrag(mainWindow, 'ArrowUp')).toBe(
       'Body would go in the field group Contact, 1 of 1.'
     );
-    // The group it would enter is marked, and the row is drawn inside it, so
-    // the gap it would land in stands there rather than under a sentence that
-    // still says the group holds nothing.
+    // The group it would enter is marked, and it keeps its one sentence under
+    // that ring, which is the whole of what an empty group shows: the row is
+    // not drawn into it, since the layout that would follow and the one this
+    // landing was read off disagree about what the pointer is over.
     await expect(
       contact.locator('[data-slot="field-group-inside"]')
     ).toHaveAttribute('data-would-enter', 'true');
     await expect(
       contact.getByRole('button', { name: 'Settings of the Body field' })
+    ).toHaveCount(0);
+    await expect(
+      contact.getByText('No fields in this group yet.')
     ).toBeVisible();
     await expect(
       address.locator('[data-slot="field-group-inside"]')
@@ -2378,8 +2382,35 @@ test.describe('Collections', () => {
         .getByText('No fields in this group yet.')
     ).toHaveCount(0);
 
+    // Stepping down into a group that holds no field steps out of it again, so
+    // the place after that group is reached in the same drag. That is the step
+    // the drag used to hold up on: the row drawn into the group took the area
+    // it had landed on out from under the next key.
+    await chooseFieldDefinition(mainWindow, 'Title');
+    const titleGrip = mainWindow.getByRole('button', {
+      name: 'Drag to reorder',
+    });
+    await titleGrip.press('Space');
+    await expect(dragAnnouncement(mainWindow)).toHaveText(
+      'Picked up Title, among the fields, 1 of 3.'
+    );
+    expect(await stepDrag(mainWindow, 'ArrowDown')).toBe(
+      'Title would go in the field group Address, 1 of 1.'
+    );
+    expect(await stepDrag(mainWindow, 'ArrowDown')).toBe(
+      'Title would go among the fields, 3 of 3.'
+    );
+    await mainWindow.keyboard.press('Escape');
+    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+      'Settings of the Title field',
+      'Settings of the Address field group',
+      'Settings of the Contact field group',
+      'Settings of the Body field',
+    ]);
+
     // And from one group into another, which is one drag rather than a way out
     // and a way in.
+    await chooseFieldDefinition(mainWindow, 'Body');
     await grip.press('Space');
     // Out of the group it was in first, since the head of that group is the
     // row above it and belongs to the Collection's own list.
@@ -2427,8 +2458,11 @@ test.describe('Collections', () => {
       'Settings of the Body field',
     ]);
 
-    // The pointer takes a field into an empty group the same way, and the row
-    // it draws there is what the drop lands on.
+    // The pointer takes a field into an empty group the same way, and the
+    // sentence under the ring is what the drop lands on. Holding a field of
+    // the Collection's own list over that area used to write the drag's own
+    // answers against each other until React gave up, which took the settings
+    // and everything typed into them off the screen.
     await chooseFieldDefinition(mainWindow, 'Body');
     const body = mainWindow
       .locator('[data-slot="field-definition-preview"]')
@@ -2448,7 +2482,11 @@ test.describe('Collections', () => {
     ).toHaveAttribute('data-would-enter', 'true');
     await expect(
       contact.getByRole('button', { name: 'Settings of the Body field' })
+    ).toHaveCount(0);
+    await expect(
+      contact.getByText('No fields in this group yet.')
     ).toBeVisible();
+    await expect(errorScreenTitle(mainWindow)).toHaveCount(0);
     await letGo(mainWindow);
     expect(await fieldDefinitionRows(mainWindow)).toEqual([
       'Settings of the Title field',

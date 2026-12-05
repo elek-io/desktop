@@ -416,6 +416,8 @@ function SortableFieldArray({
   const [drag, setDrag] = React.useState<{
     id: string;
     landing: MoveTarget | null;
+    /** Where the drag stood when that landing was read, see `handleDragOver`. */
+    at: number | null;
   } | null>(null);
   // The rows as the drag draws them: a row that would land in another list is
   // drawn in that list, so the row and the rows it would stand among are in
@@ -427,16 +429,31 @@ function SortableFieldArray({
   // list no row is moved by a transform on top of that, see `stays`.
   //
   // Where it lands and what it says are read off the rows as they stand, so
-  // what a drop writes is the place that was announced. A group holding no
-  // field is drawn into like any other list, which costs one step: an arrow
-  // key down from inside one finds nothing past the group, see
-  // contributing/renderer/forms.md#a-collections-settings.
+  // what a drop writes is the place that was announced. A group that holds no
+  // field is the one list a row is not drawn into, see `intoAnEmptyGroup`
+  // below and contributing/renderer/forms.md#a-collections-settings.
   const landing = drag?.landing ?? null;
   // The group the dragged row would land in, while that is not the list it
   // came from, which is the group the drag marks.
   const entering = landing === null ? null : landing.groupId;
+  // A group that holds no field is not drawn into, because the layout that
+  // would follow disagrees with the one the landing was read off: the row
+  // grows the group's inside to its own height and closes the place it came
+  // from above it, so the area and the row after the group each end up under
+  // the pointer in the other's layout, and the two answers write each other
+  // until React gives up. The group keeps its one sentence under the ring
+  // instead, which is the whole of what an empty group shows.
+  //
+  // While such a landing stands no row of the dragged row's own list carries a
+  // transform, the lifted row included, because dnd-kit has no index for that
+  // area in that `SortableContext`. That is what the loop costs, rather than
+  // something to answer by drawing the row in again.
+  const intoAnEmptyGroup =
+    landing !== null &&
+    landing.groupId !== null &&
+    listIn(items, landing.groupId).length === 0;
   const drawn =
-    drag === null || landing === null
+    drag === null || landing === null || intoAnEmptyGroup
       ? items
       : rowsWithMove(items, drag.id, landing);
   const sensors = useSensors(
@@ -601,8 +618,22 @@ function SortableFieldArray({
     const { active, over } = event;
     const id = String(active.id);
     const target = landingFor(id, over);
+    // Where the drag stands: the row's place as it was picked up plus what the
+    // pointer or the keys have moved it by. Drawing the row somewhere else
+    // moves its place and the transform that follows it by the same step, so
+    // this stands still while the person does.
+    const at = active.rect.current.translated?.top ?? null;
 
     if (target === null) {
+      return;
+    }
+    // A landing is what the person pointed at, so it is read again only once
+    // they have moved. Drawing a row where it would land moves the rows it
+    // lands among, which hands dnd-kit another row to be over, and taking that
+    // for a move would have the two answers write each other until React gives
+    // up: the place after a group and the inside of one are near enough that
+    // each layout names the other.
+    if (at !== null && drag !== null && drag.id === id && drag.at === at) {
       return;
     }
     // Drawn in another list while it would land in one, and back in its own
@@ -615,7 +646,7 @@ function SortableFieldArray({
       next?.index !== landing?.index ||
       drag?.id !== id
     ) {
-      setDrag({ id, landing: next });
+      setDrag({ id, landing: next, at });
     }
   }
 
@@ -647,7 +678,7 @@ function SortableFieldArray({
       // targets a row has, and that is where a group is kept out of a group.
       collisionDetection={closestCenter}
       onDragStart={({ active }) =>
-        setDrag({ id: String(active.id), landing: null })
+        setDrag({ id: String(active.id), landing: null, at: null })
       }
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}

@@ -586,19 +586,28 @@ is not needed at all.
   in another list is drawn in that list, since dnd-kit reads the transform that
   makes a row give way off one `SortableContext` and has no index for either
   side across an edge. The list it is drawn in moves no row by a transform on
-  top of that, so the gap stands where the row lands. A group holding no field
-  is drawn into like any other list, because its drop area is read off the
-  fields the group itself holds rather than the rows the drag draws, so the row
-  drawn into it leaves the area it lands on standing.
+  top of that, so the gap stands where the row lands. A group that holds no
+  field is the one list a row is not drawn into: it keeps its one sentence
+  under the ring, which is the whole of what an empty group shows. Drawing the
+  row in there would grow the group's inside to the row's height and close the
+  place the row came from above it, so the area and the row after the group
+  each end up under the pointer in the other's layout, and the drag's two
+  answers write each other until React gives up. What that costs is the
+  transforms: while such a landing stands no row of the dragged row's own list
+  moves, the lifted row included, since dnd-kit has no index for that area in
+  that `SortableContext`. Which landing a drag holds is read off the row it is
+  over again only once the pointer or a key has moved the drag, because drawing
+  a row where it would land moves the rows it lands among and so hands dnd-kit
+  another row to be over, and the place after a group and the inside of one sit
+  near enough that each layout names the other.
   Nothing is written until the drop, so Escape changes nothing, and
   every word the drag says comes from the message catalog: what it picked up,
   where that would land, by label and place, and how to move it from the
   keyboard. An arrow key steps one row, and the pane scrolls along at once
   rather than smoothly where that step would take the row outside its view, so
-  every key is spent on a step. The one place that holds a drag up is a row
-  drawn into a group that holds no field: stepping down from there finds
-  nothing past the group, so the places below it take another drag or the More
-  menu. The rows give way in dnd-kit's own 200 ms, and stand where they end up
+  every key is spent on a step, including the step out of a group that holds no
+  field and on to the place after it. The rows give way in dnd-kit's own 200
+  ms, and stand where they end up
   at once where less motion was asked for:
   `DraggableComponent` hands `useSortable` no transition while
   `usePrefersReducedMotion`

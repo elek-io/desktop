@@ -244,7 +244,8 @@ export function FieldDefinitionsList<
         >
           {/* The rows as the drag draws them, which is where a dragged row
           would land: its own list while nothing is dragged, and the list a
-          dragged row crossed into while one is. */}
+          dragged row crossed into while one is, unless that list is a group
+          holding no field. */}
           {(rows) =>
             rows.map((row) => {
               const fieldDefinition = definitionOf.get(row.id);
