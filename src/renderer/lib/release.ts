@@ -221,7 +221,8 @@ export function bumpReason(
   // own. The change that drives the bump is a placeholder, since it is already
   // a sentence of the catalog. Its first letter is lowercased so it reads as
   // one sentence, which holds for an English and a German sentence alike, both
-  // of which open on an article.
+  // of which open on an article. A catalog test holds that of every sentence of
+  // the tables above, see tests/specs/i18n-catalog.spec.ts.
   if (driver === undefined) {
     // Nothing is classified at all, which is Core's patch for a `draft` only
     // ahead in commits.

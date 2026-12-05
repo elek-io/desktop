@@ -563,7 +563,7 @@ msgstr "Die Datei eines Assets wurde ersetzt"
 
 #: src/renderer/lib/release.ts
 msgid "An Asset's name or description changed"
-msgstr "Name oder Beschreibung eines Assets hat sich geändert"
+msgstr "Der Name oder die Beschreibung eines Assets hat sich geändert"
 
 #: src/renderer/components/forms/project-form.tsx
 msgid "An empty repository that supports Git LFS."

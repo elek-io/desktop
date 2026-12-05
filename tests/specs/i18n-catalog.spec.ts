@@ -99,6 +99,15 @@ async function germanMessages(): Promise<{ id: string; german: string }[]> {
     .filter((message) => message.id !== '');
 }
 
+/**
+ * The first word of a sentence after `bumpReason` lowered its first letter,
+ * which is the word the lowering can misspell.
+ */
+function openingWord(sentence: string): string {
+  const lowered = `${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
+  return lowered.split(/[\s,]/)[0] ?? '';
+}
+
 test.describe('The message catalog', () => {
   test('the lint rule refuses a user-facing literal outside the catalog', async () => {
     // Written to disk rather than linted from a string, because the renderer's
@@ -419,6 +428,61 @@ test.describe('The message catalog', () => {
         /^(A Collection|A Component|An Asset|An Entry) was removed$/.test(id)
       );
     expect(removed).toEqual([]);
+  });
+
+  test("a sentence a Release's reason splices opens with an article, in both languages", async () => {
+    // `bumpReason` lowercases the first letter of the change that drove the
+    // bump before splicing it into "This is a major Release, because
+    // {change}.", so a sentence opening with a word its language capitalizes
+    // on its own is misspelled there. German capitalizes every noun, which the
+    // English the message is keyed by does not, so the German of each of these
+    // sentences opens with an article as its English does.
+    const source = await readFile(
+      path.join(root, 'src/renderer/lib/release.ts'),
+      'utf8'
+    );
+    // The tables that describe a change, and nothing else of the file, so no
+    // other message is taken for a sentence the reason splices. A field's
+    // sentence splices its slug in, which the catalog keys as {slug}.
+    const tables = source.slice(
+      source.indexOf('const PROJECT_CHANGES'),
+      source.indexOf('export function describeReleaseChanges')
+    );
+    const ids = [...tables.matchAll(/(?:msg|t)`([^`]+)`/g)].map((match) =>
+      (match[1] ?? '').replace(/\$\{slug\}/g, '{slug}')
+    );
+    // One per change Core reports, so a table this stops finding fails here
+    // rather than passing on an empty list.
+    expect(ids.length).toBeGreaterThan(30);
+
+    // The words each language writes lowercase inside a sentence, which is
+    // what lowering the first letter may leave. A sentence that needs another
+    // one adds it here.
+    const english = ['a', 'an', 'the'];
+    const german = [
+      'das',
+      'der',
+      'die',
+      'den',
+      'dem',
+      'des',
+      'ein',
+      'eine',
+      'einen',
+      'einem',
+      'eines',
+      'einer',
+    ];
+
+    const messages = await germanMessages();
+    for (const id of ids) {
+      const message = messages.find((message) => message.id === id);
+      expect(message, id).toBeDefined();
+      expect(english, id).toContain(openingWord(id));
+      expect(german, message?.german).toContain(
+        openingWord(message?.german ?? '')
+      );
+    }
   });
 
   test('the English names a Collection and a Component as the domain words they are', async () => {
