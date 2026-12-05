@@ -187,8 +187,12 @@ export function CollectionForm({
       onSubmit={onFormSubmit}
       blockedBy={blocked}
       unsavedChangesTitle={unsavedChangesTitle}
-      className="flex min-h-0 flex-1"
-      fieldsetClassName="flex min-h-0 w-full flex-1"
+      // `min-w-0` on both, or the form cannot shrink below what its panes
+      // measure and the pane of the chosen field is pushed out of the panel at
+      // ci's smallest window. A `fieldset` is `min-inline-size: min-content` by
+      // default, so the fieldset needs it as much as the form does.
+      className="flex min-h-0 min-w-0 flex-1"
+      fieldsetClassName="flex min-h-0 w-full min-w-0 flex-1"
     >
       <Panes>
         {/* The settings are what the screen is about, so they are the one main
