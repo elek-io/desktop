@@ -19,6 +19,9 @@ const root = path.resolve(import.meta.dirname, '../..');
 
 test.describe('The field registry', () => {
   test('a field type without a folder fails the type check', async () => {
+    // A whole type check runs in here, which takes seconds rather than
+    // milliseconds and has gone past a test's own budget on the slowest runner.
+    test.slow();
     // The registry as it would read with one type's folder missing. Written to
     // disk rather than checked from a string, because what is under test is the
     // project's own type check.

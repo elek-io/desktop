@@ -315,6 +315,9 @@ test.describe('The words for a refused Value', () => {
   });
 
   test('an issue code without words fails the type check', async () => {
+    // A whole type check runs in here, which takes seconds rather than
+    // milliseconds and has gone past a test's own budget on the slowest runner.
+    test.slow();
     // The map as it would read with one code's words missing. Written to disk
     // rather than checked from a string, because what is under test is the
     // project's own type check.

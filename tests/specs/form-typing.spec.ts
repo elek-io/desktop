@@ -54,6 +54,9 @@ async function probeOf({
 
 test.describe('A form of settings', () => {
   test("a misspelled name in a Collection's settings fails the type check", async () => {
+    // A whole type check runs in here, which takes seconds rather than
+    // milliseconds and has gone past a test's own budget on the slowest runner.
+    test.slow();
     const probe = await probeOf({
       file: 'src/renderer/components/forms/collection-form.tsx',
       probeName: 'collectionFormProbe.tsx',
@@ -91,6 +94,9 @@ test.describe('A form of settings', () => {
   });
 
   test("a misspelled name in a Component's settings fails the type check", async () => {
+    // A whole type check runs in here, which takes seconds rather than
+    // milliseconds and has gone past a test's own budget on the slowest runner.
+    test.slow();
     const probe = await probeOf({
       file: 'src/renderer/components/forms/component-form.tsx',
       probeName: 'componentFormProbe.tsx',
@@ -121,6 +127,9 @@ test.describe('A form of settings', () => {
   });
 
   test("a misspelled key in a field's settings fails the type check", async () => {
+    // A whole type check runs in here, which takes seconds rather than
+    // milliseconds and has gone past a test's own budget on the slowest runner.
+    test.slow();
     const probe = await probeOf({
       file: 'src/renderer/components/forms/field-definition-editor.tsx',
       probeName: 'fieldDefinitionEditorProbe.tsx',
