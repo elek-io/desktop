@@ -538,10 +538,18 @@ test.describe('Collections', () => {
           popupBottom: content.getBoundingClientRect().bottom,
         };
       });
+      // Both edges carry one pixel of slack. A popup is placed at the whole
+      // pixel of the display, while the trigger it is placed against ends on a
+      // fraction of one, so the two edges that should meet are read up to one
+      // pixel apart without the popup covering the trigger or leaving the
+      // window.
+      const onThePixelGrid = 1;
       expect(measured.popupTop, theme).toBeGreaterThanOrEqual(
-        measured.triggerBottom
+        measured.triggerBottom - onThePixelGrid
       );
-      expect(measured.popupBottom, theme).toBeLessThanOrEqual(measured.window);
+      expect(measured.popupBottom, theme).toBeLessThanOrEqual(
+        measured.window + onThePixelGrid
+      );
       await mainWindow.keyboard.press('Escape');
     }
   });
