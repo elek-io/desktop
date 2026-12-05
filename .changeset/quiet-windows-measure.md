@@ -4,7 +4,7 @@
 
 Keep every screen inside the smallest window, in German too.
 
-The smallest window elek.io Desktop opens at, 1168 by 560 px, was measured again now that every screen is drawn the new way. Every screen and every dialog was walked at that size in English and in German, in light and in dark mode, and the window was stepped down from there in 8 px. 1168 px wide is where it stops: at 1160 px an Entry's editor no longer fits between the list of its Collection and its History. Nothing stops holding as the window gets lower, because each pane scrolls once the window is lower than what it holds.
+The smallest window elek.io Desktop opens at, 1168 by 560 px, was measured again now that every screen is drawn the new way. Every screen and every dialog was walked at that size in English and in German, in light and in dark mode, and the window was stepped down from there in 8 px. 1168 px wide is where it stops: at 1160 px an Entry's editor no longer fits between the list of its Collection and its History. Nothing stops holding as the window gets lower, down to 408 px, as far as the measurement went, because each pane scrolls once the window is lower than what it holds.
 
 Two things did not hold at that size, and now do:
 

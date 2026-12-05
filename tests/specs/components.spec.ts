@@ -1924,7 +1924,10 @@ test.describe('Components', () => {
     expect(bounds.places).toBe(3);
     expect(bounds.clippedPlaces).toStrictEqual([]);
     expect(bounds.scrollsSideways).toBe(false);
-    expect(bounds.height).toBeLessThanOrEqual(528);
+    // The dialog's own height is read to the sub-pixel, which a scaled display
+    // lands just over a whole one, so the budget carries the same half pixel
+    // the reads of its edges do.
+    expect(bounds.height).toBeLessThanOrEqual(528.5);
 
     // And the loss goes in for every section, the nested one included.
     await dialog

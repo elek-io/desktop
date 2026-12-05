@@ -334,7 +334,7 @@ export async function seedTheApp(page: Page, filePath: string): Promise<Seed> {
   });
   const values = {
     title: stringValue(both(WALKED.entry, WALKED.entry)),
-    // The German slug is the longest a field holds here, which is what the
+    // A German slug longer than the input it stands in, which is what the
     // design measured the input of a slug against.
     permalink: stringValue(
       both('two-halls-one-roof', 'zwei-hallen-ein-dach-und-eine-werkstatt-dazu')

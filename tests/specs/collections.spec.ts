@@ -3517,10 +3517,17 @@ test.describe('Collections', () => {
       });
 
       // The body is what scrolls, so the buttons stand inside the window
-      // rather than below its edge.
+      // rather than below its edge. Each edge is read to the sub-pixel, which
+      // a scaled display lands just over a whole one, so each budget carries
+      // the same half pixel the reads of a dialog's edges do.
+      const subPixel = 0.5;
       expect(measured.scrolls, theme).toBe(true);
-      expect(measured.footer, theme).toBeLessThanOrEqual(measured.window);
-      expect(measured.dialog, theme).toBeLessThanOrEqual(measured.window);
+      expect(measured.footer, theme).toBeLessThanOrEqual(
+        measured.window + subPixel
+      );
+      expect(measured.dialog, theme).toBeLessThanOrEqual(
+        measured.window + subPixel
+      );
 
       // Focus went into the dialog, and Cancel hands it back to the button it
       // was opened from.
