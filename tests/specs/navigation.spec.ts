@@ -788,6 +788,11 @@ test.describe("A Project's sidebar", () => {
             )
           ),
           scrolls: content.scrollHeight > content.clientHeight,
+          // How it scrolls, rather than only that there is more than fits:
+          // a list that hides what is past its edge keeps every row at its own
+          // height too, and nothing but this says whether it can be scrolled
+          // to at all.
+          scrollable: getComputedStyle(content).overflowY,
           above: getComputedStyle(content, '::before').opacity,
           below: getComputedStyle(content, '::after').opacity,
           cue: getComputedStyle(content, '::after').backgroundColor,
@@ -800,6 +805,7 @@ test.describe("A Project's sidebar", () => {
       // Every row keeps the 32 px it is drawn at, and the list scrolls instead.
       expect(atTop.rowHeights, theme).toEqual([32]);
       expect(atTop.scrolls, theme).toBe(true);
+      expect(atTop.scrollable, theme).toBe('auto');
 
       // Nothing sits above the first row yet, and the rule at the bottom says
       // the list continues past it. It is the border color in both themes.
