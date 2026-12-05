@@ -1,10 +1,23 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
+  componentValueSchema,
   supportedLanguageSchema,
+  uuid,
+  valueSchema,
   type Collection,
+  type ComponentItem,
+  type ComponentValue,
+  type CreateEntryProps,
+  type DynamicFieldDefinition,
+  type FieldDefinition,
   type MdAstRoot,
 } from '@elek-io/core';
 
@@ -33,6 +46,7 @@ import {
   selectFieldDefinition,
   slugFieldDefinition,
   telephoneFieldDefinition,
+  textareaFieldDefinition,
   textFieldDefinition,
   timeFieldDefinition,
   toggleFieldDefinition,
@@ -45,10 +59,12 @@ import {
 } from '../helpers/component.js';
 import {
   assetReferenceValue,
+  assetReferencesValuePerLanguage,
   booleanValue,
   chooseLanguage,
   componentValue,
   createEntryViaIpc,
+  entryReferencesValuePerLanguage,
   entryRow,
   fillEntryForm,
   keystrokeCosts,
@@ -56,7 +72,9 @@ import {
   listEntriesViaIpc,
   markdownEditorSurface,
   markdownValue,
+  mdAstParagraph,
   median,
+  numberValue,
   navigateToEntryCreate,
   navigateToEntryUpdate,
   readEntryViaIpc,
@@ -66,7 +84,12 @@ import {
   updateEntryViaIpc,
 } from '../helpers/entry.js';
 import { errorScreenTitle } from '../helpers/error.js';
-import { stubCoreReject, stubCoreRejectWithType } from '../helpers/ipc.js';
+import {
+  recordedCoreCalls,
+  stubCoreReject,
+  stubCoreRejectWithType,
+  stubCoreRecord,
+} from '../helpers/ipc.js';
 import { bootOnHash, mainPanel, reloadWindow } from '../helpers/navigation.js';
 import {
   addProjectLanguageViaIpc,
@@ -77,8 +100,10 @@ import { setTheme } from '../helpers/theme.js';
 import { setUserViaIpc } from '../helpers/user.js';
 import {
   MINIMUM_WINDOW_SIZE,
+  recordUnsavedChangesClaims,
   resizeWindow,
   waitForLayout,
+  waitForUnsavedChangesClaim,
   windowSize,
 } from '../helpers/window.js';
 
@@ -3589,5 +3614,527 @@ test.describe('An Entry in three panes', () => {
     // And the field itself says why, in the language it was refused in.
     await chooseLanguage(mainWindow, 'de');
     await expectErrorOf(mainWindow, 'Title').toBe('Use at least 3 characters.');
+  });
+});
+
+/**
+ * How many options a select draws as a list of radio buttons, which is what the
+ * two selects of the fixture below sit one under and one over.
+ *
+ * Three rather than two, so a Value can be changed to an option neither
+ * language held and still be told apart from the other language's.
+ */
+const FEW_SELECT_OPTIONS = [
+  { value: 'primary', label: { en: 'Primary', de: 'Primary' } },
+  { value: 'outline', label: { en: 'Outline', de: 'Outline' } },
+  { value: 'ghost', label: { en: 'Ghost', de: 'Ghost' } },
+];
+
+/** Eight options, which is the first length drawn as a dropdown with a filter. */
+const MANY_SELECT_OPTIONS = Array.from({ length: 8 }, (_unused, index) => {
+  const place = String(index + 1);
+  return {
+    value: `tone-${place}`,
+    label: { en: `Tone ${place}`, de: `Tone ${place}` },
+  };
+});
+
+/**
+ * Every field type as one list of field definitions, each labelled by the place
+ * it sits in, so the same type can be addressed at each of the places an Entry
+ * holds one.
+ *
+ * A label reads the same in both languages, so one name finds a field whichever
+ * language the Entry is open in and only the Values differ between them. Core
+ * wants every language of the Project present, which is why each is written
+ * twice. The same holds for the options of the two selects, so a chosen option
+ * says which Value a field holds rather than which language is on screen.
+ *
+ * The field that holds the sections is passed in, since which Components a
+ * section may be built from differs per place. A Component carries no slug
+ * field, because Core refuses one there, so that one type stands at the top
+ * level alone.
+ */
+function everyFieldTypeAt(props: {
+  place: string;
+  sections: DynamicFieldDefinition;
+  relatedCollectionId: string;
+  /** Whether these fields belong to a Component rather than to a Collection. */
+  inAComponent: boolean;
+}): FieldDefinition[] {
+  const { place, sections, relatedCollectionId, inAComponent } = props;
+  const label = (words: string): { en: string; de: string } => ({
+    en: `${place} ${words}`,
+    de: `${place} ${words}`,
+  });
+
+  return [
+    textFieldDefinition({ slug: 'title', label: label('title') }),
+    textareaFieldDefinition({ slug: 'teaser', label: label('teaser') }),
+    emailFieldDefinition({ slug: 'email', label: label('email') }),
+    urlFieldDefinition({ slug: 'homepage', label: label('homepage') }),
+    telephoneFieldDefinition({ slug: 'hotline', label: label('hotline') }),
+    ipv4FieldDefinition({ slug: 'server', label: label('server') }),
+    ...(inAComponent
+      ? []
+      : [slugFieldDefinition({ slug: 'handle', label: label('handle') })]),
+    numberFieldDefinition({
+      slug: 'rating',
+      label: label('rating'),
+      min: null,
+      max: null,
+    }),
+    rangeFieldDefinition({ slug: 'level', label: label('level') }),
+    toggleFieldDefinition({ slug: 'featured', label: label('featured') }),
+    dateFieldDefinition({ slug: 'published', label: label('published') }),
+    datetimeFieldDefinition({ slug: 'event-at', label: label('event at') }),
+    timeFieldDefinition({ slug: 'opens-at', label: label('opens at') }),
+    // Required, so neither select offers None and neither can be emptied
+    // again once it holds an option.
+    selectFieldDefinition({
+      slug: 'style',
+      label: label('style'),
+      isRequired: true,
+      options: FEW_SELECT_OPTIONS,
+    }),
+    selectFieldDefinition({
+      slug: 'tone',
+      label: label('tone'),
+      isRequired: true,
+      options: MANY_SELECT_OPTIONS,
+    }),
+    markdownFieldDefinition({ slug: 'body', label: label('body') }),
+    assetFieldDefinition({ slug: 'logo', label: label('logo') }),
+    referenceFieldDefinition({
+      slug: 'related',
+      label: label('related'),
+      isRequired: true,
+      ofCollections: [relatedCollectionId],
+    }),
+    sections,
+  ];
+}
+
+/**
+ * One Value per field type, different in each of the Project's two languages,
+ * which is what makes a switch that draws or writes the wrong language's Value
+ * show up rather than pass for the right one.
+ *
+ * `place` names what the Values read as and `digit` tells them apart, so every
+ * field of the Entry holds something of its own, section by section. `logo` and
+ * `related` name the Asset and the Entry each language points at, and the
+ * sections come in under their own slug, because the dynamic field is the one
+ * type whose Value belongs to no language at all.
+ */
+function everyValueAt(props: {
+  place: string;
+  digit: 1 | 2 | 3 | 4;
+  logo: { en: string; de: string };
+  related: { collectionId: string; en: string; de: string };
+  sections: Record<string, ComponentValue>;
+  inAComponent: boolean;
+}): CreateEntryProps['values'] {
+  const { place, digit, logo, related, sections, inAComponent } = props;
+  // The same words, in the form a slug or an address takes.
+  const mark = place.toLowerCase().replaceAll(' ', '-');
+  const at = String(digit);
+
+  return {
+    title: stringValue({ en: `${place} title EN`, de: `${place} title DE` }),
+    teaser: stringValue({ en: `${place} teaser EN`, de: `${place} teaser DE` }),
+    email: stringValue({ en: `${mark}-en@elek.io`, de: `${mark}-de@elek.io` }),
+    homepage: stringValue({
+      en: `https://elek.io/${mark}-en`,
+      de: `https://elek.io/${mark}-de`,
+    }),
+    // E.164, which takes a leading plus, a country code and no spaces.
+    hotline: stringValue({ en: `+49301${at}0001`, de: `+49302${at}0002` }),
+    server: stringValue({ en: `10.0.${at}.1`, de: `10.0.${at}.2` }),
+    ...(inAComponent
+      ? {}
+      : { handle: stringValue({ en: `${mark}-en`, de: `${mark}-de` }) }),
+    rating: numberValue({ en: digit * 10 + 1, de: digit * 10 + 2 }),
+    // Inside the range's own domain of 0 to 10.
+    level: numberValue({ en: digit, de: digit + 5 }),
+    featured: booleanValue({ en: true, de: false }),
+    published: temporalValue({ en: `2026-0${at}-05`, de: `2026-0${at}-06` }),
+    'event-at': temporalValue({
+      en: `2026-0${at}-05T09:30:00.000Z`,
+      de: `2026-0${at}-06T10:30:00.000Z`,
+    }),
+    'opens-at': temporalValue({ en: `0${at}:30:00`, de: `1${at}:30:00` }),
+    style: stringValue({ en: 'primary', de: 'outline' }),
+    tone: stringValue({ en: 'tone-1', de: 'tone-7' }),
+    body: markdownValue({
+      en: mdAstParagraph(`${place} body EN`),
+      de: mdAstParagraph(`${place} body DE`),
+    }),
+    logo: assetReferencesValuePerLanguage({ en: [logo.en], de: [logo.de] }),
+    related: entryReferencesValuePerLanguage(related.collectionId, {
+      en: [related.en],
+      de: [related.de],
+    }),
+    ...sections,
+  };
+}
+
+/**
+ * A Project of two languages holding one Entry of every field type three times
+ * over: at the top level, inside a section, and inside a list of two sections
+ * within that section.
+ *
+ * The sections come from the dynamic field: the Collection's own holds one
+ * section built from a Component whose own dynamic field holds two built from
+ * another. Those two hold Values of their own, so a Value written into the
+ * wrong one of them shows up. The innermost dynamic field holds no section,
+ * which is what keeps the nesting from going on forever, and it is still drawn,
+ * so every type a Component may hold stands at all three places.
+ */
+async function anEntryOfEveryFieldType(
+  page: Page,
+  testInfo: TestInfo
+): Promise<{ projectId: string; collectionId: string; entryId: string }> {
+  await setUserViaIpc(page);
+  const project = await createProjectViaIpc(page, {
+    settings: { language: { default: 'en', supported: ['en', 'de'] } },
+  });
+  // One Asset and one Entry per language, so even a Value that names another
+  // object of the Project differs between the two.
+  const englishLogo = await createAssetViaIpc(page, {
+    projectId: project.id,
+    filePath: makeTempFile(testInfo, 'english.png', pngBytes),
+    name: 'English logo',
+  });
+  const germanLogo = await createAssetViaIpc(page, {
+    projectId: project.id,
+    filePath: makeTempFile(testInfo, 'german.png', pngBytes),
+    name: 'German logo',
+  });
+  const team = await createCollectionViaIpc(page, {
+    projectId: project.id,
+    name: {
+      singular: { en: 'Team member', de: 'Teammitglied' },
+      plural: { en: 'Team', de: 'Team' },
+    },
+    slug: { singular: 'team-member', plural: 'team' },
+    description: { en: 'The team', de: 'Das Team' },
+    fieldDefinitions: [
+      textFieldDefinition({ label: { en: 'Name', de: 'Name' } }),
+    ],
+  });
+  const mara = await createEntryViaIpc(page, {
+    projectId: project.id,
+    collectionId: team.id,
+    values: { title: stringValue({ en: 'Mara Klein', de: 'Mara Klein' }) },
+  });
+  const jonas = await createEntryViaIpc(page, {
+    projectId: project.id,
+    collectionId: team.id,
+    values: { title: stringValue({ en: 'Jonas Brandt', de: 'Jonas Brandt' }) },
+  });
+  const node = await createComponentViaIpc(page, {
+    projectId: project.id,
+    name: { en: 'Node', de: 'Node' },
+    slug: 'node',
+    fieldDefinitions: everyFieldTypeAt({
+      place: 'Node',
+      sections: dynamicFieldDefinition({
+        slug: 'deeper',
+        label: { en: 'Node deeper', de: 'Node deeper' },
+      }),
+      relatedCollectionId: team.id,
+      inAComponent: true,
+    }),
+  });
+  const block = await createComponentViaIpc(page, {
+    projectId: project.id,
+    name: { en: 'Block', de: 'Block' },
+    slug: 'block',
+    fieldDefinitions: everyFieldTypeAt({
+      place: 'Block',
+      sections: dynamicFieldDefinition({
+        slug: 'nodes',
+        label: { en: 'Block nodes', de: 'Block nodes' },
+        ofComponents: [node.id],
+      }),
+      relatedCollectionId: team.id,
+      inAComponent: true,
+    }),
+  });
+  const collection = await createCollectionViaIpc(page, {
+    projectId: project.id,
+    name: {
+      singular: { en: 'Page', de: 'Seite' },
+      plural: { en: 'Pages', de: 'Seiten' },
+    },
+    slug: { singular: 'page', plural: 'pages' },
+    description: { en: 'Pages', de: 'Seiten' },
+    fieldDefinitions: everyFieldTypeAt({
+      place: 'Page',
+      sections: dynamicFieldDefinition({
+        slug: 'sections',
+        label: { en: 'Page sections', de: 'Page sections' },
+        ofComponents: [block.id],
+      }),
+      relatedCollectionId: team.id,
+      inAComponent: false,
+    }),
+  });
+
+  const logo = { en: englishLogo.id, de: germanLogo.id };
+  const related = { collectionId: team.id, en: mara.id, de: jonas.id };
+  const aNode = (place: string, digit: 3 | 4): ComponentItem => ({
+    id: uuid(),
+    componentId: node.id,
+    values: everyValueAt({
+      place,
+      digit,
+      logo,
+      related,
+      inAComponent: true,
+      sections: { deeper: componentValue([]) },
+    }),
+  });
+  const entry = await createEntryViaIpc(page, {
+    projectId: project.id,
+    collectionId: collection.id,
+    values: everyValueAt({
+      place: 'Page',
+      digit: 1,
+      logo,
+      related,
+      inAComponent: false,
+      sections: {
+        sections: componentValue([
+          {
+            componentId: block.id,
+            values: everyValueAt({
+              place: 'Block',
+              digit: 2,
+              logo,
+              related,
+              inAComponent: true,
+              sections: {
+                nodes: componentValue([aNode('Node', 3), aNode('Node two', 4)]),
+              },
+            }),
+          },
+        ]),
+      },
+    }),
+  });
+
+  return {
+    projectId: project.id,
+    collectionId: collection.id,
+    entryId: entry.id,
+  };
+}
+
+/**
+ * The Values of one section of the field `slug`, read through Core's own schema
+ * rather than asserted to be a list of sections.
+ *
+ * The Values inside a section are typed as whatever the Component it is built
+ * from defines, which is why a read of one goes through the schema. `at` is the
+ * section's own place in the list, counted from zero.
+ */
+function sectionOf(
+  values: Record<string, unknown>,
+  slug: string,
+  at = 0
+): Record<string, unknown> {
+  const section = componentValueSchema.parse(values[slug]).content[at];
+
+  if (section === undefined) {
+    throw new Error(`The field "${slug}" holds no section at ${String(at)}`);
+  }
+  return section.values;
+}
+
+/** What one Value of them holds, per language, through the same schema. */
+function contentOf(values: Record<string, unknown>, slug: string): unknown {
+  return valueSchema.parse(values[slug]).content;
+}
+
+test.describe('A language switch of an Entry', () => {
+  test('leaves every stored Value as it is while nothing is typed', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    // Slow on purpose: the Entry below is the largest the suite seeds, and the
+    // editor is opened three ways with a switch and a switch back in each.
+    test.slow();
+    const ids = await anEntryOfEveryFieldType(mainWindow, testInfo);
+    const read = { ...ids, id: ids.entryId };
+    const stored = await readEntryViaIpc(mainWindow, read);
+    // Watched before the editor opens, so every claim the window makes about
+    // what is unsaved is on the record.
+    await recordUnsavedChangesClaims(electronApp);
+
+    // The innermost field, so waiting for it waits for the whole Entry: every
+    // field type at the top level, in its section and in the list inside it.
+    const innermost = mainWindow.getByLabel('Node title', { exact: true });
+    const save = mainWindow.getByRole('button', { name: 'Save', exact: true });
+    const blocked = mainWindow.locator('[data-slot="form-blocked-reason"]');
+    // Save is off because nothing changed rather than because a Value is
+    // missing, which the row below it says nothing of.
+    const nothingToSave = async (where: string): Promise<void> => {
+      await expect(blocked, where).toBeHidden();
+      await expect(save, where).toBeDisabled();
+    };
+    // German and back, with nothing typed, reading Save at every step. The
+    // first field of the innermost section says which language is drawn.
+    const switchAndBack = async (opened: string): Promise<void> => {
+      await expect(innermost.first(), opened).toHaveValue('Node title EN');
+      await nothingToSave(`before the switch, ${opened}`);
+      await chooseLanguage(mainWindow, 'de');
+      await expect(innermost.first(), opened).toHaveValue('Node title DE');
+      await nothingToSave(`in German, ${opened}`);
+      await chooseLanguage(mainWindow, 'en');
+      await expect(innermost.first(), opened).toHaveValue('Node title EN');
+      await nothingToSave(`back in English, ${opened}`);
+    };
+
+    // From the list of Entries, which is the way in that draws the editor
+    // before the Entry's own read has landed.
+    await navigateToCollection(mainWindow, ids);
+    await entryRow(mainWindow, 'Page title EN').click();
+    await switchAndBack('opened from the list');
+
+    // By its own address.
+    await navigateToEntryUpdate(mainWindow, ids);
+    await switchAndBack('opened by its address');
+
+    // And after a reload of the window, which boots the app on the Entry.
+    await reloadWindow(mainWindow);
+    await switchAndBack('after a reload');
+
+    // Nothing reaches Core however the submit is raised, since Save is off:
+    // Enter in a field and a press on Save alike. The channel in front of Core
+    // is the seam that records it.
+    await stubCoreRecord(electronApp, 'core:entries:update');
+    await mainWindow.getByLabel('Page title', { exact: true }).press('Enter');
+    // Forced, since the control is `aria-disabled` rather than `disabled` and
+    // so still takes a click, which is the press this has to raise.
+    await save.click({ force: true });
+
+    // The window is told there is nothing unsaved, so closing it and quitting
+    // ask nothing either, which the main process decides on that claim.
+    await waitForUnsavedChangesClaim(electronApp, false);
+
+    // And leaving the page asks nothing, because there is nothing to lose. The
+    // question would hold the navigation, so the Projects page standing is
+    // half of it.
+    await mainWindow
+      .getByRole('banner')
+      .getByRole('link', { name: 'elek.io Desktop, Projects' })
+      .click();
+    await expect(mainWindow).toHaveURL((url) => url.hash === '#/projects');
+    await expect(
+      mainWindow.locator('[data-slot="discard-changes-dialog"]')
+    ).toHaveCount(0);
+
+    // Read after that, so a submit on its way to Core had the whole navigation
+    // to arrive in.
+    expect(await recordedCoreCalls(electronApp)).toEqual([]);
+    const after = await readEntryViaIpc(mainWindow, read);
+    expect(after.values).toEqual(stored.values);
+  });
+
+  test('stores what is typed and chosen after a switch in the language on screen only', async ({
+    mainWindow,
+  }, testInfo) => {
+    // Slow on purpose: the same Entry, whose seeding runs Git for three
+    // Collections, two Components, two Assets and three Entries.
+    test.slow();
+    const ids = await anEntryOfEveryFieldType(mainWindow, testInfo);
+    const read = { ...ids, id: ids.entryId };
+
+    await navigateToEntryUpdate(mainWindow, ids);
+    const pageTitle = mainWindow.getByLabel('Page title', { exact: true });
+    const blockTeaser = mainWindow.getByLabel('Block teaser', { exact: true });
+    // The first of the two sections of the innermost list, which is the one
+    // the choice below is made in.
+    const nodeStyle = mainWindow
+      .getByRole('radiogroup', { name: 'Node style' })
+      .first();
+    const pageTone = mainWindow.getByRole('combobox', { name: 'Page tone' });
+    await expect(
+      mainWindow.getByLabel('Node title', { exact: true }).first()
+    ).toHaveValue('Node title EN');
+    await chooseLanguage(mainWindow, 'de');
+    await expect(pageTitle).toHaveValue('Page title DE');
+
+    // Typed at the top level and in the section, chosen in the list inside
+    // that section and at the top level, which drives both shapes of a select.
+    await pageTitle.fill('Page title DE, typed again');
+    await blockTeaser.fill('Block teaser DE, typed again');
+    await nodeStyle.getByRole('radio', { name: 'Ghost' }).click();
+    await pageTone.click();
+    await mainWindow
+      .getByRole('combobox', { name: 'Filter options' })
+      .fill('Tone 3');
+    await mainWindow.getByRole('option', { name: 'Tone 3' }).click();
+
+    const save = mainWindow.getByRole('button', { name: 'Save', exact: true });
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(mainWindow.getByText('Entry saved')).toBeVisible();
+
+    // Each of the four is stored in German alone, with the English Value it
+    // was translated from left as it was.
+    const after = await readEntryViaIpc(mainWindow, read);
+    const section = sectionOf(after.values, 'sections');
+    const node = sectionOf(section, 'nodes');
+    expect(contentOf(after.values, 'title')).toEqual({
+      en: 'Page title EN',
+      de: 'Page title DE, typed again',
+    });
+    expect(contentOf(section, 'teaser')).toEqual({
+      en: 'Block teaser EN',
+      de: 'Block teaser DE, typed again',
+    });
+    expect(contentOf(node, 'style')).toEqual({ en: 'primary', de: 'ghost' });
+    expect(contentOf(after.values, 'tone')).toEqual({
+      en: 'tone-1',
+      de: 'tone-3',
+    });
+
+    // The same field type at every other place keeps what it held, so a change
+    // made at one of them reaches no other: not the places above it, and not
+    // the section beside it in the same list.
+    const other = sectionOf(section, 'nodes', 1);
+    expect(contentOf(after.values, 'style')).toEqual({
+      en: 'primary',
+      de: 'outline',
+    });
+    expect(contentOf(section, 'style')).toEqual({
+      en: 'primary',
+      de: 'outline',
+    });
+    expect(contentOf(other, 'style')).toEqual({
+      en: 'primary',
+      de: 'outline',
+    });
+    expect(contentOf(section, 'tone')).toEqual({ en: 'tone-1', de: 'tone-7' });
+    expect(contentOf(node, 'title')).toEqual({
+      en: 'Node title EN',
+      de: 'Node title DE',
+    });
+    expect(contentOf(other, 'title')).toEqual({
+      en: 'Node two title EN',
+      de: 'Node two title DE',
+    });
+
+    // And the screen says the same: back in English every one of the four
+    // reads as it was stored.
+    await chooseLanguage(mainWindow, 'en');
+    await expect(pageTitle).toHaveValue('Page title EN');
+    await expect(blockTeaser).toHaveValue('Block teaser EN');
+    await expect(
+      nodeStyle.getByRole('radio', { name: 'Primary' })
+    ).toHaveAttribute('aria-checked', 'true');
+    await expect(pageTone).toHaveText('Tone 1');
   });
 });
