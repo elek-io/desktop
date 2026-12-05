@@ -1,152 +1,266 @@
-import { type ReactElement } from 'react';
+import { plural } from '@lingui/core/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { type ReactElement, type ReactNode } from 'react';
+import { type SubmitHandler, type UseFormReturn } from 'react-hook-form';
+import { type z } from 'zod';
+
 import {
-  type FieldPath,
-  type FieldValues,
-  type SubmitHandler,
-  type UseFormReturn,
-} from 'react-hook-form';
-
-import { FieldDefinitionsEditor } from '@renderer/components/forms/field-definitions-editor';
-import { AppForm } from '@renderer/components/ui/app-form';
+  FieldDefinitionsList,
+  FieldDefinitionsPane,
+} from '@renderer/components/forms/field-definitions-editor';
+import { LanguageSwitch } from '@renderer/components/language-switch';
+import { Pane, PaneHead, Panes } from '@renderer/components/pane';
 import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormInputField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  TranslatableFormInputField,
-  TranslatableFormTextareaField,
-} from '@renderer/components/ui/form';
+  AppField,
+  AppForm,
+  FormActions,
+} from '@renderer/components/ui/app-form';
+import {
+  TextareaControl,
+  TextControl,
+} from '@renderer/components/ui/field-controls';
+import { ScrollArea } from '@renderer/components/ui/scroll-area';
+import { type DefinitionsEditorState } from '@renderer/hooks/useDefinitionsEditor';
+import { uniqueNote } from '@renderer/lib/fieldRules';
+import { cn } from '@renderer/lib/utils';
+import { paneDividerVariants } from '@renderer/lib/variants';
 
-import { type Project } from '@elek-io/core';
-
-// TFieldValues is the schema input (loose), TTransformedValues the schema output
-// handleSubmit yields. See contributing/renderer/forms.md#form-typing.
-interface ComponentFormProps<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues,
-> {
-  componentForm: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
-  project: Project;
-  children?: React.ReactNode;
-  isViewOnly?: boolean;
-  onFormSubmit?: SubmitHandler<TTransformedValues>;
-  /**
-   * Associates the form with a submit button rendered outside it (in the page
-   * header via `Page`'s `actions`). That button carries `type="submit"` and the
-   * same `form={id}`, so it submits this form from outside its subtree.
-   */
-  id?: string;
-}
+import {
+  type CreateComponentProps,
+  type getCreateComponentSchemaFromLanguages,
+  type Project,
+  type SupportedLanguage,
+} from '@elek-io/core';
 
 /**
- * Shared form body of a Component: its name, slug and description, then its
- * field definitions through the editor a Collection uses too.
- *
- * Generic over the form values, because the create (`projectId`), update
- * (`id`) and view-only shapes diverge and cannot be one union prop. Only the
- * field names are asserted as paths, never the whole form, so the cast
- * guardrail stays intact. See contributing/renderer/forms.md#form-typing.
+ * A Component's settings as the form holds them, which is the input of Core's
+ * own create schema. An update carries the Component's id beside the save
+ * rather than in a field, so creating one and changing one are the same shape
+ * and every name this screen binds is checked against it, see
+ * contributing/renderer/forms.md#form-typing.
  */
-export function ComponentForm<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues,
->({
+export type ComponentSettingsValues = z.input<
+  ReturnType<typeof getCreateComponentSchemaFromLanguages>
+>;
+
+// A Component's settings: one page with its name, its slug and its
+// description, then the fields it defines as editors see them, and the pane of
+// 296 px beside them. It stands beside the list of Components, which is what
+// opens it.
+//
+// Laid out like a Collection's settings, which ci's rule for Components asks
+// of it, and the whole screen stands inside the one form it is saved from, so
+// the pane beside the fields edits the same unsaved state the fields do and
+// the page has one Save, see
+// contributing/renderer/forms.md#a-components-settings.
+
+interface ComponentFormProps {
+  componentForm: UseFormReturn<
+    ComponentSettingsValues,
+    unknown,
+    CreateComponentProps
+  >;
+  project: Project;
+  /**
+   * The Core schema this form checks against, which its fields read their own
+   * rules off, so no limit Core sets is written out here.
+   */
+  schema: unknown;
+  /** The field definitions of this form, with which of them is open. */
+  definitions: DefinitionsEditorState;
+  /** The page's title, which the question before losing changes names too. */
+  title: string;
+  /** The screen's one primary button. */
+  submit: ReactNode;
+  /** The More menu beside it, which a Component that exists carries. */
+  more?: ReactNode;
+  /** The language every name, label and description is edited in. */
+  language: SupportedLanguage;
+  onLanguageChange: (language: SupportedLanguage) => void;
+  /** How many texts each language is still missing. */
+  missingByLanguage: Map<SupportedLanguage, number>;
+  /** Why the Component cannot be saved yet, see `AppForm`. */
+  blockedBy?: string | undefined;
+  onFormSubmit?: SubmitHandler<CreateComponentProps>;
+  /** The page's title, which turns the leave guard on, see `AppForm`. */
+  unsavedChangesTitle?: string | undefined;
+}
+
+export function ComponentForm({
   componentForm,
   project,
-  children,
-  isViewOnly = false,
+  schema,
+  definitions,
+  title,
+  submit,
+  more,
+  language,
+  onLanguageChange,
+  missingByLanguage,
+  blockedBy,
   onFormSubmit = () => {},
-  id,
-}: ComponentFormProps<TFieldValues, TTransformedValues>): ReactElement {
-  const defaultLanguage = project.settings.language.default;
-  const path = (name: string): FieldPath<TFieldValues> =>
-    name as FieldPath<TFieldValues>;
+  unsavedChangesTitle,
+}: ComponentFormProps): ReactElement {
+  const { t } = useLingui();
+  const supportedLanguages = project.settings.language.supported;
+  // A slug has to be unique within the Project, which Core enforces where it
+  // saves rather than in the schema, so the field says it beside what the
+  // schema says.
+  const unique = [uniqueNote()];
+  // Whether the pane beside the fields has anything to show, which is what
+  // decides if the screen draws a third pane at all.
+  const hasPane =
+    definitions.isAddingField ||
+    definitions.chosen !== undefined ||
+    definitions.chosenGroup !== undefined;
 
   return (
     <AppForm
       form={componentForm}
+      schema={schema}
       onSubmit={onFormSubmit}
-      id={id}
-      mode={isViewOnly ? 'view' : 'edit'}
+      blockedBy={blockedBy}
+      unsavedChangesTitle={unsavedChangesTitle}
+      // The form stands where a pane would, beside the list of Components, so
+      // the rule between the two is drawn here: the panes of these settings
+      // are the form's own children, so the first of them draws none.
+      // `min-w-0` on both, or the form cannot shrink below what its panes
+      // measure and the pane of the chosen field is pushed out of the panel at
+      // ci's smallest window. A `fieldset` is `min-inline-size: min-content` by
+      // default, so the fieldset needs it as much as the form does.
+      className={cn(
+        'relative flex min-h-0 min-w-0 flex-1',
+        paneDividerVariants()
+      )}
+      fieldsetClassName="flex min-h-0 w-full min-w-0 flex-1"
     >
-      <div className="space-y-6 p-6">
-        <div className="grid grid-cols-12 items-start gap-6">
-          <FormField
-            control={componentForm.control}
-            name={path(`name.${defaultLanguage}`)}
-            render={({ field }) => (
-              <FormItem className="col-span-12 sm:col-span-6">
-                <FormLabel isRequired>Component name</FormLabel>
-                <TranslatableFormInputField
-                  title="Component name"
-                  description='What this group of fields is, in singular, such as "Teaser".'
-                  type="text"
-                  field={field}
-                  errors={componentForm.formState.errors}
-                  supportedLanguages={project.settings.language.supported}
+      <Panes>
+        {/* The settings are what the screen is about, so they are the one main
+        landmark, with the pane of the chosen field beside them. */}
+        <Pane name={t`these settings`}>
+          <main className="flex min-h-0 flex-1 flex-col">
+            <PaneHead className="pb-1.5">
+              <h1 className="min-w-0 flex-1 truncate text-h3">{title}</h1>
+              {more}
+              <FormActions form={componentForm} blockedBy={blockedBy}>
+                {submit}
+              </FormActions>
+            </PaneHead>
+            {/* The switch stands below the title and above the fields, which
+            is where ci draws it, with the line that says what it switches. A
+            Project of one language has nothing to switch between, so it
+            carries no row. */}
+            {supportedLanguages.length > 1 ? (
+              <div className="flex items-center gap-3 px-(--pane-edge) pb-4">
+                <LanguageSwitch
+                  languages={supportedLanguages.map((candidate) => ({
+                    language: candidate,
+                    missing: missingByLanguage.get(candidate) ?? 0,
+                    hasError: false,
+                  }))}
+                  language={language}
+                  onLanguageChange={onLanguageChange}
+                  missingWords={(count) =>
+                    plural(count, {
+                      one: '# translation',
+                      other: '# translations',
+                    })
+                  }
                 />
-                <FormDescription>
-                  What this group of fields is, in singular, such as
-                  &quot;Teaser&quot;.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                {/* The sentence gives way rather than taking the room the
+                switch needs for ci's segments, so it wraps instead of the
+                switch collapsing to a dropdown. */}
+                <p className="min-w-0 flex-1 text-small text-muted-foreground">
+                  <Trans>
+                    Switches names, labels and descriptions. Slugs and fields
+                    are the same in every language.
+                  </Trans>
+                </p>
+              </div>
+            ) : null}
+            <ScrollArea className="flex-1">
+              {/* A query container, so a pair of fields stacks by the room the
+              editor has rather than by the width of the window, which is the
+              measure ci draws them against. */}
+              <div className="@container grid grid-cols-12 gap-x-6 gap-y-4 px-(--pane-edge) pb-6">
+                <AppField
+                  form={componentForm}
+                  name={`name.${language}`}
+                  label={<Trans>Component name</Trans>}
+                  description={
+                    <Trans>
+                      What this group of fields is, in singular, such as
+                      &quot;Teaser&quot;.
+                    </Trans>
+                  }
+                  className="col-span-12 @min-[344px]:col-span-6"
+                >
+                  {({ field, controlProps }) => (
+                    <TextControl field={field} type="text" {...controlProps} />
+                  )}
+                </AppField>
 
-          <FormField
-            control={componentForm.control}
-            name={path('slug')}
-            render={({ field }) => (
-              <FormItem className="col-span-12 sm:col-span-6">
-                <FormLabel isRequired>Component slug</FormLabel>
-                <FormControl>
-                  <FormInputField field={field} type="text" />
-                </FormControl>
-                <FormDescription>
-                  A lowercase version of the name without special characters. It
-                  identifies this Component and has to be unique in this
-                  Project.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                <AppField
+                  form={componentForm}
+                  name="slug"
+                  label={<Trans>Component slug</Trans>}
+                  notes={unique}
+                  description={
+                    <Trans>Names this Component in your code.</Trans>
+                  }
+                  className="col-span-12 @min-[344px]:col-span-6"
+                >
+                  {({ field, controlProps }) => (
+                    <TextControl
+                      field={field}
+                      type="text"
+                      className="font-mono"
+                      {...controlProps}
+                    />
+                  )}
+                </AppField>
 
-          <FormField
-            control={componentForm.control}
-            name={path(`description.${defaultLanguage}`)}
-            render={({ field }) => (
-              <FormItem className="col-span-12">
-                <FormLabel isRequired={false}>Description</FormLabel>
-                <TranslatableFormTextareaField
-                  title="Description"
-                  description="What this Component is used for. Leave every language empty for no description, or fill them all."
-                  field={field}
-                  errors={componentForm.formState.errors}
-                  supportedLanguages={project.settings.language.supported}
-                />
-                <FormDescription>
-                  Optional. What this Component is used for. Leave every
-                  language empty for no description, or fill them all.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-      </div>
+                <AppField
+                  form={componentForm}
+                  name={`description.${language}`}
+                  label={<Trans>Description</Trans>}
+                  description={
+                    <Trans>
+                      What this Component is used for, for your team.
+                    </Trans>
+                  }
+                  className="col-span-12"
+                >
+                  {({ field, controlProps }) => (
+                    <TextareaControl field={field} rows={2} {...controlProps} />
+                  )}
+                </AppField>
+              </div>
 
-      <FieldDefinitionsEditor
-        form={componentForm}
-        project={project}
-        owner="component"
-        isViewOnly={isViewOnly}
-      />
-      {children}
+              <FieldDefinitionsList
+                form={componentForm}
+                definitions={definitions}
+                owner="component"
+                // A form field's path, which react-hook-form reads.
+                // eslint-disable-next-line lingui/no-unlocalized-strings
+                ownerNamePath={`name.${language}`}
+                name="fieldDefinitions"
+              />
+            </ScrollArea>
+          </main>
+        </Pane>
+        {hasPane ? (
+          <Pane width="list" name={t`the settings of the chosen field`}>
+            <FieldDefinitionsPane
+              form={componentForm}
+              definitions={definitions}
+              owner="component"
+              supportedLanguages={supportedLanguages}
+              language={language}
+            />
+          </Pane>
+        ) : null}
+      </Panes>
     </AppForm>
   );
 }

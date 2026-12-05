@@ -1,23 +1,30 @@
-import { type ReactElement } from 'react';
+import { plural } from '@lingui/core/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { type ReactElement, type ReactNode } from 'react';
 import {
-  type FieldValues,
+  useWatch,
   type SubmitHandler,
   type UseFormReturn,
 } from 'react-hook-form';
+import { type z } from 'zod';
 
-import { FieldDefinitionsEditor } from '@renderer/components/forms/field-definitions-editor';
-import { AppForm } from '@renderer/components/ui/app-form';
+import { CollectionIconControl } from '@renderer/components/collection-icon';
 import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormInputField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  TranslatableFormInputField,
-  TranslatableFormTextareaField,
-} from '@renderer/components/ui/form';
+  FieldDefinitionsList,
+  FieldDefinitionsPane,
+} from '@renderer/components/forms/field-definitions-editor';
+import { LanguageSwitch } from '@renderer/components/language-switch';
+import { Pane, PaneHead, Panes } from '@renderer/components/pane';
+import {
+  AppField,
+  AppForm,
+  FormActions,
+} from '@renderer/components/ui/app-form';
+import {
+  TextareaControl,
+  TextControl,
+} from '@renderer/components/ui/field-controls';
+import { ScrollArea } from '@renderer/components/ui/scroll-area';
 import {
   Select,
   SelectContent,
@@ -25,202 +32,411 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@renderer/components/ui/select';
+import { type DefinitionsEditorState } from '@renderer/hooks/useDefinitionsEditor';
+import { useProject } from '@renderer/hooks/useProject';
+import { alwaysFilledFieldRules, uniqueNote } from '@renderer/lib/fieldRules';
+import {
+  goneEntryTitleFieldText,
+  unusableEntryTitleFieldText,
+} from '@renderer/lib/settingsRefusals';
 
 import {
+  entryTitleFieldTypeSchema,
+  flattenFieldDefinitions,
+  type CreateCollectionProps,
+  type FieldDefinition,
+  type getCreateCollectionSchemaFromLanguages,
   type Project,
-  type UpdateCollectionProps,
-  supportedIconSchema,
+  type SupportedLanguage,
 } from '@elek-io/core';
 
-interface CollectionFormProps<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues,
-> {
-  collectionForm: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
+/**
+ * A Collection's settings as the form holds them, which is the input of Core's
+ * own create schema. An update carries the Collection's id beside the save
+ * rather than in a field, so creating one and changing one are the same shape
+ * and every name this screen binds is checked against it, see
+ * contributing/renderer/forms.md#form-typing.
+ */
+export type CollectionSettingsValues = z.input<
+  ReturnType<typeof getCreateCollectionSchemaFromLanguages>
+>;
+
+// A Collection's settings: one page with its names, its slugs and its
+// description, then the fields it defines as editors see them, and the pane of
+// 296 px beside them.
+//
+// The whole screen stands inside the one form it is saved from, so the pane
+// beside the fields edits the same unsaved state the fields do and the page has
+// one Save, see contributing/renderer/forms.md#a-collections-settings.
+
+interface CollectionFormProps {
+  collectionForm: UseFormReturn<
+    CollectionSettingsValues,
+    unknown,
+    CreateCollectionProps
+  >;
   project: Project;
-  children?: React.ReactNode;
-  isViewOnly?: boolean;
-  onFormSubmit?: SubmitHandler<TTransformedValues>;
   /**
-   * Associates the form with a submit button rendered outside it (in the page
-   * header via `Page`'s `actions`). That button carries `type="submit"` and the
-   * same `form={id}`, so it submits this form from outside its subtree.
+   * The Core schema this form checks against, which its fields read their own
+   * rules off, so no limit Core sets is written out here.
    */
-  id?: string;
+  schema: unknown;
+  /** The field definitions of this form, with which of them is open. */
+  definitions: DefinitionsEditorState;
+  /** The page's title, which the question before losing changes names too. */
+  title: string;
+  /** The screen's one primary button. */
+  submit: ReactNode;
+  /** The More menu beside it, which a Collection that exists carries. */
+  more?: ReactNode;
+  /** The language every name, label and description is edited in. */
+  language: SupportedLanguage;
+  onLanguageChange: (language: SupportedLanguage) => void;
+  /** How many texts each language is still missing. */
+  missingByLanguage: Map<SupportedLanguage, number>;
+  /**
+   * Why the page knows the Collection cannot be saved yet, such as a language
+   * that is missing a text, see `AppForm`. The choice of the field that titles
+   * an Entry is added to it here, since the form is what holds that choice.
+   */
+  blockedBy?: string | undefined;
+  onFormSubmit?: SubmitHandler<CreateCollectionProps>;
+  /** The page's title, which turns the leave guard on, see `AppForm`. */
+  unsavedChangesTitle?: string | undefined;
 }
 
-export function CollectionForm<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues,
->({
-  collectionForm: genericForm,
+export function CollectionForm({
+  collectionForm,
   project,
-  children,
-  isViewOnly = false,
+  schema,
+  definitions,
+  title,
+  submit,
+  more,
+  language,
+  onLanguageChange,
+  missingByLanguage,
+  blockedBy,
   onFormSubmit = () => {},
-  id,
-}: CollectionFormProps<TFieldValues, TTransformedValues>): ReactElement {
-  // The concrete fields use literal paths RHF cannot resolve for a generic T, so
-  // view the form as the collection props for those. This is the documented
-  // exception to the form-cast guardrail, scoped to the cast line below so the
-  // ban stays global for the rest of the file. The field definitions editor
-  // needs no such view: it takes the form as it is and asserts only its own
-  // field name.
-  // @todo Retire it (e.g. a per-mode non-generic component) and drop the suppression.
-  const collectionForm =
-    // eslint-disable-next-line no-restricted-syntax -- documented whole-form cast
-    genericForm as unknown as UseFormReturn<UpdateCollectionProps>;
+  unsavedChangesTitle,
+}: CollectionFormProps): ReactElement {
+  const { t } = useLingui();
+  const { translateContent } = useProject();
+  const supportedLanguages = project.settings.language.supported;
+  // A slug has to be unique within the Project, which Core enforces where it
+  // saves rather than in the schema, so the field says it beside what the
+  // schema says.
+  const unique = [uniqueNote()];
+  // Every field definition of this Collection, a group's members included, as
+  // the form holds them right now, so the choice below follows an edit nobody
+  // has saved yet.
+  const fieldDefinitions = flattenFieldDefinitions(definitions.list);
+  // The ones Core lets title an Entry, which is exactly what the choice
+  // offers: Core owns that list, so Desktop keeps none of its own.
+  const titleFields = fieldDefinitions.filter(
+    (fieldDefinition) =>
+      entryTitleFieldTypeSchema.safeParse(fieldDefinition.fieldType).success
+  );
+  // A field by the label somebody gave it, the way every other part of this
+  // screen names one. A field nobody has named yet reads as what it is, since
+  // an option with no words is nothing to choose.
+  const fieldLabel = (fieldDefinition: FieldDefinition): string => {
+    const label = translateContent({
+      key: 'fieldDefinition.label',
+      record: fieldDefinition.label,
+    });
+
+    return label === '' ? t`A field with no label` : label;
+  };
+  const chosenTitleFieldId: unknown = useWatch({
+    control: collectionForm.control,
+    name: 'entryTitleFieldDefinitionId',
+  });
+  const standsChosen = titleFields.some(
+    (fieldDefinition) => fieldDefinition.id === chosenTitleFieldId
+  );
+  // Why the Collection cannot be saved while no field of it titles its
+  // Entries. Core refuses the same two cases after a save, and both read the
+  // same sentence, see `lib/settingsRefusals.ts`.
+  const entryTitleBlockedBy = standsChosen
+    ? undefined
+    : titleFields.length === 0
+      ? t`Add a text field, then choose it for the Entry title.`
+      : typeof chosenTitleFieldId !== 'string' || chosenTitleFieldId === ''
+        ? t`Choose the field for the Entry title.`
+        : fieldDefinitions.some(
+              (fieldDefinition) => fieldDefinition.id === chosenTitleFieldId
+            )
+          ? unusableEntryTitleFieldText()
+          : goneEntryTitleFieldText();
+  // The one reason below Save. The choice comes first, because a Collection
+  // with no field to name its Entries by is refused whatever else is still
+  // missing.
+  const blocked = entryTitleBlockedBy ?? blockedBy;
+  // Whether the pane beside the fields has anything to show, which is what
+  // decides if the screen draws a second pane at all.
+  const hasPane =
+    definitions.isAddingField ||
+    definitions.chosen !== undefined ||
+    definitions.chosenGroup !== undefined;
 
   return (
     <AppForm
-      form={genericForm}
+      form={collectionForm}
+      schema={schema}
       onSubmit={onFormSubmit}
-      id={id}
-      mode={isViewOnly ? 'view' : 'edit'}
+      blockedBy={blocked}
+      unsavedChangesTitle={unsavedChangesTitle}
+      // `min-w-0` on both, or the form cannot shrink below what its panes
+      // measure and the pane of the chosen field is pushed out of the panel at
+      // ci's smallest window. A `fieldset` is `min-inline-size: min-content` by
+      // default, so the fieldset needs it as much as the form does.
+      className="flex min-h-0 min-w-0 flex-1"
+      fieldsetClassName="flex min-h-0 w-full min-w-0 flex-1"
     >
-      <div className="space-y-6 p-6">
-        <div className="grid grid-cols-12 items-start gap-6">
-          <FormField
-            control={collectionForm.control}
-            name="icon"
-            render={({ field }) => (
-              <FormItem className="col-span-12 sm:col-span-2">
-                <FormLabel isRequired>Icon</FormLabel>
-                <FormControl>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {supportedIconSchema.options.map((option) => {
-                        return (
-                          <SelectItem key={option} value={option}>
-                            {option}
+      <Panes>
+        {/* The settings are what the screen is about, so they are the one main
+        landmark, with the pane of the chosen field beside them. */}
+        <Pane name={t`these settings`}>
+          <main className="flex min-h-0 flex-1 flex-col">
+            <PaneHead className="pb-1.5">
+              <h1 className="min-w-0 flex-1 truncate text-h3">{title}</h1>
+              {more}
+              <FormActions form={collectionForm} blockedBy={blocked}>
+                {submit}
+              </FormActions>
+            </PaneHead>
+            {/* The switch stands below the title and above the fields, which
+            is where ci draws it, with the line that says what it switches. A
+            Project of one language has nothing to switch between, so it
+            carries no row. */}
+            {supportedLanguages.length > 1 ? (
+              <div className="flex items-center gap-3 px-(--pane-edge) pb-4">
+                <LanguageSwitch
+                  languages={supportedLanguages.map((candidate) => ({
+                    language: candidate,
+                    missing: missingByLanguage.get(candidate) ?? 0,
+                    hasError: false,
+                  }))}
+                  language={language}
+                  onLanguageChange={onLanguageChange}
+                  missingWords={(count) =>
+                    plural(count, {
+                      one: '# translation',
+                      other: '# translations',
+                    })
+                  }
+                />
+                {/* The sentence gives way rather than taking the room the
+                switch needs for ci's segments, so it wraps instead of the
+                switch collapsing to a dropdown. */}
+                <p className="min-w-0 flex-1 text-small text-muted-foreground">
+                  <Trans>
+                    Switches names, labels and descriptions. Slugs and fields
+                    are the same in every language.
+                  </Trans>
+                </p>
+              </div>
+            ) : null}
+            <ScrollArea className="flex-1">
+              {/* A query container, so a pair of fields stacks by the room the
+              editor has rather than by the width of the window, which is the
+              measure ci draws them against. */}
+              <div className="@container grid grid-cols-12 gap-x-6 gap-y-4 px-(--pane-edge) pb-6">
+                {/* The icon leads the row the two names share, so what an
+                editor finds a Collection by stands with what it is called.
+                Each of the three takes four columns, which keeps them above
+                ci's floor of 160 px even with the pane of a chosen field
+                open. */}
+                <AppField
+                  form={collectionForm}
+                  name="icon"
+                  label={<Trans>Icon</Trans>}
+                  // A Collection always holds an icon, so Required would name
+                  // a rule nobody can break, see `lib/fieldRules.ts`.
+                  rules={alwaysFilledFieldRules()}
+                  description={
+                    <Trans>Shown wherever this Collection appears.</Trans>
+                  }
+                  className="col-span-12 @min-[528px]:col-span-4"
+                >
+                  {({ field, controlProps, disabled, readOnly }) => (
+                    <CollectionIconControl
+                      field={field}
+                      label={t`Icon`}
+                      disabled={disabled || readOnly}
+                      {...controlProps}
+                    />
+                  )}
+                </AppField>
+
+                <AppField
+                  form={collectionForm}
+                  name={`name.plural.${language}`}
+                  label={<Trans>Collection name</Trans>}
+                  description={
+                    <Trans>In plural, such as &quot;Blog posts&quot;.</Trans>
+                  }
+                  className="col-span-12 @min-[528px]:col-span-4"
+                >
+                  {({ field, controlProps }) => (
+                    <TextControl field={field} type="text" {...controlProps} />
+                  )}
+                </AppField>
+
+                <AppField
+                  form={collectionForm}
+                  name={`name.singular.${language}`}
+                  label={<Trans>Entry name</Trans>}
+                  description={
+                    <Trans>
+                      In singular, for one Entry, such as &quot;Blog post&quot;.
+                    </Trans>
+                  }
+                  className="col-span-12 @min-[528px]:col-span-4"
+                >
+                  {({ field, controlProps }) => (
+                    <TextControl field={field} type="text" {...controlProps} />
+                  )}
+                </AppField>
+
+                <AppField
+                  form={collectionForm}
+                  name="slug.plural"
+                  label={<Trans>Collection slug</Trans>}
+                  notes={unique}
+                  description={
+                    <Trans>
+                      Names this Collection in your code and in API paths.
+                    </Trans>
+                  }
+                  className="col-span-12 @min-[344px]:col-span-6"
+                >
+                  {({ field, controlProps }) => (
+                    <TextControl
+                      field={field}
+                      type="text"
+                      className="font-mono"
+                      {...controlProps}
+                    />
+                  )}
+                </AppField>
+
+                <AppField
+                  form={collectionForm}
+                  name="slug.singular"
+                  label={<Trans>Entry slug</Trans>}
+                  notes={unique}
+                  description={<Trans>The Collection slug in singular.</Trans>}
+                  className="col-span-12 @min-[344px]:col-span-6"
+                >
+                  {({ field, controlProps }) => (
+                    <TextControl
+                      field={field}
+                      type="text"
+                      className="font-mono"
+                      {...controlProps}
+                    />
+                  )}
+                </AppField>
+
+                <AppField
+                  form={collectionForm}
+                  name={`description.${language}`}
+                  label={<Trans>Description</Trans>}
+                  description={
+                    <Trans>What this Collection holds, for your team.</Trans>
+                  }
+                  className="col-span-12"
+                >
+                  {({ field, controlProps }) => (
+                    <TextareaControl field={field} rows={2} {...controlProps} />
+                  )}
+                </AppField>
+
+                {/* The choice stands right above the fields it is made from,
+                so what names an Entry is read next to the fields that could.
+                Its words say what is wrong where the choice no longer holds,
+                which is the same thing the line below Save says. */}
+                <AppField
+                  form={collectionForm}
+                  name="entryTitleFieldDefinitionId"
+                  label={<Trans>Entry title</Trans>}
+                  {...(entryTitleBlockedBy === undefined
+                    ? {}
+                    : { warning: entryTitleBlockedBy })}
+                  description={
+                    <Trans>
+                      The Value of the chosen field names each Entry.
+                    </Trans>
+                  }
+                  className="col-span-12 @min-[344px]:col-span-6"
+                >
+                  {({ field, controlProps, disabled, readOnly }) => (
+                    <Select
+                      items={Object.fromEntries(
+                        titleFields.map((fieldDefinition) => [
+                          fieldDefinition.id,
+                          fieldLabel(fieldDefinition),
+                        ])
+                      )}
+                      // A choice the Collection can no longer hold shows
+                      // nothing rather than the id it stored, and the words
+                      // below the control say why.
+                      value={standsChosen ? field.value : null}
+                      onValueChange={(value) => field.onChange(value)}
+                      disabled={disabled}
+                      // Read-only rather than disabled while the form's own
+                      // save runs, so the choice keeps its focus and its look
+                      // and takes no other option, see
+                      // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+                      readOnly={readOnly}
+                    >
+                      {/* The trigger is the real focusable control, so the
+                      control-association props land there rather than on the
+                      root, which forwards none of them. */}
+                      <SelectTrigger className="w-full" {...controlProps}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {titleFields.map((fieldDefinition) => (
+                          <SelectItem
+                            key={fieldDefinition.id}
+                            value={fieldDefinition.id}
+                          >
+                            {fieldLabel(fieldDefinition)}
                           </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                </FormControl>
-              </FormItem>
-            )}
-          />
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </AppField>
+              </div>
 
-          <FormField
-            control={collectionForm.control}
-            name={`name.plural.${project.settings.language.default}`}
-            render={({ field }) => (
-              <FormItem className="col-span-12 sm:col-span-5">
-                <FormLabel isRequired>Collection name (Plural)</FormLabel>
-                <TranslatableFormInputField
-                  title="Collection name (Plural)"
-                  description='The name of your new collection. Choose a short name in plural that explains the content of the collection - e.g. "Blogposts".'
-                  type="text"
-                  field={field}
-                  errors={collectionForm.formState.errors}
-                  supportedLanguages={project.settings.language.supported}
-                />
-                <FormDescription>
-                  The name of your new collection. Choose a short name in plural
-                  that explains the content of the collection - e.g.
-                  &quot;Blogposts&quot;.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={collectionForm.control}
-            name={`name.singular.${project.settings.language.default}`}
-            render={({ field }) => (
-              <FormItem className="col-span-12 sm:col-span-5">
-                <FormLabel isRequired>Entry name (Singular)</FormLabel>
-                <TranslatableFormInputField
-                  title="Entry name (Singular)"
-                  description='The name of each Entry inside your new Collection. Choose a short name in singular - e.g. "Blogpost".'
-                  type="text"
-                  field={field}
-                  errors={collectionForm.formState.errors}
-                  supportedLanguages={project.settings.language.supported}
-                />
-                <FormDescription>
-                  The name of each Entry inside your new Collection. Choose a
-                  short name in singular - e.g. &quot;Blogpost&quot;.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={collectionForm.control}
-            name={`description.${project.settings.language.default}`}
-            render={({ field }) => (
-              <FormItem className="col-span-12 sm:col-span-12">
-                <FormLabel isRequired>Description</FormLabel>
-                <TranslatableFormTextareaField
-                  title="Description"
-                  description="A description of what this new Collection is used for."
-                  field={field}
-                  errors={collectionForm.formState.errors}
-                  supportedLanguages={project.settings.language.supported}
-                />
-                <FormDescription>
-                  A description of what this new Collection is used for.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <FormField
-          control={collectionForm.control}
-          name="slug.plural"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel isRequired>Collection-Slug</FormLabel>
-              <FormControl>
-                <FormInputField field={field} type="text" />
-              </FormControl>
-              <FormDescription>
-                A lowercase version without any special characters of the
-                Collection name. It's used to identify this Collection and needs
-                to be unique.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={collectionForm.control}
-          name="slug.singular"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel isRequired>Entry-Slug</FormLabel>
-              <FormControl>
-                <FormInputField field={field} type="text" />
-              </FormControl>
-              <FormDescription>
-                A lowercase version without any special characters of the
-                Entry's name. It's used to identify this Collection's Entries
-                and needs to be unique.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-
-      <FieldDefinitionsEditor
-        form={genericForm}
-        project={project}
-        owner="collection"
-        isViewOnly={isViewOnly}
-      />
-      {children}
+              <FieldDefinitionsList
+                form={collectionForm}
+                definitions={definitions}
+                owner="collection"
+                // A form field's path, which react-hook-form reads.
+                // eslint-disable-next-line lingui/no-unlocalized-strings
+                ownerNamePath={`name.plural.${language}`}
+                name="fieldDefinitions"
+              />
+            </ScrollArea>
+          </main>
+        </Pane>
+        {hasPane ? (
+          <Pane width="list" name={t`the settings of the chosen field`}>
+            <FieldDefinitionsPane
+              form={collectionForm}
+              definitions={definitions}
+              owner="collection"
+              supportedLanguages={supportedLanguages}
+              language={language}
+            />
+          </Pane>
+        ) : null}
+      </Panes>
     </AppForm>
   );
 }

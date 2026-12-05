@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   type FieldPath,
   type FieldValues,
@@ -5,17 +6,19 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 
-import { AppForm } from '@renderer/components/ui/app-form';
 import {
-  FieldGroup,
-  FieldLegend,
-  FieldSet,
-} from '@renderer/components/ui/field';
-import { FormFieldFromDefinition } from '@renderer/components/ui/form';
-import { useProject } from '@renderer/hooks/useProject';
+  FieldDefinitionGroup,
+  FieldFromDefinition,
+} from '@renderer/components/fields/field-from-definition';
+import { AppForm } from '@renderer/components/ui/app-form';
+import { FormLanguageContext } from '@renderer/hooks/useFormLanguage';
 import { FieldDefinitionsProvider } from '@renderer/providers/FieldDefinitionsProvider';
 
-import { type FieldDefinitionOrGroup, type Project } from '@elek-io/core';
+import {
+  type FieldDefinitionOrGroup,
+  type Project,
+  type SupportedLanguage,
+} from '@elek-io/core';
 
 // The minimal shape an entry form holds for its dynamic Values: a slug-keyed
 // record, which is the input shape of the generated entry schemas. Constraining
@@ -31,8 +34,12 @@ interface EntryFormProps<
   entryForm: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
   fieldDefinitions: FieldDefinitionOrGroup[];
   project: Project;
+  /**
+   * The language every field of the Entry is bound to, which the switch above
+   * them sets for the whole form.
+   */
+  language: SupportedLanguage;
   children?: React.ReactNode;
-  isViewOnly?: boolean;
   onFormSubmit?: SubmitHandler<TTransformedValues>;
   /**
    * Associates the form with a submit button rendered outside it (in the page
@@ -40,6 +47,10 @@ interface EntryFormProps<
    * same `form={id}`, so it submits this form from outside its subtree.
    */
   id?: string;
+  /** Why the Entry cannot be saved yet, see `AppForm`. */
+  blockedBy?: string | undefined;
+  /** The page's title, which turns the leave guard on, see `AppForm`. */
+  unsavedChangesTitle?: string | undefined;
 }
 
 export function EntryForm<
@@ -49,72 +60,77 @@ export function EntryForm<
   entryForm,
   fieldDefinitions,
   project,
+  language,
   children,
-  isViewOnly = false,
   onFormSubmit = () => {},
   id,
+  blockedBy,
+  unsavedChangesTitle,
 }: EntryFormProps<TFieldValues, TTransformedValues>): React.JSX.Element {
-  const { translateContent } = useProject();
   const defaultLanguage = project.settings.language.default;
+  // Every generated field inside reads the language from here rather than
+  // taking it as a prop, so one switch takes the whole Entry into another
+  // language, see contributing/renderer/internationalization.md.
+  const formLanguage = useMemo(
+    () => ({ language, defaultLanguage }),
+    [language, defaultLanguage]
+  );
 
   // The path is provably a key of `values` (a Record), but react-hook-form's
   // FieldPath cannot reduce that for an unresolved generic, so assert it once
   // here. It stops at `content`: whether the Value is per-language is the render
-  // registry's to know, so FormFieldFromDefinition appends the language itself.
+  // registry's to know, so FieldFromDefinition appends the language itself.
   const valuePath = (slug: string): FieldPath<TFieldValues> =>
+    // A form field's path, which react-hook-form reads.
+    // eslint-disable-next-line lingui/no-unlocalized-strings
     `values.${slug}.content` as FieldPath<TFieldValues>;
 
   return (
-    <FieldDefinitionsProvider fieldDefinitions={fieldDefinitions}>
-      <AppForm
-        form={entryForm}
-        onSubmit={onFormSubmit}
-        id={id}
-        mode={isViewOnly ? 'view' : 'edit'}
-      >
-        <div className="grid grid-cols-12 gap-x-4 gap-y-8 p-6 sm:gap-x-6 xl:gap-x-8">
-          {fieldDefinitions.map((fieldDefinition) => {
-            // Groups are presentational, render their member fields inside a
-            // labeled FieldSet that spans the full width of the form grid.
-            if ('isGroup' in fieldDefinition) {
-              return (
-                <FieldSet key={fieldDefinition.id} className="col-span-12">
-                  <FieldLegend>
-                    {translateContent({
-                      key: 'fieldDefinitionGroup.label',
-                      record: fieldDefinition.label,
-                    })}
-                  </FieldLegend>
-                  <FieldGroup className="grid grid-cols-12 gap-x-4 gap-y-8 sm:gap-x-6 xl:gap-x-8">
+    <FormLanguageContext value={formLanguage}>
+      <FieldDefinitionsProvider fieldDefinitions={fieldDefinitions}>
+        <AppForm
+          form={entryForm}
+          onSubmit={onFormSubmit}
+          id={id}
+          blockedBy={blockedBy}
+          unsavedChangesTitle={unsavedChangesTitle}
+        >
+          <div className="@container grid grid-cols-12 gap-x-6 gap-y-4 p-6">
+            {fieldDefinitions.map((fieldDefinition) => {
+              // A group of fields is one frame, drawn the same here as in the
+              // Collection's settings and in the History.
+              if ('isGroup' in fieldDefinition) {
+                return (
+                  <FieldDefinitionGroup
+                    key={fieldDefinition.id}
+                    fieldDefinitionGroup={fieldDefinition}
+                    bodyClassName="gap-y-4"
+                  >
                     {fieldDefinition.fieldDefinitions.map((member) => (
-                      <FormFieldFromDefinition
+                      <FieldFromDefinition
                         key={member.id}
                         fieldDefinition={member}
                         form={entryForm}
                         name={valuePath(member.slug)}
-                        language={defaultLanguage}
-                        supportedLanguages={project.settings.language.supported}
                       />
                     ))}
-                  </FieldGroup>
-                </FieldSet>
-              );
-            }
+                  </FieldDefinitionGroup>
+                );
+              }
 
-            return (
-              <FormFieldFromDefinition
-                key={fieldDefinition.id}
-                fieldDefinition={fieldDefinition}
-                form={entryForm}
-                name={valuePath(fieldDefinition.slug)}
-                language={defaultLanguage}
-                supportedLanguages={project.settings.language.supported}
-              />
-            );
-          })}
-        </div>
-        {children}
-      </AppForm>
-    </FieldDefinitionsProvider>
+              return (
+                <FieldFromDefinition
+                  key={fieldDefinition.id}
+                  fieldDefinition={fieldDefinition}
+                  form={entryForm}
+                  name={valuePath(fieldDefinition.slug)}
+                />
+              );
+            })}
+          </div>
+          {children}
+        </AppForm>
+      </FieldDefinitionsProvider>
+    </FormLanguageContext>
   );
 }

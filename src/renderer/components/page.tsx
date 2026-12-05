@@ -1,20 +1,40 @@
+import { useLingui } from '@lingui/react/macro';
 import {
   type DragEventHandler,
-  forwardRef,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
 } from 'react';
 
-import { Card, CardContent } from '@renderer/components/ui/card';
+import { PaneHead } from '@renderer/components/pane';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
 import { cn } from '@renderer/lib/utils';
 
 export interface PageProps extends HTMLAttributes<HTMLElement> {
   title: string;
+  /**
+   * How many things the screen holds, which stands beside the title where ci
+   * draws a count. The title says what is counted, so the number is read as it
+   * stands.
+   */
+  count?: number | undefined;
   description?: ReactElement;
   actions?: ReactElement;
-  layout?: 'bare';
+  /**
+   * A row that stands below the head and above the body, such as the language
+   * switch of a change. It stays where it is while the body scrolls, which is
+   * what ci draws and what keeps a pane that opens scrolled to something from
+   * pushing that row out of view.
+   */
+  belowHead?: ReactElement;
+  /**
+   * Classes for the body the screen's children sit in, which carries the
+   * pane's text edge. A screen whose own parts reach the pane's edges, as the
+   * settings of a Collection do with the rule above their fields, takes that
+   * edge off here and pads each part itself, because a part that bleeds out of
+   * a padded body is laid out wider than the body it is drawn in.
+   */
+  bodyClassName?: string;
   children?: ReactNode;
   onDragOver?: DragEventHandler<HTMLElement>;
   onDragLeave?: DragEventHandler<HTMLElement>;
@@ -22,50 +42,79 @@ export interface PageProps extends HTMLAttributes<HTMLElement> {
   onDrop?: DragEventHandler<HTMLElement>;
 }
 
-export const Page = forwardRef<HTMLElement, PageProps>(
-  ({ className, ...props }, ref) => (
-    <ScrollArea>
-      <main
-        ref={ref}
-        className={cn('relative flex-1', className)}
-        onDragOver={props.onDragOver}
-        onDragLeave={props.onDragLeave}
-        onDragEnter={props.onDragEnter}
-        onDrop={props.onDrop}
-      >
-        <div className="relative bg-linear-to-br from-cyan-50 to-50% pb-32 dark:from-cyan-950">
-          <div className="relative container mx-auto">
-            <div className="px-4 py-10 sm:px-6 md:flex md:items-center lg:px-8">
-              <div className="md:flex-auto">
-                <h2 className="text-3xl">{props.title}</h2>
-                {props.description ? (
-                  <p className="mt-2 max-w-screen-sm text-sm">
-                    {props.description}
-                  </p>
-                ) : null}
-              </div>
-              <div className="mt-4 flex flex-row space-x-2 md:mt-0 md:ml-16 md:flex-none">
-                {props.actions ? props.actions : null}
-              </div>
-            </div>
-          </div>
-        </div>
+/**
+ * A screen inside the main panel's pane: one page head, then what the screen
+ * shows.
+ *
+ * The head holds the title on the pane's text edge, 20 px down, and the
+ * screen's buttons ending on the same edge at the right. It stays while the
+ * body below it scrolls, so a window at the smallest size the app supports
+ * never pushes the title or a primary button out of reach.
+ *
+ * Everything inside starts on the pane's one text edge, `--pane-edge`, which
+ * is 24 px in the main area and 16 px in a list of 296 px.
+ */
+export function Page({
+  className,
+  title,
+  count,
+  description,
+  actions,
+  belowHead,
+  bodyClassName,
+  children,
+  onDragOver,
+  onDragLeave,
+  onDragEnter,
+  onDrop,
+  ...props
+}: PageProps): ReactElement {
+  const { i18n } = useLingui();
 
-        <div className="relative">
-          <div className="relative container mx-auto -mt-32">
-            <div className="p-4 !pt-0 sm:p-6 lg:p-8">
-              {props.layout === 'bare' ? (
-                <>{props.children}</>
-              ) : (
-                <Card className="py-0">
-                  <CardContent className="px-0">{props.children}</CardContent>
-                </Card>
-              )}
-            </div>
-          </div>
+  return (
+    <main
+      className={cn('flex min-h-0 flex-1 flex-col', className)}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDragEnter={onDragEnter}
+      onDrop={onDrop}
+      {...props}
+    >
+      <PaneHead>
+        <div className="min-w-0 flex-1">
+          {/*
+            The title and the count beside it stand as two elements of a row,
+            which is what ci draws and what makes a screen reader read the
+            number as a word of its own rather than run onto the title.
+          */}
+          <h1 className="flex items-baseline gap-2 text-h3">
+            <span>{title}</span>
+            {count === undefined ? null : (
+              <span className="text-ui font-normal text-muted-foreground">
+                {i18n.number(count)}
+              </span>
+            )}
+          </h1>
+          {description ? (
+            <p className="mt-1 max-w-prose text-small text-muted-foreground">
+              {description}
+            </p>
+          ) : null}
         </div>
-      </main>
-    </ScrollArea>
-  )
-);
-Page.displayName = 'Page';
+        {actions ? (
+          <div className="flex flex-none items-center gap-2">{actions}</div>
+        ) : null}
+      </PaneHead>
+
+      {belowHead === undefined ? null : (
+        <div className="flex-none px-(--pane-edge)">{belowHead}</div>
+      )}
+
+      <ScrollArea className="flex-1">
+        <div className={cn('px-(--pane-edge) pb-6', bodyClassName)}>
+          {children}
+        </div>
+      </ScrollArea>
+    </main>
+  );
+}
