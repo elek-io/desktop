@@ -54,13 +54,14 @@ import { createReleaseViaIpc, listReleasesViaIpc } from './release.js';
 import { setUserViaIpc } from './user.js';
 
 /**
- * Every screen of elek.io Desktop and how each one is reached.
+ * Every screen of elek.io Desktop, every dialog it opens, and how each one is
+ * reached in either language.
  *
- * One list, because the walk that holds every screen to the smallest window the
- * app supports and the probe that measures what that size is both read it. Each
- * screen carries the route it stands on, which `window.spec.ts` compares with
- * the router's own tree, so a route added to the app fails a test until it has
- * been walked.
+ * One place for both, because the walk that holds them to the smallest window
+ * the app supports and the probe that measures what that size is read the same
+ * stops. Each stop carries the route it stands on, and `window.spec.ts`
+ * compares those with the router's own tree, so a route added to the app fails
+ * a test until a walk opens it.
  */
 
 /** The two languages the app is read in. */

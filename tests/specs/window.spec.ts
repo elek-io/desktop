@@ -40,8 +40,9 @@ import {
  * The window itself: the size it refuses to go below, the two bars of its
  * header, and the one channel its title bar overlay follows the theme through.
  *
- * Every screen inside it is measured by its own spec. What this pins is the
- * frame they all sit in.
+ * It is also where every screen and every dialog is held to that size, in both
+ * languages, by walking the list in `tests/helpers/screens.ts`. What each
+ * screen does beyond holding together there is its own spec's.
  */
 test.describe('The window', () => {
   test('cannot be made smaller than the smallest size it supports', async ({
