@@ -670,7 +670,8 @@ test.describe('The app in German', () => {
 });
 
 /**
- * Everything on screen that is laid out wider than the box it is drawn in.
+ * Everything on screen that is laid out wider than the box it is drawn in,
+ * or everything inside one box of it where `inside` names one.
  *
  * Nothing scrolls such a box, since its own overflow is visible, so what is in
  * it is cut off at the edge or sits on top of its neighbor. It is how a word
@@ -678,10 +679,13 @@ test.describe('The app in German', () => {
  * smallest window the app supports is measured for.
  */
 async function overflowingParts(
-  page: Page
+  page: Page,
+  inside?: Locator
 ): Promise<{ box: string; text: string; over: number }[]> {
-  return page.evaluate(() =>
-    Array.from(document.querySelectorAll('body *'))
+  const root = inside ?? page.locator('body');
+
+  return root.evaluate((node: ProbedElement) =>
+    Array.from(node.querySelectorAll('*'))
       .filter(
         (element) =>
           element.scrollWidth - element.clientWidth > 1 &&
@@ -1252,6 +1256,71 @@ test.describe('German at the smallest window', () => {
       expect(worse).toEqual([]);
     });
   }
+
+  test("fits the words of a field's own settings, which open on a click", async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    // The pane of a chosen field, which the walk above cannot reach: it opens
+    // on a click rather than from the address. It words every setting a field
+    // has in 296 px, "Anzeigename" for the Label among them.
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'en' });
+    const project = await createProjectViaIpc(mainWindow, {
+      name: 'Autohaus Ebersfelde',
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition()],
+    });
+
+    // The row of the field is what opens its settings, named in the language
+    // on screen like everything else.
+    const openSettings = async (row: string): Promise<Locator> => {
+      await navigateToCollectionSettings(mainWindow, {
+        projectId: project.id,
+        collectionId: collection.id,
+      });
+      await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+      await mainWindow.getByRole('button', { name: row }).click();
+      const pane = mainWindow.getByRole('complementary', { name: /Title/ });
+      await expect(pane).toBeVisible();
+      await waitForLayout(mainWindow);
+
+      return pane;
+    };
+
+    // Where the English Label stands, read as the one word of its own box so
+    // the pane's other words cannot stand in for it.
+    const english = await openSettings('Settings of the Title field');
+    const englishLabel = english.getByText('Label', { exact: true });
+    await expect(englishLabel).toBeVisible();
+    expect(await cutOff(englishLabel), 'Label is cut off').toBe(false);
+    const boxes = new Set(
+      (await overflowingParts(mainWindow, english)).map((part) => part.box)
+    );
+
+    await setUserViaIpc(mainWindow, { language: 'de' });
+    const german = await openSettings('Einstellungen des Feldes Title');
+    const label = german.getByText('Anzeigename', { exact: true });
+    await expect(label).toBeVisible();
+    expect(await cutOff(label), 'Anzeigename is cut off').toBe(false);
+
+    // And the sentences below its controls, which say what the field does
+    // rather than naming anybody who edits with it.
+    await expect(
+      german.getByText('Ohne dieses Feld lässt sich kein Eintrag speichern.')
+    ).toBeVisible();
+    await expect(
+      german.getByText('Der Wert lässt sich lesen, aber nicht ändern.')
+    ).toBeVisible();
+
+    // And no box of the pane is laid out wider in German than it is in
+    // English, the way the walk above reads a whole screen.
+    const worse = (await overflowingParts(mainWindow, german)).filter(
+      (part) => boxes.has(part.box) === false
+    );
+    expect(worse).toEqual([]);
+  });
 
   test('fits the words with the least room of all: Sync, the navigation and the user menu', async ({
     electronApp,
