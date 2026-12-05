@@ -1,20 +1,36 @@
 import { expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 
 import { colors } from '@elek-io/branding';
 
 import { test } from '../fixtures/electronApp.js';
+import { makeTempFile, pngBytes } from '../helpers/asset.js';
 import { contrastRatio, parseColor, toBytes } from '../helpers/color.js';
 import { navigate } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
+import {
+  appWordsIn,
+  dialogsOf,
+  readTheAppIn,
+  ROUTES_NO_WALK_OF_A_PROJECT_OPENS,
+  routesOfEveryStop,
+  screensOf,
+  seedTheApp,
+  WALKED_ASSET_FILE,
+  type Walk,
+} from '../helpers/screens.js';
 import { setTheme } from '../helpers/theme.js';
 import { navigateToFirstStart, setUserViaIpc } from '../helpers/user.js';
 import {
   HEADER_BAR_HEIGHT,
+  layoutFaultsIn,
   MINIMUM_WINDOW_SIZE,
   recordedTitleBarOverlays,
   recordTitleBarOverlay,
   resizeWindow,
   setWindowTheme,
+  waitForLayout,
   WINDOW_CONTROLS_BAR_HEIGHT,
   windowButtonPosition,
   windowMinimumSize,
@@ -42,70 +58,83 @@ test.describe('The window', () => {
     ).toEqual(MINIMUM_WINDOW_SIZE);
   });
 
-  test('keeps every screen of a Project inside it at the smallest size', async ({
-    electronApp,
-    mainWindow,
-  }) => {
-    await setUserViaIpc(mainWindow);
-    const project = await createProjectViaIpc(mainWindow);
+  // The two languages the app is read in, each walked in one of the two themes,
+  // so the suite holds every screen and every dialog to the smallest window in
+  // both languages without walking each of them four times. The probe in
+  // `minimum-window-probe.spec.ts` is what walks every pair of the two.
+  const walked = [
+    { language: 'en', theme: 'light' },
+    { language: 'de', theme: 'dark' },
+  ] as const;
 
-    const screens = [
-      `#/projects`,
-      `#/projects/create`,
-      `#/projects/${project.id}/dashboard`,
-      `#/projects/${project.id}/collections`,
-      `#/projects/${project.id}/history`,
-      `#/projects/${project.id}/settings/general`,
-      `#/projects/${project.id}/settings/version-control`,
-    ];
-
-    for (const screen of screens) {
-      await navigate(mainWindow, screen);
-      await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
-
-      const measured = await mainWindow.evaluate(() => {
-        const box = (selector: string): { right: number; bottom: number } => {
-          const element = document.querySelector(selector);
-          if (element === null) {
-            return { right: 0, bottom: 0 };
-          }
-          const rect = element.getBoundingClientRect();
-          return {
-            right: Math.round(rect.right),
-            bottom: Math.round(rect.bottom),
-          };
+  for (const { language, theme } of walked) {
+    for (const [what, stopsOf] of [
+      ['screen', screensOf],
+      ['dialog', dialogsOf],
+    ] as const) {
+      test(`holds every ${what} at the smallest size, in ${language}`, async ({
+        electronApp,
+        mainWindow,
+      }, testInfo) => {
+        // One pass over the whole app, which is more than a test's own budget.
+        test.slow();
+        const seed = await seedTheApp(
+          mainWindow,
+          makeTempFile(testInfo, WALKED_ASSET_FILE, pngBytes)
+        );
+        await readTheAppIn(mainWindow, language);
+        await setTheme(mainWindow, theme);
+        const walk: Walk = {
+          app: electronApp,
+          page: mainWindow,
+          seed,
+          language,
+          say: await appWordsIn(language),
         };
 
-        return {
-          viewport: { width: window.innerWidth, height: window.innerHeight },
-          document: {
-            width: document.documentElement.scrollWidth,
-            height: document.documentElement.scrollHeight,
-          },
-          panel: box('[data-slot="panel"]'),
-          sidebar: box('[data-slot="sidebar"]'),
-        };
-      });
+        for (const stop of stopsOf(seed)) {
+          await stop.reach(walk);
+          await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+          await waitForLayout(mainWindow);
 
-      // Nothing clips: the document is exactly the window, so no screen is cut
-      // off and nothing scrolls the window itself. The panes scroll inside.
-      expect(measured.document, screen).toEqual({
-        width: measured.viewport.width,
-        height: measured.viewport.height,
+          // Nothing collides or runs out of its box, and a cut title ends in
+          // an ellipsis, which is what the design asks of every screen at the
+          // size it names.
+          expect(
+            await layoutFaultsIn(mainWindow),
+            `${stop.name} in ${language}`
+          ).toEqual([]);
+        }
       });
-
-      // Nothing collides with the window's edges either: the main panel, and
-      // the sidebar where there is one, end inside it.
-      expect(measured.panel.right, screen).toBeLessThanOrEqual(
-        measured.viewport.width
-      );
-      expect(measured.panel.bottom, screen).toBeLessThanOrEqual(
-        measured.viewport.height
-      );
-      expect(measured.sidebar.bottom, screen).toBeLessThanOrEqual(
-        measured.viewport.height
-      );
     }
+  }
+
+  test('walks every route the app has, at the smallest size', async () => {
+    // Read off the router's own tree rather than listed here a second time, so
+    // a route added to the app fails this until a walk opens it or it is put
+    // down as one no walk of a Project opens.
+    const tree = await readFile(
+      path.resolve(import.meta.dirname, '../../src/renderer/routeTree.gen.ts'),
+      'utf8'
+    );
+    const byId = tree.split('export interface FileRoutesById {')[1] ?? '';
+    const routes = Array.from(
+      (byId.split('\n}')[0] ?? '').matchAll(/^ {2}(?:'([^']+)'|(__root__)):/gmu)
+    ).map((line) => line[1] ?? line[2] ?? '');
+    expect(routes.length).toBeGreaterThan(20);
+
+    const opened = new Set([
+      ...routesOfEveryStop(),
+      ...Object.keys(ROUTES_NO_WALK_OF_A_PROJECT_OPENS),
+    ]);
+
+    // Every route is either walked or put down as one no walk opens.
+    expect(routes.filter((route) => opened.has(route) === false)).toEqual([]);
+    // And nothing is listed that the router no longer has, so a renamed route
+    // fails here rather than leaving a walk pointing at nothing.
+    expect(
+      Array.from(opened).filter((route) => routes.includes(route) === false)
+    ).toEqual([]);
   });
 
   test('keeps the Profile inside it at the smallest size', async ({
@@ -151,89 +180,101 @@ test.describe('The window', () => {
     expect(measured.reachable).toBe(true);
   });
 
-  test('keeps the Welcome screen inside it at the smallest size', async ({
-    electronApp,
-    mainWindow,
-  }) => {
-    // A User but no Project, which is the one state the Projects page is the
-    // Welcome screen in, so the spec above walks past it with a Project seeded.
-    await setUserViaIpc(mainWindow);
-    await navigate(mainWindow, '#/projects');
-    await expect(
-      mainWindow.getByText('Create your first Project')
-    ).toBeVisible();
-    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+  for (const { language, theme } of walked) {
+    test(`keeps the Welcome screen inside it at the smallest size, in ${language}`, async ({
+      electronApp,
+      mainWindow,
+    }) => {
+      // A User but no Project, which is the one state the Projects page is the
+      // Welcome screen in, so the walk above passes it with a Project seeded.
+      await readTheAppIn(mainWindow, language);
+      await setTheme(mainWindow, theme);
+      await navigate(mainWindow, '#/projects');
+      const say = await appWordsIn(language);
+      await expect(
+        mainWindow.getByText(say('Create your first Project'))
+      ).toBeVisible();
+      await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+      await waitForLayout(mainWindow);
+      expect(await layoutFaultsIn(mainWindow), language).toEqual([]);
 
-    const measured = await mainWindow.evaluate(() => {
-      // The empty state is the gradient's pane itself, which it takes over as
-      // the screen's own main landmark.
-      const pane = document.querySelector('main[data-slot="empty"]');
-      const notes = document.querySelector('[data-slot="welcome-notes"]');
+      const measured = await mainWindow.evaluate(() => {
+        // The empty state is the gradient's pane itself, which it takes over
+        // as the screen's own main landmark.
+        const pane = document.querySelector('main[data-slot="empty"]');
+        const notes = document.querySelector('[data-slot="welcome-notes"]');
 
-      if (pane === null || notes === null) {
-        throw new Error('The Welcome screen has no gradient or no notes');
-      }
+        if (pane === null || notes === null) {
+          throw new Error('The Welcome screen has no gradient or no notes');
+        }
 
-      return {
-        viewport: { width: window.innerWidth, height: window.innerHeight },
-        document: {
-          width: document.documentElement.scrollWidth,
-          height: document.documentElement.scrollHeight,
-        },
-        pane: { scroll: pane.scrollHeight, shown: pane.clientHeight },
-        notesBottom: Math.round(notes.getBoundingClientRect().bottom),
-      };
+        return {
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          document: {
+            width: document.documentElement.scrollWidth,
+            height: document.documentElement.scrollHeight,
+          },
+          pane: { scroll: pane.scrollHeight, shown: pane.clientHeight },
+          notesBottom: Math.round(notes.getBoundingClientRect().bottom),
+        };
+      });
+
+      // Nothing clips the window itself.
+      expect(measured.document).toEqual({
+        width: measured.viewport.width,
+        height: measured.viewport.height,
+      });
+      // The whole screen fits without the gradient's pane scrolling, the mark,
+      // the title, the sentence, both actions and the three notes together.
+      expect(measured.pane.scroll).toBe(measured.pane.shown);
+      expect(measured.notesBottom).toBeLessThanOrEqual(
+        measured.viewport.height
+      );
     });
 
-    // Nothing clips the window itself.
-    expect(measured.document).toEqual({
-      width: measured.viewport.width,
-      height: measured.viewport.height,
+    test(`keeps the first start inside it at the smallest size, in ${language}`, async ({
+      electronApp,
+      mainWindow,
+    }) => {
+      // No User on purpose: the first start is the one screen that stands
+      // before one exists, so no other test reaches it. The language comes
+      // from the computer then, which the window's own theme does too.
+      await setTheme(mainWindow, theme);
+      await navigateToFirstStart(mainWindow);
+      await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+      await waitForLayout(mainWindow);
+      expect(await layoutFaultsIn(mainWindow), language).toEqual([]);
+
+      const measured = await mainWindow.evaluate(() => {
+        const card = document.querySelector('.on-plate');
+
+        if (card === null) {
+          throw new Error('The first start has no card');
+        }
+        const rect = card.getBoundingClientRect();
+
+        return {
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          document: {
+            width: document.documentElement.scrollWidth,
+            height: document.documentElement.scrollHeight,
+          },
+          card: {
+            right: Math.round(rect.right),
+            bottom: Math.round(rect.bottom),
+          },
+        };
+      });
+
+      // Nothing clips the window itself: the gradient's pane scrolls inside it
+      // where the card and its lead need more than the window is high.
+      expect(measured.document).toEqual({
+        width: measured.viewport.width,
+        height: measured.viewport.height,
+      });
+      expect(measured.card.right).toBeLessThanOrEqual(measured.viewport.width);
     });
-    // The whole screen fits without the gradient's pane scrolling, the mark,
-    // the title, the sentence, both actions and the three notes together.
-    expect(measured.pane.scroll).toBe(measured.pane.shown);
-    expect(measured.notesBottom).toBeLessThanOrEqual(measured.viewport.height);
-  });
-
-  test('keeps the first start inside it at the smallest size', async ({
-    electronApp,
-    mainWindow,
-  }) => {
-    // No User on purpose: the first start is the one screen that stands before
-    // one exists, so no other test reaches it.
-    await navigateToFirstStart(mainWindow);
-    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
-
-    const measured = await mainWindow.evaluate(() => {
-      const card = document.querySelector('.on-plate');
-
-      if (card === null) {
-        throw new Error('The first start has no card');
-      }
-      const rect = card.getBoundingClientRect();
-
-      return {
-        viewport: { width: window.innerWidth, height: window.innerHeight },
-        document: {
-          width: document.documentElement.scrollWidth,
-          height: document.documentElement.scrollHeight,
-        },
-        card: {
-          right: Math.round(rect.right),
-          bottom: Math.round(rect.bottom),
-        },
-      };
-    });
-
-    // Nothing clips the window itself: the gradient's pane scrolls inside it
-    // where the card and its lead need more than 560 px.
-    expect(measured.document).toEqual({
-      width: measured.viewport.width,
-      height: measured.viewport.height,
-    });
-    expect(measured.card.right).toBeLessThanOrEqual(measured.viewport.width);
-  });
+  }
 
   test('inset the main panel on the ground, with the header in two bars', async ({
     electronApp,

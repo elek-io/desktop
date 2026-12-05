@@ -101,6 +101,18 @@ The `ViaIpc` helpers reach Core by wrapping `window.ipc` in a `page.evaluate` ca
 
 The `tests` folder is type-checked by `pnpm check-types:node` under the strictest settings. That config resolves modules with `nodenext`, so relative imports need explicit `.js` extensions, which Playwright resolves to the `.ts` files. `pnpm lint` also applies the type-aware ESLint rules to `tests`, so `no-floating-promises` flags an unawaited assertion, which type-checking alone does not catch.
 
+### Every screen and dialog at the smallest window
+
+[`tests/helpers/screens.ts`](../tests/helpers/screens.ts) lists every screen of the app and every dialog it opens, each with the route it stands on and how to reach it. [`window.spec.ts`](../tests/specs/window.spec.ts) walks that list at the smallest window the app supports, in English and in German, and reads each stop with `layoutFaultsIn` from [`tests/helpers/window.ts`](../tests/helpers/window.ts). What it holds the app to is what the design asks of every screen: nothing collides or runs out of the box that would hide it, and a cut title ends in an ellipsis. Its doc comment says what is read and what is not, such as an invisible pointer target that reaches past its control on purpose. A walk takes `test.slow()`, because one pass over the whole app is more than a test's own budget.
+
+A stop names its buttons and headings in English, and `appWordsIn` turns them into the German ones through the message catalog, so a reworded button cannot leave the walk looking for words nothing says anymore. A field's own label is content rather than a word of the app, so the list carries both of those itself. One test compares the routes of the list with the router's own tree in `routeTree.gen.ts`, which means a route added to the app fails the suite until a walk opens it or the list puts it down as one no walk of a Project opens, such as a layout route or an index route that redirects.
+
+What the smallest window is was measured with [`minimum-window-probe.spec.ts`](../tests/specs/minimum-window-probe.spec.ts), which walks the same list at one size after another, in both languages and both themes, and steps the window down in 8 px. It is no guard, so it stays out of the suite behind `MINIMUM_WINDOW_PROBE`, and it is run on its own when the design asks for the number again:
+
+```sh
+MINIMUM_WINDOW_PROBE=1 pnpm exec playwright test minimum-window-probe
+```
+
 ### Accessibility as a testing contract
 
 An element a test drives must expose a proper accessible role and name, so a role and name locator finds it. When an interactable has no accessible name (a bare icon button, an icon-only toggle), fix the source rather than reaching for a brittle structural locator. Give it an `sr-only` label or an `aria-label`, mirroring the icon buttons of an Asset's pane in [`asset-pane.tsx`](../src/renderer/components/asset-pane.tsx) (`aria-label={t`More for ${fileName}`}`, which names each of them with the Asset it is about). One fix serves screen-reader users and stable tests at once, and it chips away at the axe violations blocking the fixture's deferred assertion. This is how the language-chip remove button became `getByRole('button', { name: 'Remove en' })`.
