@@ -47,6 +47,8 @@ import { stubCoreRejectWithType } from './ipc.js';
 import { navigate } from './navigation.js';
 import {
   createProjectViaIpc,
+  deleteProjectViaIpc,
+  listProjectsViaIpc,
   projectHistoryViaIpc,
   setRemoteOriginUrlViaIpc,
 } from './project.js';
@@ -135,6 +137,12 @@ export interface Stop {
  * Project's name is content rather than a word of the app.
  */
 export const WALKED_PROJECT = 'Autohaus Ebersfelde';
+
+/** The Projects a walk makes itself, which it clears away before it makes them. */
+const MADE_WHILE_WALKING = {
+  created: 'Gebrauchtwagen',
+  synced: 'Gebrauchtwagen am Netz',
+};
 
 /** The picked file every walk seeds its Asset from, which sets its type. */
 export const WALKED_ASSET_FILE = 'halle.png';
@@ -781,6 +789,22 @@ export function screensOf(seed: WalkedThings): Stop[] {
   ];
 }
 
+/**
+ * Take away the Project a stop made the last time it ran.
+ *
+ * Two stops make one of their own, because what they are about only happens to
+ * a Project being created or to one with a Git repository. A walk is run many
+ * times over by the probe, so each of them clears its own away first rather
+ * than leaving one behind on every pass.
+ */
+async function clearAway(page: Page, name: string): Promise<void> {
+  const { list } = await listProjectsViaIpc(page);
+
+  for (const made of list.filter((project) => project.name === name)) {
+    await deleteProjectViaIpc(page, { id: made.id, force: true });
+  }
+}
+
 /** Wait until a dialog stands open rather than still coming in. */
 async function openedDialog(
   page: Page,
@@ -1100,10 +1124,11 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
           'core:projects:synchronize',
           'PreconditionFailed'
         );
+        await clearAway(walk.page, MADE_WHILE_WALKING.created);
         await navigate(walk.page, at.createProject);
         await walk.page
           .getByRole('textbox', { name: walk.say('Name'), exact: true })
-          .fill('Gebrauchtwagen');
+          .fill(MADE_WHILE_WALKING.created);
         await walk.page
           .getByRole('textbox', { name: walk.say('Description'), exact: true })
           .fill('Die Wagen, die auf der Website stehen');
@@ -1130,8 +1155,9 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
         // has a Sync at all and the walk's own Project is the one that says it
         // is on this computer alone. The sync it starts is refused, which is
         // what the dialog answers.
+        await clearAway(walk.page, MADE_WHILE_WALKING.synced);
         const synced = await createProjectViaIpc(walk.page, {
-          name: 'Gebrauchtwagen am Netz',
+          name: MADE_WHILE_WALKING.synced,
         });
         await setRemoteOriginUrlViaIpc(walk.page, {
           id: synced.id,
