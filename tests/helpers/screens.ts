@@ -164,6 +164,12 @@ const WALKED = {
  * messages, read through Lingui rather than written out a second time here, so
  * a reworded button cannot leave the walk looking for words nothing says
  * anymore.
+ *
+ * The lookup from English words back to a message says so and stops where two
+ * messages carry the same words. Lingui tells those two apart by the context
+ * they were written with, which a stop naming them in English cannot, so the
+ * walk would otherwise be handed the German of whichever of them was read
+ * last.
  */
 export async function appWordsIn(language: AppLanguage): Promise<SayWords> {
   /** A message with the values it carries put into it, as Lingui does. */
@@ -195,9 +201,19 @@ export async function appWordsIn(language: AppLanguage): Promise<SayWords> {
     ).messages;
   const english = await read('en');
   const german = await read(language);
-  const idOf = new Map(
-    Object.entries(english).map(([id, words]) => [words, id])
-  );
+  const idOf = new Map<string, string>();
+  for (const [id, words] of Object.entries(english)) {
+    if (words === undefined) {
+      continue;
+    }
+    const already = idOf.get(words);
+    if (already !== undefined) {
+      throw new Error(
+        `Two messages of the catalog carry the words "${words}", "${already}" and "${id}", so a stop naming them in English cannot say which of the two it means. Reach that stop by something only it draws instead.`
+      );
+    }
+    idOf.set(words, id);
+  }
 
   return (words, values = {}) => {
     const id = idOf.get(words);
