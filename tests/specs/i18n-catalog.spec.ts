@@ -348,6 +348,31 @@ test.describe('The message catalog', () => {
     ).toHaveLength(4);
   });
 
+  test('the German says Anzeigename where the English says a label', async () => {
+    const messages = await germanMessages();
+
+    // The word of a field's, a field group's and a select option's settings,
+    // and of the line below the language switch. "Bezeichnung" reads too close
+    // to "Beschreibung", the Description beside it in the same settings, so
+    // the German is "Anzeigename" wherever it stands for a label. A
+    // placeholder's name is wiring rather than a word, so a message that only
+    // splices one in does not count, the way the English above reads them.
+    const aboutLabels = messages.filter((message) =>
+      /(?<!\{)\blabels?\b/i.test(message.id)
+    );
+    expect(aboutLabels.length).toBeGreaterThan(3);
+
+    const named = aboutLabels.filter((message) =>
+      /Anzeigename/.test(message.german)
+    );
+    expect(named.length).toBe(aboutLabels.length);
+
+    const mistaken = messages
+      .filter((message) => /Bezeichnung/.test(message.german))
+      .map((message) => message.german);
+    expect(mistaken).toEqual([]);
+  });
+
   test('the German names no editorial team where the English says editors', async () => {
     const messages = await germanMessages();
 

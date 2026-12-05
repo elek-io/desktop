@@ -362,7 +362,7 @@ msgstr "Ein dynamisches Feld kann nicht eindeutig sein."
 
 #: src/renderer/hooks/useFieldGroupLabel.ts
 msgid "A field group with no label"
-msgstr "Eine Feldgruppe ohne Bezeichnung"
+msgstr "Eine Feldgruppe ohne Anzeigenamen"
 
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "A field that is gone"
@@ -375,7 +375,7 @@ msgstr "Ein Feld wurde zu {slug} umbenannt"
 #: src/renderer/components/forms/collection-form.tsx
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "A field with no label"
-msgstr "Ein Feld ohne Bezeichnung"
+msgstr "Ein Feld ohne Anzeigenamen"
 
 #: src/renderer/lib/release.ts
 msgid "A language was added"
@@ -1923,7 +1923,7 @@ msgstr "Schlüssel"
 
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Label"
-msgstr "Bezeichnung"
+msgstr "Anzeigename"
 
 #: src/renderer/components/language-switch.tsx
 #: src/renderer/components/user-dropdown.tsx
@@ -2444,7 +2444,7 @@ msgstr "Option {position}"
 
 #: src/renderer/components/fields/select/definition.tsx
 msgid "Option {position} label"
-msgstr "Bezeichnung von Option {position}"
+msgstr "Anzeigename von Option {position}"
 
 #: src/renderer/components/fields/select/definition.tsx
 msgid "Option {position} of {total}"
@@ -3026,7 +3026,7 @@ msgstr "Durchgestrichen"
 #: src/renderer/components/forms/collection-form.tsx
 #: src/renderer/components/forms/component-form.tsx
 msgid "Switches names, labels and descriptions. Slugs and fields are the same in every language."
-msgstr "Wechselt Namen, Bezeichnungen und Beschreibungen. Slugs und Felder sind in allen Sprachen gleich."
+msgstr "Wechselt Namen, Anzeigenamen und Beschreibungen. Slugs und Felder sind in allen Sprachen gleich."
 
 #: src/renderer/components/project-sidebar.tsx
 #: src/renderer/routes/projects/$projectId/settings.tsx
@@ -3168,7 +3168,7 @@ msgstr "Das Feld {slug} hat eine andere Beschreibung"
 
 #: src/renderer/lib/release.ts
 msgid "The Field {slug} has another label"
-msgstr "Das Feld {slug} hat eine andere Bezeichnung"
+msgstr "Das Feld {slug} hat einen anderen Anzeigenamen"
 
 #: src/renderer/lib/release.ts
 msgid "The Field {slug} has another type"
@@ -3283,7 +3283,7 @@ msgstr "Der Schlüssel, unter dem seine Werte gespeichert werden."
 
 #: src/renderer/components/fields/select/definition.tsx
 msgid "The label is what editors read, the value is what is stored."
-msgstr "Die Bezeichnung steht in der Auswahl, gespeichert wird der Wert."
+msgstr "Der Anzeigename steht in der Auswahl, gespeichert wird der Wert."
 
 #: src/renderer/components/markdown/link-dialog.tsx
 msgid "The link applies to the text selected in the editor. Core accepts http(s), mailto and tel URLs, plus relative and fragment links."
