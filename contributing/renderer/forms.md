@@ -596,10 +596,18 @@ is not needed at all.
   transforms: while such a landing stands no row of the dragged row's own list
   moves, the lifted row included, since dnd-kit has no index for that area in
   that `SortableContext`. Which landing a drag holds is read off the row it is
-  over again only once the pointer or a key has moved the drag, because drawing
-  a row where it would land moves the rows it lands among and so hands dnd-kit
-  another row to be over, and the place after a group and the inside of one sit
-  near enough that each layout names the other.
+  over again only once dnd-kit's own collision box for the drag has moved,
+  because drawing a row where it would land moves the rows it lands among and
+  so hands dnd-kit another row to be over, and the place after a group and the
+  inside of one sit near enough that each layout names the other. What makes
+  them name each other is the measuring: dnd-kit's `getClientRect` inverts an
+  element's own transform alone, so a drop area inside a row that gives way is
+  measured through that row's transform while the rows it competes with are
+  measured at rest, which no collision metric or coordinate getter can answer.
+  The landing a drag holds is therefore the one truth: it is what the ring
+  marks, what the announcement of the drop says and what the drop writes, and a
+  drag that holds none has its row in its own list, where dnd-kit's own `over`
+  is the place.
   Nothing is written until the drop, so Escape changes nothing, and
   every word the drag says comes from the message catalog: what it picked up,
   where that would land, by label and place, and how to move it from the

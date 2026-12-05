@@ -416,8 +416,11 @@ function SortableFieldArray({
   const [drag, setDrag] = React.useState<{
     id: string;
     landing: MoveTarget | null;
-    /** Where the drag stood when that landing was read, see `handleDragOver`. */
-    at: number | null;
+    /**
+     * Where dnd-kit's own collision box for the drag stood when that landing
+     * was read, on both axes, see `handleDragOver`.
+     */
+    at: { left: number; top: number } | null;
   } | null>(null);
   // The rows as the drag draws them: a row that would land in another list is
   // drawn in that list, so the row and the rows it would stand among are in
@@ -584,7 +587,7 @@ function SortableFieldArray({
     },
     onDragEnd: ({ active, over }) => {
       const id = String(active.id);
-      const { name, place } = said(id, landingFor(id, over));
+      const { name, place } = said(id, landedAt(id, over));
 
       return place === null
         ? t`${name} stays where it is.`
@@ -600,7 +603,34 @@ function SortableFieldArray({
     draggable: t`Press space or enter to pick this up. Use the arrow keys to choose where it goes, then press space or enter to drop it. Press escape to stop.`,
   };
 
-  /** Where the drop would leave the dragged row, read off the rows and the over. */
+  /**
+   * Where a drop leaves the dragged row: the landing the drag holds, and the
+   * place the `over` names while it holds none.
+   *
+   * The landing is the one truth of a drag, because it is what the ring marks
+   * and what the announcements say. dnd-kit's `over` can stand on the row
+   * after a group while the landing is that group's inside, see
+   * `handleDragOver`, so reading the `over` here would write a place the drag
+   * never showed. A drag that holds no landing has its row in its own list,
+   * and there the `over` is the place.
+   */
+  function landedAt(
+    activeId: string,
+    over: { id: UniqueIdentifier } | null
+  ): MoveTarget | null {
+    const held = drag?.id === activeId ? drag.landing : null;
+
+    if (held !== null) {
+      return held;
+    }
+    if (over === null || String(over.id) === activeId) {
+      return null;
+    }
+
+    return targetOf(String(over.id));
+  }
+
+  /** Where the dragged row would land, as the `over` of one moment reads it. */
   function landingFor(
     activeId: string,
     over: { id: UniqueIdentifier } | null
@@ -618,22 +648,31 @@ function SortableFieldArray({
     const { active, over } = event;
     const id = String(active.id);
     const target = landingFor(id, over);
-    // Where the drag stands: the row's place as it was picked up plus what the
-    // pointer or the keys have moved it by. Drawing the row somewhere else
-    // moves its place and the transform that follows it by the same step, so
-    // this stands still while the person does.
-    const at = active.rect.current.translated?.top ?? null;
+    // The box dnd-kit ranks this drag's collisions against: the row's place as
+    // it was picked up plus what the pointer or the keys have moved it by.
+    // Drawing the row somewhere else moves its place and the translate that
+    // follows it by the same step, so this stands still while the person does.
+    const box = active.rect.current.translated;
+    const at = box === null ? null : { left: box.left, top: box.top };
 
     if (target === null) {
       return;
     }
     // A landing is what the person pointed at, so it is read again only once
-    // they have moved. Drawing a row where it would land moves the rows it
-    // lands among, which hands dnd-kit another row to be over, and taking that
-    // for a move would have the two answers write each other until React gives
-    // up: the place after a group and the inside of one are near enough that
-    // each layout names the other.
-    if (at !== null && drag !== null && drag.id === id && drag.at === at) {
+    // they have moved, on either axis, since `closestCenter` ranks on both and
+    // a group's inside is inset from a row's full width. Drawing a row where
+    // it would land moves the rows it lands among, which hands dnd-kit another
+    // row to be over, and taking that for a move would have the two answers
+    // write each other until React gives up: the place after a group and the
+    // inside of one are near enough that each layout names the other.
+    if (
+      at !== null &&
+      drag !== null &&
+      drag.id === id &&
+      drag.at !== null &&
+      drag.at.left === at.left &&
+      drag.at.top === at.top
+    ) {
       return;
     }
     // Drawn in another list while it would land in one, and back in its own
@@ -655,7 +694,7 @@ function SortableFieldArray({
   function handleDragEnd(event: DragEndEvent): void {
     const { active, over } = event;
     const id = String(active.id);
-    const target = landingFor(id, over);
+    const target = landedAt(id, over);
     const from = placeOf(items, id);
 
     setDrag(null);
