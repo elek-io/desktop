@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import {
+  supportedLanguageSchema,
   uuid,
   type ComponentItem,
   type ComponentValue,
@@ -173,6 +174,64 @@ export function entryReferencesValue(
       })),
     },
   };
+}
+
+/**
+ * Build an asset reference Value pointing at other Assets in each language,
+ * keyed by language as `stringValue` is.
+ *
+ * The per-language counterpart of `assetReferencesValue`, which writes 'en'
+ * alone. A reference field holds one list per language like every other
+ * translatable Value, so this is what an Entry of a Project of more than one
+ * language holds.
+ */
+export function assetReferencesValuePerLanguage(
+  content: Partial<Record<SupportedLanguage, string[]>>
+): ReferencedValue {
+  const referenced: ReferencedValue['content'] = {};
+
+  // Walked over Core's own languages rather than over the record's keys, so
+  // each key is the language Core names it by rather than a plain string.
+  for (const language of supportedLanguageSchema.options) {
+    const assetIds = content[language];
+    if (assetIds === undefined) {
+      continue;
+    }
+    referenced[language] = assetIds.map((id) => ({
+      id,
+      objectType: 'asset' as const,
+    }));
+  }
+
+  return { objectType: 'value', valueType: 'reference', content: referenced };
+}
+
+/**
+ * Build an entry reference Value pointing at other Entries of one Collection
+ * in each language, keyed by language as `stringValue` is.
+ *
+ * The per-language counterpart of `entryReferencesValue`. Core wants the
+ * Collection beside each id, so it is passed once for every language.
+ */
+export function entryReferencesValuePerLanguage(
+  collectionId: string,
+  content: Partial<Record<SupportedLanguage, string[]>>
+): ReferencedValue {
+  const referenced: ReferencedValue['content'] = {};
+
+  for (const language of supportedLanguageSchema.options) {
+    const entryIds = content[language];
+    if (entryIds === undefined) {
+      continue;
+    }
+    referenced[language] = entryIds.map((id) => ({
+      id,
+      objectType: 'entry' as const,
+      collectionId,
+    }));
+  }
+
+  return { objectType: 'value', valueType: 'reference', content: referenced };
 }
 
 /**
