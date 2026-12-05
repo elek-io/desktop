@@ -1411,63 +1411,63 @@ msgstr "Jedes Feld unten zeigt auf einen Eintrag oder ein Asset, das es nicht me
 
 #: src/renderer/components/fields/dynamic/definition.tsx
 msgid "Editors can only add a section built from these Components. Every Component is allowed while this is empty."
-msgstr "Die Redaktion kann nur Abschnitte hinzufügen, die aus diesen Komponenten gebaut sind. Solange das leer ist, sind alle Komponenten erlaubt."
+msgstr "Es lassen sich nur Abschnitte hinzufügen, die aus diesen Komponenten gebaut sind. Solange das leer ist, sind alle Komponenten erlaubt."
 
 #: src/renderer/components/fields/asset/definition.tsx
 msgid "Editors can only choose an Asset of these types. Every type is allowed while this is empty."
-msgstr "Die Redaktion kann nur Assets dieser Typen wählen. Solange das leer ist, sind alle Typen erlaubt."
+msgstr "Es lassen sich nur Assets dieser Typen wählen. Solange das leer ist, sind alle Typen erlaubt."
 
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "Editors can only link an Entry of these Collections. Every Collection is allowed while this is empty."
-msgstr "Die Redaktion kann nur Einträge dieser Sammlungen verlinken. Solange das leer ist, sind alle Sammlungen erlaubt."
+msgstr "Es lassen sich nur Einträge dieser Sammlungen verlinken. Solange das leer ist, sind alle Sammlungen erlaubt."
 
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "Editors can only place an Asset of these types. Every type is allowed while this is empty."
-msgstr "Die Redaktion kann nur Assets dieser Typen einsetzen. Solange das leer ist, sind alle Typen erlaubt."
+msgstr "Es lassen sich nur Assets dieser Typen einsetzen. Solange das leer ist, sind alle Typen erlaubt."
 
 #: src/renderer/components/fields/entry/definition.tsx
 msgid "Editors can only point at an Entry of these Collections. Every Collection is allowed while this is empty."
-msgstr "Die Redaktion kann nur auf Einträge dieser Sammlungen zeigen. Solange das leer ist, sind alle Sammlungen erlaubt."
+msgstr "Es lässt sich nur auf Einträge dieser Sammlungen zeigen. Solange das leer ist, sind alle Sammlungen erlaubt."
 
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Editors can't save an Entry without it."
-msgstr "Ohne dieses Feld kann die Redaktion keinen Eintrag speichern."
+msgstr "Ohne dieses Feld lässt sich kein Eintrag speichern."
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
 #: src/renderer/components/history/settings-change.tsx
 msgid "Editors fill in these fields for all {name}, in this order."
-msgstr "Die Redaktion füllt diese Felder für alle {name} aus, in dieser Reihenfolge."
+msgstr "Diese Felder werden für alle {name} ausgefüllt, in dieser Reihenfolge."
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
 #: src/renderer/components/history/settings-change.tsx
 msgid "Editors fill in these fields for every Entry, in this order."
-msgstr "Die Redaktion füllt diese Felder für jeden Eintrag aus, in dieser Reihenfolge."
+msgstr "Diese Felder werden für jeden Eintrag ausgefüllt, in dieser Reihenfolge."
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
 #: src/renderer/components/history/settings-change.tsx
 msgid "Editors fill in these fields in every section built from {name}, in this order."
-msgstr "Die Redaktion füllt diese Felder in jedem Abschnitt aus, der aus {name} gebaut ist, in dieser Reihenfolge."
+msgstr "Diese Felder werden in jedem Abschnitt ausgefüllt, der aus {name} gebaut ist, in dieser Reihenfolge."
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
 #: src/renderer/components/history/settings-change.tsx
 msgid "Editors fill in these fields in every section built from this Component, in this order."
-msgstr "Die Redaktion füllt diese Felder in jedem Abschnitt aus, der aus dieser Komponente gebaut ist, in dieser Reihenfolge."
+msgstr "Diese Felder werden in jedem Abschnitt ausgefüllt, der aus dieser Komponente gebaut ist, in dieser Reihenfolge."
 
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Editors read the Value but can't change it."
-msgstr "Die Redaktion liest den Wert, kann ihn aber nicht ändern."
+msgstr "Der Wert lässt sich lesen, aber nicht ändern."
 
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "Editors write paragraphs only."
-msgstr "Die Redaktion schreibt nur Absätze."
+msgstr "Es lassen sich nur Absätze schreiben."
 
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "Editors write plain text only."
-msgstr "Die Redaktion schreibt nur einfachen Text."
+msgstr "Es lässt sich nur einfacher Text schreiben."
 
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "Editors write the slug themselves while this is empty."
-msgstr "Solange das leer ist, schreibt die Redaktion den Slug selbst."
+msgstr "Solange das leer ist, wird der Slug von Hand geschrieben."
 
 #: src/renderer/lib/sync.ts
 msgid "elek.io Cloud could not reach this Project's Git host. Try again later."
@@ -2315,7 +2315,7 @@ msgstr "Seit Version {currentVersion} hat sich nichts geändert, es gibt also ni
 
 #: src/renderer/routes/projects/$projectId/components.tsx
 msgid "Nothing in this Project is built from Components yet. Create one to give a Collection a field whose sections an editor fills in."
-msgstr "In diesem Projekt ist noch nichts aus Komponenten gebaut. Lege eine an, um einer Sammlung ein Feld zu geben, dessen Abschnitte die Redaktion ausfüllt."
+msgstr "In diesem Projekt ist noch nichts aus Komponenten gebaut. Lege eine an, um einer Sammlung ein Feld zu geben, dessen Abschnitte sich ausfüllen lassen."
 
 #: src/renderer/components/report-dialog.tsx
 msgid "Nothing is sent to us automatically, so this is how we find out. Tell us what broke."
@@ -2957,7 +2957,7 @@ msgstr "Steht über dem Eingabefeld, etwa „Geburtsdatum“."
 
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Shown below the input to guide editors."
-msgstr "Steht unter dem Eingabefeld, als Hilfe für die Redaktion."
+msgstr "Steht unter dem Eingabefeld, als Hilfe beim Ausfüllen."
 
 #: src/renderer/components/forms/project-form.tsx
 msgid "Shown below the name on the Projects page."
@@ -3283,7 +3283,7 @@ msgstr "Der Schlüssel, unter dem seine Werte gespeichert werden."
 
 #: src/renderer/components/fields/select/definition.tsx
 msgid "The label is what editors read, the value is what is stored."
-msgstr "Die Bezeichnung liest die Redaktion, der Wert wird gespeichert."
+msgstr "Die Bezeichnung steht in der Auswahl, gespeichert wird der Wert."
 
 #: src/renderer/components/markdown/link-dialog.tsx
 msgid "The link applies to the text selected in the editor. Core accepts http(s), mailto and tel URLs, plus relative and fragment links."
@@ -3295,11 +3295,11 @@ msgstr "Das Minimum kann nicht über dem Maximum liegen."
 
 #: src/renderer/components/fields/number/index.tsx
 msgid "The number editors can enter."
-msgstr "Die Zahl, die die Redaktion eingeben kann."
+msgstr "Die Zahl, die eingegeben werden kann."
 
 #: src/renderer/components/fields/asset/definition.tsx
 msgid "The number of Assets editors can choose."
-msgstr "Die Anzahl der Assets, die die Redaktion wählen kann."
+msgstr "Die Anzahl der Assets, die gewählt werden können."
 
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "The number of blocks, such as paragraphs and headings, the text can hold."
@@ -3308,15 +3308,15 @@ msgstr "Die Anzahl der Blöcke, etwa Absätze und Überschriften, die der Text h
 #: src/renderer/components/fields/text/index.tsx
 #: src/renderer/components/fields/textarea/index.tsx
 msgid "The number of characters editors can enter."
-msgstr "Die Anzahl der Zeichen, die die Redaktion eingeben kann."
+msgstr "Die Anzahl der Zeichen, die eingegeben werden können."
 
 #: src/renderer/components/fields/entry/definition.tsx
 msgid "The number of Entries editors can choose."
-msgstr "Die Anzahl der Einträge, die die Redaktion wählen kann."
+msgstr "Die Anzahl der Einträge, die gewählt werden können."
 
 #: src/renderer/components/fields/dynamic/definition.tsx
 msgid "The number of sections editors can add."
-msgstr "Die Anzahl der Abschnitte, die die Redaktion hinzufügen kann."
+msgstr "Die Anzahl der Abschnitte, die hinzugefügt werden können."
 
 #: src/renderer/components/fields/asset/control.tsx
 msgid "The one you choose replaces {replacedName}."
@@ -3763,7 +3763,7 @@ msgstr "Was ein Release veröffentlichen würde, konnte nicht gelesen werden. De
 
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "What editors can mark inside a line."
-msgstr "Was die Redaktion innerhalb einer Zeile auszeichnen kann."
+msgstr "Was sich innerhalb einer Zeile auszeichnen lässt."
 
 #: src/renderer/components/report-dialog.tsx
 msgid "What is missing, what got in your way, or what you would like to see next."

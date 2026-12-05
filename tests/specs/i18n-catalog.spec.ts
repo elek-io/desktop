@@ -348,6 +348,25 @@ test.describe('The message catalog', () => {
     ).toHaveLength(4);
   });
 
+  test('the German names no editorial team where the English says editors', async () => {
+    const messages = await germanMessages();
+
+    // The English says what editors do with a field, which German cannot
+    // follow word for word: "Redakteure" is the gendered plural ci's rules
+    // keep out, and "die Redaktion" is the team of a newsroom rather than
+    // whoever is editing. So the German says what the field does instead, as
+    // ci's neutral wording asks.
+    const aboutEditors = messages.filter((message) =>
+      /\beditors?\b/i.test(message.id)
+    );
+    expect(aboutEditors.length).toBeGreaterThan(10);
+
+    const naming = messages
+      .filter((message) => /Redaktion|Redakteur/.test(message.german))
+      .map((message) => message.german);
+    expect(naming).toEqual([]);
+  });
+
   test('a deleted Entry, Collection, Component or Asset is said to be deleted, in both languages', async () => {
     const messages = await germanMessages();
 
