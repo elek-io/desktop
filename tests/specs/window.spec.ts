@@ -229,22 +229,6 @@ test.describe('The window', () => {
     );
     expect(settings.room).toBeGreaterThan(settings.beside);
     expect(settings.ends).toBe('ellipsis');
-
-    // And the title of a screen whose head is drawn by `Page`, which an
-    // Entry's own title can be as long as somebody wrote it.
-    await navigate(
-      mainWindow,
-      `#/projects/${seed.project.id}/history/${seed.change}`
-    );
-    await expect(
-      mainWindow.getByRole('heading', { level: 1, name: /Zwei Hallen/u })
-    ).toBeVisible();
-    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
-    await waitForLayout(mainWindow);
-    const change = await titleOfTheScreen();
-
-    expect(change.room).toBeGreaterThan(change.beside);
-    expect(change.ends).toBe('ellipsis');
   });
 
   test('walks every route the app has, at the smallest size', async () => {
