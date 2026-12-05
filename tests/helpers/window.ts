@@ -1,4 +1,9 @@
-import { expect, type ElectronApplication, type Page } from '@playwright/test';
+import {
+  expect,
+  type ElectronApplication,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 import type { WindowTheme } from '../../src/shared/windowTheme.js';
 
@@ -156,6 +161,281 @@ export async function waitForLayout(page: Page): Promise<void> {
       });
     await frame();
     await frame();
+  });
+}
+
+/** One way the layout fails to hold what a screen draws. */
+export type LayoutFaultKind =
+  /** A box stands outside the box that holds it in, so it is cut off. */
+  | 'overflows'
+  /** A box cuts its own text off and the cut ends in no ellipsis. */
+  | 'cut without an ellipsis'
+  /** A box would have to be scrolled sideways before it can be read. */
+  | 'scrolls sideways'
+  /** Two parts of one row stand over each other rather than beside. */
+  | 'overlaps';
+
+/** One fault of the layout, as `layoutFaultsIn` reads it. */
+export interface LayoutFault {
+  kind: LayoutFaultKind;
+  /** Which way it runs out. */
+  way: 'sideways' | 'up and down';
+  /**
+   * The box it is, by what it is in the markup rather than by its words, so
+   * the same box reads as the same fault in either language. A fault between
+   * two boxes names both.
+   */
+  box: string;
+  /** The first words of it, so the fault can be found on the screen. */
+  text: string;
+  /** How far it runs past the box, in whole CSS pixels. */
+  over: number;
+}
+
+/**
+ * Every way the layout fails to hold what is on screen right now, at the size
+ * the window stands at.
+ *
+ * What counts as a fault is what the design asks of every screen: nothing
+ * collides or runs out of its box, and a cut title ends in an ellipsis. So
+ * three things are faults, and the box each of them is read against is the box
+ * that would hide it:
+ *
+ * - A box that stands outside the nearest box which hides what is outside it,
+ *   because that is where something is cut off. The window itself is one of
+ *   them, as is the main panel and every pane in it. A box that stands outside
+ *   one that shows what is outside it is still on screen, and the design has
+ *   parts reach the pane's own edges out of the box they are drawn in on
+ *   purpose, such as a row whose surface and bar run to the pane's edge.
+ * - A box that cuts its own text off, unless the cut ends in an ellipsis.
+ * - Two parts of one row standing over each other.
+ *
+ * An overlap is read between siblings that both stand in the normal flow,
+ * because that is where a layout puts one thing beside another: two boxes that
+ * cannot overlap unless a negative margin, a width or a grid placement made
+ * them. Anything positioned is drawn over its surroundings on purpose, such as
+ * a popup, a sticky head or a focus ring, and is left out of both reads for the
+ * same reason.
+ *
+ * A box of a pixel or less is left out, since that is how text meant for a
+ * screen reader alone is taken off screen. A box standing below one that
+ * scrolls up and down is no fault either, because that is what the design asks
+ * a pane to do once the window is lower than what it holds. Nor is the text of
+ * an input, which is the one box somebody scrolls by typing in it.
+ *
+ * Read once the screen stands still, since an animation holds what it moves
+ * away from where it comes to rest, and the design has a marker arrive from one
+ * gap to the right of its place.
+ */
+export async function layoutFaultsIn(
+  page: Page,
+  inside?: Locator
+): Promise<LayoutFault[]> {
+  const root = inside ?? page.locator('body');
+
+  // Everything the design animates ends, but for the two the Project's
+  // navigation declares for the rule that marks the edge its list continues
+  // past: those follow the scroll position rather than a clock, so neither ever
+  // finishes. One that did is still held by the document, since an animation
+  // that fills forwards keeps its last frame in effect, so what is waited for
+  // is the ones still to run.
+  await expect
+    .poll(async () =>
+      page.evaluate(() =>
+        Array.from(document.getAnimations())
+          .filter(
+            (animation) =>
+              animation.playState !== 'finished' &&
+              animation.animationName?.startsWith('sidebar-content-') !== true
+          )
+          .map((animation) => animation.animationName ?? 'a transition')
+      )
+    )
+    .toEqual([]);
+
+  return root.evaluate((node: ProbedElement) => {
+    // What a box is in the markup rather than by its words: its tag, the slot
+    // it fills and the first of its classes, which name it on a screen without
+    // carrying a whole Tailwind class list into every line of a report.
+    const named = (element: ProbedElement): string =>
+      `${element.tagName}[${element.getAttribute('data-slot') ?? ''}].${(element.getAttribute('class') ?? '').split(' ').slice(0, 3).join(' ')}`;
+    const words = (element: ProbedElement): string =>
+      (element.textContent ?? '').trim().slice(0, 60);
+    // The half pixel every other read of the suite carries: a scaled display
+    // lands an edge just over a whole one, and two boxes that touch stand
+    // beside each other rather than over.
+    const slack = 0.5;
+    const faults: LayoutFault[] = [];
+    const drawn = (element: ProbedElement): boolean =>
+      element.clientWidth > 1 && element.clientHeight > 1;
+    /** Whether a box stands where the layout put it, rather than over it. */
+    const inTheFlow = (element: ProbedElement): boolean => {
+      const position = getComputedStyle(element).position;
+      return position === 'static' || position === 'relative';
+    };
+    // A box of a pixel or less in either direction is off screen rather than
+    // laid out, which is how text for a screen reader alone is hidden.
+    const boxes = Array.from(node.querySelectorAll('*')).filter(drawn);
+
+    /**
+     * Every box that hides or scrolls what stands outside it, with the box it
+     * holds its content in.
+     *
+     * `clientWidth` and `clientHeight` measure the padding box, so a scrollbar
+     * of the box's own is already out of what it holds.
+     */
+    const holdsItIn = new Map<
+      ProbedElement,
+      {
+        left: number;
+        top: number;
+        right: number;
+        bottom: number;
+        scrolls: boolean;
+      }
+    >();
+    for (const element of [node, ...boxes]) {
+      const style = getComputedStyle(element);
+      if (style.overflowX === 'visible') {
+        continue;
+      }
+      const box = element.getBoundingClientRect();
+      const left = box.left + parseFloat(style.borderLeftWidth);
+      const top = box.top + parseFloat(style.borderTopWidth);
+      holdsItIn.set(element, {
+        left,
+        top,
+        right: left + element.clientWidth,
+        bottom: top + element.clientHeight,
+        scrolls: style.overflowX === 'auto' || style.overflowX === 'scroll',
+      });
+    }
+
+    const siblings = new Map<ProbedElement, ProbedElement[]>();
+
+    for (const element of boxes) {
+      const style = getComputedStyle(element);
+
+      // The box's own text, which is the one thing a box holds that is no box.
+      // An input is left out: its value is no text of the document, and typing
+      // in one scrolls it, which is the control working rather than a fault.
+      const writes =
+        element.matches('input, textarea') === false &&
+        (element.textContent ?? '') !== '' &&
+        element.querySelectorAll('*').length === 0;
+      const wider = element.scrollWidth - element.clientWidth;
+
+      if (writes && wider > 1) {
+        if (style.overflowX === 'auto' || style.overflowX === 'scroll') {
+          faults.push({
+            kind: 'scrolls sideways',
+            way: 'sideways',
+            box: named(element),
+            text: words(element),
+            over: Math.round(wider),
+          });
+        } else if (style.textOverflow !== 'ellipsis') {
+          faults.push({
+            kind:
+              style.overflowX === 'visible'
+                ? 'overflows'
+                : 'cut without an ellipsis',
+            way: 'sideways',
+            box: named(element),
+            text: words(element),
+            over: Math.round(wider),
+          });
+        }
+      }
+
+      if (inTheFlow(element) === false) {
+        continue;
+      }
+
+      // The nearest box above it that hides what is outside it, which is the
+      // box it has to stand in to be seen in full.
+      let holder = element.parentElement;
+      let held = holder === null ? undefined : holdsItIn.get(holder);
+      while (holder !== null && held === undefined) {
+        holder = holder.parentElement;
+        held = holder === null ? undefined : holdsItIn.get(holder);
+      }
+      const rect = element.getBoundingClientRect();
+
+      if (
+        holder !== null &&
+        held !== undefined &&
+        rect.width > 0 &&
+        rect.height > 0
+      ) {
+        const sideways = Math.max(
+          held.left - rect.left,
+          rect.right - held.right
+        );
+        // Below a box that scrolls up and down is where the design puts what
+        // the window is too low for, so only sideways is read of one.
+        const upAndDown = held.scrolls
+          ? 0
+          : Math.max(held.top - rect.top, rect.bottom - held.bottom);
+
+        if (sideways > 1) {
+          faults.push({
+            kind: held.scrolls ? 'scrolls sideways' : 'overflows',
+            way: 'sideways',
+            box: `${named(element)} outside ${named(holder)}`,
+            text: words(element),
+            over: Math.round(sideways),
+          });
+        }
+        if (upAndDown > 1) {
+          faults.push({
+            kind: 'overflows',
+            way: 'up and down',
+            box: `${named(element)} outside ${named(holder)}`,
+            text: words(element),
+            over: Math.round(upAndDown),
+          });
+        }
+      }
+
+      const parent = element.parentElement;
+      if (parent === null) {
+        continue;
+      }
+      const beside = siblings.get(parent);
+      if (beside === undefined) {
+        siblings.set(parent, [element]);
+      } else {
+        beside.push(element);
+      }
+    }
+
+    for (const beside of siblings.values()) {
+      for (const [index, part] of beside.entries()) {
+        for (const other of beside.slice(index + 1)) {
+          const first = part.getBoundingClientRect();
+          const second = other.getBoundingClientRect();
+          const sideways =
+            Math.min(first.right, second.right) -
+            Math.max(first.left, second.left);
+          const upAndDown =
+            Math.min(first.bottom, second.bottom) -
+            Math.max(first.top, second.top);
+
+          if (sideways > slack && upAndDown > slack) {
+            faults.push({
+              kind: 'overlaps',
+              way: sideways < upAndDown ? 'sideways' : 'up and down',
+              box: `${named(part)} over ${named(other)}`,
+              text: `${words(part)} over ${words(other)}`,
+              over: Math.round(Math.min(sideways, upAndDown)),
+            });
+          }
+        }
+      }
+    }
+
+    return faults;
   });
 }
 

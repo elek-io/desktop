@@ -93,6 +93,12 @@ interface ProbedElement {
  */
 interface ProbedAnimation {
   readonly animationName?: string;
+  /**
+   * Whether it is still to run. One that has finished stays here while it
+   * fills its last frame forwards, so a wait for the screen to stand still
+   * reads this rather than the list's length.
+   */
+  readonly playState?: string;
 }
 
 /** The computed properties the specs measure. */
@@ -112,6 +118,11 @@ interface ProbedStyle {
   readonly flexShrink: string;
   readonly overflowX: string;
   readonly overflowY: string;
+  /** Whether a box that cuts its text off ends the cut in an ellipsis. */
+  readonly textOverflow: string;
+  /** Whether a box stands in the normal flow or is drawn over it. */
+  readonly position: string;
+  readonly borderLeftWidth: string;
   readonly borderTopColor: string;
   readonly borderTopWidth: string;
   readonly borderBottomWidth: string;
