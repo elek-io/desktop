@@ -170,8 +170,8 @@ export type LayoutFaultKind =
   | 'overflows'
   /** A box cuts its own text off and the cut ends in no ellipsis. */
   | 'cut without an ellipsis'
-  /** A box would have to be scrolled sideways before it can be read. */
-  | 'scrolls sideways'
+  /** A box would have to be scrolled before it can be read, which `way` says. */
+  | 'scrolls'
   /** Two parts of one row stand over each other rather than beside. */
   | 'overlaps';
 
@@ -198,15 +198,17 @@ export interface LayoutFault {
  *
  * What counts as a fault is what the design asks of every screen: nothing
  * collides or runs out of its box, and a cut title ends in an ellipsis. So
- * three things are faults, and the box each of them is read against is the box
- * that would hide it:
+ * these are faults, and the box each of them is read against is the box that
+ * would hide it:
  *
  * - A box that stands outside the nearest box which hides what is outside it,
  *   because that is where something is cut off. The window itself is one of
- *   them, as is the main panel and every pane in it. A box that stands outside
- *   one that shows what is outside it is still on screen, and the design has
- *   parts reach the pane's own edges out of the box they are drawn in on
- *   purpose, such as a row whose surface and bar run to the pane's edge.
+ *   them, as is the main panel and every pane in it. Where that box scrolls
+ *   sideways the fault is that it has to be, rather than that anything is
+ *   lost. A box that stands outside one which shows what is outside it is
+ *   still on screen, and the design has parts reach the pane's own edges out
+ *   of the box they are drawn in on purpose, such as a row whose surface and
+ *   bar run to the pane's edge.
  * - A box that cuts its own text off, unless the cut ends in an ellipsis.
  * - Two parts of one row standing over each other.
  *
@@ -328,7 +330,7 @@ export async function layoutFaultsIn(
       if (writes && wider > 1) {
         if (style.overflowX === 'auto' || style.overflowX === 'scroll') {
           faults.push({
-            kind: 'scrolls sideways',
+            kind: 'scrolls',
             way: 'sideways',
             box: named(element),
             text: words(element),
@@ -380,7 +382,7 @@ export async function layoutFaultsIn(
 
         if (sideways > 1) {
           faults.push({
-            kind: held.scrolls ? 'scrolls sideways' : 'overflows',
+            kind: held.scrolls ? 'scrolls' : 'overflows',
             way: 'sideways',
             box: `${named(element)} outside ${named(holder)}`,
             text: words(element),
