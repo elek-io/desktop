@@ -44,8 +44,15 @@ import {
 /** How far down the probe steps, as the design measures the window. */
 const STEP = 8;
 
-/** How far down each side is tried before the probe gives up on a floor. */
-const FLOOR = { width: 880, height: 360 };
+/**
+ * How far down each side is tried.
+ *
+ * Below what any laptop screen the design names leaves: 1366 by 768 px at a
+ * display scaling of 200% is 683 by 384 px, the smallest of them, and nobody
+ * has a window lower or narrower than their screen. A side that reaches this
+ * has no size at which a screen stops holding, which is an answer of its own.
+ */
+const FLOOR = { width: 680, height: 384 };
 
 /** Where a walk stands, which every line of the probe's report names. */
 interface At {
@@ -184,7 +191,7 @@ test.describe('The smallest window every screen holds', () => {
         ? `the smallest window every screen holds is ${String(at)} px ${side}`
         : how === 'the window refuses'
           ? `no screen stops holding down to ${String(at)} px ${side}, which is as low as the window went`
-          : `no screen stops holding down to ${String(at)} px ${side}, the floor this probe tries`;
+          : `no screen stops holding down to ${String(at)} px ${side}, which is below any laptop screen the design names`;
 
     note(ended(sideways, 'wide', width));
     note(ended(upAndDown, 'high', height));
