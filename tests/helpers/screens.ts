@@ -956,8 +956,8 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
         await waitForTheSidebar(walk);
         await walk.page
           .getByRole('button', {
-            name: walk.say('More for {label}', {
-              label: WALKED.collection.plural,
+            name: walk.say('More for {collectionName}', {
+              collectionName: WALKED.collection.plural,
             }),
           })
           .click();
@@ -975,7 +975,7 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
         await waitForTheSidebar(walk);
         await walk.page
           .getByRole('button', {
-            name: walk.say('More for {label}', { label: WALKED.component }),
+            name: walk.say('More for {name}', { name: WALKED.component }),
           })
           .click();
         await walk.page
@@ -992,7 +992,7 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
         await waitForTheSidebar(walk);
         await walk.page
           .getByRole('button', {
-            name: walk.say('More for {label}', { label: assetFile }),
+            name: walk.say('More for {fileName}', { fileName: assetFile }),
           })
           .click();
         await walk.page
@@ -1016,7 +1016,7 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
         await waitForTheSidebar(walk);
         await walk.page
           .getByRole('button', {
-            name: walk.say('More for {label}', { label: assetFile }),
+            name: walk.say('More for {fileName}', { fileName: assetFile }),
           })
           .click();
         await walk.page

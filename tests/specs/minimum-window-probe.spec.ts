@@ -133,8 +133,17 @@ test.describe('The smallest window every screen holds', () => {
       lines.push(`every screen holds ${String(width)} by ${String(height)} px`);
     }
 
+    // A side that reached the floor has no size at which a screen stops
+    // holding, so the probe says that rather than naming the floor it tried as
+    // a minimum: what the design names for that side is a choice about how
+    // little of a screen is still worth showing.
     lines.push(
-      `the smallest window every screen holds is ${String(width)} by ${String(height)} px`
+      width - STEP < FLOOR.width
+        ? `no screen stops holding down to ${String(width)} px wide, the floor this probe tries`
+        : `the narrowest window every screen holds is ${String(width)} px`,
+      height - STEP < FLOOR.height
+        ? `no screen stops holding down to ${String(height)} px high, the floor this probe tries`
+        : `the lowest window every screen holds is ${String(height)} px`
     );
     await say(testInfo, 'the step down in 8 px', lines);
   });

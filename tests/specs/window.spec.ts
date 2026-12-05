@@ -109,6 +109,88 @@ test.describe('The window', () => {
     }
   }
 
+  test("keeps a German slug in its input and a Component's title readable at the smallest size", async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    test.slow();
+    const seed = await seedTheApp(
+      mainWindow,
+      makeTempFile(testInfo, WALKED_ASSET_FILE, pngBytes)
+    );
+    await readTheAppIn(mainWindow, 'de');
+    const say = await appWordsIn('de');
+
+    // The Entry in German, whose slug is the longest Value any field of it
+    // holds.
+    await navigate(
+      mainWindow,
+      `#/projects/${seed.project.id}/collections/${seed.collection.id}/${seed.entry.id}/update?language=de`
+    );
+    await expect(
+      mainWindow.getByRole('heading', { level: 1, name: /Zwei Hallen/u })
+    ).toBeVisible();
+    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+    await waitForLayout(mainWindow);
+
+    const slug = await mainWindow.evaluate(() => {
+      const input = document.querySelector(
+        '[data-slot="input-group"] [data-slot="input-group-control"]'
+      );
+      const group = input?.closest('[data-slot="input-group"]') ?? null;
+      const field = group?.closest('[data-slot="field"]') ?? null;
+      if (input === null || group === null || field === null) {
+        throw new Error('The Entry draws no slug inside an input group');
+      }
+      const boxOf = (
+        element: ProbedElement
+      ): { left: number; right: number; height: number } => {
+        const box = element.getBoundingClientRect();
+        return { left: box.left, right: box.right, height: box.height };
+      };
+
+      return {
+        input: boxOf(input),
+        group: boxOf(group),
+        field: boxOf(field),
+      };
+    });
+
+    // The slug stands in its input, on one line of a control's own height,
+    // inside the group that draws the border around it, inside its field.
+    expect(slug.group.height).toBe(32);
+    expect(slug.input.left).toBeGreaterThanOrEqual(slug.group.left);
+    expect(slug.input.right).toBeLessThanOrEqual(slug.group.right);
+    expect(slug.group.left).toBeGreaterThanOrEqual(slug.field.left);
+    expect(slug.group.right).toBeLessThanOrEqual(slug.field.right);
+
+    // The settings of a Component, whose title says which Component they are
+    // about and which stands beside the screen's own buttons.
+    await navigate(
+      mainWindow,
+      `#/projects/${seed.project.id}/components/${seed.component.id}`
+    );
+    const title = mainWindow
+      .getByRole('heading', { level: 1 })
+      .locator('span')
+      .first();
+    await expect(title).toHaveText(
+      say('Settings of the {name} Component', { name: 'Teaser' })
+    );
+    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+    await waitForLayout(mainWindow);
+
+    const read = await title.evaluate((node: ProbedElement) => ({
+      cut: node.scrollWidth - node.clientWidth,
+      ends: getComputedStyle(node).textOverflow,
+    }));
+
+    // It is read in full rather than cut after a few letters, and a longer one
+    // ends in an ellipsis rather than running under those buttons.
+    expect(read.cut).toBeLessThanOrEqual(1);
+    expect(read.ends).toBe('ellipsis');
+  });
+
   test('walks every route the app has, at the smallest size', async () => {
     // Read off the router's own tree rather than listed here a second time, so
     // a route added to the app fails this until a walk opens it or it is put

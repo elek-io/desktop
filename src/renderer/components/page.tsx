@@ -88,7 +88,12 @@ export function Page({
             number as a word of its own rather than run onto the title.
           */}
           <h1 className="flex items-baseline gap-2 text-h3">
-            <span>{title}</span>
+            {/*
+              A title with no room left ends in an ellipsis rather than running
+              under the screen's own buttons, which is what the design asks of
+              every cut title and what the editor of an Entry does with its.
+            */}
+            <span className="min-w-0 truncate">{title}</span>
             {count === undefined ? null : (
               <span className="text-ui font-normal text-muted-foreground">
                 {i18n.number(count)}
