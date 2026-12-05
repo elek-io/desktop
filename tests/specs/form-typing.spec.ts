@@ -13,20 +13,20 @@ const root = path.resolve(import.meta.dirname, '../..');
  * Their promise is a compile error, which no window can show: a name a form
  * does not hold is refused where it is written, so a control can never be
  * bound to a path nobody saves. Each probe is the real form body copied beside
- * itself with the names it binds misspelled, the way the registry's probe is
- * driven, see contributing/testing.md and
+ * itself, with a misspelling planted in each name it is driven over, the way
+ * the registry's probe is driven, see contributing/testing.md and
  * contributing/renderer/forms.md#form-typing.
  */
 
 /**
- * The form body at this path, written beside itself with its names misspelled.
+ * The form body at this path, written beside itself with each of these names
+ * misspelled.
  *
  * A copy of the file the app ships rather than a form written out here, so
- * what the check refuses is the real body with its names changed. Each name it
- * replaces is asserted first, so a renamed field leaves the probe failing
- * rather than passing for the wrong reason. Every name of one body is
- * misspelled in the same copy, so each of them is pinned by one run of the
- * check rather than by a run of its own.
+ * what the check refuses is the real body with those names changed. Each name
+ * it replaces is asserted first, so a renamed field leaves the probe failing
+ * rather than passing for the wrong reason. They go into one copy, so each of
+ * them is pinned by one run of the check rather than by a run of its own.
  */
 async function probeOf({
   file,

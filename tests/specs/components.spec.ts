@@ -2819,6 +2819,112 @@ test.describe('Components', () => {
     await expect(dialog.getByRole('link', { name: 'Home' })).toBeVisible();
   });
 
+  test('saves the Component on screen while another one holds unsaved settings', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const teaser = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition({ slug: 'headline', label: { en: 'Headline' } }),
+      ],
+    });
+    // A second Component of the same Project, with a name and a field of its
+    // own, so what is on screen is told apart from what the other one holds.
+    const gallery = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { en: 'Gallery' },
+      slug: 'gallery',
+      fieldDefinitions: [
+        textFieldDefinition({ slug: 'caption', label: { en: 'Caption' } }),
+      ],
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        dynamicFieldDefinition({ ofComponents: [teaser.id] }),
+      ],
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Home' }),
+        sections: componentValue([
+          {
+            componentId: teaser.id,
+            values: { headline: stringValue({ en: 'Welcome' }) },
+          },
+        ]),
+      },
+    });
+
+    // The Teaser settings keep what nobody saved, which is what following the
+    // dialog's link to an Entry does.
+    await navigateToComponent(mainWindow, {
+      projectId: project.id,
+      componentId: teaser.id,
+    });
+    await addFieldDefinition(mainWindow, { label: 'Subline' });
+    await mainWindow.getByRole('button', { name: 'Save', exact: true }).click();
+    await mainWindow
+      .getByRole('dialog')
+      .getByRole('link', { name: 'Home' })
+      .click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}/[^/]+/update`)
+    );
+
+    // Through the app to the other Component's settings, which is the way
+    // somebody gets there while that draft is still kept.
+    await projectSidebar(mainWindow)
+      .getByRole('link', { name: 'Components' })
+      .click();
+    await mainPanel(mainWindow).getByRole('link', { name: 'Gallery' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/components/${gallery.id}$`)
+    );
+
+    // They open on their own name and their own fields, never on what the
+    // other Component kept.
+    const settings = mainWindow.getByRole('main');
+    await expect(
+      settings.getByLabel('Component name', { exact: true })
+    ).toHaveValue('Gallery');
+    await expect(
+      mainWindow.getByRole('button', { name: 'Settings of the Caption field' })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Settings of the Headline field' })
+    ).toHaveCount(0);
+
+    // And saving them changes this Component alone: it keeps its own field,
+    // while the one that kept a draft still holds the field and the name it
+    // was stored with.
+    await settings
+      .getByLabel('Description', { exact: true })
+      .fill('What a gallery is for');
+    await saveComponent(mainWindow, 'Gallery');
+    const savedGallery = await readComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      id: gallery.id,
+    });
+    expect(savedGallery.description?.en).toBe('What a gallery is for');
+    expect(savedGallery.fieldDefinitions.map((found) => found.slug)).toEqual([
+      'caption',
+    ]);
+    const storedTeaser = await readComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      id: teaser.id,
+    });
+    expect(storedTeaser.name).toEqual({ en: 'Teaser' });
+    expect(storedTeaser.fieldDefinitions.map((found) => found.slug)).toEqual([
+      'headline',
+    ]);
+  });
+
   test('shows a Component change in the History by the name somebody gave it', async ({
     mainWindow,
   }) => {
