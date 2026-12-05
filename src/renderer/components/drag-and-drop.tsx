@@ -8,6 +8,7 @@ import {
   useDroppable,
   useSensor,
   useSensors,
+  type Active,
   type Announcements,
   type DraggableAttributes,
   type DraggableSyntheticListeners,
@@ -579,7 +580,14 @@ function SortableFieldArray({
         return undefined;
       }
       const id = String(active.id);
-      const { name, place } = said(id, landingFor(id, over));
+      // Where this `over` would leave the row, off the landing it leaves the
+      // drag with, which is what the ring marks and what a drop then writes,
+      // so somebody who hears this and somebody who sees the ring are told the
+      // same place.
+      const { name, place } = said(
+        id,
+        placeOfDrop(id, over, landingAfter(active, over))
+      );
 
       return place === null
         ? t`${name} would stay where it is.`
@@ -604,22 +612,21 @@ function SortableFieldArray({
   };
 
   /**
-   * Where a drop leaves the dragged row: the landing the drag holds, and the
-   * place the `over` names while it holds none.
+   * Where a drop leaves the dragged row, given the landing a drag holds: the
+   * landing itself, and the place the `over` names while it holds none.
    *
    * The landing is the one truth of a drag, because it is what the ring marks
    * and what the announcements say. dnd-kit's `over` can stand on the row
    * after a group while the landing is that group's inside, see
-   * `handleDragOver`, so reading the `over` here would write a place the drag
+   * `landingAfter`, so reading the `over` instead would write a place the drag
    * never showed. A drag that holds no landing has its row in its own list,
    * and there the `over` is the place.
    */
-  function landedAt(
+  function placeOfDrop(
     activeId: string,
-    over: { id: UniqueIdentifier } | null
+    over: { id: UniqueIdentifier } | null,
+    held: MoveTarget | null
   ): MoveTarget | null {
-    const held = drag?.id === activeId ? drag.landing : null;
-
     if (held !== null) {
       return held;
     }
@@ -628,6 +635,18 @@ function SortableFieldArray({
     }
 
     return targetOf(String(over.id));
+  }
+
+  /** Where a drop leaves the dragged row, off the landing the drag holds now. */
+  function landedAt(
+    activeId: string,
+    over: { id: UniqueIdentifier } | null
+  ): MoveTarget | null {
+    return placeOfDrop(
+      activeId,
+      over,
+      drag?.id === activeId ? drag.landing : null
+    );
   }
 
   /** Where the dragged row would land, as the `over` of one moment reads it. */
@@ -644,19 +663,38 @@ function SortableFieldArray({
     return targetOf(String(over.id));
   }
 
-  function handleDragOver(event: DragOverEvent): void {
-    const { active, over } = event;
-    const id = String(active.id);
-    const target = landingFor(id, over);
-    // The box dnd-kit ranks this drag's collisions against: the row's place as
-    // it was picked up plus what the pointer or the keys have moved it by.
-    // Drawing the row somewhere else moves its place and the translate that
-    // follows it by the same step, so this stands still while the person does.
+  /**
+   * The box dnd-kit ranks this drag's collisions against: the row's place as
+   * it was picked up plus what the pointer or the keys have moved it by.
+   *
+   * Drawing the row somewhere else moves its place and the translate that
+   * follows it by the same step, so this stands still while the person does.
+   */
+  function boxOf(active: Active): { left: number; top: number } | null {
     const box = active.rect.current.translated;
-    const at = box === null ? null : { left: box.left, top: box.top };
+
+    return box === null ? null : { left: box.left, top: box.top };
+  }
+
+  /**
+   * The landing one `over` leaves the drag with, which is the state it holds,
+   * the group the ring marks and the place the words say.
+   *
+   * The state and the announcement read one call of this, because dnd-kit says
+   * the words in the render the state is written from, where the state itself
+   * is still the one before.
+   */
+  function landingAfter(
+    active: Active,
+    over: { id: UniqueIdentifier } | null
+  ): MoveTarget | null {
+    const id = String(active.id);
+    const held = drag?.id === id ? drag.landing : null;
+    const target = landingFor(id, over);
+    const at = boxOf(active);
 
     if (target === null) {
-      return;
+      return held;
     }
     // A landing is what the person pointed at, so it is read again only once
     // they have moved, on either axis, since `closestCenter` ranks on both and
@@ -673,19 +711,25 @@ function SortableFieldArray({
       drag.at.left === at.left &&
       drag.at.top === at.top
     ) {
-      return;
+      return held;
     }
+
     // Drawn in another list while it would land in one, and back in its own
     // the moment it would land there again.
-    const crosses = target.groupId !== listOf(items, id);
-    const next = crosses ? target : null;
+    return target.groupId === listOf(items, id) ? null : target;
+  }
+
+  function handleDragOver(event: DragOverEvent): void {
+    const { active, over } = event;
+    const id = String(active.id);
+    const next = landingAfter(active, over);
 
     if (
       next?.groupId !== landing?.groupId ||
       next?.index !== landing?.index ||
       drag?.id !== id
     ) {
-      setDrag({ id, landing: next, at });
+      setDrag({ id, landing: next, at: boxOf(active) });
     }
   }
 
