@@ -182,9 +182,11 @@ test.describe('The window', () => {
       };
     });
 
+    // Softly, so a run names every part that stands outside its control rather
+    // than the first of them.
     for (const [what, how] of Object.entries(held)) {
-      expect(how.sideways, what).toBeLessThanOrEqual(1);
-      expect(how.upAndDown, what).toBeLessThanOrEqual(1);
+      expect.soft(how.sideways, what).toBeLessThanOrEqual(1);
+      expect.soft(how.upAndDown, what).toBeLessThanOrEqual(1);
     }
   });
 
