@@ -124,6 +124,15 @@ form rather than each field opening a dialog of its own.
   which `EntryForm` provides. A translatable field binds `<path>.<language>`,
   and `shouldUnregister` stays off, so the Values of the languages that are not
   on screen are still in the form and a save keeps them.
+- **Rebinding is all the switch does to a control.** It hands each field the
+  other language's path and writes no Value, so a switch and a switch back with
+  nothing typed leave the form as it was: Save stays off, leaving asks nothing
+  and the stored Entry is untouched. What is typed or chosen after a switch
+  reaches the language on screen alone. Both are driven in
+  [`tests/specs/entries.spec.ts`](../../tests/specs/entries.spec.ts), against an
+  Entry of every field type its Collection and its Components can hold, at the
+  top level, in a section and in a list within that section, with a different
+  Value per language wherever a Value has a language at all.
 - **The switch marks each language that misses a required Value or holds a
   refused one**, with the warning mark ci draws and in words a screen reader
   hears. Which languages hold a refusal comes from `languagesWithErrors`
