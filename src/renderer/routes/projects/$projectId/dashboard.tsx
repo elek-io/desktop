@@ -270,8 +270,11 @@ function LatestChanges({ project }: { project: Project }): ReactElement {
   const state = useProjectState(project);
   const syncStateOf = changeSyncState({ state, whenUntold: 'unknown' });
 
+  // The section takes the pane's own text edge, so the list of changes, which
+  // reaches the pane's edges, reaches them from here rather than standing
+  // 24 px outside the section it is drawn in.
   return (
-    <section className="mt-8">
+    <section className="-mx-(--pane-edge) mt-8 px-(--pane-edge)">
       <div className="flex items-center gap-3 pb-3">
         <h2 className="text-label">
           <Trans>Latest changes</Trans>
