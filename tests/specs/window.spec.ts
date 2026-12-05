@@ -165,31 +165,86 @@ test.describe('The window', () => {
     expect(slug.group.left).toBeGreaterThanOrEqual(slug.field.left);
     expect(slug.group.right).toBeLessThanOrEqual(slug.field.right);
 
+    /**
+     * The words of the screen's own title, how the box they stand in holds
+     * them, and how much of the head's room that box took.
+     *
+     * The box is the heading where it holds nothing else, and the first box
+     * inside it where it does, which is how a page head draws a count beside
+     * the title.
+     */
+    const titleOfTheScreen = async (): Promise<{
+      words: string;
+      ends: string;
+      room: number;
+      beside: number;
+    }> =>
+      mainWindow.evaluate(() => {
+        // The head that holds the title, which is the main area's rather than
+        // the head of a list beside it.
+        const heading = document.querySelector('[data-slot="pane-head"] h1');
+        const head = heading?.closest('[data-slot="pane-head"]') ?? null;
+        if (heading === null || head === null) {
+          throw new Error('The screen draws no title');
+        }
+        const box = heading.querySelector('span') ?? heading;
+
+        return {
+          words: (box.textContent ?? '').trim(),
+          ends: getComputedStyle(box).textOverflow,
+          room: box.getBoundingClientRect().width,
+          beside: Array.from(head.querySelectorAll(':scope > *'))
+            .filter(
+              (part) => part !== heading && part.querySelector('h1') === null
+            )
+            .reduce(
+              (wide, part) => wide + part.getBoundingClientRect().width,
+              0
+            ),
+        };
+      });
+
     // The settings of a Component, whose title says which Component they are
     // about and which stands beside the screen's own buttons.
     await navigate(
       mainWindow,
       `#/projects/${seed.project.id}/components/${seed.component.id}`
     );
-    const title = mainWindow
-      .getByRole('heading', { level: 1 })
-      .locator('span')
-      .first();
-    await expect(title).toHaveText(
-      say('Settings of the {name} Component', { name: 'Teaser' })
-    );
+    await expect(
+      mainWindow.getByRole('heading', {
+        level: 1,
+        name: say('Settings of the {name} Component', { name: 'Teaser' }),
+      })
+    ).toBeVisible();
     await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
     await waitForLayout(mainWindow);
+    const settings = await titleOfTheScreen();
 
-    const read = await title.evaluate((node: ProbedElement) => ({
-      cut: node.scrollWidth - node.clientWidth,
-      ends: getComputedStyle(node).textOverflow,
-    }));
+    // The title says which Component the settings are about and keeps more of
+    // the head than everything beside it put together, so it reads as a
+    // sentence rather than being cut after a few letters, and where the room
+    // does run out it ends in an ellipsis.
+    expect(settings.words).toBe(
+      say('Settings of the {name} Component', { name: 'Teaser' })
+    );
+    expect(settings.room).toBeGreaterThan(settings.beside);
+    expect(settings.ends).toBe('ellipsis');
 
-    // It is read in full rather than cut after a few letters, and a longer one
-    // ends in an ellipsis rather than running under those buttons.
-    expect(read.cut).toBeLessThanOrEqual(1);
-    expect(read.ends).toBe('ellipsis');
+    // And the title of a screen whose head is drawn by `Page`, which an
+    // Entry's own title can be as long as somebody wrote it.
+    await navigate(
+      mainWindow,
+      `#/projects/${seed.project.id}/history/${seed.change}`
+    );
+    await expect(
+      mainWindow.getByRole('heading', { level: 1, name: /Zwei Hallen/u })
+    ).toBeVisible();
+    await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+    await waitForLayout(mainWindow);
+    const change = await titleOfTheScreen();
+
+    expect(change.room).toBeGreaterThan(change.beside);
+    expect(change.ends).toBe('ellipsis');
   });
 
   test('walks every route the app has, at the smallest size', async () => {

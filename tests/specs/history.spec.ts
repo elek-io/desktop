@@ -54,7 +54,7 @@ import {
 import { errorScreenTitle } from '../helpers/error.js';
 import { stubCoreRejectWithType } from '../helpers/ipc.js';
 import { recordedLogs, recordLogsViaIpc } from '../helpers/log.js';
-import { navigate, projectCard } from '../helpers/navigation.js';
+import { mainPanel, navigate, projectCard } from '../helpers/navigation.js';
 import {
   createProjectViaIpc,
   navigateToHistory,
@@ -67,6 +67,7 @@ import { setupRemote } from '../helpers/remote.js';
 import { setTheme } from '../helpers/theme.js';
 import { setUserViaIpc } from '../helpers/user.js';
 import {
+  layoutFaultsIn,
   MINIMUM_WINDOW_SIZE,
   resizeWindow,
   waitForLayout,
@@ -2040,21 +2041,10 @@ test.describe('The History of a Project', () => {
       });
       const collectionChange = await newestChange(mainWindow, project.id);
 
-      /**
-       * What the panel holds at the smallest window.
-       *
-       * A line that is cut off counts as laid out too wide whatever its own
-       * overflow says, because a line of a row is cut off rather than
-       * overflowing: it carries `overflow: hidden` and would otherwise be
-       * measured as fitting while the time at its end is not on screen. An
-       * element of a pixel or less is left out, since that is how text meant
-       * for a screen reader alone is taken off screen.
-       */
+      /** Where the panel's panes stand at the smallest window. */
       const measure = async (): Promise<{
         panel: { left: number; right: number };
         panes: { left: number; right: number; width: number }[];
-        overflowing: (string | null)[];
-        sideways: (string | null)[];
       }> =>
         mainWindow.evaluate(() => {
           const panel = document.querySelector('[data-slot="panel"]');
@@ -2065,34 +2055,13 @@ test.describe('The History of a Project', () => {
             throw new Error('The panel draws no panes');
           }
           const box = panel.getBoundingClientRect();
-          const named = (element: ProbedElement): string | null =>
-            element.getAttribute('data-slot') ?? element.tagName;
+
           return {
             panel: { left: box.left, right: box.right },
             panes: panes.map((pane) => {
               const rect = pane.getBoundingClientRect();
               return { left: rect.left, right: rect.right, width: rect.width };
             }),
-            overflowing: Array.from(
-              document.querySelectorAll('[data-slot="panel"] *')
-            )
-              .filter(
-                (element) =>
-                  element.scrollWidth - element.clientWidth > 1 &&
-                  element.clientWidth > 1
-              )
-              .map(named),
-            sideways: Array.from(
-              document.querySelectorAll(
-                '[data-slot="panel"] [data-slot="scroll-area-viewport"]'
-              )
-            )
-              .filter(
-                (element) =>
-                  element.scrollWidth - element.clientWidth > 1 &&
-                  element.clientWidth > 1
-              )
-              .map(named),
           };
         });
 
@@ -2124,8 +2093,13 @@ test.describe('The History of a Project', () => {
           measured.panes.map((pane) => Math.round(pane.width)),
           where
         ).toContain(296);
-        expect(measured.overflowing, where).toEqual([]);
-        expect(measured.sideways, where).toEqual([]);
+        // And nothing in the panel is cut off, stands over its neighbor or
+        // would have to be scrolled sideways, which `layoutFaultsIn` reads the
+        // same way the window spec reads every screen.
+        expect(
+          await layoutFaultsIn(mainWindow, mainPanel(mainWindow)),
+          where
+        ).toEqual([]);
       }
 
       await expect(
