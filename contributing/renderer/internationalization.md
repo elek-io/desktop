@@ -128,9 +128,9 @@ form rather than each field opening a dialog of its own.
   other language's path and writes no Value, so a switch and a switch back with
   nothing typed leave the form as it was: Save stays off, leaving asks nothing
   and the stored Entry is untouched. A slug that follows other fields is the one
-  control that writes a Value nobody typed, and it writes it only while the
-  editor is typing in a field it follows, which is why a switch fills no slug
-  and an empty one stays empty
+  control that writes a Value of its own, outside an event of the editor's, and
+  it writes it only while the editor is typing in a field it follows, which is
+  why a switch fills no slug and an empty one stays empty
   ([`fields/slug/control.tsx`](../../src/renderer/components/fields/slug/control.tsx)).
   What is typed or chosen after a switch reaches the language on screen alone.
   Both are driven in
