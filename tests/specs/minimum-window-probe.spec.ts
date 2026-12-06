@@ -47,10 +47,11 @@ const STEP = 8;
 /**
  * How far down each side is tried.
  *
- * Below what any laptop screen the design names leaves: 1366 by 768 px at a
- * display scaling of 200% is 683 by 384 px, the smallest of them, and nobody
- * has a window lower or narrower than their screen. A side that reaches this
- * has no size at which a screen stops holding, which is an answer of its own.
+ * As low as the lowest a laptop screen the design names leaves: 1366 by 768 px
+ * at a display scaling of 200% is 683 by 384 px, the smallest of them, and
+ * nobody has a window lower or narrower than their screen. A side that reaches
+ * this has no size at which a screen stops holding, which is an answer of its
+ * own.
  */
 const FLOOR = { width: 680, height: 384 };
 
@@ -191,7 +192,7 @@ test.describe('The smallest window every screen holds', () => {
         ? `the smallest window every screen holds is ${String(at)} px ${side}`
         : how === 'the window refuses'
           ? `no screen stops holding down to ${String(at)} px ${side}, which is as low as the window went`
-          : `no screen stops holding down to ${String(at)} px ${side}, which is below any laptop screen the design names`;
+          : `no screen stops holding down to ${String(at)} px ${side}, which is as low as the lowest a laptop screen the design names leaves`;
 
     note(ended(sideways, 'wide', width));
     note(ended(upAndDown, 'high', height));
