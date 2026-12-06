@@ -3,6 +3,7 @@ import { RefreshCwIcon } from 'lucide-react';
 import * as React from 'react';
 import {
   useFormContext,
+  useFormState,
   useWatch,
   type ControllerRenderProps,
   type FieldPath,
@@ -33,11 +34,15 @@ export interface FormSlugFieldProps<
 }
 
 /**
- * Input for slug Values. While the value is untouched (empty or still equal to
- * the last value derived here), it follows the definition's source fields of
- * the same language live. A stored slug is never rewritten, since keeping
- * permalinks stable is the editor's responsibility. Manual input is made
- * canonical on blur and a button re-derives from the sources on demand.
+ * Input for slug Values. It follows the definition's source fields of the same
+ * language live while the editor is typing in one of them and the value is
+ * untouched (empty or still equal to the last value derived here for this
+ * language). Typing in a source field is the only thing that fills it: a
+ * stored slug is never rewritten and an empty one stays empty, since keeping
+ * permalinks stable is the editor's responsibility. So a language switch,
+ * which rebinds this control to another language's path, fills nothing.
+ * Manual input is made canonical on blur and a button re-derives from the
+ * sources on demand.
  */
 export function SlugControl<TFieldValues extends FieldValues>({
   field,
@@ -47,8 +52,10 @@ export function SlugControl<TFieldValues extends FieldValues>({
   ...controlProps
 }: FormSlugFieldProps<TFieldValues>): React.ReactElement {
   const fieldDefinitions = useFieldDefinitions();
-  const { control } = useFormContext<TFieldValues>();
-  const lastDerivedRef = React.useRef<string | null>(null);
+  const { control, getFieldState } = useFormContext<TFieldValues>();
+  // What this control derived last, per bound path, so each language keeps the
+  // memory of its own slug rather than reading another language's.
+  const lastDerivedRef = React.useRef<Record<string, string | null>>({});
 
   const slugOptions = {
     separator: fieldDefinition.separator,
@@ -78,6 +85,15 @@ export function SlugControl<TFieldValues extends FieldValues>({
     [fieldDefinitions, fieldDefinition.ofFieldDefinitions, language]
   );
 
+  // Whether the editor has typed in a source field of the language on screen,
+  // which is the one thing that fills a slug. A language switch hands this
+  // control another language's paths, whose sources nobody typed in, so it
+  // leaves the slug it brings on screen as it is stored.
+  const sourcesFormState = useFormState({ control, name: sourcePaths });
+  const sourcesAreEdited = sourcePaths.some(
+    (path) => getFieldState(path, sourcesFormState).isDirty
+  );
+
   const sourceValues = useWatch({ control, name: sourcePaths });
   const derived = slug(
     sourceValues
@@ -91,7 +107,7 @@ export function SlugControl<TFieldValues extends FieldValues>({
   React.useEffect(() => {
     // A read-only field must not be rewritten when its sources change either,
     // otherwise isDisabled only locks the input and not the value behind it.
-    if (sourcePaths.length === 0 || disabled) {
+    if (sourcesAreEdited === false || disabled) {
       return;
     }
     const current: unknown = field.value;
@@ -99,12 +115,12 @@ export function SlugControl<TFieldValues extends FieldValues>({
       current === null ||
       current === undefined ||
       current === '' ||
-      current === lastDerivedRef.current;
+      current === lastDerivedRef.current[field.name];
     if (isUntouched && current !== derivedOrNull) {
-      lastDerivedRef.current = derivedOrNull;
+      lastDerivedRef.current[field.name] = derivedOrNull;
       field.onChange(derivedOrNull);
     }
-  }, [field, derivedOrNull, sourcePaths, disabled]);
+  }, [field, derivedOrNull, sourcesAreEdited, disabled]);
 
   return (
     <InputGroup>
@@ -141,7 +157,7 @@ export function SlugControl<TFieldValues extends FieldValues>({
             disabled={disabled || controlProps.readOnly === true}
             Icon={RefreshCwIcon}
             onClick={() => {
-              lastDerivedRef.current = derivedOrNull;
+              lastDerivedRef.current[field.name] = derivedOrNull;
               field.onChange(derivedOrNull);
             }}
           >
