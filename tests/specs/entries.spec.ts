@@ -3654,8 +3654,8 @@ const MANY_SELECT_OPTIONS = Array.from({ length: 8 }, (_unused, index) => {
  * The field that holds the sections is passed in, since which Components a
  * section may be built from differs per place. A Component carries no slug
  * field, because Core refuses one there, so that one type stands at the top
- * level alone, and it follows the title, which is the one control that writes
- * a Value of its own.
+ * level alone. It follows the title, since a slug that follows another field is
+ * the one control that writes a Value of its own.
  */
 function everyFieldTypeAt(props: {
   place: string;
