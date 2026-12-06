@@ -19,6 +19,7 @@ import {
   type DynamicFieldDefinition,
   type FieldDefinition,
   type MdAstRoot,
+  type SupportedLanguage,
 } from '@elek-io/core';
 
 import { closeApp, test, testDataDirs } from '../fixtures/electronApp.js';
@@ -3653,7 +3654,8 @@ const MANY_SELECT_OPTIONS = Array.from({ length: 8 }, (_unused, index) => {
  * The field that holds the sections is passed in, since which Components a
  * section may be built from differs per place. A Component carries no slug
  * field, because Core refuses one there, so that one type stands at the top
- * level alone.
+ * level alone, and it follows the title, which is the one control that writes
+ * a Value of its own.
  */
 function everyFieldTypeAt(props: {
   place: string;
@@ -3668,8 +3670,10 @@ function everyFieldTypeAt(props: {
     de: `${place} ${words}`,
   });
 
+  const title = textFieldDefinition({ slug: 'title', label: label('title') });
+
   return [
-    textFieldDefinition({ slug: 'title', label: label('title') }),
+    title,
     textareaFieldDefinition({ slug: 'teaser', label: label('teaser') }),
     emailFieldDefinition({ slug: 'email', label: label('email') }),
     urlFieldDefinition({ slug: 'homepage', label: label('homepage') }),
@@ -3677,7 +3681,17 @@ function everyFieldTypeAt(props: {
     ipv4FieldDefinition({ slug: 'server', label: label('server') }),
     ...(inAComponent
       ? []
-      : [slugFieldDefinition({ slug: 'handle', label: label('handle') })]),
+      : [
+          // Optional, so the Entry can hold it in one language alone, which is
+          // what a translation written after the first language leaves. A
+          // required one empty would block the form instead.
+          slugFieldDefinition({
+            slug: 'handle',
+            label: label('handle'),
+            isRequired: false,
+            ofFieldDefinitions: [title.id],
+          }),
+        ]),
     numberFieldDefinition({
       slug: 'rating',
       label: label('rating'),
@@ -3725,6 +3739,11 @@ function everyFieldTypeAt(props: {
  * `related` name the Asset and the Entry each language points at, and the
  * sections come in under their own slug, because the dynamic field is the one
  * type whose Value belongs to no language at all.
+ *
+ * The handle is the one Value written in English alone, and one the slug of
+ * the title does not read as. So the field that follows another field stands
+ * with a slug somebody typed in one language and nothing in the other, which
+ * is where a switch that fills a slug of its own shows up.
  */
 function everyValueAt(props: {
   place: string;
@@ -3752,7 +3771,7 @@ function everyValueAt(props: {
     server: stringValue({ en: `10.0.${at}.1`, de: `10.0.${at}.2` }),
     ...(inAComponent
       ? {}
-      : { handle: stringValue({ en: `${mark}-en`, de: `${mark}-de` }) }),
+      : { handle: stringValue({ en: `${mark}-en`, de: null }) }),
     rating: numberValue({ en: digit * 10 + 1, de: digit * 10 + 2 }),
     // Inside the range's own domain of 0 to 10.
     level: numberValue({ en: digit, de: digit + 5 }),
@@ -3957,6 +3976,73 @@ function contentOf(values: Record<string, unknown>, slug: string): unknown {
   return valueSchema.parse(values[slug]).content;
 }
 
+/**
+ * One change of one string Value: the field it is made in and what it then
+ * holds, with the way in for a field inside a section.
+ *
+ * `sections` is a dynamic field's slug and the section's own place in that
+ * field's list, counted from zero, outermost first.
+ */
+interface ValueChange {
+  sections?: { slug: string; at: number }[];
+  slug: string;
+  content: string;
+}
+
+/**
+ * A copy of an Entry's Values with one language's Value changed, so what a
+ * save stored can be read against every Value the Entry held rather than
+ * against the few a test names.
+ *
+ * Each step goes through Core's own schema, as `sectionOf` does, because the
+ * Values inside a section are typed as whatever its Component defines.
+ */
+function withValue(
+  values: Record<string, unknown>,
+  change: ValueChange & { language: SupportedLanguage }
+): Record<string, unknown> {
+  const [step, ...deeper] = change.sections ?? [];
+
+  if (step === undefined) {
+    const value = valueSchema.parse(values[change.slug]);
+
+    if (value.valueType !== 'string') {
+      throw new Error(`The field "${change.slug}" holds no string Value`);
+    }
+    return {
+      ...values,
+      [change.slug]: {
+        ...value,
+        content: { ...value.content, [change.language]: change.content },
+      },
+    };
+  }
+  const field = componentValueSchema.parse(values[step.slug]);
+
+  if (field.content[step.at] === undefined) {
+    throw new Error(
+      `The field "${step.slug}" holds no section at ${String(step.at)}`
+    );
+  }
+  return {
+    ...values,
+    [step.slug]: {
+      ...field,
+      content: field.content.map((section, at) =>
+        at === step.at
+          ? {
+              ...section,
+              values: withValue(section.values, {
+                ...change,
+                sections: deeper,
+              }),
+            }
+          : section
+      ),
+    },
+  };
+}
+
 test.describe('A language switch of an Entry', () => {
   test('leaves every stored Value as it is while nothing is typed', async ({
     electronApp,
@@ -3975,6 +4061,10 @@ test.describe('A language switch of an Entry', () => {
     // The innermost field, so waiting for it waits for the whole Entry: every
     // field type at the top level, in its section and in the list inside it.
     const innermost = mainWindow.getByLabel('Node title', { exact: true });
+    // The field that follows another one, written in English alone, so a
+    // switch that fills a slug from the title shows up as a Value on screen
+    // rather than as Save alone.
+    const handle = mainWindow.getByLabel('Page handle', { exact: true });
     const save = mainWindow.getByRole('button', { name: 'Save', exact: true });
     const blocked = mainWindow.locator('[data-slot="form-blocked-reason"]');
     // Save is off because nothing changed rather than because a Value is
@@ -3987,12 +4077,15 @@ test.describe('A language switch of an Entry', () => {
     // first field of the innermost section says which language is drawn.
     const switchAndBack = async (opened: string): Promise<void> => {
       await expect(innermost.first(), opened).toHaveValue('Node title EN');
+      await expect(handle, opened).toHaveValue('page-en');
       await nothingToSave(`before the switch, ${opened}`);
       await chooseLanguage(mainWindow, 'de');
       await expect(innermost.first(), opened).toHaveValue('Node title DE');
+      await expect(handle, opened).toHaveValue('');
       await nothingToSave(`in German, ${opened}`);
       await chooseLanguage(mainWindow, 'en');
       await expect(innermost.first(), opened).toHaveValue('Node title EN');
+      await expect(handle, opened).toHaveValue('page-en');
       await nothingToSave(`back in English, ${opened}`);
     };
 
@@ -4050,9 +4143,13 @@ test.describe('A language switch of an Entry', () => {
     test.slow();
     const ids = await anEntryOfEveryFieldType(mainWindow, testInfo);
     const read = { ...ids, id: ids.entryId };
+    // Read before anything is typed, so the save can be held against every
+    // Value the Entry came with.
+    const stored = await readEntryViaIpc(mainWindow, read);
 
     await navigateToEntryUpdate(mainWindow, ids);
     const pageTitle = mainWindow.getByLabel('Page title', { exact: true });
+    const pageHandle = mainWindow.getByLabel('Page handle', { exact: true });
     const blockTeaser = mainWindow.getByLabel('Block teaser', { exact: true });
     // The first of the two sections of the innermost list, which is the one
     // the choice below is made in.
@@ -4076,6 +4173,9 @@ test.describe('A language switch of an Entry', () => {
       .getByRole('combobox', { name: 'Filter options' })
       .fill('Tone 3');
     await mainWindow.getByRole('option', { name: 'Tone 3' }).click();
+    // The German handle, which was empty, follows the title it was typed in,
+    // since that is the one thing that fills a slug.
+    await expect(pageHandle).toHaveValue('page-title-de-typed-again');
 
     const save = mainWindow.getByRole('button', { name: 'Save', exact: true });
     await expect(save).toBeEnabled();
@@ -4127,10 +4227,40 @@ test.describe('A language switch of an Entry', () => {
       de: 'Node two title DE',
     });
 
+    // And every one of the Entry's Values is read, not the ten named above, so
+    // a save that also wrote a language or a place the editor never had on
+    // screen shows up. The changes are what was typed and chosen, each in
+    // German, and the handle that followed the title.
+    const changes: ValueChange[] = [
+      { slug: 'title', content: 'Page title DE, typed again' },
+      { slug: 'handle', content: 'page-title-de-typed-again' },
+      { slug: 'tone', content: 'tone-3' },
+      {
+        sections: [{ slug: 'sections', at: 0 }],
+        slug: 'teaser',
+        content: 'Block teaser DE, typed again',
+      },
+      {
+        sections: [
+          { slug: 'sections', at: 0 },
+          { slug: 'nodes', at: 0 },
+        ],
+        slug: 'style',
+        content: 'ghost',
+      },
+    ];
+    expect(after.values).toEqual(
+      changes.reduce<Record<string, unknown>>(
+        (values, change) => withValue(values, { ...change, language: 'de' }),
+        stored.values
+      )
+    );
+
     // And the screen says the same: back in English every one of the four
     // reads as it was stored.
     await chooseLanguage(mainWindow, 'en');
     await expect(pageTitle).toHaveValue('Page title EN');
+    await expect(pageHandle).toHaveValue('page-en');
     await expect(blockTeaser).toHaveValue('Block teaser EN');
     await expect(
       nodeStyle.getByRole('radio', { name: 'Primary' })
