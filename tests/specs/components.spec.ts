@@ -2975,11 +2975,10 @@ test.describe('Components', () => {
   //
   // Only the steps this display has room for are measured, which is the rule ci
   // gives Desktop for offering a step at all. Two things are left out on
-  // purpose. Desktop sets no minimum window size, so nothing stops a window
-  // from dropping below the minimum in CSS pixels, at a zoom step or by
-  // dragging, and closing that gap belongs with the design these screens do not
-  // have yet. And a clipped label is measured against that design rather than
-  // here, for the same reason.
+  // purpose. Electron enforces the minimum on the window rather than on the
+  // layout, so a zoom step still leaves the layout less than the minimum in CSS
+  // pixels, and closing that gap belongs with zoom. And a clipped label is read
+  // at the smallest window in window.spec.ts, where every screen is.
   test('holds the Component screens at the smallest window and its zoom steps', async ({
     mainWindow,
     electronApp,
