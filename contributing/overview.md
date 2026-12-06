@@ -73,7 +73,7 @@ The question is drawn in the window rather than in a native box, because a box c
 
 - The window is **frameless**: `frame: false`, `titleBarStyle: 'hidden'`. The header is drawn in the renderer, so the native frame is intentionally removed.
 - `titleBarOverlay` gives the window controls a bar of their own, 32 px high on every system, which the renderer's header leaves empty. Its two colors come from the brand package, and the renderer tells the main process which theme it resolved to over `electron:window:setTheme`, which is parsed with zod and takes a theme name and nothing else. Only Windows and Linux draw an overlay this colors; on macOS `trafficLightPosition` places the traffic lights in the same bar instead. See [theming-and-styling.md](./renderer/theming-and-styling.md#theming-dark--light--system).
-- **The window has a minimum**, `minWidth` and `minHeight`, which is the smallest size every screen holds at. Electron enforces it, so no screen can be dragged into collapsing.
+- **The window has a minimum**, `minWidth` and `minHeight`. Its width is the smallest size every screen holds at, and its height is the smallest size the window opens at rather than a measured limit, since every pane scrolls once the window is lower than what it holds. Electron enforces both, so no screen can be dragged into collapsing.
 - On Linux the app icon is set explicitly from `resources/icon.png`.
 - The initial size is computed in `getInitialWindowSize()` as 80% of the primary display's work area, constrained to a 16:9 ratio, then raised to the minimum and capped at the screen's work area.
 

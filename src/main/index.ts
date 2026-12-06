@@ -34,7 +34,9 @@ import { windowThemeSchema, type WindowTheme } from '../shared/windowTheme.js';
 
 /**
  * The smallest window elek.io Desktop supports, in CSS pixels at 100% zoom.
- * Below it a screen starts to collide or clip.
+ * Below its width a screen starts to collide or clip. Its height is the
+ * smallest the window opens at rather than a measured limit, since every pane
+ * scrolls once the window is lower than what it holds.
  */
 const minimumWindowSize = { width: 1168, height: 560 } as const;
 
