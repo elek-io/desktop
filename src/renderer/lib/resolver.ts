@@ -40,3 +40,79 @@ export function withEmptyDescriptionAsNull<
     );
   };
 }
+
+/**
+ * Whether a record of texts holds nothing in every language it carries.
+ *
+ * A blank text is what a description looks like while nobody has written one,
+ * and Core's canonical "no description" is `null` rather than a record of empty
+ * strings.
+ */
+function holdsNoText(record: unknown): boolean {
+  if (record === null || record === undefined) {
+    return true;
+  }
+  if (typeof record !== 'object') {
+    return false;
+  }
+  return Object.values(record).every(
+    (text) => typeof text !== 'string' || text.trim() === ''
+  );
+}
+
+/**
+ * The same definition with a description that is blank in every language taken
+ * back to `null`, and the same done to the fields of a group.
+ *
+ * A group carries a description of its own and holds the fields inside it, both
+ * of which Core reads the same way, so one walk answers both levels. Core lets
+ * no group hold a group, so that is as deep as it goes.
+ */
+function withoutBlankDescription(definition: unknown): unknown {
+  if (typeof definition !== 'object' || definition === null) {
+    return definition;
+  }
+  const record = definition as Record<string, unknown>;
+  const members: unknown = record['fieldDefinitions'];
+  const own = holdsNoText(record['description'])
+    ? { ...record, description: null }
+    : record;
+
+  return Array.isArray(members)
+    ? { ...own, fieldDefinitions: members.map(withoutBlankDescription) }
+    : own;
+}
+
+/**
+ * Wraps a resolver so a field definition whose description is blank in every
+ * language reaches Core as `null`, its canonical "no description" value, a
+ * field inside a group included.
+ *
+ * Core makes a field definition's description nullable but refuses a
+ * present-but-empty language, so a description somebody cleared again has to be
+ * taken back to `null` rather than kept as `{ en: '' }`. It normalizes input to
+ * Core's own canonical value and adds no rule of its own, so validation stays
+ * entirely Core's.
+ */
+export function withBlankDefinitionDescriptionsAsNull<
+  TFieldValues extends FieldValues,
+  TContext,
+  TTransformedValues extends FieldValues,
+>(
+  resolver: Resolver<TFieldValues, TContext, TTransformedValues>
+): Resolver<TFieldValues, TContext, TTransformedValues> {
+  return (
+    values,
+    context,
+    options
+  ): ReturnType<Resolver<TFieldValues, TContext, TTransformedValues>> => {
+    const definitions: unknown = values['fieldDefinitions'];
+    if (Array.isArray(definitions) === false) {
+      return resolver(values, context, options);
+    }
+
+    const cleaned = (definitions as unknown[]).map(withoutBlankDescription);
+
+    return resolver({ ...values, fieldDefinitions: cleaned }, context, options);
+  };
+}
