@@ -14,6 +14,7 @@ import { test, testDataDirs } from '../fixtures/electronApp.js';
 import {
   createCollectionViaIpc,
   dynamicFieldDefinition,
+  emailFieldDefinition,
   referenceFieldDefinition,
   textFieldDefinition,
 } from '../helpers/collection.js';
@@ -32,6 +33,7 @@ import {
   stubCoreReject,
   stubCoreRejectWithType,
   stubCoreRejectWithTypeOnce,
+  stubCoreResolve,
 } from '../helpers/ipc.js';
 import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
@@ -161,6 +163,28 @@ const NOTHING_SYNCED =
  * the same fact, and the only next step left.
  */
 const NOTHING_SYNCED_TRY_AGAIN = `${NOTHING_SYNCED} Try again, and ask whoever set up this Project if it keeps failing.`;
+
+/** Where a Project's own git repository sits on this computer. */
+function projectPathOf(testInfo: TestInfo, projectId: string): string {
+  return join(testDataDirs(testInfo).dataDir, 'projects', projectId);
+}
+
+/**
+ * One file of a Project on this computer, as the object Core wrote.
+ *
+ * What a second computer wrote is arranged from it: the same file under an id
+ * of its own is what a Project cloned and worked on elsewhere brings back,
+ * which no write of Core's own can produce in one repository.
+ */
+function projectFile(
+  projectPath: string,
+  relPath: string
+): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(projectPath, relPath), 'utf8')) as Record<
+    string,
+    unknown
+  >;
+}
 
 /**
  * A Project pointed at a reachable bare origin with one local commit on top,
@@ -1131,6 +1155,638 @@ test.describe('Sync', () => {
       ).toBeHidden();
       // Said once, below the sentence, for every cause.
       await expect(dialog.getByText(NOTHING_SYNCED)).toHaveCount(1);
+
+      await dismissAlertDialog(mainWindow);
+    }
+  });
+
+  test('names both Collections that ended up under one slug, with the slug they share, and opens each in one step', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { singular: { en: 'Blog post' }, plural: { en: 'Blog posts' } },
+      slug: { singular: 'blog-post', plural: 'blog-posts' },
+    });
+    const projectPath = projectPathOf(testInfo, project.id);
+    const remote = setupRemote(testInfo, { mirror: projectPath });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    // The same Collection added on another computer, under an id of its own.
+    // Its name is the same as well, since a slug is taken from the name, which
+    // is what makes this the ordinary case rather than the rare one.
+    const twin = uuid();
+    commitFileOnRemote(
+      testInfo,
+      remote.path,
+      {
+        relPath: `collections/${twin}/collection.json`,
+        content: JSON.stringify({
+          ...projectFile(
+            projectPath,
+            `collections/${collection.id}/collection.json`
+          ),
+          id: twin,
+          created: '2026-12-01T09:00:00.000Z',
+        }),
+      },
+      { method: 'create', reference: { objectType: 'collection', id: twin } }
+    );
+
+    // A local commit, so the Project is ahead of its repository and behind it.
+    await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { singular: { en: 'Event' }, plural: { en: 'Events' } },
+      slug: { singular: 'event', plural: 'events' },
+    });
+
+    const beforeSha = remoteDraftSha(remote.path);
+
+    await navigateToProjectDashboard(mainWindow, project.id);
+    const synchronize = mainWindow.getByRole('button', { name: 'Sync' });
+    await expect(synchronize).toBeEnabled();
+
+    await synchronize.click();
+
+    // The sentence is the one for a slug two of them share, and nothing about
+    // a deleted Entry or Asset.
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      'The Collections or Components below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.'
+    );
+
+    // Both are named by the name the Project knows them under, each with the
+    // slug they share beside it, and neither by the ids Core sent.
+    const dialog = syncDialog(mainWindow);
+    const rows = dialog.getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.getByRole('link', { name: 'Blog posts' })).toHaveCount(2);
+    await expect(rows.filter({ hasText: 'blog-posts' })).toHaveCount(2);
+    await expect(dialog.getByText(twin)).toBeHidden();
+    await expect(dialog.getByText(collection.id)).toBeHidden();
+    await expect(dialog.getByText(NOTHING_SYNCED)).toHaveCount(1);
+
+    // They carry one name, so what tells them apart is the moment each was
+    // added, which no two rows read the same.
+    const texts = await rows.allInnerTexts();
+    expect(texts[0]).not.toBe(texts[1]);
+
+    // Each row opens its own settings, in one step from the dialog.
+    const hrefs = await rows
+      .getByRole('link')
+      .evaluateAll((links) =>
+        links.map((link) => link.getAttribute('href') ?? '')
+      );
+    expect(new Set(hrefs).size).toBe(2);
+    await rows.first().getByRole('link').click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(
+        `#/projects/${project.id}/collections/(${collection.id}|${twin})/update`
+      )
+    );
+
+    // Nothing was pushed: the repository's draft is where the other computer's
+    // own commit left it, so the local Collection never reached it.
+    expect(remoteDraftSha(remote.path)).toBe(beforeSha);
+  });
+
+  test('names each Component of a ring and opens its settings', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // Two Components one way round, which is every write Core takes: a ring
+    // can only come out of two computers' changes meeting.
+    const inner = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { en: 'Hero' },
+      slug: 'hero',
+      fieldDefinitions: [textFieldDefinition()],
+    });
+    const outer = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { en: 'Teaser' },
+      slug: 'teaser',
+      fieldDefinitions: [dynamicFieldDefinition({ ofComponents: [inner.id] })],
+    });
+    const projectPath = projectPathOf(testInfo, project.id);
+    const remote = setupRemote(testInfo, { mirror: projectPath });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    // The other computer gave the inner Component a field holding the outer
+    // one, which closes the ring once the two trees are put together.
+    commitFileOnRemote(
+      testInfo,
+      remote.path,
+      {
+        relPath: `components/${inner.id}/component.json`,
+        content: JSON.stringify({
+          ...projectFile(projectPath, `components/${inner.id}/component.json`),
+          fieldDefinitions: [
+            dynamicFieldDefinition({ ofComponents: [outer.id] }),
+          ],
+        }),
+      },
+      { method: 'update', reference: { objectType: 'component', id: inner.id } }
+    );
+
+    await createCollectionViaIpc(mainWindow, { projectId: project.id });
+
+    await navigateToProjectDashboard(mainWindow, project.id);
+    const synchronize = mainWindow.getByRole('button', { name: 'Sync' });
+    await expect(synchronize).toBeEnabled();
+
+    await synchronize.click();
+
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      'The Components below hold each other in a ring, so each of them would contain itself. Open one of them and take the Component it holds off its field, then sync again.'
+    );
+
+    // Each Component of the ring once, by its own name, each a link into its
+    // own settings.
+    const dialog = syncDialog(mainWindow);
+    const rows = dialog.getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.getByRole('link', { name: 'Hero' })).toHaveCount(1);
+    await expect(rows.getByRole('link', { name: 'Teaser' })).toHaveCount(1);
+    await expect(dialog.getByText(inner.id)).toBeHidden();
+
+    await dialog.getByRole('link', { name: 'Hero' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/${project.id}/components/${inner.id}`)
+    );
+  });
+
+  test('names the Entries that ended up in a Collection holding one', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      isSingleEntry: true,
+      name: {
+        singular: { en: 'Contact details' },
+        plural: { en: 'Contact details' },
+      },
+      slug: { singular: 'contact-detail', plural: 'contact-details' },
+      fieldDefinitions: [textFieldDefinition()],
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Written here' }) },
+    });
+    const projectPath = projectPathOf(testInfo, project.id);
+    const remote = setupRemote(testInfo, { mirror: projectPath });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    // A second Entry of that Collection, written on the other computer, which
+    // Core refuses on a write of its own and a merge brings in all the same.
+    const second = uuid();
+    commitFileOnRemote(
+      testInfo,
+      remote.path,
+      {
+        relPath: `collections/${collection.id}/${second}.json`,
+        content: JSON.stringify({
+          ...projectFile(
+            projectPath,
+            `collections/${collection.id}/${entry.id}.json`
+          ),
+          id: second,
+          values: { title: stringValue({ en: 'Written on another computer' }) },
+        }),
+      },
+      {
+        method: 'create',
+        reference: {
+          objectType: 'entry',
+          id: second,
+          collectionId: collection.id,
+        },
+      }
+    );
+
+    await createCollectionViaIpc(mainWindow, { projectId: project.id });
+
+    await navigateToProjectDashboard(mainWindow, project.id);
+    const synchronize = mainWindow.getByRole('button', { name: 'Sync' });
+    await expect(synchronize).toBeEnabled();
+
+    await synchronize.click();
+
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      'The Entries below ended up in a Collection that holds one Entry only, because they were added here and on another computer. Delete all but one, then sync again.'
+    );
+
+    // Both Entries by the title somebody wrote, each a link into the Entry.
+    const dialog = syncDialog(mainWindow);
+    const rows = dialog.getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.getByRole('link', { name: 'Written here' })).toHaveCount(
+      1
+    );
+    await expect(
+      rows.getByRole('link', { name: 'Written on another computer' })
+    ).toHaveCount(1);
+    await expect(dialog.getByText(second)).toBeHidden();
+    await expect(dialog.getByText(NOTHING_SYNCED)).toHaveCount(1);
+
+    await dialog
+      .getByRole('link', { name: 'Written on another computer' })
+      .click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(
+        `#/projects/${project.id}/collections/${collection.id}/${second}/update`
+      )
+    );
+  });
+
+  test('names the two Entries holding one unique Value, with the Value they share', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const naming = textFieldDefinition({ slug: 'name', label: { en: 'Name' } });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [naming, emailFieldDefinition({ isUnique: true })],
+      entryTitleFieldDefinitionId: naming.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        name: stringValue({ en: 'Mara Klein' }),
+        email: stringValue({ en: 'mara@autohaus-ebersfelde.de' }),
+      },
+    });
+    const projectPath = projectPathOf(testInfo, project.id);
+    const remote = setupRemote(testInfo, { mirror: projectPath });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    // The same person written again on the other computer, with the one
+    // address the field keeps unique and the same title beside it.
+    const second = uuid();
+    commitFileOnRemote(
+      testInfo,
+      remote.path,
+      {
+        relPath: `collections/${collection.id}/${second}.json`,
+        content: JSON.stringify({
+          ...projectFile(
+            projectPath,
+            `collections/${collection.id}/${entry.id}.json`
+          ),
+          id: second,
+          created: '2026-12-01T09:00:00.000Z',
+        }),
+      },
+      {
+        method: 'create',
+        reference: {
+          objectType: 'entry',
+          id: second,
+          collectionId: collection.id,
+        },
+      }
+    );
+
+    await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { singular: { en: 'Event' }, plural: { en: 'Events' } },
+      slug: { singular: 'event', plural: 'events' },
+    });
+
+    await navigateToProjectDashboard(mainWindow, project.id);
+    const synchronize = mainWindow.getByRole('button', { name: 'Sync' });
+    await expect(synchronize).toBeEnabled();
+
+    await synchronize.click();
+
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      'The Entries below hold one Value in a field that has to differ in each, because they were changed here and on another computer. Open each and change all but one, then sync again.'
+    );
+
+    // Both Entries, the field they share by its own label, and the one Value
+    // they both hold, which is what the editor changes.
+    const dialog = syncDialog(mainWindow);
+    const rows = dialog.getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.getByRole('link', { name: 'Mara Klein' })).toHaveCount(2);
+    await expect(rows.filter({ hasText: 'Email' })).toHaveCount(2);
+    await expect(
+      rows.filter({ hasText: 'mara@autohaus-ebersfelde.de' })
+    ).toHaveCount(2);
+
+    // They carry one title as well, so the moment each was added tells them
+    // apart.
+    const texts = await rows.allInnerTexts();
+    expect(texts[0]).not.toBe(texts[1]);
+
+    // The Value reaches the dialog and nothing else: no row shows the ids Core
+    // named, and the error screen was never reached.
+    await expect(dialog.getByText(second)).toBeHidden();
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+  });
+
+  test('names the kinds of file Core cannot read, and whom to ask', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const synchronize = await arrangeSyncableProject(
+      mainWindow,
+      testInfo,
+      project.id
+    );
+
+    // What a line by line merge of two files that each parse can leave, which
+    // no local repository can be arranged into: Core names each file with the
+    // error reading it raised and that error's own message, which can hold a
+    // Value a schema rejected.
+    const unreadableEntry = uuid();
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:projects:synchronize',
+      'Conflict',
+      {
+        cause: [
+          {
+            objectType: 'collection',
+            id: uuid(),
+            type: 'BadRequest',
+            message: 'Invalid collection file: icon "Blog posts" is unknown',
+          },
+          {
+            objectType: 'entry',
+            collectionId: uuid(),
+            id: unreadableEntry,
+            type: 'BadRequest',
+            message:
+              'Invalid entry file: values.email.content.en holds "mara@autohaus"',
+          },
+          {
+            objectType: 'entry',
+            collectionId: uuid(),
+            id: uuid(),
+            type: 'BadRequest',
+            message: 'Invalid entry file: values.title is missing',
+          },
+        ],
+      }
+    );
+
+    await synchronize.click();
+
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      "The files below can't be read any more, because the same file was changed here and on another computer. Ask whoever set up this Project."
+    );
+
+    // One row per kind rather than one per file, since a file nothing can read
+    // has no name to be named by.
+    const dialog = syncDialog(mainWindow);
+    const rows = dialog.getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.filter({ hasText: 'A Collection' })).toHaveCount(1);
+    await expect(rows.filter({ hasText: 'An Entry' })).toHaveCount(1);
+
+    // Neither the ids Core named nor the messages it sent, which hold what
+    // somebody wrote.
+    await expect(dialog.getByText(unreadableEntry)).toBeHidden();
+    await expect(dialog.getByText('mara@autohaus')).toBeHidden();
+    await expect(dialog.getByText('BadRequest')).toBeHidden();
+    await expect(dialog.getByText(NOTHING_SYNCED)).toHaveCount(1);
+  });
+
+  test('names the settings holding a field that points at a Component that is gone', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const component = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    const sections = dynamicFieldDefinition({
+      ofComponents: [component.id],
+      label: { en: 'Sections' },
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { singular: { en: 'Blog post' }, plural: { en: 'Blog posts' } },
+      slug: { singular: 'blog-post', plural: 'blog-posts' },
+      fieldDefinitions: [textFieldDefinition(), sections],
+    });
+    const synchronize = await arrangeSyncableProject(
+      mainWindow,
+      testInfo,
+      project.id
+    );
+
+    // A field left naming a Component the other computer deleted, which no
+    // write of Core's own leaves behind.
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:projects:synchronize',
+      'Conflict',
+      {
+        cause: [
+          {
+            objectType: 'collection',
+            id: collection.id,
+            fieldDefinitionId: sections.id,
+            componentId: uuid(),
+          },
+        ],
+      }
+    );
+
+    await synchronize.click();
+
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      'Each field below points at a Component that is no longer in this Project, because it was deleted here or on another computer. Open each and take that Component off the field, then sync again.'
+    );
+
+    // The settings that define the field, by the Collection's own name, with
+    // the field's own label beside it.
+    const dialog = syncDialog(mainWindow);
+    const rows = dialog.getByRole('listitem');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.getByRole('link', { name: 'Blog posts' })).toHaveCount(1);
+    await expect(rows.filter({ hasText: 'Sections' })).toHaveCount(1);
+    await expect(dialog.getByText(sections.id)).toBeHidden();
+
+    await rows.getByRole('link').click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/${project.id}/collections/${collection.id}/update`)
+    );
+  });
+
+  test('names a website by its own name, and whom to ask about it', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const synchronize = await arrangeSyncableProject(
+      mainWindow,
+      testInfo,
+      project.id
+    );
+
+    // Two websites of the Project, which nothing in the app adds yet: one is
+    // given to Core through its CLI, by whoever set the Project up. Their
+    // answer is canned rather than arranged, because a website comes from a
+    // theme's git repository with a Contract tagged in it.
+    const website = {
+      id: uuid(),
+      objectType: 'destination',
+      name: 'autohaus-ebersfelde.de',
+      kind: 'website',
+      created: '2026-11-02T09:00:00.000Z',
+      updated: null,
+    };
+    const twin = {
+      ...website,
+      id: uuid(),
+      created: '2026-12-01T09:00:00.000Z',
+    };
+    await stubCoreResolve(electronApp, 'core:destinations:list', {
+      total: 2,
+      limit: 0,
+      offset: 0,
+      list: [twin, website],
+      unreadable: [],
+    });
+
+    // A row of one website's Mapping its theme no longer asks for, which is
+    // the one of the two that names a single website.
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:projects:synchronize',
+      'Conflict',
+      {
+        cause: [
+          {
+            destinationId: website.id,
+            version: '1.1.0',
+            contractCollectionId: uuid(),
+            contractFieldDefinitionId: uuid(),
+          },
+          {
+            destinationId: website.id,
+            version: '1.1.0',
+            contractCollectionId: uuid(),
+          },
+        ],
+      }
+    );
+
+    await synchronize.click();
+
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      'The websites below are set to fill something they no longer ask for, because the Project and the website changed apart. Ask whoever set up this Project.'
+    );
+
+    // The website by the name it was given, once for the two rows Core named,
+    // and with no way in: elek.io Desktop has no screen for a website.
+    const dialog = syncDialog(mainWindow);
+    const rows = dialog.getByRole('listitem');
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText('autohaus-ebersfelde.de');
+    await expect(rows.getByRole('link')).toHaveCount(0);
+    await expect(dialog.getByText(website.id)).toBeHidden();
+
+    await dismissAlertDialog(mainWindow);
+
+    // And two websites under one name, which only whoever set the Project up
+    // can rename. Each is named all the same, and the moment each was added
+    // tells the two apart.
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:projects:synchronize',
+      'Conflict',
+      {
+        cause: [{ objectType: 'destination', ids: [website.id, twin.id] }],
+      }
+    );
+
+    await synchronize.click();
+
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      'The websites below ended up under one name, because each was added here and on another computer. Ask whoever set up this Project.'
+    );
+    await expect(rows).toHaveCount(2);
+    await expect(
+      rows.filter({ hasText: 'autohaus-ebersfelde.de' })
+    ).toHaveCount(2);
+    const texts = await rows.allInnerTexts();
+    expect(texts[0]).not.toBe(texts[1]);
+  });
+
+  test('says that nothing was synced and to try again where it cannot tell the refusal apart', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const synchronize = await arrangeSyncableProject(
+      mainWindow,
+      testInfo,
+      project.id
+    );
+
+    const dialog = syncDialog(mainWindow);
+
+    // A refusal of the scan this build cannot tell apart: a kind a later Core
+    // adds, a shape that holds some of a kind's keys and not the rest, git's
+    // own output, and a refusal carrying nothing at all. None of them may be
+    // answered with another kind's sentence.
+    const causes: unknown[] = [
+      [{ aShapeFromANewerCore: true }],
+      [{ collectionId: uuid() }],
+      'fatal: the remote end hung up unexpectedly',
+      undefined,
+    ];
+
+    for (const cause of causes) {
+      await stubCoreRejectWithType(
+        electronApp,
+        'core:projects:synchronize',
+        'Conflict',
+        cause === undefined ? {} : { cause }
+      );
+
+      await synchronize.click();
+
+      // The whole description, so the one thing that holds whatever stopped it
+      // is all it says, and the line it closes the others with stands once.
+      await expect(syncDialogSentence(mainWindow)).toHaveText(
+        NOTHING_SYNCED_TRY_AGAIN
+      );
+      await expect(dialog.getByText(NOTHING_SYNCED)).toHaveCount(1);
+      await expect(dialog.getByRole('listitem')).toHaveCount(0);
+      // And no other kind's sentence, which is what reading a shape loosely
+      // would leave: the one about a deleted Entry or Asset is the sentence
+      // every refusal of the scan used to carry.
+      await expect(dialog.getByText('no longer exists')).toBeHidden();
+      await expect(dialog.getByText('one slug')).toBeHidden();
 
       await dismissAlertDialog(mainWindow);
     }
