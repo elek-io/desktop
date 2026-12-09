@@ -29,6 +29,11 @@ import { setTheme } from '../helpers/theme.js';
 import { setUserViaIpc } from '../helpers/user.js';
 import { MINIMUM_WINDOW_SIZE, resizeWindow } from '../helpers/window.js';
 
+// The clipboard belongs to the whole computer, and the tests below clear it
+// and read back what the app put there, so this spec runs its tests in order
+// rather than at the same time as each other.
+test.describe.configure({ mode: 'default' });
+
 /**
  * A token nothing else on this machine carries, so finding it anywhere a
  * person reads or pastes can only come from this error.

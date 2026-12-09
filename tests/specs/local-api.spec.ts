@@ -9,6 +9,11 @@ import {
   setUserViaIpc,
 } from '../helpers/user.js';
 
+// Two of the tests below hold the same port, which only one of them can, so
+// this spec runs its tests in order rather than at the same time as each
+// other.
+test.describe.configure({ mode: 'default' });
+
 /**
  * Hold a port on the address Core's local API binds to, so starting the API
  * there fails with a `Conflict`. Release it with `releasePort`.

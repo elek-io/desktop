@@ -27,6 +27,23 @@ pnpm exec playwright test
 
 CI does the same, since its build step already produced the packaged app. Note that reruns inside UI or debug mode also do not rebuild, only the initial invocation does.
 
+## How many tests run at once
+
+Several, each in a worker process of its own. A local run takes Playwright's default of half the machine's cores, and `--workers=<n>` sets another number:
+
+```sh
+pnpm exec playwright test --workers=2
+```
+
+Nothing has to be held apart for that. Each test launches its own app against data directories of its own, keyed by the test's title, writes its temporary files under its own output path, and is pointed at a closed port for Cloud, or at a stub on a port the OS picked (see [How the fixtures work](#how-the-fixtures-work)).
+
+Two kinds of spec do share something, so the config holds each kind apart:
+
+- The specs that read or write the app's own source run in the `source` project, which has one worker. Each of them writes a probe file under `src` and then runs the project's own type check, lint or catalog check over all of it, so two of them at once would read each other's probe. The project carries no `dependencies`, so a failed app spec does not skip them, and it stands first in the list, so its chain runs beside the app's specs rather than after the last of them.
+- `error-boundary.spec.ts` and `local-api.spec.ts` run their own tests in order, through `test.describe.configure({ mode: 'default' })` at the top of the file. The first clears the computer's clipboard and reads back what the app copied there, and the second holds a port by its number.
+
+A new spec that takes something the whole computer holds, such as the clipboard, a port by its number or a file under `src`, joins one of those two rather than being given a wait.
+
 ## Why the packaged build
 
 Playwright's own Electron examples launch the source entry with the bundled dev binary, `electron.launch({ args: ['main.js'] })`. This project launches the packaged build instead. That is a deliberate choice. It runs what users actually run, so the tests cover the Content Security Policy, the custom `elek-io-local-file:` protocol and the electron-builder output layout, none of which a source launch exercises.
