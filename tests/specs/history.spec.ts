@@ -63,7 +63,7 @@ import {
   updateProjectViaIpc,
 } from '../helpers/project.js';
 import { createReleaseViaIpc } from '../helpers/release.js';
-import { setupRemote } from '../helpers/remote.js';
+import { commitObjectChangeInProject, setupRemote } from '../helpers/remote.js';
 import { setTheme } from '../helpers/theme.js';
 import { setUserViaIpc } from '../helpers/user.js';
 import {
@@ -1204,6 +1204,90 @@ test.describe('The History of a Project', () => {
     await expect(
       mainWindow.getByRole('link', { name: 'Open settings' })
     ).toBeVisible();
+  });
+
+  test('names a change to a website and to what a website needs, and shows neither', async ({
+    mainWindow,
+  }, testInfo) => {
+    const author = { name: 'Test User', email: 'test@elek.io' };
+    await setUserViaIpc(mainWindow, author);
+    const project = await createProjectViaIpc(mainWindow, {
+      name: 'Autohaus Ebersfelde',
+    });
+    const projectPath = join(
+      testDataDirs(testInfo).dataDir,
+      'projects',
+      project.id
+    );
+
+    // The two changes Core writes for a Project that was given a website
+    // through Core's CLI: the Contract its theme states, kept in the Project,
+    // and the website that follows it. No screen of the app writes either yet,
+    // so both are arranged with Core's own trailers, which is what the History
+    // reads a change from.
+    const contractId = uuid();
+    const destinationId = uuid();
+    commitObjectChangeInProject(
+      projectPath,
+      {
+        method: 'create',
+        reference: { objectType: 'contract', id: contractId },
+      },
+      author
+    );
+    commitObjectChangeInProject(
+      projectPath,
+      {
+        method: 'create',
+        reference: { objectType: 'destination', id: destinationId },
+      },
+      author
+    );
+
+    await navigateToHistory(mainWindow, project.id);
+
+    // Each is named as what it is rather than as "something", which is what a
+    // kind without a variant of its own leaves.
+    const website = changeRow(mainWindow, /added a website/);
+    await expect(website).toHaveCount(1);
+    const needs = changeRow(mainWindow, /added what a website needs/);
+    await expect(needs).toHaveCount(1);
+    await expect(
+      changeRows(mainWindow).filter({ hasText: 'something' })
+    ).toHaveCount(0);
+
+    // Neither row reads anything of what the website or the Contract holds:
+    // the second line is the time alone, and no id reaches it.
+    await expect(website).toContainText('less than a minute ago');
+    await expect(website).not.toContainText(destinationId);
+    await expect(needs).not.toContainText(contractId);
+
+    // The change itself says what it is in the same words, and shows nothing
+    // of what the website holds.
+    await website.click();
+    await expect(
+      mainWindow.getByRole('heading', { name: 'A website', exact: true })
+    ).toBeVisible();
+    await expect(mainWindow.locator('[data-slot="change-who"]')).toContainText(
+      'A website of this Project'
+    );
+    await expect(
+      mainWindow.getByText("Desktop can't show what this change holds.")
+    ).toBeVisible();
+    await expect(mainWindow.getByText(destinationId)).toHaveCount(0);
+
+    // And the Contract the same way, by what it is for.
+    await needs.click();
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'What a website needs',
+        exact: true,
+      })
+    ).toBeVisible();
+    await expect(mainWindow.locator('[data-slot="change-who"]')).toContainText(
+      'What a website of this Project needs'
+    );
+    await expect(mainWindow.getByText(contractId)).toHaveCount(0);
   });
 
   test('shows a changed Collection as its settings, with each field it touched marked', async ({

@@ -21,16 +21,16 @@ msgid "{added, plural, one {# field added} other {# fields added}}"
 msgstr "{added, plural, one {# field added} other {# fields added}}"
 
 #: src/renderer/lib/changeSentence.ts
-msgid "{author} added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
-msgstr "{author} added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgid "{author} added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "{author} added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} added it {when}"
 msgstr "{author} added it {when}"
 
 #: src/renderer/lib/changeSentence.ts
-msgid "{author} changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
-msgstr "{author} changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgid "{author} changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "{author} changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} changed it {when}"
@@ -45,8 +45,8 @@ msgid "{author} created this Project"
 msgstr "{author} created this Project"
 
 #: src/renderer/lib/changeSentence.ts
-msgid "{author} deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
-msgstr "{author} deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgid "{author} deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "{author} deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} deleted it {when}"
@@ -446,6 +446,14 @@ msgstr "A toggle is always required, since it is either on or off."
 #: src/renderer/lib/settingsRefusals.ts
 msgid "A unique field takes no Default Value, since every Entry would start with the same one."
 msgstr "A unique field takes no Default Value, since every Entry would start with the same one."
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "A website"
+msgstr "A website"
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "A website of this Project"
+msgstr "A website of this Project"
 
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "Add a field"
@@ -2975,6 +2983,10 @@ msgid "Some of the information provided was not valid."
 msgstr "Some of the information provided was not valid."
 
 #: src/renderer/lib/sync.ts
+msgid "Some of this Project's files can't be read, so they cannot be used as they are. Ask whoever set up this Project."
+msgstr "Some of this Project's files can't be read, so they cannot be used as they are. Ask whoever set up this Project."
+
+#: src/renderer/lib/sync.ts
 msgid "Somebody else kept syncing with the Git repository while this sync ran. Try again."
 msgstr "Somebody else kept syncing with the Git repository while this sync ran. Try again."
 
@@ -3233,6 +3245,10 @@ msgstr "The file {fileName} is added once it has a name and a description."
 #: src/renderer/components/asset-pane.tsx
 msgid "The file goes from this Project, and for everyone on it once you sync."
 msgstr "The file goes from this Project, and for everyone on it once you sync."
+
+#: src/renderer/lib/sync.ts
+msgid "The Git repository a website of this Project is built from has tagged no version yet. Ask whoever set up this Project."
+msgstr "The Git repository a website of this Project is built from has tagged no version yet. Ask whoever set up this Project."
 
 #: src/renderer/routes/projects/create.tsx
 msgid "The Git repository could not be reached, so check your connection and the address."
@@ -3760,6 +3776,14 @@ msgstr "Welcome to elek.io Desktop"
 msgid "What a Release would publish could not be read. Your changes on this computer are safe. Please try again."
 msgstr "What a Release would publish could not be read. Your changes on this computer are safe. Please try again."
 
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "What a website needs"
+msgstr "What a website needs"
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "What a website of this Project needs"
+msgstr "What a website of this Project needs"
+
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "What editors can mark inside a line."
 msgstr "What editors can mark inside a line."
@@ -3872,8 +3896,8 @@ msgid "Writes the slug in small letters."
 msgstr "Writes the slug in small letters."
 
 #: src/renderer/lib/changeSentence.ts
-msgid "You added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
-msgstr "You added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgid "You added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "You added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You added it {when}"
@@ -3884,8 +3908,8 @@ msgid "You can set the address again in the Project's Sync settings, and sync fr
 msgstr "You can set the address again in the Project's Sync settings, and sync from the sidebar."
 
 #: src/renderer/lib/changeSentence.ts
-msgid "You changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
-msgstr "You changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgid "You changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "You changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You changed it {when}"
@@ -3900,8 +3924,8 @@ msgid "You created this Project"
 msgstr "You created this Project"
 
 #: src/renderer/lib/changeSentence.ts
-msgid "You deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
-msgstr "You deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} other {something}}"
+msgid "You deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "You deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You deleted it {when}"

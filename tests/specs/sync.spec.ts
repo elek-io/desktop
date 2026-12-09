@@ -109,6 +109,11 @@ function syncDialogSentence(page: Page): Locator {
  * that refuses an atomic push or cannot serve Git LFS, a repository that keeps
  * moving, a read-only Core, a provisioned copy, a Project somebody opened at
  * another version of its files, a git loader that fails or elek.io Cloud.
+ *
+ * Two of them no sync names at all, a theme's address without a tagged version
+ * and a build that could not read an object of a provisioned copy. They are
+ * worded all the same, because the map that words them is the one place Core's
+ * list is kept, so each is injected here like the rest.
  */
 const SYNC_CAUSE_SENTENCES = {
   remote_holds_something_else:
@@ -141,6 +146,10 @@ const SYNC_CAUSE_SENTENCES = {
     "Can't reach elek.io Cloud. Check your internet connection and try again.",
   git_host_unreachable:
     "elek.io Cloud could not reach this Project's Git host. Try again later.",
+  theme_without_version:
+    'The Git repository a website of this Project is built from has tagged no version yet. Ask whoever set up this Project.',
+  unreadable_objects:
+    "Some of this Project's files can't be read, so they cannot be used as they are. Ask whoever set up this Project.",
 } satisfies Record<CoreErrorReason, string>;
 
 /** The line the dialog closes a cause's own sentence with. */

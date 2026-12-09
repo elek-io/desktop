@@ -108,9 +108,13 @@ function ChangeContext({
         />
       );
     // The sentence above already names the Project itself, and a Value is part
-    // of an Entry, whose own id the commit does not carry.
+    // of an Entry, whose own id the commit does not carry. A website and what
+    // a website needs are named by the sentence alone too, because neither is
+    // read: a row that read one would say what it holds.
     case 'project':
     case 'value':
+    case 'destination':
+    case 'contract':
       return <>{when}</>;
   }
 }

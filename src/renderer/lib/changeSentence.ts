@@ -43,6 +43,9 @@ export function changeContext({
  * of object, so a language writes its own article and its own case for each of
  * them rather than taking a phrase that has to fit every sentence.
  *
+ * A website and what a website needs are named as what they are and nothing
+ * more. Neither is read, so no sentence of the History says what either holds.
+ *
  * Call it during a render, so the words come out of the catalog in use.
  */
 export function changeSentence(commit: GitCommit, byYou: boolean): string {
@@ -69,6 +72,8 @@ export function changeSentence(commit: GitCommit, byYou: boolean): string {
             entry: 'an Entry',
             asset: 'an Asset',
             value: 'a Value',
+            destination: 'a website',
+            contract: 'what a website needs',
             other: 'something',
           })}`
         : t`${author} added ${select(objectType, {
@@ -77,6 +82,8 @@ export function changeSentence(commit: GitCommit, byYou: boolean): string {
             entry: 'an Entry',
             asset: 'an Asset',
             value: 'a Value',
+            destination: 'a website',
+            contract: 'what a website needs',
             other: 'something',
           })}`;
     case 'update':
@@ -88,6 +95,8 @@ export function changeSentence(commit: GitCommit, byYou: boolean): string {
             entry: 'an Entry',
             asset: 'an Asset',
             value: 'a Value',
+            destination: 'a website',
+            contract: 'what a website needs',
             other: 'something',
           })}`
         : t`${author} changed ${select(objectType, {
@@ -97,6 +106,8 @@ export function changeSentence(commit: GitCommit, byYou: boolean): string {
             entry: 'an Entry',
             asset: 'an Asset',
             value: 'a Value',
+            destination: 'a website',
+            contract: 'what a website needs',
             other: 'something',
           })}`;
     case 'delete':
@@ -108,6 +119,8 @@ export function changeSentence(commit: GitCommit, byYou: boolean): string {
             entry: 'an Entry',
             asset: 'an Asset',
             value: 'a Value',
+            destination: 'a website',
+            contract: 'what a website needs',
             other: 'something',
           })}`
         : t`${author} deleted ${select(objectType, {
@@ -117,6 +130,8 @@ export function changeSentence(commit: GitCommit, byYou: boolean): string {
             entry: 'an Entry',
             asset: 'an Asset',
             value: 'a Value',
+            destination: 'a website',
+            contract: 'what a website needs',
             other: 'something',
           })}`;
     case 'upgrade':

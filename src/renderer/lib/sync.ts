@@ -122,6 +122,12 @@ export type SyncRefusalCauses = Record<CoreErrorReason, MessageDescriptor>;
  * Cloud's, which is the address its Sync settings are pointed at. Core asks
  * Cloud for that Project's credential, and these are the four answers it
  * refuses the sync on.
+ *
+ * Two of them no sync names: Core raises `theme_without_version` while it reads
+ * the git address a website's theme sits at, and `unreadable_objects` while a
+ * build reads a provisioned copy, and a sync does neither. Both are worded all
+ * the same, because this map is the one place Core's list is kept, and each
+ * sentence says what its cause is about wherever it is met.
  */
 export const SYNC_REFUSAL_CAUSES: SyncRefusalCauses = {
   uncommitted_changes: msg`Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project.`,
@@ -139,6 +145,8 @@ export const SYNC_REFUSAL_CAUSES: SyncRefusalCauses = {
   project_on_another_host: msg`elek.io Cloud keeps this Project somewhere other than the address it syncs with. Ask whoever set up this Project to check that address.`,
   cloud_unreachable: msg`Can't reach elek.io Cloud. Check your internet connection and try again.`,
   git_host_unreachable: msg`elek.io Cloud could not reach this Project's Git host. Try again later.`,
+  theme_without_version: msg`The Git repository a website of this Project is built from has tagged no version yet. Ask whoever set up this Project.`,
+  unreadable_objects: msg`Some of this Project's files can't be read, so they cannot be used as they are. Ask whoever set up this Project.`,
 };
 
 /**

@@ -301,6 +301,45 @@ export function pushMainAheadOnRemote(
 }
 
 /**
+ * Commit a change of one object on a Project's own `draft`, out of band, with
+ * the trailers Core stamps on every commit of its own.
+ *
+ * The commit keeps `draft`'s tree, so the working tree and the index stay as
+ * they are and the Project is clean afterwards. That is enough for the
+ * History, which reads git's log and its trailers rather than what a commit
+ * touched, and it is the only way to arrange a change of an object no screen
+ * of the app writes yet, such as a website or what a website needs.
+ */
+export function commitObjectChangeInProject(
+  projectPath: string,
+  message: GitMessage,
+  author: { name: string; email: string } = {
+    name: 'E2E Remote',
+    email: 'e2e-remote@example.com',
+  }
+): void {
+  const git = (args: string[]): string =>
+    execFileSync('git', ['-C', projectPath, ...args])
+      .toString()
+      .trim();
+
+  const commit = git([
+    // Identity is set inline so the runner needs no global git config
+    '-c',
+    `user.name=${author.name}`,
+    '-c',
+    `user.email=${author.email}`,
+    'commit-tree',
+    `${DRAFT_BRANCH}^{tree}`,
+    '-p',
+    DRAFT_BRANCH,
+    '-m',
+    coreCommitMessage(message),
+  ]);
+  git(['update-ref', `refs/heads/${DRAFT_BRANCH}`, commit]);
+}
+
+/**
  * Rename branches on a bare remote, out of band.
  *
  * Renaming `draft` to `work` and `main` to `production` turns a mirror into

@@ -41,26 +41,32 @@ export const Route = createFileRoute(
 });
 
 /**
- * The head of a change whose object cannot be read, which says what happened
- * and nothing more.
+ * The head of a change this page shows nothing of, which says what changed and
+ * nothing more.
  *
- * Core writes no commit that lands here today: it is what a reference naming
- * a Value, or an Entry without its Collection, would leave.
+ * Two kinds of change land here. One is what a reference naming a Value, or an
+ * Entry without its Collection, would leave, which Core writes no commit for
+ * today. The other is a website and what a website needs: both are set up
+ * outside elek.io Desktop, so the page names what changed and reads neither,
+ * which is what keeps what either holds off the screen.
  */
 function NothingToShow({
   commit,
   syncState,
+  title,
+  whatItIs,
 }: {
   commit: GitCommit;
   syncState: ChangeSyncState;
+  /** What changed, which is also the crumb above it, see `ChangePage`. */
+  title: string;
+  whatItIs: string;
 }): ReactElement {
-  const { t } = useLingui();
-
   return (
     <ChangePage
       commit={commit}
-      title={t`This change`}
-      whatItIs={t`A change of this Project`}
+      title={title}
+      whatItIs={whatItIs}
       syncState={syncState}
     >
       <p className="py-4 text-muted-foreground">
@@ -92,6 +98,7 @@ function WhatItChanged({
   language: SupportedLanguage | undefined;
   onLanguageChange: (language: SupportedLanguage) => void;
 }): ReactElement {
+  const { t } = useLingui();
   const { method, reference } = commit.message;
   const { tag } = commit;
 
@@ -111,7 +118,12 @@ function WhatItChanged({
       // Core writes an Entry's Collection into the commit, and an Entry cannot
       // be read without it.
       return reference.collectionId === undefined ? (
-        <NothingToShow commit={commit} syncState={syncState} />
+        <NothingToShow
+          commit={commit}
+          syncState={syncState}
+          title={t`This change`}
+          whatItIs={t`A change of this Project`}
+        />
       ) : (
         <EntryChange
           project={project}
@@ -163,10 +175,39 @@ function WhatItChanged({
           onLanguageChange={onLanguageChange}
         />
       );
+    // A website and the Contract it follows are named as what they are. Both
+    // are added and changed outside elek.io Desktop, which has no screen for
+    // either, and neither is read here, so the page says nothing of what they
+    // hold.
+    case 'destination':
+      return (
+        <NothingToShow
+          commit={commit}
+          syncState={syncState}
+          title={t`A website`}
+          whatItIs={t`A website of this Project`}
+        />
+      );
+    case 'contract':
+      return (
+        <NothingToShow
+          commit={commit}
+          syncState={syncState}
+          title={t`What a website needs`}
+          whatItIs={t`What a website of this Project needs`}
+        />
+      );
     // A Value belongs to an Entry, whose own id the commit does not carry, so
     // there is nothing to read it from.
     case 'value':
-      return <NothingToShow commit={commit} syncState={syncState} />;
+      return (
+        <NothingToShow
+          commit={commit}
+          syncState={syncState}
+          title={t`This change`}
+          whatItIs={t`A change of this Project`}
+        />
+      );
   }
 }
 

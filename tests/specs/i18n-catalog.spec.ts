@@ -331,6 +331,8 @@ test.describe('The message catalog', () => {
       entry: true,
       asset: true,
       value: true,
+      destination: true,
+      contract: true,
     };
     const german = await readFile(germanCatalogPath, 'utf8');
     const sentences = [...german.matchAll(/^msgstr "([^"]*)"$/gm)]

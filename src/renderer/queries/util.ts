@@ -203,12 +203,14 @@ export function mergeListWithObject<T extends BaseFile>(
   method?: 'update' | 'delete'
 ): PaginatedList<T> {
   if (!oldList) {
-    // No list exists yet, create a new one with just the object
+    // No list exists yet, create a new one with just the object. Nothing was
+    // read, so nothing could fail to read either.
     return {
       total: 1,
       limit: 0,
       offset: 0,
       list: [object],
+      unreadable: [],
     };
   }
 
@@ -231,12 +233,15 @@ export function mergeListWithObject<T extends BaseFile>(
         }),
       };
     } else {
-      // Object exists in the list, remove it
+      // Object exists in the list, remove it. What the list could not read
+      // is carried over, because a write to one object says nothing about the
+      // files Core failed to read.
       return {
         total: oldList.total - 1,
         limit: oldList.limit,
         offset: oldList.offset,
         list: oldList.list.filter((oldObject) => oldObject.id !== object.id),
+        unreadable: oldList.unreadable,
       };
     }
   } else {
@@ -246,6 +251,7 @@ export function mergeListWithObject<T extends BaseFile>(
       limit: oldList.limit,
       offset: oldList.offset,
       list: [...oldList.list, object],
+      unreadable: oldList.unreadable,
     };
   }
 }
