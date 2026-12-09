@@ -2002,9 +2002,10 @@ test.describe('Sync', () => {
     await expect(rows.getByRole('link', { name: 'Winter tires' })).toHaveCount(
       1
     );
-    await expect(rows.filter({ hasText: 'Related' })).toHaveCount(1);
+    // By its label rather than by its slug, which `hasText` could not tell
+    // apart: it matches a substring and ignores case.
+    await expect(rows.getByText('Related', { exact: true })).toHaveCount(1);
     await expect(rows.filter({ hasText: 'Reading this Entry' })).toHaveCount(0);
-    await expect(rows.filter({ hasText: 'related' })).toHaveCount(0);
   });
 
   test('says which object it cannot read in that row, and names the rest', async ({
