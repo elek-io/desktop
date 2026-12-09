@@ -626,6 +626,10 @@ test.describe('The window', () => {
       await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
       await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
 
+      // Waited for, because the read below takes the panel in one go and the
+      // theme reloaded the renderer, so the panel can still be on its way.
+      await expect(mainWindow.locator('[data-slot="panel"]')).toBeVisible();
+
       const surfaces = await mainWindow.evaluate(() => {
         const background = (selector: string): string => {
           const element = document.querySelector(selector);
