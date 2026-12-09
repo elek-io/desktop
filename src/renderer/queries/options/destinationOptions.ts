@@ -14,7 +14,7 @@ export const destinationOptions = {
    *
    * Read fresh every time something mounts it and kept out of the cache
    * afterwards (`staleTime` and `gcTime` of 0), the way a Release's diff is.
-   * The app caches every other read forever and only a sync that went through
+   * The app caches a read forever by default and only a sync that went through
    * invalidates the Project, so a refused sync would otherwise leave this list
    * the one from before the rebase, without the website it just pulled in.
    */

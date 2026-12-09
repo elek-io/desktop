@@ -251,9 +251,9 @@ function RefusalRow({
 }
 
 /**
- * What a row stands as while it has no name to show, so no row ever shows an
- * id: its kind of object while it is still being read, and its kind with that
- * it cannot be read where a read the name needs failed.
+ * What a row stands as where it has no name to show, so no row ever shows an
+ * id: that the object is being read, while it is, and that an object of its
+ * kind cannot be read, where a read its name needs failed.
  */
 function WithoutAName({ children }: { children: ReactNode }): ReactElement {
   return <span className="text-muted-foreground">{children}</span>;
@@ -366,10 +366,10 @@ function namesSharedIn(names: (string | undefined)[]): Set<string> {
  * `undefined` where no other row carries that name, so a list whose names
  * already differ reads as the names alone.
  *
- * To the second, rather than the minute every other absolute moment in the app
- * is shown to: two computers that added the same Collection in one minute leave
- * two rows of one name whose slug is the same by definition, so a moment without
- * seconds would leave them reading exactly alike.
+ * To the second, which nothing else in the app shows a moment to: two computers
+ * that added the same Collection in one minute leave two rows of one name whose
+ * slug is the same by definition, so a moment without seconds would leave them
+ * reading exactly alike.
  */
 function addedWhen({
   created,
@@ -885,9 +885,10 @@ function fieldLabel({
  * The Entry and its Collection are read by their ids, for the same reason the
  * other two lists are: what a refused sync pulled is already in the Project
  * while the lists in the cache are still the ones the screen behind the dialog
- * read. The Component keeps the list, because a field is left naming a
- * Component the Project no longer holds and a read by id would answer nothing
- * where the list simply holds no such Component.
+ * read. The Component keeps the list, because a reference can sit in a
+ * Component the Project no longer holds, which leaves the row the field's own
+ * slug: a read by its id would fail there, where a lookup in the list simply
+ * answers nothing.
  *
  * A row whose Entry or whose Collection did not come back says that an Entry
  * cannot be read, in its own place.
