@@ -121,7 +121,7 @@ These wait for Core calls or for elek.io Cloud, see [not-yet-implemented](./not-
 - The code from the email, "Send the code again", and Reset password.
 - The Projects page in two sections, Create Project on elek.io Cloud, Move, Download, and the organization step.
 - "Sync paused" on each Project's card and in its sidebar, which needs to know which Projects are on elek.io Cloud.
-- git to Cloud's hosts, through Core's credential helper.
+- git to Cloud's hosts. Core answers git's credential requests for them, and no Project is there to reach yet.
 
 ## Testing
 
