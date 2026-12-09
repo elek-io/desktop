@@ -23,7 +23,7 @@ msgstr "{added, plural, one {# Feld hinzugefügt} other {# Felder hinzugefügt}}
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
-msgstr "{author} hat {objectType, select, collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht} other {etwas}} hinzugefügt"
+msgstr "{author} hat {objectType, select, collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} hinzugefügt"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} added it {when}"
@@ -31,7 +31,7 @@ msgstr "{author} hat es {when} hinzugefügt"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
-msgstr "{author} hat {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht} other {etwas}} geändert"
+msgstr "{author} hat {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} geändert"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} changed it {when}"
@@ -47,7 +47,7 @@ msgstr "{author} hat dieses Projekt angelegt"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
-msgstr "{author} hat {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht} other {etwas}} gelöscht"
+msgstr "{author} hat {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} gelöscht"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "{author} deleted it {when}"
@@ -3994,7 +3994,7 @@ msgstr "Schreibt den Slug in Kleinbuchstaben."
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
-msgstr "Du hast {objectType, select, collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht} other {etwas}} hinzugefügt"
+msgstr "Du hast {objectType, select, collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} hinzugefügt"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You added it {when}"
@@ -4006,7 +4006,7 @@ msgstr "Du kannst die Adresse später in den Einstellungen des Projekts setzen u
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
-msgstr "Du hast {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht} other {etwas}} geändert"
+msgstr "Du hast {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} geändert"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You changed it {when}"
@@ -4022,7 +4022,7 @@ msgstr "Du hast dieses Projekt angelegt"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
-msgstr "Du hast {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht} other {etwas}} gelöscht"
+msgstr "Du hast {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} gelöscht"
 
 #: src/renderer/lib/changeSentence.ts
 msgid "You deleted it {when}"

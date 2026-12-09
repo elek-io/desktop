@@ -100,6 +100,23 @@ async function germanMessages(): Promise<{ id: string; german: string }[]> {
 }
 
 /**
+ * Every kind of object Core writes a change for.
+ *
+ * A `Record` of Core's own type, so a kind Core adds is a type error here until
+ * the sentences of the History carry a variant for it.
+ */
+const OBJECT_TYPES: Record<ObjectType, true> = {
+  project: true,
+  collection: true,
+  component: true,
+  entry: true,
+  asset: true,
+  value: true,
+  destination: true,
+  contract: true,
+};
+
+/**
  * The first word of a sentence after `bumpReason` lowered its first letter,
  * which is the word the lowering can misspell.
  */
@@ -322,18 +339,7 @@ test.describe('The message catalog', () => {
   test('every kind of object Core writes a change for carries its own German', async () => {
     // The sentences of the History name what was changed in one variant per
     // kind of object, so each language writes its own article and case for
-    // each of them. The map is a `Record` of Core's own type, so a kind Core
-    // adds is a type error here until the sentences carry a variant for it.
-    const objectTypes: Record<ObjectType, true> = {
-      project: true,
-      collection: true,
-      component: true,
-      entry: true,
-      asset: true,
-      value: true,
-      destination: true,
-      contract: true,
-    };
+    // each of them.
     const german = await readFile(germanCatalogPath, 'utf8');
     const sentences = [...german.matchAll(/^msgstr "([^"]*)"$/gm)]
       .map((match) => match[1] ?? '')
@@ -342,7 +348,9 @@ test.describe('The message catalog', () => {
     // Six sentences: added, changed and deleted, each by you and by somebody
     // else.
     expect(sentences).toHaveLength(6);
-    const kinds = Object.keys(objectTypes).filter((kind) => kind !== 'project');
+    const kinds = Object.keys(OBJECT_TYPES).filter(
+      (kind) => kind !== 'project'
+    );
     for (const sentence of sentences) {
       for (const kind of kinds) {
         expect(sentence, sentence).toContain(`${kind} {`);
@@ -357,6 +365,37 @@ test.describe('The message catalog', () => {
     expect(
       sentences.filter((sentence) => sentence.includes('project {'))
     ).toHaveLength(4);
+  });
+
+  test('the German closes a relative clause one of those variants opens', async () => {
+    // The German for a Contract is "das, was eine Website braucht", which
+    // opens a relative clause, and German closes one with a comma before the
+    // verb that follows it. Each of those sentences puts its verb after the
+    // variant, so the comma belongs inside the variant. Rendered rather than
+    // read, because the ICU source carries the comma the reader of the
+    // sentence needs nowhere a check of the source alone would look.
+    const messages = await germanMessages();
+    const i18n = setupI18n();
+    i18n.load(
+      'de',
+      Object.fromEntries(messages.map(({ id, german }) => [id, german]))
+    );
+    i18n.activate('de');
+
+    const sentences = messages.filter((message) =>
+      message.id.includes('objectType, select,')
+    );
+    expect(sentences).toHaveLength(6);
+
+    for (const { id } of sentences) {
+      for (const objectType of Object.keys(OBJECT_TYPES)) {
+        const rendered = i18n._(id, { author: 'Mara Klein', objectType });
+
+        expect(rendered, rendered).not.toMatch(
+          /, was [^,]*? (braucht|brauchen) (?!,)\S/
+        );
+      }
+    }
   });
 
   test('the German says Anzeigename where the English says a label', async () => {
