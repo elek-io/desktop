@@ -20,7 +20,7 @@ jobs:
     # The cap is here to end a hung job, not to bound the suite. One job installs,
     # type-checks, lints, packages the app and then runs every E2E test against
     # it at the count below, which measured about 14 minutes of suite on
-    # ubuntu-24.04, 27 on windows-2025, 31 on macos-15 and 42 on macos-15-intel,
+    # ubuntu-24.04, 31 on windows-2025, 31 on macos-15 and 42 on macos-15-intel,
     # on top of 4 to 9 minutes of install, checks and packaging. A dependency
     # install that misses its cache adds another ten minutes, and the runners
     # swing widely from one run to the next. So the cap sits well above the
@@ -44,7 +44,7 @@ jobs:
           - platform: macos-15
             workers: 1
           - platform: windows-2025
-            workers: 3
+            workers: 2
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Check out code

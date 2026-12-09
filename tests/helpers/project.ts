@@ -89,6 +89,22 @@ export async function addProjectLanguageViaIpc(
   project: Project,
   language: SupportedLanguage
 ): Promise<Project> {
+  return addProjectLanguagesViaIpc(page, project, [language]);
+}
+
+/**
+ * Add several languages to a Project's supported set in one update over IPC.
+ *
+ * Core writes and commits the Project file once per update, so a spec that
+ * wants many languages asks for them together. One call per language is what
+ * the singular above is for, where the Project in between is what the spec is
+ * about.
+ */
+export async function addProjectLanguagesViaIpc(
+  page: Page,
+  project: Project,
+  languages: SupportedLanguage[]
+): Promise<Project> {
   return updateProjectViaIpc(page, {
     id: project.id,
     name: project.name,
@@ -97,7 +113,7 @@ export async function addProjectLanguageViaIpc(
       ...project.settings,
       language: {
         ...project.settings.language,
-        supported: [...project.settings.language.supported, language],
+        supported: [...project.settings.language.supported, ...languages],
       },
     },
   });

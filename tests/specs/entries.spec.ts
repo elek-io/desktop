@@ -94,6 +94,7 @@ import {
 import { bootOnHash, mainPanel, reloadWindow } from '../helpers/navigation.js';
 import {
   addProjectLanguageViaIpc,
+  addProjectLanguagesViaIpc,
   createProjectViaIpc,
 } from '../helpers/project.js';
 import { createReleaseViaIpc } from '../helpers/release.js';
@@ -2757,13 +2758,16 @@ test.describe('An Entry in three panes', () => {
     });
     // Every language Core supports, which is what the switch has to answer for
     // at the smallest window the app supports. They are added after the Entry
-    // was written, since Core refuses one that misses a required Value.
-    let grown = project;
-    for (const language of supportedLanguageSchema.options) {
-      if (language !== 'en') {
-        grown = await addProjectLanguageViaIpc(mainWindow, grown, language);
-      }
-    }
+    // was written, since Core refuses one that misses a required Value, and in
+    // one update, since Core commits the Project file once per update and this
+    // setup would otherwise cost the test most of its budget.
+    await addProjectLanguagesViaIpc(
+      mainWindow,
+      project,
+      supportedLanguageSchema.options.filter(
+        (language) => !project.settings.language.supported.includes(language)
+      )
+    );
 
     await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
     await navigateToEntryUpdate(mainWindow, {

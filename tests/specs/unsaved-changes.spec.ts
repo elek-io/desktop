@@ -61,6 +61,40 @@ function discardDialog(page: Page): Locator {
   return page.locator('[data-slot="discard-changes-dialog"]');
 }
 
+/**
+ * Press Discard in the question, and wait for what the press closes.
+ *
+ * The press is not awaited on its own. The close it causes takes the page
+ * Playwright answers the press on, so a press that landed reports as a page
+ * closed under it, which is the race a loaded machine loses. What says the
+ * press landed is `closing`, the close or the quit it triggers, and a press
+ * that never landed shows as that wait running out. Any other failure of the
+ * press itself is still raised.
+ */
+async function pressDiscardAnd(
+  page: Page,
+  closing: Promise<unknown>
+): Promise<void> {
+  const pressed = discardDialog(page)
+    .getByRole('button', { name: 'Discard' })
+    .click()
+    .catch((error: unknown) => {
+      if (
+        error instanceof Error &&
+        error.message.includes(
+          'Target page, context or browser has been closed'
+        )
+      ) {
+        return;
+      }
+
+      throw error;
+    });
+
+  await closing;
+  await pressed;
+}
+
 /** A Project with one Collection whose only field is a required Title. */
 async function projectWithEntry(page: Page): Promise<{
   projectId: string;
@@ -839,10 +873,7 @@ test.describe('Closing the window with changes nobody saved', () => {
     await askToClose();
     await expect(discardDialog(mainWindow)).toBeVisible();
     const closed = mainWindow.waitForEvent('close');
-    await discardDialog(mainWindow)
-      .getByRole('button', { name: 'Discard' })
-      .click();
-    await closed;
+    await pressDiscardAnd(mainWindow, closed);
     expect(mainWindow.isClosed()).toBe(true);
   });
 
@@ -902,10 +933,7 @@ test.describe('Closing the window with changes nobody saved', () => {
     // Discard closes this window, rather than the one that was there when the
     // handlers were registered, which is gone.
     const closed = reopened.waitForEvent('close');
-    await discardDialog(reopened)
-      .getByRole('button', { name: 'Discard' })
-      .click();
-    await closed;
+    await pressDiscardAnd(reopened, closed);
     expect(reopened.isClosed()).toBe(true);
     expect(pageErrors).toEqual([]);
     expect(mainWindow.isClosed()).toBe(true);
@@ -945,9 +973,6 @@ test.describe('Closing the window with changes nobody saved', () => {
     });
     await expect(discardDialog(mainWindow)).toBeVisible();
     const quit = electronApp.waitForEvent('close');
-    await discardDialog(mainWindow)
-      .getByRole('button', { name: 'Discard' })
-      .click();
-    await quit;
+    await pressDiscardAnd(mainWindow, quit);
   });
 });
