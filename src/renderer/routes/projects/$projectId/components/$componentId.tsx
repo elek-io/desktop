@@ -177,12 +177,7 @@ function ProjectComponentUpdate(): ReactElement {
 
   // What these settings kept for themselves while an Entry of the dialog below
   // was being fixed, so coming back shows them as they were left.
-  const keptSettings = useKeptForm<ComponentSettingsValues>(
-    // The key of this page, which nothing reads, so it is not a string
-    // somebody reads either.
-    // eslint-disable-next-line lingui/no-unlocalized-strings
-    `components/${componentId}/settings`
-  );
+  const keptSettings = useKeptForm<ComponentSettingsValues>();
 
   const updateComponentForm = useAppForm({
     resolver: withBlankDefinitionDescriptionsAsNull(

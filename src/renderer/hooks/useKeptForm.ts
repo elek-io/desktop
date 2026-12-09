@@ -1,3 +1,4 @@
+import { useLocation } from '@tanstack/react-router';
 import { createContext, useContext, useEffect, useRef } from 'react';
 
 // What a page hands over to itself across the one way out that comes back to
@@ -8,7 +9,7 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 // See contributing/renderer/forms.md#leaving-unsaved-changes.
 
 export interface KeptFormsContextValue {
-  /** Holds one page's unsaved state under a key of its own. */
+  /** Holds one page's unsaved state under that page's own address. */
   keep: (key: string, values: unknown) => void;
   /** Reads it without taking it, so a render can ask. */
   peek: (key: string) => unknown;
@@ -34,6 +35,13 @@ export interface KeptForm<TValues> {
 /**
  * The unsaved state this page kept for itself, and the way to keep it.
  *
+ * What is kept is kept per page, under the page's own address without its
+ * search params. The address carries the Project, so the same Collection or
+ * Component in another Project is another page: it opens on what is stored
+ * there, and what the first Project kept stays kept for it. The search params
+ * are left out because a form keeps the language it edits there, which is the
+ * same page, as `isLeavingThePage` has it.
+ *
  * What comes back is dropped from the store as soon as this page holds it, so
  * it is handed over once. A page that was left by the link and never came back
  * leaves what it kept in the store, and the next visit to that page opens on
@@ -48,10 +56,11 @@ export interface KeptForm<TValues> {
  * closed or reloaded has nothing kept, which is what the question before
  * closing it is for.
  */
-export function useKeptForm<TValues>(key: string): KeptForm<TValues> {
+export function useKeptForm<TValues>(): KeptForm<TValues> {
   const store = useContext(KeptFormsContext);
+  const key = useLocation({ select: (location) => location.pathname });
   // Read while rendering, so the form is filled from it in the same frame it
-  // first draws, and read again only when the key changes. The read takes
+  // first draws, and read again only when the page changes. The read takes
   // nothing out of the store, so rendering twice reads the same thing.
   const read = useRef<{ key: string; values: unknown } | null>(null);
 
@@ -65,7 +74,7 @@ export function useKeptForm<TValues>(key: string): KeptForm<TValues> {
 
   return {
     // The store holds one shape per page and cannot know them, so the page
-    // names the shape it kept. Nothing else writes under its key, and the
+    // names the shape it kept. Nothing else writes under its address, and the
     // values never leave the window, so this is the page's own value coming
     // back rather than a payload to be trusted.
     kept: read.current.values as TValues | undefined,

@@ -895,10 +895,14 @@ form.
   so it comes back holding unsaved changes: Save is there to press and leaving any
   other way asks again. The store sits above the route, because the page that
   keeps something is unmounted the moment the link is followed, and what comes
-  back is dropped as soon as the page holds it, so it is handed over once. A page
-  that was left by the link and never came back leaves what it kept in the store,
-  and the next visit to it opens on that however it was reached: the way back
-  through the app is as much a way back as the one the link went, so nothing
+  back is dropped as soon as the page holds it, so it is handed over once. What
+  is kept is kept per page, under the page's own address without its search
+  params, which no page writes out itself. The address carries the Project, so
+  the same Collection or Component in another Project is another page: it opens
+  on what is stored there, and what the first Project kept stays kept for it. A
+  page that was left by the link and never came back leaves what it kept in the
+  store, and the next visit to it opens on that however it was reached: the way
+  back through the app is as much a way back as the one the link went, so nothing
   drops a draft on the first step of it. Nothing is persisted, so a reload or a
   closed window keeps nothing, which is what the question before closing the
   window is for.

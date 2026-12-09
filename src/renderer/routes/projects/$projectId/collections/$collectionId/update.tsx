@@ -170,12 +170,7 @@ function ProjectCollectionUpdate(): ReactElement {
 
   // What these settings kept for themselves while an Entry of the dialog below
   // was being fixed, so coming back shows them as they were left.
-  const keptSettings = useKeptForm<CollectionSettingsValues>(
-    // The key of this page, which nothing reads, so it is not a string
-    // somebody reads either.
-    // eslint-disable-next-line lingui/no-unlocalized-strings
-    `collections/${collectionId}/settings`
-  );
+  const keptSettings = useKeptForm<CollectionSettingsValues>();
 
   const updateCollectionForm = useAppForm({
     resolver: withBlankDefinitionDescriptionsAsNull(
