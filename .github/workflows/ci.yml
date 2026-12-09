@@ -17,15 +17,11 @@ permissions:
 jobs:
   test:
     name: Testing on ${{ matrix.platform }}
-    # The cap is here to end a hung job, not to bound the suite. One job installs,
-    # type-checks, lints, packages the app and then runs every E2E test against
-    # it, which takes about 30 minutes on the quickest runner and up to 60 on
-    # macos-15-intel, where the same commit has run 44 and 60 minutes, and the
-    # suite keeps growing. A dependency install that misses its cache adds
-    # another ten minutes on top of that. So the cap sits well above the slowest
-    # run rather than just above it, where a slow runner or a few more tests
-    # would cancel a job that had nothing wrong with it.
-    timeout-minutes: 90
+    # This run measures how many tests at once each runner takes, so one job
+    # installs, checks and packages the app and then runs the whole suite five
+    # times over, once per count. The cap leaves room for every step's own cap
+    # and the build, and stays inside GitHub's six hour limit for a job.
+    timeout-minutes: 320
     strategy:
       fail-fast: false
       matrix:
@@ -59,14 +55,55 @@ jobs:
       # only use the unpacked directory this step produces alongside them
       - name: Build
         run: pnpm run build
-      # Invoke the runner directly, since "pnpm run test" would rebuild
-      # the app that the build step above already built
-      - name: Run E2E tests (Linux)
-        if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" pnpm exec playwright test
-      - name: Run E2E tests (macOS/Windows)
-        if: runner.os != 'Linux'
-        run: pnpm exec playwright test
+      # How many tests at once this runner takes, measured count after count on
+      # the same runner, so the swing between runners stays out of the
+      # comparison. Each step may fail without stopping the counts behind it,
+      # and no count leans on a retry. Each writes into a short folder of its
+      # own, so a failed test's data survives the next count and the data dirs
+      # below it stay inside Windows' 260 character path limit (see
+      # testDataDirs in tests/fixtures/electronApp.ts). The runner is invoked
+      # directly, since "pnpm run test" would rebuild the app the build step
+      # above already built
+      - name: Run E2E tests with 1 worker
+        continue-on-error: true
+        timeout-minutes: 75
+        run: >-
+          ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum
+          --server-args="-screen 0 1280x960x24" ' || '' }}pnpm exec playwright
+          test --workers=1 --retries=0 --reporter=line
+          --output=test-results/w1
+      - name: Run E2E tests with 2 workers
+        continue-on-error: true
+        timeout-minutes: 60
+        run: >-
+          ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum
+          --server-args="-screen 0 1280x960x24" ' || '' }}pnpm exec playwright
+          test --workers=2 --retries=0 --reporter=line
+          --output=test-results/w2
+      - name: Run E2E tests with 3 workers
+        continue-on-error: true
+        timeout-minutes: 55
+        run: >-
+          ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum
+          --server-args="-screen 0 1280x960x24" ' || '' }}pnpm exec playwright
+          test --workers=3 --retries=0 --reporter=line
+          --output=test-results/w3
+      - name: Run E2E tests with 4 workers
+        continue-on-error: true
+        timeout-minutes: 45
+        run: >-
+          ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum
+          --server-args="-screen 0 1280x960x24" ' || '' }}pnpm exec playwright
+          test --workers=4 --retries=0 --reporter=line
+          --output=test-results/w4
+      - name: Run E2E tests with 5 workers
+        continue-on-error: true
+        timeout-minutes: 45
+        run: >-
+          ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum
+          --server-args="-screen 0 1280x960x24" ' || '' }}pnpm exec playwright
+          test --workers=5 --retries=0 --reporter=line
+          --output=test-results/w5
       - name: Upload Playwright report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -80,7 +117,7 @@ jobs:
       # just those data dirs
       - name: Upload test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
           name: test-results-${{ matrix.platform }}
           path: test-results/
