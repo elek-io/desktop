@@ -664,6 +664,7 @@ export default [
             'RegExp',
             'Date',
             'format',
+            'formatInUserLocale',
             // A discriminator's property name, a Milkdown node name and a
             // Milkdown command name. Named one by one rather than as `z.*`,
             // which would exempt the copy a schema carries for a refused

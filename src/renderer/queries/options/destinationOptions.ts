@@ -11,6 +11,12 @@ export const destinationOptions = {
    * name it was given, which today is the sync dialog, see
    * `components/sync-dialog.tsx`. There is no read of one website, because a
    * refusal names several at once and the list answers them in one call.
+   *
+   * Read fresh every time something mounts it and kept out of the cache
+   * afterwards (`staleTime` and `gcTime` of 0), the way a Release's diff is.
+   * The app caches every other read forever and only a sync that went through
+   * invalidates the Project, so a refused sync would otherwise leave this list
+   * the one from before the rebase, without the website it just pulled in.
    */
   list: (props: ListDestinationsProps) =>
     queryOptions({
@@ -25,5 +31,7 @@ export const destinationOptions = {
         return await window.ipc.core.destinations.list(props);
       },
       throwOnError: true,
+      staleTime: 0,
+      gcTime: 0,
     }),
 };

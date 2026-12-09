@@ -187,6 +187,25 @@ function projectFile(
 }
 
 /**
+ * A moment `seconds` after Core wrote the object of a Project's file, as Core
+ * writes one.
+ *
+ * What the other computer's own copy of an object is stamped with, so the two
+ * fall in the same minute: that is how far apart two people adding the same
+ * Collection are, and it is what asks the moment beside each name to carry its
+ * seconds.
+ */
+function createdSecondsAfter(
+  projectPath: string,
+  relPath: string,
+  seconds: number
+): string {
+  const own = new Date(String(projectFile(projectPath, relPath)['created']));
+
+  return new Date(own.getTime() + seconds * 1000).toISOString();
+}
+
+/**
  * A Project pointed at a reachable bare origin with one local commit on top,
  * opened on its Dashboard, and the Sync that is therefore enabled.
  *
@@ -1179,7 +1198,8 @@ test.describe('Sync', () => {
 
     // The same Collection added on another computer, under an id of its own.
     // Its name is the same as well, since a slug is taken from the name, which
-    // is what makes this the ordinary case rather than the rare one.
+    // is what makes this the ordinary case rather than the rare one. It was
+    // added two seconds after this one, so the two fall in the same minute.
     const twin = uuid();
     commitFileOnRemote(
       testInfo,
@@ -1192,7 +1212,11 @@ test.describe('Sync', () => {
             `collections/${collection.id}/collection.json`
           ),
           id: twin,
-          created: '2026-12-01T09:00:00.000Z',
+          created: createdSecondsAfter(
+            projectPath,
+            `collections/${collection.id}/collection.json`,
+            2
+          ),
         }),
       },
       { method: 'create', reference: { objectType: 'collection', id: twin } }
@@ -1507,7 +1531,8 @@ test.describe('Sync', () => {
     });
 
     // The same person written again on the other computer, with the one
-    // address the field keeps unique and the same title beside it.
+    // address the field keeps unique and the same title beside it, two seconds
+    // after this one, so the two fall in the same minute.
     const second = uuid();
     commitFileOnRemote(
       testInfo,
@@ -1520,7 +1545,11 @@ test.describe('Sync', () => {
             `collections/${collection.id}/${entry.id}.json`
           ),
           id: second,
-          created: '2026-12-01T09:00:00.000Z',
+          created: createdSecondsAfter(
+            projectPath,
+            `collections/${collection.id}/${entry.id}.json`,
+            2
+          ),
         }),
       },
       {
@@ -1588,6 +1617,7 @@ test.describe('Sync', () => {
     // error reading it raised and that error's own message, which can hold a
     // Value a schema rejected.
     const unreadableEntry = uuid();
+    const contract = uuid();
     await stubCoreRejectWithType(
       electronApp,
       'core:projects:synchronize',
@@ -1615,6 +1645,23 @@ test.describe('Sync', () => {
             type: 'BadRequest',
             message: 'Invalid entry file: values.title is missing',
           },
+          // Two copies of what one website needs, which is what a Contract's
+          // folder holds one of per version, so the row counts its files
+          // rather than its websites.
+          {
+            objectType: 'contract',
+            id: contract,
+            version: '1.0.0',
+            type: 'BadRequest',
+            message: 'Invalid contract file',
+          },
+          {
+            objectType: 'contract',
+            id: contract,
+            version: '1.1.0',
+            type: 'BadRequest',
+            message: 'Invalid contract file',
+          },
         ],
       }
     );
@@ -1626,12 +1673,20 @@ test.describe('Sync', () => {
     );
 
     // One row per kind rather than one per file, since a file nothing can read
-    // has no name to be named by.
+    // has no name to be named by, with how many files of that kind Core named,
+    // which is what whoever repairs them acts on one at a time.
     const dialog = syncDialog(mainWindow);
     const rows = dialog.getByRole('listitem');
-    await expect(rows).toHaveCount(2);
+    await expect(rows).toHaveCount(3);
     await expect(rows.filter({ hasText: 'A Collection' })).toHaveCount(1);
-    await expect(rows.filter({ hasText: 'An Entry' })).toHaveCount(1);
+    await expect(rows.filter({ hasText: '2 Entries' })).toHaveCount(1);
+    await expect(
+      rows.filter({ hasText: 'What a website needs, in 2 files' })
+    ).toHaveCount(1);
+    // The kind Core named twice reads as neither the one it named once nor as
+    // a row per file.
+    await expect(rows.filter({ hasText: '2 Collections' })).toHaveCount(0);
+    await expect(rows.filter({ hasText: /^An Entry/ })).toHaveCount(0);
 
     // Neither the ids Core named nor the messages it sent, which hold what
     // somebody wrote.
@@ -1729,10 +1784,11 @@ test.describe('Sync', () => {
       created: '2026-11-02T09:00:00.000Z',
       updated: null,
     };
+    // Added two seconds after the first, so the two fall in the same minute.
     const twin = {
       ...website,
       id: uuid(),
-      created: '2026-12-01T09:00:00.000Z',
+      created: '2026-11-02T09:00:02.000Z',
     };
     await stubCoreResolve(electronApp, 'core:destinations:list', {
       total: 2,
@@ -1805,6 +1861,272 @@ test.describe('Sync', () => {
     ).toHaveCount(2);
     const texts = await rows.allInnerTexts();
     expect(texts[0]).not.toBe(texts[1]);
+  });
+
+  test('reads the Project websites again every time the dialog opens', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const synchronize = await arrangeSyncableProject(
+      mainWindow,
+      testInfo,
+      project.id
+    );
+
+    // One website of the Project, whose answer is canned because a website
+    // comes from a theme's git repository with a Contract tagged in it.
+    const website = {
+      id: uuid(),
+      objectType: 'destination',
+      name: 'autohaus-ebersfelde.de',
+      kind: 'website',
+      created: '2026-11-02T09:00:00.000Z',
+      updated: null,
+    };
+    const listed = (name: string): Record<string, unknown> => ({
+      total: 1,
+      limit: 0,
+      offset: 0,
+      list: [{ ...website, name }],
+      unreadable: [],
+    });
+    await stubCoreResolve(
+      electronApp,
+      'core:destinations:list',
+      listed(website.name)
+    );
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:projects:synchronize',
+      'Conflict',
+      {
+        cause: [
+          {
+            destinationId: website.id,
+            version: '1.1.0',
+            contractCollectionId: uuid(),
+          },
+        ],
+      }
+    );
+
+    await synchronize.click();
+
+    const rows = syncDialog(mainWindow).getByRole('listitem');
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText(website.name);
+
+    await dismissAlertDialog(mainWindow);
+
+    // What the rebase of the next refused sync brings in. The app caches every
+    // read forever and only a sync that went through invalidates the Project,
+    // so a dialog reading the list it read before would name the website that
+    // is no longer there.
+    await stubCoreResolve(
+      electronApp,
+      'core:destinations:list',
+      listed('ebersfelde-motors.de')
+    );
+
+    await projectCard(mainWindow)
+      .getByRole('button', { name: 'Show why' })
+      .click();
+
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText('ebersfelde-motors.de');
+    await expect(rows).not.toContainText(website.name);
+  });
+
+  test('names the Entry of a Collection no list in the cache holds, read by its own id', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const synchronize = await arrangeSyncableProject(
+      mainWindow,
+      testInfo,
+      project.id
+    );
+
+    // A Collection and an Entry added after the screen behind the dialog read
+    // its Collections, which is what a refused sync leaves: Core's scan runs
+    // after the rebase, so what it pulled is in the Project while every list
+    // in the cache is still the one from before.
+    const naming = textFieldDefinition({ slug: 'name', label: { en: 'Name' } });
+    const arrived = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { singular: { en: 'Offer' }, plural: { en: 'Offers' } },
+      slug: { singular: 'offer', plural: 'offers' },
+      fieldDefinitions: [naming, referenceFieldDefinition()],
+      entryTitleFieldDefinitionId: naming.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: arrived.id,
+      values: {
+        name: stringValue({ en: 'Winter tires' }),
+        related: referenceValue(),
+      },
+    });
+
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:projects:synchronize',
+      'Conflict',
+      {
+        cause: [
+          {
+            collectionId: arrived.id,
+            entryId: entry.id,
+            fieldSlug: 'related',
+            via: 'reference',
+            componentPath: [],
+            targetKind: 'asset',
+            targetId: uuid(),
+            targetCollectionId: null,
+          },
+        ],
+      }
+    );
+
+    await synchronize.click();
+
+    // By the title somebody wrote, with the way into the Entry, and the field
+    // by its own label rather than by the slug a site reads its Value under,
+    // both of which the Collection carries.
+    const rows = syncDialog(mainWindow).getByRole('listitem');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.getByRole('link', { name: 'Winter tires' })).toHaveCount(
+      1
+    );
+    await expect(rows.filter({ hasText: 'Related' })).toHaveCount(1);
+    await expect(rows.filter({ hasText: 'Reading this Entry' })).toHaveCount(0);
+    await expect(rows.filter({ hasText: 'related' })).toHaveCount(0);
+  });
+
+  test('says which object it cannot read in that row, and names the rest', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    // One refusal per list of the dialog, each naming an object the Project no
+    // longer holds beside one it does, which is what pressing Show why leaves
+    // once the editor did what the sentence asked.
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const naming = textFieldDefinition({ slug: 'name', label: { en: 'Name' } });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { singular: { en: 'Blog post' }, plural: { en: 'Blog posts' } },
+      slug: { singular: 'blog-post', plural: 'blog-posts' },
+      fieldDefinitions: [naming, referenceFieldDefinition()],
+      entryTitleFieldDefinitionId: naming.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        name: stringValue({ en: 'Spring opening hours' }),
+        related: referenceValue(),
+      },
+    });
+    const component = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { en: 'Hero' },
+      slug: 'hero',
+    });
+    const website = {
+      id: uuid(),
+      objectType: 'destination',
+      name: 'autohaus-ebersfelde.de',
+      kind: 'website',
+      created: '2026-11-02T09:00:00.000Z',
+      updated: null,
+    };
+    await stubCoreResolve(electronApp, 'core:destinations:list', {
+      total: 1,
+      limit: 0,
+      offset: 0,
+      list: [website],
+      unreadable: [],
+    });
+    const synchronize = await arrangeSyncableProject(
+      mainWindow,
+      testInfo,
+      project.id
+    );
+
+    const rows = syncDialog(mainWindow).getByRole('listitem');
+    const reference = (entryId: string): Record<string, unknown> => ({
+      collectionId: collection.id,
+      entryId,
+      fieldSlug: 'related',
+      via: 'reference',
+      componentPath: [],
+      targetKind: 'asset',
+      targetId: uuid(),
+      targetCollectionId: null,
+    });
+
+    // One case per list: the Entries to open, the settings to open for a
+    // Collection and for a Component, the websites, and the references, each
+    // with one id the Project no longer holds.
+    const cases: { cause: unknown[]; named: string; cannot: string }[] = [
+      {
+        cause: [{ collectionId: collection.id, entryIds: [entry.id, uuid()] }],
+        named: 'Spring opening hours',
+        cannot: "An Entry that can't be read",
+      },
+      {
+        cause: [reference(entry.id), reference(uuid())],
+        named: 'Spring opening hours',
+        cannot: "An Entry that can't be read",
+      },
+      {
+        cause: [{ objectType: 'collection', ids: [collection.id, uuid()] }],
+        named: 'Blog posts',
+        cannot: "A Collection that can't be read",
+      },
+      {
+        cause: [[component.id, uuid()]],
+        named: 'Hero',
+        cannot: "A Component that can't be read",
+      },
+      {
+        cause: [{ objectType: 'destination', ids: [website.id, uuid()] }],
+        named: website.name,
+        cannot: "A website that can't be read",
+      },
+    ];
+
+    for (const { cause, named, cannot } of cases) {
+      await stubCoreRejectWithType(
+        electronApp,
+        'core:projects:synchronize',
+        'Conflict',
+        { cause }
+      );
+
+      await synchronize.click();
+
+      // The row says that one cannot be read, in its own place, rather than
+      // saying it is being read for good or taking the whole screen with it.
+      await expect(rows.filter({ hasText: cannot })).toHaveCount(1);
+      await expect(rows.filter({ hasText: named })).toHaveCount(1);
+      await expect(rows).toHaveCount(2);
+      await expect(errorScreenTitle(mainWindow)).toBeHidden();
+      await expect(rows.filter({ hasText: /^Reading this/ })).toHaveCount(0);
+      // Nothing to open for what cannot be read, and the one way in for what
+      // can, except for a website, which Desktop has no screen for.
+      await expect(
+        rows.filter({ hasText: cannot }).getByRole('link')
+      ).toHaveCount(0);
+
+      await dismissAlertDialog(mainWindow);
+    }
   });
 
   test('says that nothing was synced and to try again where it cannot tell the refusal apart', async ({

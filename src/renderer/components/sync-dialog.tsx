@@ -1,8 +1,11 @@
 import { i18n } from '@lingui/core';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
+import { parseIpcError } from '@root/src/shared/ipcError';
+import { errorLogAttributes } from '@root/src/shared/logError';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type ReactElement, type ReactNode } from 'react';
+import { useEffect, type ReactElement, type ReactNode } from 'react';
 
 import { entryTitle } from '@renderer/components/fields/entry-title';
 import { Button } from '@renderer/components/ui/button';
@@ -17,7 +20,6 @@ import {
   DialogTitle,
 } from '@renderer/components/ui/dialog';
 import { useProject } from '@renderer/hooks/useProject';
-import { useQueriesNoError } from '@renderer/hooks/useQueriesNoError';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { NOTHING_SYNCED, syncRefusalSentence } from '@renderer/lib/sync';
 import {
@@ -248,9 +250,90 @@ function RefusalRow({
   );
 }
 
-/** The word a row still being read stands as, so no row ever shows an id. */
-function BeingRead({ children }: { children: ReactNode }): ReactElement {
+/**
+ * What a row stands as while it has no name to show, so no row ever shows an
+ * id: its kind of object while it is still being read, and its kind with that
+ * it cannot be read where a read the name needs failed.
+ */
+function WithoutAName({ children }: { children: ReactNode }): ReactElement {
   return <span className="text-muted-foreground">{children}</span>;
+}
+
+/**
+ * What makes one of this dialog's own reads answer in its row rather than at
+ * the boundary.
+ *
+ * `throwOnError` is off for these reads alone rather than in the query's own
+ * options, since every screen that reads the same query leaves a failure to its
+ * pane. Nothing retries either: each object is read by the id Core named, so a
+ * read that fails is one of an object the Project no longer holds, which no
+ * retry makes readable and whose three retries would leave the row saying it is
+ * still being read for seconds. See contributing/error-handling.md.
+ */
+const ANSWERED_IN_ITS_ROW = { throwOnError: false, retry: false } as const;
+
+/**
+ * The failures already written to the log file, so one of them reaches it once
+ * however often the dialog renders, as `useProjectState` keeps its own.
+ */
+const logged = new WeakSet<Error>();
+
+/**
+ * Every read of this dialog's own that failed in the log file, the way a pane's
+ * boundary writes one.
+ *
+ * These reads are answered in the row they belong to rather than by the
+ * boundary, so nothing else would write them down. From an effect rather than
+ * the render body, and once per error, so a re-render does not write the same
+ * record again. See contributing/error-handling.md.
+ */
+function useLoggedReadFailures(errors: (Error | null)[]): void {
+  useEffect(() => {
+    for (const error of errors) {
+      if (error === null || logged.has(error)) {
+        continue;
+      }
+
+      logged.add(error);
+
+      void window.ipc.core.logger.error({
+        source: 'desktop',
+        message: `Sync dialog read error: ${parseIpcError(error).message}`,
+        meta: errorLogAttributes(error),
+      });
+    }
+  }, [errors]);
+}
+
+/**
+ * What a row knows about the object Core named it for.
+ *
+ * `pending` while the reads its name needs are running, `failed` where one of
+ * them did not come back, which is what a refusal naming an object the Project
+ * no longer holds leaves, and the object itself once it is read.
+ */
+type RowRead<T> =
+  { status: 'pending' } | { status: 'failed' } | { status: 'read'; object: T };
+
+/**
+ * What one row's own read came back with.
+ *
+ * A read that failed is a state of the row rather than something for the
+ * boundary: one object a refusal names that cannot be read would otherwise take
+ * the whole screen to the error screen, leaving the editor none of the objects
+ * that can be read. `undefined` is the read of a row whose query is not there
+ * at all, which nothing produces and which reads as still pending.
+ */
+function rowRead<T>(
+  query: { isPending: boolean; data: T | undefined } | undefined
+): RowRead<T> {
+  if (query === undefined || query.isPending) {
+    return { status: 'pending' };
+  }
+
+  return query.data === undefined
+    ? { status: 'failed' }
+    : { status: 'read', object: query.data };
 }
 
 /**
@@ -282,21 +365,26 @@ function namesSharedIn(names: (string | undefined)[]): Set<string> {
  *
  * `undefined` where no other row carries that name, so a list whose names
  * already differ reads as the names alone.
+ *
+ * To the second, rather than the minute every other absolute moment in the app
+ * is shown to: two computers that added the same Collection in one minute leave
+ * two rows of one name whose slug is the same by definition, so a moment without
+ * seconds would leave them reading exactly alike.
  */
 function addedWhen({
   created,
   isNameShared,
-  formatDatetime,
+  formatInUserLocale,
 }: {
   created: string;
   isNameShared: boolean;
-  formatDatetime: ReturnType<typeof useProject>['formatDatetime'];
+  formatInUserLocale: ReturnType<typeof useProject>['formatInUserLocale'];
 }): string | undefined {
   if (isNameShared === false) {
     return undefined;
   }
 
-  const when = formatDatetime({ datetime: created }).absolute;
+  const when = formatInUserLocale(new Date(created), 'Ppp');
 
   return t`added ${when}`;
 }
@@ -320,7 +408,9 @@ interface EntryRow {
  * Each Entry and each Collection is read by its id rather than taken from a
  * list the screen behind this dialog already read: a refused sync has already
  * integrated what it pulled, so an Entry that arrived with it is in the Project
- * while such a list is still the one from before.
+ * while such a list is still the one from before. A row whose Entry or whose
+ * Collection did not come back says that an Entry cannot be read, in its own
+ * place, so the rows beside it still name what they can.
  *
  * The Value is shown because it is the one fact the editor changes to get past
  * the refusal. It reaches no log, no Details and no Copy details, which carry
@@ -330,54 +420,81 @@ function RefusedEntryList({ rows }: { rows: EntryRow[] }): ReactElement {
   const {
     projectId,
     translateContent,
-    formatDatetime,
+    formatInUserLocale,
     userQuery: { data: user },
   } = useProject();
   const collectionIds = [...new Set(rows.map((row) => row.collectionId))];
-  const collectionQueries = useQueriesNoError(
-    collectionIds.map((id) => queryOptions.collections.read({ projectId, id }))
-  );
-  const entryQueries = useQueriesNoError(
-    rows.map((row) =>
-      queryOptions.entries.read({
+  const collectionQueries = useQueries({
+    queries: collectionIds.map((id) => ({
+      ...queryOptions.collections.read({ projectId, id }),
+      ...ANSWERED_IN_ITS_ROW,
+    })),
+  });
+  const entryQueries = useQueries({
+    queries: rows.map((row) => ({
+      ...queryOptions.entries.read({
         projectId,
         collectionId: row.collectionId,
         id: row.entryId,
-      })
+      }),
+      ...ANSWERED_IN_ITS_ROW,
+    })),
+  });
+  useLoggedReadFailures([
+    ...collectionQueries.map((query) => query.error),
+    ...entryQueries.map((query) => query.error),
+  ]);
+  const collectionOf = (row: EntryRow): RowRead<Collection> =>
+    rowRead(collectionQueries[collectionIds.indexOf(row.collectionId)]);
+  // The title needs the Entry, its Collection, which carries the field the
+  // title is read from, and the User's language. So a row is read once all
+  // three are there, pending while any of them is still being read, and
+  // unreadable where either read failed.
+  const titles = rows.map(
+    (row, index): RowRead<{ text: string; created: string }> => {
+      const collection = collectionOf(row);
+      const entry = rowRead(entryQueries[index]);
+
+      if (collection.status === 'failed' || entry.status === 'failed') {
+        return { status: 'failed' };
+      }
+      if (
+        collection.status === 'pending' ||
+        entry.status === 'pending' ||
+        user === null ||
+        user === undefined
+      ) {
+        return { status: 'pending' };
+      }
+
+      return {
+        status: 'read',
+        object: {
+          text: entryTitle({
+            entry: entry.object,
+            collection: collection.object,
+            language: user.language,
+          }),
+          created: entry.object.created,
+        },
+      };
+    }
+  );
+  const shared = namesSharedIn(
+    titles.map((title) =>
+      title.status === 'read' ? title.object.text : undefined
     )
   );
-  const collectionOf = (row: EntryRow): Collection | undefined => {
-    const query = collectionQueries[collectionIds.indexOf(row.collectionId)];
-
-    return query === undefined || query.isPending ? undefined : query.data;
-  };
-  const titles = rows.map((row, index) => {
-    const collection = collectionOf(row);
-    const query = entryQueries[index];
-    const entry =
-      query === undefined || query.isPending ? undefined : query.data;
-
-    return entry === undefined ||
-      collection === undefined ||
-      user === null ||
-      user === undefined
-      ? undefined
-      : {
-          text: entryTitle({ entry, collection, language: user.language }),
-          entry,
-        };
-  });
-  const shared = namesSharedIn(titles.map((title) => title?.text));
 
   return (
     <RefusalList>
       {rows.map((row, index) => {
-        const title = titles[index];
+        const title = titles[index] ?? { status: 'pending' as const };
         const collection = collectionOf(row);
         const fieldDefinition =
-          row.shared === null || collection === undefined
+          row.shared === null || collection.status !== 'read'
             ? undefined
-            : flattenFieldDefinitions(collection.fieldDefinitions).find(
+            : flattenFieldDefinitions(collection.object.fieldDefinitions).find(
                 (candidate) => candidate.id === row.shared?.fieldDefinitionId
               );
 
@@ -385,10 +502,14 @@ function RefusedEntryList({ rows }: { rows: EntryRow[] }): ReactElement {
           <RefusalRow
             key={`${row.collectionId}/${row.entryId}`}
             name={
-              title === undefined ? (
-                <BeingRead>
+              title.status === 'pending' ? (
+                <WithoutAName>
                   <Trans>Reading this Entry</Trans>
-                </BeingRead>
+                </WithoutAName>
+              ) : title.status === 'failed' ? (
+                <WithoutAName>
+                  <Trans>An Entry that can't be read</Trans>
+                </WithoutAName>
               ) : (
                 <Link
                   to="/projects/$projectId/collections/$collectionId/$entryId/update"
@@ -399,17 +520,17 @@ function RefusedEntryList({ rows }: { rows: EntryRow[] }): ReactElement {
                   }}
                   className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
                 >
-                  {title.text}
+                  {title.object.text}
                 </Link>
               )
             }
             added={
-              title === undefined
+              title.status !== 'read'
                 ? undefined
                 : addedWhen({
-                    created: title.entry.created,
-                    isNameShared: shared.has(title.text),
-                    formatDatetime,
+                    created: title.object.created,
+                    isNameShared: shared.has(title.object.text),
+                    formatInUserLocale,
                   })
             }
             {...(row.shared === null
@@ -456,42 +577,50 @@ interface SettingsRow {
  * screen behind the dialog read.
  */
 function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
-  const { projectId, translateContent, formatDatetime } = useProject();
+  const { projectId, translateContent, formatInUserLocale } = useProject();
   const collectionIds = rows
     .filter((row) => row.objectType === 'collection')
     .map((row) => row.id);
   const componentIds = rows
     .filter((row) => row.objectType === 'component')
     .map((row) => row.id);
-  const collectionQueries = useQueriesNoError(
-    collectionIds.map((id) => queryOptions.collections.read({ projectId, id }))
-  );
-  const componentQueries = useQueriesNoError(
-    componentIds.map((id) => queryOptions.components.read({ projectId, id }))
-  );
-  const read = (row: SettingsRow): Collection | Component | undefined => {
-    const query =
+  const collectionQueries = useQueries({
+    queries: collectionIds.map((id) => ({
+      ...queryOptions.collections.read({ projectId, id }),
+      ...ANSWERED_IN_ITS_ROW,
+    })),
+  });
+  const componentQueries = useQueries({
+    queries: componentIds.map((id) => ({
+      ...queryOptions.components.read({ projectId, id }),
+      ...ANSWERED_IN_ITS_ROW,
+    })),
+  });
+  useLoggedReadFailures([
+    ...collectionQueries.map((query) => query.error),
+    ...componentQueries.map((query) => query.error),
+  ]);
+  const read = (row: SettingsRow): RowRead<Collection | Component> =>
+    rowRead<Collection | Component>(
       row.objectType === 'collection'
         ? collectionQueries[collectionIds.indexOf(row.id)]
-        : componentQueries[componentIds.indexOf(row.id)];
-
-    return query === undefined || query.isPending ? undefined : query.data;
-  };
+        : componentQueries[componentIds.indexOf(row.id)]
+    );
   // A Collection is named by its plural, which is what every list of them
   // shows, and a Component by its one name.
   const nameOf = (row: SettingsRow): string | undefined => {
     const object = read(row);
 
-    if (object === undefined) {
+    if (object.status !== 'read') {
       return undefined;
     }
 
-    return object.objectType === 'collection'
+    return object.object.objectType === 'collection'
       ? translateContent({
           key: 'collection.name.plural',
-          record: object.name.plural,
+          record: object.object.name.plural,
         })
-      : translateContent({ key: 'component.name', record: object.name });
+      : translateContent({ key: 'component.name', record: object.object.name });
   };
   const names = rows.map(nameOf);
   const shared = namesSharedIn(names);
@@ -499,7 +628,8 @@ function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
   return (
     <RefusalList>
       {rows.map((row, index) => {
-        const object = read(row);
+        const state = read(row);
+        const object = state.status === 'read' ? state.object : undefined;
         const name = names[index];
         const field =
           row.shared === null || row.shared === 'slug' ? null : row.shared;
@@ -514,14 +644,22 @@ function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
           <RefusalRow
             key={`${row.objectType}/${row.id}`}
             name={
-              name === undefined ? (
-                <BeingRead>
+              state.status === 'pending' ? (
+                <WithoutAName>
                   {row.objectType === 'collection' ? (
                     <Trans>Reading this Collection</Trans>
                   ) : (
                     <Trans>Reading this Component</Trans>
                   )}
-                </BeingRead>
+                </WithoutAName>
+              ) : state.status === 'failed' || name === undefined ? (
+                <WithoutAName>
+                  {row.objectType === 'collection' ? (
+                    <Trans>A Collection that can't be read</Trans>
+                  ) : (
+                    <Trans>A Component that can't be read</Trans>
+                  )}
+                </WithoutAName>
               ) : row.objectType === 'collection' ? (
                 <Link
                   to="/projects/$projectId/collections/$collectionId/update"
@@ -546,7 +684,7 @@ function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
                 : addedWhen({
                     created: object.created,
                     isNameShared: shared.has(name),
-                    formatDatetime,
+                    formatInUserLocale,
                   })
             }
             {...(row.shared === null
@@ -575,22 +713,31 @@ function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
 }
 
 /**
- * The kinds of file Core cannot read, each named once.
+ * The kinds of file Core cannot read, each named once with how many of it there
+ * are.
  *
- * Nothing but the kind is shown: Core sends the object's id, the error reading
- * it raised and that error's own message, and a file nothing can read has no
- * name to be shown under. Which kinds they are is what the editor passes on to
- * whoever set the Project up, which the sentence above asks them to.
+ * Nothing but the kind and the count is shown: Core sends the object's id, the
+ * error reading it raised and that error's own message, and a file nothing can
+ * read has no name to be shown under. Which kinds they are and how many of each
+ * is what the editor passes on to whoever set the Project up, who repairs one
+ * file at a time, which the sentence above asks them to.
+ *
+ * In the order Core named them, which is the order its own repair steps follow.
  */
 function UnreadableKindList({
   objectTypes,
 }: {
   objectTypes: ObjectType[];
 }): ReactElement {
+  const counts = new Map<ObjectType, number>();
+  for (const objectType of objectTypes) {
+    counts.set(objectType, (counts.get(objectType) ?? 0) + 1);
+  }
+
   return (
     <RefusalList>
-      {[...new Set(objectTypes)].map((objectType) => (
-        <RefusalRow key={objectType} name={unreadableKind(objectType)} />
+      {[...counts].map(([objectType, count]) => (
+        <RefusalRow key={objectType} name={unreadableKind(objectType, count)} />
       ))}
     </RefusalList>
   );
@@ -604,16 +751,25 @@ function UnreadableKindList({
  * this list. None of them is a link: elek.io Desktop has no screen for a
  * website, so there is nothing to open, and the sentence above says whom to
  * ask instead.
+ *
+ * The list is read fresh every time the dialog opens, since a refused sync has
+ * already integrated what it pulled, see `queries/options/destinationOptions.ts`.
+ * A row whose website that list does not hold, and one the list failed to read
+ * at all, says that a website cannot be read rather than that it is being read.
  */
 function WebsiteList({ websiteIds }: { websiteIds: string[] }): ReactElement {
-  const { projectId, formatDatetime } = useProject();
-  const { data: websites, isPending } = useQueryNoError(
-    queryOptions.destinations.list({ projectId, limit: 0 })
-  );
+  const { projectId, formatInUserLocale } = useProject();
+  const {
+    data: websites,
+    isPending,
+    error,
+  } = useQuery({
+    ...queryOptions.destinations.list({ projectId, limit: 0 }),
+    ...ANSWERED_IN_ITS_ROW,
+  });
+  useLoggedReadFailures([error]);
   const found = websiteIds.map((id) =>
-    isPending
-      ? undefined
-      : websites.list.find((candidate) => candidate.id === id)
+    websites?.list.find((candidate) => candidate.id === id)
   );
   const shared = namesSharedIn(found.map((website) => website?.name));
 
@@ -626,12 +782,16 @@ function WebsiteList({ websiteIds }: { websiteIds: string[] }): ReactElement {
           <RefusalRow
             key={id}
             name={
-              website === undefined ? (
-                <BeingRead>
-                  <Trans>Reading this website</Trans>
-                </BeingRead>
-              ) : (
+              website !== undefined ? (
                 <span className="truncate">{website.name}</span>
+              ) : isPending ? (
+                <WithoutAName>
+                  <Trans>Reading this website</Trans>
+                </WithoutAName>
+              ) : (
+                <WithoutAName>
+                  <Trans>A website that can't be read</Trans>
+                </WithoutAName>
               )
             }
             added={
@@ -640,7 +800,7 @@ function WebsiteList({ websiteIds }: { websiteIds: string[] }): ReactElement {
                 : addedWhen({
                     created: website.created,
                     isNameShared: shared.has(website.name),
-                    formatDatetime,
+                    formatInUserLocale,
                   })
             }
           />
@@ -652,7 +812,7 @@ function WebsiteList({ websiteIds }: { websiteIds: string[] }): ReactElement {
 
 /**
  * What one kind of object Core cannot read is called, in the words the rest of
- * the app uses for it.
+ * the app uses for it, with how many files of that kind it named.
  *
  * Exhaustive over Core's own list, so a kind of object a Core release adds
  * fails the type check here until it has a word. A sync can name all but two:
@@ -660,25 +820,33 @@ function WebsiteList({ websiteIds }: { websiteIds: string[] }): ReactElement {
  * of the integrated tree, so neither the Project's own file nor a Value, which
  * is part of an Entry, is ever the file it stopped on. Both carry a word all the
  * same, rather than a case that cannot happen.
+ *
+ * A Project has one settings file, so that kind is never named twice and says
+ * no count. A Contract counts its files rather than its websites, because a
+ * Contract's folder holds one copy per version, so two files of that kind can
+ * be two versions of what one website needs.
  */
-function unreadableKind(objectType: ObjectType): string {
+function unreadableKind(objectType: ObjectType, count: number): string {
   switch (objectType) {
     case 'project':
       return t`This Project's own settings`;
     case 'collection':
-      return t`A Collection`;
+      return plural(count, { one: 'A Collection', other: '# Collections' });
     case 'component':
-      return t`A Component`;
+      return plural(count, { one: 'A Component', other: '# Components' });
     case 'entry':
-      return t`An Entry`;
+      return plural(count, { one: 'An Entry', other: '# Entries' });
     case 'asset':
-      return t`An Asset`;
+      return plural(count, { one: 'An Asset', other: '# Assets' });
     case 'value':
-      return t`A Value`;
+      return plural(count, { one: 'A Value', other: '# Values' });
     case 'destination':
-      return t`A website`;
+      return plural(count, { one: 'A website', other: '# websites' });
     case 'contract':
-      return t`What a website needs`;
+      return plural(count, {
+        one: 'What a website needs',
+        other: 'What a website needs, in # files',
+      });
   }
 }
 
@@ -713,6 +881,16 @@ function fieldLabel({
  * field's own label comes from wherever the field is defined: the Collection
  * for a field of its own, and the Component for a field inside a Component
  * item.
+ *
+ * The Entry and its Collection are read by their ids, for the same reason the
+ * other two lists are: what a refused sync pulled is already in the Project
+ * while the lists in the cache are still the ones the screen behind the dialog
+ * read. The Component keeps the list, because a field is left naming a
+ * Component the Project no longer holds and a read by id would answer nothing
+ * where the list simply holds no such Component.
+ *
+ * A row whose Entry or whose Collection did not come back says that an Entry
+ * cannot be read, in its own place.
  */
 function SyncConflictList({
   references,
@@ -724,28 +902,36 @@ function SyncConflictList({
     translateContent,
     userQuery: { data: user },
   } = useProject();
-  const { data: collectionList, isPending: isListingCollections } =
-    useQueryNoError(queryOptions.collections.list({ projectId, limit: 0 }));
+  const collectionIds = [
+    ...new Set(references.map((reference) => reference.collectionId)),
+  ];
+  const collectionQueries = useQueries({
+    queries: collectionIds.map((id) => ({
+      ...queryOptions.collections.read({ projectId, id }),
+      ...ANSWERED_IN_ITS_ROW,
+    })),
+  });
   const { data: componentList, isPending: isListingComponents } =
     useQueryNoError(queryOptions.components.list({ projectId, limit: 0 }));
-  const entryQueries = useQueriesNoError(
-    references.map((reference) =>
-      queryOptions.entries.read({
+  const entryQueries = useQueries({
+    queries: references.map((reference) => ({
+      ...queryOptions.entries.read({
         projectId,
         collectionId: reference.collectionId,
         id: reference.entryId,
-      })
-    )
-  );
+      }),
+      ...ANSWERED_IN_ITS_ROW,
+    })),
+  });
+  useLoggedReadFailures([
+    ...collectionQueries.map((query) => query.error),
+    ...entryQueries.map((query) => query.error),
+  ]);
 
   const collectionOf = (
     reference: SyncConflictReference
-  ): Collection | undefined =>
-    isListingCollections
-      ? undefined
-      : collectionList.list.find(
-          (candidate) => candidate.id === reference.collectionId
-        );
+  ): RowRead<Collection> =>
+    rowRead(collectionQueries[collectionIds.indexOf(reference.collectionId)]);
 
   const componentOf = (
     reference: SyncConflictReference
@@ -759,7 +945,8 @@ function SyncConflictList({
   return (
     <RefusalList>
       {references.map((reference, index) => {
-        const collection = collectionOf(reference);
+        const read = collectionOf(reference);
+        const collection = read.status === 'read' ? read.object : undefined;
         const entryQuery = entryQueries[index];
         const entry =
           entryQuery === undefined || entryQuery.isPending
@@ -802,15 +989,24 @@ function SyncConflictList({
           user === undefined
             ? undefined
             : entryTitle({ entry, collection, language: user.language });
+        // A read that failed is one of an Entry or a Collection the Project no
+        // longer holds, which the row says in its own place rather than taking
+        // the whole screen to the error screen.
+        const cannotBeRead =
+          read.status === 'failed' || entryQuery?.isError === true;
 
         return (
           <RefusalRow
             key={`${reference.entryId}/${reference.componentId ?? ''}/${reference.fieldSlug}`}
             name={
-              title === undefined ? (
-                <BeingRead>
+              cannotBeRead ? (
+                <WithoutAName>
+                  <Trans>An Entry that can't be read</Trans>
+                </WithoutAName>
+              ) : title === undefined ? (
+                <WithoutAName>
                   <Trans>Reading this Entry</Trans>
-                </BeingRead>
+                </WithoutAName>
               ) : (
                 <Link
                   to="/projects/$projectId/collections/$collectionId/$entryId/update"

@@ -13,8 +13,10 @@ Now a sync that stopped says which of them it is, and names every object it stop
 - **Two Entries in a Collection that holds one Entry only** stand by their own titles, each opening the Entry.
 - **Two Entries holding one Value in a field that has to differ in each** stand by their titles too, with the field and the Value they share beside them, which is the one thing to change.
 - **A field left pointing at a Component that is no longer in the Project** names the Collection or the Component whose settings define it, with the field by its own label.
-- **A file elek.io Desktop cannot read** is named by what kind of file it is, once per kind, and nothing of what it holds.
+- **A file elek.io Desktop cannot read** is named by what kind of file it is and how many files of that kind there are, once per kind, and nothing of what it holds.
 - **A website of the Project** is named by the name it was given, such as autohaus-ebersfelde.de, whether two of them ended up under one name or one is set to fill something its theme no longer asks for.
+
+Reopening one of these with Show why, after you did what it asked, leaves a row for something the Project no longer holds. Such a row says that it cannot be read, and every row beside it still names what it can.
 
 The three that nobody can fix in elek.io Desktop, which are the files it cannot read and the two about a website, say to ask whoever set up the Project. Every other one says the next step in the app. A sync that stopped on something this release has no sentence for still says that nothing was synced and your changes stay on this computer, and to try again, rather than another cause's sentence.
 
