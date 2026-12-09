@@ -579,12 +579,7 @@ export function AppForm<
   // Whether this form holds something nobody saved. A form fills from its query
   // through `values`, which does not dirty it, so this is what somebody typed,
   // see loading-and-updating-data.md.
-  // What a refused save says about the whole form, read beside it: a `handled`
-  // map puts a refusal nothing in the form is wrong about on the form's root,
-  // see useSaveRefusals.ts. Reading `errors` here costs no extra render, since
-  // a form validates on submit and nothing else writes an error outside one.
-  const { isDirty, errors } = useFormState({ control: form.control });
-  const refusal = errors.root?.message;
+  const { isDirty } = useFormState({ control: form.control });
   // Whether the submit that is running right now is this form's own. A ref
   // rather than `formState.isSubmitting`, because the navigation a submit ends
   // in happens inside the awaited handler, before React has rendered the new
@@ -725,17 +720,6 @@ export function AppForm<
           onSubmit={handleSubmit}
         >
           <fieldset className={fieldsetClassName}>
-            {refusal === undefined ? null : (
-              // A refusal of the whole save, in one line without a box, as ci
-              // draws a submit that failed, in the same role every message of
-              // this layer takes. Focus stays on Save, which is pressed again
-              // once what stopped the save is gone, and `role="alert"` is what
-              // announces the line where it stands. See
-              // contributing/renderer/forms.md#when-an-error-has-no-field-to-land-on.
-              <p role="alert" className="m-6 text-small text-error">
-                {refusal}
-              </p>
-            )}
             {unsurfacedErrors.length > 0 ? (
               // One sentence, and nothing of the path it happened at: an
               // internal path says nothing to the person reading it, and the
@@ -866,8 +850,10 @@ export interface FormActionsProps<
  * subscribes through `useFormState`, so the enclosed button re-renders when the
  * form dirties or starts submitting.
  *
- * Where the form is blocked it also draws the reason below the button, which is
- * where ci puts what keeps a form from saving.
+ * It also draws the two things ci puts around that button: the reason the form
+ * cannot be saved below it, and a refusal of the whole save above it, which a
+ * `handled` map put on the form's root, see
+ * [A refusal about no field at all](../../../../contributing/renderer/forms.md#when-an-error-has-no-field-to-land-on).
  */
 export function FormActions<
   TFieldValues extends FieldValues,
@@ -882,7 +868,14 @@ export function FormActions<
     isDirty,
     isSubmitting,
     disabled: isDisabled,
+    errors,
   } = useFormState({ control: form.control });
+  // What a refused save says about the whole form: a `handled` map puts a
+  // refusal nothing in the form is wrong about on the form's root, see
+  // useSaveRefusals.ts. Reading `errors` beside the three above costs no extra
+  // render, since a form validates on submit and nothing else writes an error
+  // outside one.
+  const refusal = errors.root?.message;
   const appFormId = useAppFormId();
   const formId = id ?? appFormId ?? undefined;
   const generatedId = useId();
@@ -899,16 +892,39 @@ export function FormActions<
         blockedById,
       }}
     >
-      {/* Only a blocked form gains an element of its own, so the row of
-      buttons every other form renders here is laid out exactly as before. */}
-      {blockedBy === undefined ? (
+      {/* Only a form with something to say gains an element of its own, so the
+      row of buttons every other form renders here is laid out exactly as
+      before. */}
+      {blockedBy === undefined && refusal === undefined ? (
         children
       ) : (
         <div className="flex flex-col items-end gap-1.5">
+          {refusal === undefined ? null : (
+            // A refusal of the whole save, in one line without a box above the
+            // button, as ci draws a submit that failed, in the same role every
+            // message of this layer takes. It stands here rather than in the
+            // form's own subtree, because Save is detached on every page and in
+            // every dialog, so this is the one place that is on screen wherever
+            // the save was pressed from. Focus stays on Save, which is pressed
+            // again once what stopped the save is gone, and `role="alert"` is
+            // what announces the line where it stands. The width is capped so
+            // the sentence wraps rather than taking the room of the page title
+            // beside it. See
+            // contributing/renderer/forms.md#when-an-error-has-no-field-to-land-on.
+            <p
+              role="alert"
+              data-slot="form-refusal"
+              className="max-w-80 text-small text-error"
+            >
+              {refusal}
+            </p>
+          )}
           {children}
-          <FieldWarning id={blockedById} data-slot="form-blocked-reason">
-            {blockedBy}
-          </FieldWarning>
+          {blockedBy === undefined ? null : (
+            <FieldWarning id={blockedById} data-slot="form-blocked-reason">
+              {blockedBy}
+            </FieldWarning>
+          )}
         </div>
       )}
     </FormActionsContext>

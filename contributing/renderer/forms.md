@@ -59,10 +59,11 @@ they exist is in [Why it is built this way](#why-it-is-built-this-way).
   the caller's props are spread before the structural ones rather than after. A
   lint rule bans a literal `type="submit"` outside `app-form.tsx`.
 - **A failed submit is never silent.** `AppForm` passes `handleSubmit` an
-  `onInvalid` that reports any validation error no mounted message covers, shows
-  a refusal of the whole save that a `handled` map put on the form's root, and
+  `onInvalid` that reports any validation error no mounted message covers, and
   routes a rejection thrown after the awaited `onSubmit` to the root error
-  boundary. See [When an error has no field to land on](#when-an-error-has-no-field-to-land-on).
+  boundary. `FormActions` shows a refusal of the whole save that a `handled` map
+  put on the form's root, above the button it was pressed on. See
+  [When an error has no field to land on](#when-an-error-has-no-field-to-land-on).
 - **Every field is an `AppField`.** It is the only thing that draws a label, a
   rule, a warning, a description and an error, and it draws them in shadcn's
   `Field`. A field with no form behind it, the Collection editor's previews,
@@ -229,13 +230,17 @@ form id plus reactive gating:
   Update forms use it so Save stays blocked until something changes. Create forms
   do not, so the button is available immediately and validation happens on click.
 - **A reason the form cannot be saved** comes in through `blockedBy`, see
-  [Save's block](#saves-block). It is the only one of the four that puts words on
-  screen.
+  [Save's block](#saves-block). It is the only thing the caller passes in that
+  puts words on screen.
+- **A refusal of the whole save** is passed in by nobody: `FormActions` reads it
+  off the form's root and draws it above the button, see
+  [A refusal about no field at all](#when-an-error-has-no-field-to-land-on).
 
 Do not block a submit button to express "the form is invalid". Validation runs
 on submit and reports through the field's own error and `aria-invalid`. What
-blocks Save is the three facts above plus a form still filling from its query,
-see [loading-and-updating-data.md](./loading-and-updating-data.md#gating-save).
+blocks Save is the pending gate, the dirty gate and `blockedBy`, plus a form
+still filling from its query, see
+[loading-and-updating-data.md](./loading-and-updating-data.md#gating-save).
 
 ## Save's block
 
@@ -260,8 +265,9 @@ const blockedBy = missing === 0 ? undefined : t`...`;
 ```
 
 - **`FormActions` draws the line** below the button, as a `FieldWarning` with the
-  id Save names in `aria-describedby`. A form with no reason gains no element at
-  all here, so every other form's row of buttons is laid out as before.
+  id Save names in `aria-describedby`. A form with neither a reason nor a refusal
+  of its last save gains no element at all here, so every other form's row of
+  buttons is laid out as before.
 - **`SubmitButton` is `aria-disabled`, never `disabled`.** An `aria-disabled`
   control keeps its place in the tab order, so it can be reached and read out
   together with the reason it points at, which a `disabled` button cannot be.
@@ -782,15 +788,21 @@ pressed, see [Save's block](#saves-block).
 **A refusal about no field at all.** A `handled` map can answer a refusal that
 is about nothing in the form: Core refuses every write of a Project whose
 working tree sits off `draft` with the cause `not_on_draft`, and no field is
-wrong about that. Such a handler calls `setError('root', ...)`, and `AppForm`
-draws it as one line in the error color with `role="alert"` and without a box,
-which is how ci draws a submit that failed. It stands at the top of the form,
-which is the one place every form has: Save sits outside the form's own subtree
-wherever a page or a dialog holds it, see
-[Detached submit buttons](#detached-submit-buttons).
-Focus stays on Save, since the same press saves once the Project is back, and
-`role="alert"` is what announces the line where it stands. One hook words it for
-every form, see
+wrong about that. Such a handler calls `setError('root', ...)`, and
+`FormActions` draws it as one line in the error color with `role="alert"` and
+without a box, which is how ci draws a submit that failed.
+
+**It stands above the button that was pressed**, which is where ci's Messages
+table puts a failed submit, and `FormActions` is the one place every form has
+there: Save sits in a page head, a dialog or a sheet footer wherever a screen
+holds it, see [Detached submit buttons](#detached-submit-buttons). A page head
+stays on screen while the form below it scrolls, so the line is read where the
+editor pressed Save even on a form taller than its pane, which the line at the
+top of the form was not. It takes no margin of its own and wraps inside the
+column `FormActions` draws, so it keeps the edge of that area and leaves the
+page title beside it its room. Focus stays on Save, since the same press saves
+once the Project is back, and `role="alert"` is what announces the line where it
+stands. One hook words it for every form, see
 [Handling submit errors by type](#handling-submit-errors-by-type).
 
 react-hook-form clears the root on the next submit on its own: `handleSubmit`

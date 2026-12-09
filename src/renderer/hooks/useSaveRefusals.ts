@@ -11,7 +11,7 @@ import { type CoreErrorHandlers } from '@renderer/hooks/useAppMutation';
 //
 // The sentence stands on the form itself rather than below a field, because
 // nothing in the form is wrong: what stops the save is the state the Project is
-// in, which whoever set it up puts back. `AppForm` draws it, see
+// in, which whoever set it up puts back. `FormActions` draws it above Save, see
 // contributing/renderer/forms.md.
 //
 // A `PreconditionFailed` Core refused for anything else is thrown on, so it
