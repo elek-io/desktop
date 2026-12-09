@@ -5,22 +5,33 @@ import { supportedLanguageSchema } from '@elek-io/core';
 import { languagesWithErrors } from '../../src/renderer/lib/formErrors.js';
 import { test } from '../fixtures/electronApp.js';
 import {
+  assetPane,
   createAssetViaIpc,
   makeTempFile,
   openAsset,
   pngBytes,
 } from '../helpers/asset.js';
 import {
+  addFieldDefinition,
+  assetFieldDefinition,
+  chooseEntryTitleField,
   createCollectionViaIpc,
+  fillCollectionForm,
+  navigateToCollectionCreate,
   navigateToCollectionSettings,
   textFieldDefinition,
 } from '../helpers/collection.js';
 import {
   createComponentViaIpc,
+  fillComponentForm,
   navigateToComponent,
+  navigateToComponentCreate,
 } from '../helpers/component.js';
+import { stubFileDialog } from '../helpers/dialog.js';
 import {
   createEntryViaIpc,
+  fillEntryForm,
+  navigateToEntryCreate,
   navigateToEntryUpdate,
   stringValue,
 } from '../helpers/entry.js';
@@ -367,5 +378,254 @@ test.describe('A save refused while the Project is on another version', () => {
 
     await expect(errorScreenTitle(mainWindow)).toBeVisible();
     await expect(mainWindow.getByText(NOTHING_WAS_SAVED)).toBeHidden();
+  });
+
+  test('stands where the editor pressed Save on a form taller than its pane', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    // The line stands beside the Save that was pressed, which is what says the
+    // editor was told: `toBeVisible` passes for a line scrolled out of the
+    // pane, `toBeInViewport` does not.
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const slugs = Array.from(
+      { length: 20 },
+      (_value, index) => `field-${index + 1}`
+    );
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        ...slugs.map((slug, index) =>
+          textFieldDefinition({
+            slug,
+            label: { en: `Field ${index + 1}` },
+            isRequired: false,
+          })
+        ),
+      ],
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Spring opening hours' }),
+        ...Object.fromEntries(
+          slugs.map((slug) => [slug, stringValue({ en: 'Something' })])
+        ),
+      },
+    });
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:entries:update',
+      'PreconditionFailed',
+      { reason: 'not_on_draft' }
+    );
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+
+    // The editor works at the end of a long Entry and presses the Save that
+    // stands in the pane's head, which is where it is on every screen.
+    const last = mainWindow.getByLabel(`Field ${slugs.length}`, {
+      exact: true,
+    });
+    await last.scrollIntoViewIfNeeded();
+    await last.fill('Something else');
+    const save = mainWindow.getByRole('button', { name: 'Save', exact: true });
+    await expect(save).toBeInViewport();
+    await save.click();
+
+    const refusal = mainWindow.getByText(NOTHING_WAS_SAVED);
+    await expect(refusal).toBeVisible();
+    await expect(refusal).toBeInViewport();
+  });
+
+  test('says it on an Entry create, and keeps what was typed', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:entries:create',
+      'PreconditionFailed',
+      { reason: 'not_on_draft' }
+    );
+
+    await navigateToEntryCreate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await fillEntryForm(mainWindow, { Title: 'Spring opening hours' });
+    await mainWindow.getByRole('button', { name: 'Create Article' }).click();
+
+    await expect(mainWindow.getByText(NOTHING_WAS_SAVED)).toBeVisible();
+    await expect(mainWindow.getByLabel('Title', { exact: true })).toHaveValue(
+      'Spring opening hours'
+    );
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+  });
+
+  test("says it on a Collection's create, and keeps what was typed", async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:collections:create',
+      'PreconditionFailed',
+      { reason: 'not_on_draft' }
+    );
+
+    await navigateToCollectionCreate(mainWindow, project.id);
+    await fillCollectionForm(mainWindow, {
+      namePlural: 'Opening hours',
+      nameSingular: 'Opening hour',
+      description: 'When the halls are open',
+      slugPlural: 'opening-hours',
+      slugSingular: 'opening-hour',
+    });
+    await addFieldDefinition(mainWindow, {
+      label: 'Title',
+      description: 'The title of the Entry',
+    });
+    await chooseEntryTitleField(mainWindow, 'Title');
+    const main = mainWindow.getByRole('main');
+    await main.getByRole('button', { name: 'Create Collection' }).click();
+
+    await expect(mainWindow.getByText(NOTHING_WAS_SAVED)).toBeVisible();
+    await expect(
+      main.getByLabel('Collection name', { exact: true })
+    ).toHaveValue('Opening hours');
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+  });
+
+  test("says it on a Component's create, and keeps what was typed", async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:components:create',
+      'PreconditionFailed',
+      { reason: 'not_on_draft' }
+    );
+
+    await navigateToComponentCreate(mainWindow, project.id);
+    await fillComponentForm(mainWindow, { name: 'Teaser', slug: 'teaser' });
+    await addFieldDefinition(mainWindow, {
+      label: 'Headline',
+      description: 'The headline of the teaser',
+    });
+    const main = mainWindow.getByRole('main');
+    await main.getByRole('button', { name: 'Create Component' }).click();
+
+    await expect(mainWindow.getByText(NOTHING_WAS_SAVED)).toBeVisible();
+    await expect(
+      main.getByLabel('Component name', { exact: true })
+    ).toHaveValue('Teaser');
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+  });
+
+  test('says it in the pane that adds an Asset, which stays open', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await stubFileDialog(electronApp, {
+      open: [makeTempFile(testInfo, 'halle.png', pngBytes)],
+    });
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:assets:create',
+      'PreconditionFailed',
+      { reason: 'not_on_draft' }
+    );
+
+    await navigateToAssets(mainWindow, project.id);
+    await mainWindow.getByRole('button', { name: 'Add Asset' }).click();
+    const pane = assetPane(mainWindow);
+    await expect(pane.getByText('Add Asset', { exact: true })).toBeVisible();
+    await pane
+      .getByLabel('Description', { exact: true })
+      .fill('The hall from the front');
+    await pane.getByRole('button', { name: 'Save', exact: true }).click();
+
+    await expect(pane.getByText(NOTHING_WAS_SAVED)).toBeVisible();
+    await expect(pane.getByLabel('Name', { exact: true })).toHaveValue('halle');
+    await expect(pane.getByLabel('Description', { exact: true })).toHaveValue(
+      'The hall from the front'
+    );
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+  });
+
+  test('says it in the dialog that adds an Asset, which stays open', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        assetFieldDefinition({
+          slug: 'cover',
+          label: { en: 'Cover' },
+          max: 1,
+        }),
+      ],
+    });
+    await stubFileDialog(electronApp, {
+      open: [makeTempFile(testInfo, 'halle.png', pngBytes)],
+    });
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:assets:create',
+      'PreconditionFailed',
+      { reason: 'not_on_draft' }
+    );
+
+    await navigateToEntryCreate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await mainWindow.getByRole('button', { name: /^Choose Cover/ }).click();
+    const picker = mainWindow.getByRole('dialog', { name: 'Choose Cover' });
+    await expect(picker).toBeVisible();
+    await picker.getByRole('button', { name: 'Add Asset' }).click();
+    const addDialog = mainWindow.getByRole('dialog', { name: 'Add Asset' });
+    await expect(addDialog).toBeVisible();
+    await addDialog
+      .getByLabel('Description', { exact: true })
+      .fill('The hall from the front');
+    await addDialog.getByRole('button', { name: 'Add Asset' }).click();
+
+    // The sentence stands in the dialog the save was pressed in, and the
+    // dialog keeps what was typed, so the same Add Asset works once the
+    // Project is back.
+    await expect(addDialog.getByText(NOTHING_WAS_SAVED)).toBeVisible();
+    await expect(addDialog.getByLabel('Name', { exact: true })).toHaveValue(
+      'halle'
+    );
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
   });
 });
