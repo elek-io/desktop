@@ -2401,6 +2401,10 @@ msgstr "Es wurde nichts veröffentlicht, und dieses Projekt ist genau wie vorher
 msgid "Nothing was released, and this Project is exactly as it was. The Git repository refused access, so ask whoever set up this Project."
 msgstr "Es wurde nichts veröffentlicht, und dieses Projekt ist genau wie vorher. Das Git-Repository hat den Zugriff verweigert, frag deshalb die Person, die dieses Projekt eingerichtet hat."
 
+#: src/renderer/hooks/useSaveRefusals.ts
+msgid "Nothing was saved. Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project."
+msgstr "Es wurde nichts gespeichert. Etwas außerhalb von elek.io Desktop hat dieses Projekt auf eine andere Version seiner Inhalte umgestellt, frag deshalb die Person, die dieses Projekt eingerichtet hat."
+
 #: src/renderer/lib/sync.ts
 msgid "Nothing was synced, and your changes stay on this computer."
 msgstr "Es wurde nichts synchronisiert, und deine Änderungen bleiben auf diesem Computer."

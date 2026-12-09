@@ -14,6 +14,7 @@ import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
 import { useDefinitionsEditor } from '@renderer/hooks/useDefinitionsEditor';
 import { useMissingTranslations } from '@renderer/hooks/useMissingTranslations';
 import { useProject } from '@renderer/hooks/useProject';
+import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
 import { DEFAULT_COLLECTION_ICON } from '@renderer/lib/collectionIcons';
 import {
   entryLanguage,
@@ -46,20 +47,6 @@ function ProjectCollectionCreate(): ReactElement {
   const {
     projectQuery: { data: project, isPending: isReadingProject },
   } = useProject();
-  // A slug another Collection already holds is said below that slug's own
-  // field. See contributing/error-handling.md.
-  const { mutateAsync: createCollection, handleError: handleSaveError } =
-    useAppMutation(queryOptions.collections.create, {
-      handled: {
-        Conflict: () => {
-          createCollectionForm.setError('slug.plural', {
-            type: 'conflict',
-            message: t`Another Collection in this Project already uses this slug. Choose another one.`,
-          });
-        },
-      },
-    });
-
   // Resolve against Core's language-aware schema, which requires a text for
   // every Project language. Falls back to an empty language set until the
   // Project loads, matching the Entry routes. This is Core's own strict
@@ -125,6 +112,23 @@ function ProjectCollectionCreate(): ReactElement {
         }),
     disabled: isReadingProject,
   });
+  // A slug another Collection already holds is said below that slug's own
+  // field, and a refusal about no field at all stands on the form.
+  // See contributing/error-handling.md.
+  const saveRefusals = useSaveRefusals(createCollectionForm);
+  const { mutateAsync: createCollection, handleError: handleSaveError } =
+    useAppMutation(queryOptions.collections.create, {
+      handled: {
+        ...saveRefusals,
+        Conflict: () => {
+          createCollectionForm.setError('slug.plural', {
+            type: 'conflict',
+            message: t`Another Collection in this Project already uses this slug. Choose another one.`,
+          });
+        },
+      },
+    });
+
   const definitions = useDefinitionsEditor({
     form: createCollectionForm,
     name: 'fieldDefinitions',

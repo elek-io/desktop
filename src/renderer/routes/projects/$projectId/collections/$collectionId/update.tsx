@@ -51,6 +51,7 @@ import { useKeptForm } from '@renderer/hooks/useKeptForm';
 import { useMissingTranslations } from '@renderer/hooks/useMissingTranslations';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
+import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
 import { DEFAULT_COLLECTION_ICON } from '@renderer/lib/collectionIcons';
 import { describeCoreError } from '@renderer/lib/coreErrorText';
 import {
@@ -116,28 +117,6 @@ function ProjectCollectionUpdate(): ReactElement {
     issues: SchemaChangeIssue[];
   } | null>(null);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
-  // A slug already taken by another Collection is said below that slug's own
-  // field. See contributing/error-handling.md.
-  const { mutateAsync: updateCollection, handleError: handleSaveError } =
-    useAppMutation(queryOptions.collections.update, {
-      handled: {
-        Conflict: (error) => {
-          // Core answers this path with Conflict for two unrelated reasons, and
-          // the cause it attaches is what tells them apart: a field change it
-          // cannot carry out alone comes with every issue it names, a slug
-          // another Collection holds comes with nothing. Core checks the plural
-          // slug alone, so that is the field it is said below. The field change
-          // is answered where the save is, since the dialog sends the very same
-          // change again.
-          if (entryIssuesOf(error).length === 0) {
-            updateCollectionForm.setError('slug.plural', {
-              type: 'conflict',
-              message: t`Another Collection in this Project already uses this slug. Choose another one.`,
-            });
-          }
-        },
-      },
-    });
   const [isDeleteErrorDialogOpen, setIsDeleteErrorDialogOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<unknown>(null);
   // A Collection still referenced by an Entry is handled in place.
@@ -213,6 +192,31 @@ function ProjectCollectionUpdate(): ReactElement {
         }),
     disabled: isReadingCollection,
   });
+  // A slug already taken by another Collection is said below that slug's own
+  // field, and a refusal about no field at all stands on the form.
+  // See contributing/error-handling.md.
+  const saveRefusals = useSaveRefusals(updateCollectionForm);
+  const { mutateAsync: updateCollection, handleError: handleSaveError } =
+    useAppMutation(queryOptions.collections.update, {
+      handled: {
+        ...saveRefusals,
+        Conflict: (error) => {
+          // Core answers this path with Conflict for two unrelated reasons, and
+          // the cause it attaches is what tells them apart: a field change it
+          // cannot carry out alone comes with every issue it names, a slug
+          // another Collection holds comes with nothing. Core checks the plural
+          // slug alone, so that is the field it is said below. The field change
+          // is answered where the save is, since the dialog sends the very same
+          // change again.
+          if (entryIssuesOf(error).length === 0) {
+            updateCollectionForm.setError('slug.plural', {
+              type: 'conflict',
+              message: t`Another Collection in this Project already uses this slug. Choose another one.`,
+            });
+          }
+        },
+      },
+    });
   const definitions = useDefinitionsEditor({
     form: updateCollectionForm,
     name: 'fieldDefinitions',

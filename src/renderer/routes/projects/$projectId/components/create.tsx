@@ -26,6 +26,7 @@ import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
 import { useDefinitionsEditor } from '@renderer/hooks/useDefinitionsEditor';
 import { useMissingTranslations } from '@renderer/hooks/useMissingTranslations';
 import { useProject } from '@renderer/hooks/useProject';
+import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
 import { describeCoreError } from '@renderer/lib/coreErrorText';
 import {
   entryLanguage,
@@ -122,10 +123,13 @@ function ProjectComponentCreate(): ReactElement {
 
   // A slug another Component already uses lands on the Slug field, where it can
   // be fixed. A Component reaching back into itself has no field to land on, so
-  // it opens the dialog below. See contributing/error-handling.md.
+  // it opens the dialog below, and a refusal about no field at all stands on
+  // the form. See contributing/error-handling.md.
+  const saveRefusals = useSaveRefusals(createComponentForm);
   const { mutateAsync: createComponent, handleError: handleSaveError } =
     useAppMutation(queryOptions.components.create, {
       handled: {
+        ...saveRefusals,
         Conflict: () => {
           createComponentForm.setError('slug', {
             type: 'conflict',

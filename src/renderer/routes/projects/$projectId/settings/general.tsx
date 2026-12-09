@@ -22,9 +22,11 @@ import {
 import { FormActions, SubmitButton } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
 import { useAppForm } from '@renderer/hooks/useAppForm';
+import { useAppMutation } from '@renderer/hooks/useAppMutation';
 import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
 import { useProject } from '@renderer/hooks/useProject';
 import { useProjectState } from '@renderer/hooks/useProjectState';
+import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
 import { emptyFieldsReason } from '@renderer/lib/emptyFields';
 import {
   missingProjectValues,
@@ -253,9 +255,11 @@ function ProjectSettingsGeneralPage(): ReactElement {
     disabled: isReadingProject,
   });
 
-  const { mutateAsync: updateProject } = useMutation(
-    queryOptions.projects.update
-  );
+  // A refusal about no field at all stands on the form.
+  // See contributing/error-handling.md.
+  const saveRefusals = useSaveRefusals(updateProjectForm);
+  const { mutateAsync: updateProject, handleError: handleSaveError } =
+    useAppMutation(queryOptions.projects.update, { handled: saveRefusals });
 
   const blockedBy = emptyFieldsReason(
     missingProjectValues(updateProjectForm.watch())
@@ -272,16 +276,21 @@ function ProjectSettingsGeneralPage(): ReactElement {
   }
 
   const onUpdate: SubmitHandler<ProjectFormValues> = async (values) => {
-    await updateProject({
-      id: projectId,
-      name: values.name,
-      description: values.description,
-      settings: values.settings,
-    });
-    // This page stays open after it saved, so the form is made pristine again
-    // with what went in. Without it Save would stay available and leaving would
-    // ask about changes that are already saved.
-    updateProjectForm.reset(values);
+    try {
+      await updateProject({
+        id: projectId,
+        name: values.name,
+        description: values.description,
+        settings: values.settings,
+      });
+      // This page stays open after it saved, so the form is made pristine again
+      // with what went in. Without it Save would stay available and leaving would
+      // ask about changes that are already saved. A refused save never gets
+      // here, so what was typed stays in the form.
+      updateProjectForm.reset(values);
+    } catch (error) {
+      handleSaveError(error);
+    }
   };
 
   return (

@@ -51,6 +51,7 @@ import { useKeptForm } from '@renderer/hooks/useKeptForm';
 import { useMissingTranslations } from '@renderer/hooks/useMissingTranslations';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
+import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
 import { describeCoreError } from '@renderer/lib/coreErrorText';
 import {
   entryLanguage,
@@ -225,11 +226,14 @@ function ProjectComponentUpdate(): ReactElement {
   // it attaches is what tells them apart: a Field change it cannot carry out
   // alone comes with every issue it names, a slug another Component holds
   // comes with nothing. The Field change is answered where the save is, since
-  // the dialog sends the very same change again.
+  // the dialog sends the very same change again. A refusal about no field at
+  // all stands on the form.
   // See contributing/error-handling.md.
+  const saveRefusals = useSaveRefusals(updateComponentForm);
   const { mutateAsync: updateComponent, handleError: handleSaveError } =
     useAppMutation(queryOptions.components.update, {
       handled: {
+        ...saveRefusals,
         Conflict: (error) => {
           if (entryIssuesOf(error).length === 0) {
             updateComponentForm.setError('slug', {

@@ -579,7 +579,12 @@ export function AppForm<
   // Whether this form holds something nobody saved. A form fills from its query
   // through `values`, which does not dirty it, so this is what somebody typed,
   // see loading-and-updating-data.md.
-  const { isDirty } = useFormState({ control: form.control });
+  // What a refused save says about the whole form, read beside it: a `handled`
+  // map puts a refusal nothing in the form is wrong about on the form's root,
+  // see useSaveRefusals.ts. Reading `errors` here costs no extra render, since
+  // a form validates on submit and nothing else writes an error outside one.
+  const { isDirty, errors } = useFormState({ control: form.control });
+  const refusal = errors.root?.message;
   // Whether the submit that is running right now is this form's own. A ref
   // rather than `formState.isSubmitting`, because the navigation a submit ends
   // in happens inside the awaited handler, before React has rendered the new
@@ -720,6 +725,16 @@ export function AppForm<
           onSubmit={handleSubmit}
         >
           <fieldset className={fieldsetClassName}>
+            {refusal === undefined ? null : (
+              // A refusal of the whole save, in one line without a box, as ci
+              // draws a submit that failed. Focus stays on Save, which is
+              // pressed again once what stopped the save is gone, and
+              // `role="alert"` is what announces the line where it stands. See
+              // contributing/renderer/forms.md#when-an-error-has-no-field-to-land-on.
+              <p role="alert" className="m-6 text-sm text-error">
+                {refusal}
+              </p>
+            )}
             {unsurfacedErrors.length > 0 ? (
               // One sentence, and nothing of the path it happened at: an
               // internal path says nothing to the person reading it, and the

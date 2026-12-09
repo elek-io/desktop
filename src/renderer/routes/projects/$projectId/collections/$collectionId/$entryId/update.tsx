@@ -22,6 +22,7 @@ import { useEntryRefusals } from '@renderer/hooks/useEntryRefusals';
 import { useMissingValues } from '@renderer/hooks/useMissingValues';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
+import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
 import {
   entryLanguage,
   entryLanguageSearchSchema,
@@ -138,10 +139,14 @@ function UpdateEntryPage(): ReactElement {
   });
 
   // Each refusal Core answers a save with lands on its own field, in its
-  // section and its language. See contributing/error-handling.md.
+  // section and its language, and a refusal about no field at all stands on
+  // the form. See contributing/error-handling.md.
   const refusals = useEntryRefusals(updateEntryForm);
+  const saveRefusals = useSaveRefusals(updateEntryForm);
   const { mutateAsync: updateEntry, handleError: handleRefusal } =
-    useAppMutation(queryOptions.entries.update, { handled: refusals });
+    useAppMutation(queryOptions.entries.update, {
+      handled: { ...saveRefusals, ...refusals },
+    });
 
   const onUpdateEntry: SubmitHandler<UpdateEntryProps> = async (entry) => {
     try {

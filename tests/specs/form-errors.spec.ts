@@ -1,8 +1,40 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import { supportedLanguageSchema } from '@elek-io/core';
 
 import { languagesWithErrors } from '../../src/renderer/lib/formErrors.js';
+import { test } from '../fixtures/electronApp.js';
+import {
+  createAssetViaIpc,
+  makeTempFile,
+  openAsset,
+  pngBytes,
+} from '../helpers/asset.js';
+import {
+  createCollectionViaIpc,
+  navigateToCollectionSettings,
+  textFieldDefinition,
+} from '../helpers/collection.js';
+import {
+  createComponentViaIpc,
+  navigateToComponent,
+} from '../helpers/component.js';
+import {
+  createEntryViaIpc,
+  navigateToEntryUpdate,
+  stringValue,
+} from '../helpers/entry.js';
+import { errorScreenTitle } from '../helpers/error.js';
+import {
+  stubCoreRejectWithType,
+  stubCoreRejectWithTypeOnce,
+} from '../helpers/ipc.js';
+import {
+  createProjectViaIpc,
+  navigateToAssets,
+  navigateToProjectSettings,
+} from '../helpers/project.js';
+import { setUserViaIpc } from '../helpers/user.js';
 
 /**
  * Which of a Project's languages hold a refused Value, which needs no window.
@@ -103,5 +135,237 @@ test.describe('The languages a form holds a refusal in', () => {
         ),
       ]).toEqual([language]);
     }
+  });
+});
+
+/**
+ * What a save says when Core refuses it because the Project is set to another
+ * version of its content, which is driven in the app.
+ *
+ * Core refuses every write of a Project whose working tree sits off the branch
+ * it commits to, with the cause `not_on_draft` and without writing anything
+ * (see its git-and-sync doc). Nothing in elek.io Desktop puts that back, so the
+ * sentence says what stopped the save and whom to ask, and it stands on the
+ * form rather than below a field, since no field is wrong.
+ *
+ * The refusal is injected at the channel, since nothing in the app switches a
+ * Project's branch and the sentence is the same whichever write Core refused.
+ * The Release's own two refusals are driven in `releases.spec.ts` and the
+ * sync's in `sync.spec.ts`.
+ */
+const NOTHING_WAS_SAVED =
+  'Nothing was saved. Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project.';
+
+test.describe('A save refused while the Project is on another version', () => {
+  test('says nothing was saved wherever a save happens, and keeps what was typed', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    // Five screens and their saves in one app, which is what shows that each of
+    // them says it the same way.
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
+    const component = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'halle.png', pngBytes),
+      name: 'Halle',
+    });
+
+    // Every write Core refuses this way, each on its own channel, so one
+    // arrangement covers all five saves.
+    for (const channel of [
+      'core:entries:update',
+      'core:collections:update',
+      'core:components:update',
+      'core:assets:update',
+      'core:projects:update',
+    ]) {
+      await stubCoreRejectWithType(electronApp, channel, 'PreconditionFailed', {
+        reason: 'not_on_draft',
+      });
+    }
+
+    const refusal = mainWindow.getByText(NOTHING_WAS_SAVED);
+    const save = mainWindow.getByRole('button', { name: 'Save', exact: true });
+    const main = mainWindow.getByRole('main');
+
+    // An Entry.
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    const title = mainWindow.getByLabel('Title', { exact: true });
+    await title.fill('Summer opening hours');
+    await save.click();
+    await expect(refusal).toBeVisible();
+    // What was typed is still there to save again once the Project is back.
+    await expect(title).toHaveValue('Summer opening hours');
+    // The form answers it, so nothing takes over the screen and no toast says
+    // it in a corner away from Save.
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+    await expect(mainWindow.getByText('Could not save the Entry')).toBeHidden();
+    // Core's own message names the branch it refused on, and its type names
+    // itself to nobody.
+    await expect(mainWindow.getByText('draft')).toBeHidden();
+    await expect(
+      mainWindow.getByText('PreconditionFailed', { exact: true })
+    ).toBeHidden();
+
+    // A Collection's settings.
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const collectionName = main.getByLabel('Collection name', { exact: true });
+    await collectionName.fill('Opening hours');
+    await save.click();
+    await expect(refusal).toBeVisible();
+    await expect(collectionName).toHaveValue('Opening hours');
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+    // A Component's settings.
+    await navigateToComponent(mainWindow, {
+      projectId: project.id,
+      componentId: component.id,
+    });
+    const componentName = main.getByLabel('Component name', { exact: true });
+    await componentName.fill('Teaser box');
+    await save.click();
+    await expect(refusal).toBeVisible();
+    await expect(componentName).toHaveValue('Teaser box');
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+    // An Asset.
+    await navigateToAssets(mainWindow, project.id);
+    await openAsset(mainWindow, 'halle.png');
+    const assetName = mainWindow
+      .locator('[data-slot="asset-pane"]')
+      .getByLabel('Name', { exact: true });
+    await assetName.fill('Halle von vorn');
+    // The pane's Save names the file it saves, so a screen reader hears which
+    // of the screen's two Saves it is.
+    await mainWindow.getByRole('button', { name: 'Save halle.png' }).click();
+    await expect(refusal).toBeVisible();
+    await expect(assetName).toHaveValue('Halle von vorn');
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+    // A Project's settings.
+    await navigateToProjectSettings(mainWindow, project.id);
+    const projectName = main.getByLabel('Name', { exact: true });
+    await projectName.fill('Autohaus Ebersfelde');
+    await save.click();
+    await expect(refusal).toBeVisible();
+    await expect(projectName).toHaveValue('Autohaus Ebersfelde');
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+  });
+
+  test('drops the refusal on the next save, and never reports it as an error no field covers', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    // A Title of at least three characters, so the second submit below is
+    // refused by the form itself rather than by Core.
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition({ min: 3 })],
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
+
+    // Refused once, so the save after it reaches Core as usual.
+    await stubCoreRejectWithTypeOnce(
+      electronApp,
+      'core:entries:update',
+      'PreconditionFailed',
+      { reason: 'not_on_draft' }
+    );
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    const title = mainWindow.getByLabel('Title', { exact: true });
+    const save = mainWindow.getByRole('button', { name: 'Save', exact: true });
+    const refusal = mainWindow.getByText(NOTHING_WAS_SAVED);
+
+    await title.fill('Summer opening hours');
+    await save.click();
+    await expect(refusal).toBeVisible();
+
+    // A Value the form itself refuses: the field says so, and the refusal of
+    // the whole save is gone, since the next submit starts from what the form
+    // reports now. It is no error without a field either, so the sentence for
+    // one does not appear.
+    await title.fill('Ab');
+    await save.click();
+    await expect(
+      mainWindow.getByText('Use at least 3 characters.')
+    ).toBeVisible();
+    await expect(refusal).toBeHidden();
+    await expect(
+      mainWindow.getByText('none of its fields says why')
+    ).toBeHidden();
+
+    // And a save the Project takes goes through from the same form.
+    await title.fill('Summer opening hours');
+    await save.click();
+    await expect(mainWindow.getByText('Entry saved')).toBeVisible();
+    await expect(refusal).toBeHidden();
+  });
+
+  test('sends a save refused for anything else to the error screen', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    // The type stands for more than this one cause, and the rest are no
+    // editor's to act on in the form, so each has to reach the root error
+    // boundary rather than being worded as the one cause this map answers.
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    await mainWindow.getByLabel('Title', { exact: true }).fill('Summer');
+
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:entries:update',
+      'PreconditionFailed',
+      { reason: 'read_only_mode' }
+    );
+    await mainWindow.getByRole('button', { name: 'Save', exact: true }).click();
+
+    await expect(errorScreenTitle(mainWindow)).toBeVisible();
+    await expect(mainWindow.getByText(NOTHING_WAS_SAVED)).toBeHidden();
   });
 });

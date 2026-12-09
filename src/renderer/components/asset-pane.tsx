@@ -45,6 +45,7 @@ import { useAppForm } from '@renderer/hooks/useAppForm';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
 import { useAssetsScreen } from '@renderer/hooks/useAssetsScreen';
 import { useProject } from '@renderer/hooks/useProject';
+import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
 import {
   assetCopyFileName,
   assetFileName,
@@ -165,7 +166,6 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
   const router = useRouter();
   const { projectId } = useProject();
   const { onAssetDeleted } = useAssetsScreen();
-  const { mutateAsync: updateAsset } = useMutation(queryOptions.assets.update);
   const { mutateAsync: saveAsset } = useMutation(queryOptions.assets.save);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isDeleteErrorDialogOpen, setIsDeleteErrorDialogOpen] = useState(false);
@@ -199,6 +199,11 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
     defaultValues: storedValues,
     values: storedValues,
   });
+  // A refusal about no field at all stands on the form.
+  // See contributing/error-handling.md.
+  const saveRefusals = useSaveRefusals(updateAssetForm);
+  const { mutateAsync: updateAsset, handleError: handleSaveError } =
+    useAppMutation(queryOptions.assets.update, { handled: saveRefusals });
   const typed = updateAssetForm.watch();
   const blockedBy = emptyFieldsReason(
     countEmptyFields([typed.name, typed.description])
@@ -208,26 +213,31 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
   const newFileName = typed.newFilePath?.split(/[/\\]/).pop();
 
   const onAssetUpdate: SubmitHandler<UpdateAssetProps> = async (values) => {
-    const updatedAsset = await updateAsset(values);
-    // This pane stays open after it saved, so the form is made pristine again
-    // with what Core stored. Without it Save would stay available, leaving
-    // would ask about changes that are already saved, and the replacement that
-    // went through would still be pending.
-    updateAssetForm.reset(
-      {
-        id: updatedAsset.id,
-        name: updatedAsset.name,
-        description: updatedAsset.description,
-        projectId: projectId,
-        newFilePath: undefined,
-      },
-      // Every form pins `keepDirtyValues`, so a refetch never overwrites what
-      // somebody is typing. Here the save is through and what it brought back
-      // is the newest there is, and the form takes no edit while it runs, so
-      // this reset is the one that may drop a dirty value. Without it the file
-      // that was just replaced would still be pending.
-      { keepDirtyValues: false }
-    );
+    try {
+      const updatedAsset = await updateAsset(values);
+      // This pane stays open after it saved, so the form is made pristine again
+      // with what Core stored. Without it Save would stay available, leaving
+      // would ask about changes that are already saved, and the replacement that
+      // went through would still be pending. A refused save never gets here, so
+      // what was typed stays in the form.
+      updateAssetForm.reset(
+        {
+          id: updatedAsset.id,
+          name: updatedAsset.name,
+          description: updatedAsset.description,
+          projectId: projectId,
+          newFilePath: undefined,
+        },
+        // Every form pins `keepDirtyValues`, so a refetch never overwrites what
+        // somebody is typing. Here the save is through and what it brought back
+        // is the newest there is, and the form takes no edit while it runs, so
+        // this reset is the one that may drop a dirty value. Without it the file
+        // that was just replaced would still be pending.
+        { keepDirtyValues: false }
+      );
+    } catch (error) {
+      handleSaveError(error);
+    }
   };
 
   async function onReplaceFile(): Promise<void> {
@@ -496,7 +506,6 @@ export function NewAssetPane({ filePath }: { filePath: string }): ReactElement {
   const { t } = useLingui();
   const router = useRouter();
   const { projectId } = useProject();
-  const { mutateAsync: createAsset } = useMutation(queryOptions.assets.create);
   const fileName = filePath.split(/[/\\]/).pop() ?? '';
   const pickedValues: CreateAssetProps = {
     // The file's own name is offered, so an Asset added from `logo.png` is
@@ -514,21 +523,30 @@ export function NewAssetPane({ filePath }: { filePath: string }): ReactElement {
     defaultValues: pickedValues,
     values: pickedValues,
   });
+  // A refusal about no field at all stands on the form.
+  // See contributing/error-handling.md.
+  const saveRefusals = useSaveRefusals(createAssetForm);
+  const { mutateAsync: createAsset, handleError: handleSaveError } =
+    useAppMutation(queryOptions.assets.create, { handled: saveRefusals });
   const typed = createAssetForm.watch();
   const blockedBy = emptyFieldsReason(
     countEmptyFields([typed.name, typed.description])
   );
 
   const onCreateAsset: SubmitHandler<CreateAssetProps> = async (values) => {
-    const createdAsset = await createAsset(values);
-    // The new Asset's own pane takes this one's place, so what was just added
-    // is what is open. This pane takes that way out itself, so nothing asks
-    // about the form it leaves behind.
-    await router.navigate({
-      to: '/projects/$projectId/assets/$assetId',
-      params: { projectId: projectId, assetId: createdAsset.id },
-      ignoreBlocker: true,
-    });
+    try {
+      const createdAsset = await createAsset(values);
+      // The new Asset's own pane takes this one's place, so what was just added
+      // is what is open. This pane takes that way out itself, so nothing asks
+      // about the form it leaves behind.
+      await router.navigate({
+        to: '/projects/$projectId/assets/$assetId',
+        params: { projectId: projectId, assetId: createdAsset.id },
+        ignoreBlocker: true,
+      });
+    } catch (error) {
+      handleSaveError(error);
+    }
   };
 
   return (

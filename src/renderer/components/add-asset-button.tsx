@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useMutation } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useId, useState, type ReactElement, type RefObject } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
@@ -19,7 +18,9 @@ import {
   DialogTitle,
 } from '@renderer/components/ui/dialog';
 import { useAppForm } from '@renderer/hooks/useAppForm';
+import { useAppMutation } from '@renderer/hooks/useAppMutation';
 import { useProject } from '@renderer/hooks/useProject';
+import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
 import { assetNameFromFilePath } from '@renderer/lib/assetFile';
 import { countEmptyFields, emptyFieldsReason } from '@renderer/lib/emptyFields';
 import { queryOptions } from '@renderer/queries';
@@ -47,7 +48,6 @@ export function AddAssetButton({
 }): ReactElement {
   const { t } = useLingui();
   const { projectId } = useProject();
-  const { mutateAsync: createAsset } = useMutation(queryOptions.assets.create);
   const [pickedFilePath, setPickedFilePath] = useState<string | null>(null);
   const formId = useId();
   const createAssetForm = useAppForm<CreateAssetProps>({
@@ -59,6 +59,11 @@ export function AddAssetButton({
       filePath: '',
     },
   });
+  // A refusal about no field at all stands on the form.
+  // See contributing/error-handling.md.
+  const saveRefusals = useSaveRefusals(createAssetForm);
+  const { mutateAsync: createAsset, handleError: handleSaveError } =
+    useAppMutation(queryOptions.assets.create, { handled: saveRefusals });
   const typed = createAssetForm.watch();
   const blockedBy = emptyFieldsReason(
     countEmptyFields([typed.name, typed.description])
@@ -100,8 +105,14 @@ export function AddAssetButton({
   const onCreateAsset: SubmitHandler<CreateAssetProps> = async (
     asset
   ): Promise<void> => {
-    await createAsset(asset);
-    setPickedFilePath(null);
+    try {
+      await createAsset(asset);
+      // Only once the Asset is stored, so a refused save keeps the dialog with
+      // everything that was typed into it.
+      setPickedFilePath(null);
+    } catch (error) {
+      handleSaveError(error);
+    }
   };
 
   return (
