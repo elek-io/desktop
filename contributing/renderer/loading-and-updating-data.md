@@ -344,6 +344,13 @@ toasts: {
 },
 ```
 
+`meta.successToast` is the other way to say it: a fixed line instead of
+`{method} {objectType}`, which also becomes the log line, or `false` where the
+page itself says what happened. The account mutations in
+[`cloudOptions.ts`](../../src/renderer/queries/options/cloudOptions.ts) use it,
+with "Signed in to elek.io Cloud" for a sign in and `false` for a sign up,
+which may end without a session and so says on the page which it was.
+
 ## Cache Management
 
 ### Automatic Cache Updates
