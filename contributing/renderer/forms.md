@@ -799,8 +799,11 @@ holds it, see [Detached submit buttons](#detached-submit-buttons). A page head
 stays on screen while the form below it scrolls, so the line is read where the
 editor pressed Save even on a form taller than its pane, which the line at the
 top of the form was not. It takes no margin of its own and wraps inside the
-column `FormActions` draws, so it keeps the edge of that area and leaves the
-page title beside it its room. Focus stays on Save, since the same press saves
+column `FormActions` draws, so it keeps that area's edge, and its width is
+capped, so a head wide enough for both keeps its title beside it. In the
+narrowest head the app has, an Entry's editor at ci's smallest window with the
+list and the History beside it, the title truncates away while the line stands,
+and the breadcrumb above the panes still names the Entry. Focus stays on Save, since the same press saves
 once the Project is back, and `role="alert"` is what announces the line where it
 stands. One hook words it for every form, see
 [Handling submit errors by type](#handling-submit-errors-by-type).

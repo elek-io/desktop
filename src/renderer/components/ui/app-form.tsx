@@ -907,9 +907,9 @@ export function FormActions<
             // every dialog, so this is the one place that is on screen wherever
             // the save was pressed from. Focus stays on Save, which is pressed
             // again once what stopped the save is gone, and `role="alert"` is
-            // what announces the line where it stands. The width is capped so
-            // the sentence wraps rather than taking the room of the page title
-            // beside it. See
+            // what announces the line where it stands. The width is capped, so
+            // a head wide enough for both keeps its title beside the sentence
+            // rather than giving it the whole row. See
             // contributing/renderer/forms.md#when-an-error-has-no-field-to-land-on.
             <p
               role="alert"
