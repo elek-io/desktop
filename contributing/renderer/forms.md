@@ -59,7 +59,8 @@ they exist is in [Why it is built this way](#why-it-is-built-this-way).
   the caller's props are spread before the structural ones rather than after. A
   lint rule bans a literal `type="submit"` outside `app-form.tsx`.
 - **A failed submit is never silent.** `AppForm` passes `handleSubmit` an
-  `onInvalid` that reports any validation error no mounted message covers, and
+  `onInvalid` that reports any validation error no mounted message covers, shows
+  a refusal of the whole save that a `handled` map put on the form's root, and
   routes a rejection thrown after the awaited `onSubmit` to the root error
   boundary. See [When an error has no field to land on](#when-an-error-has-no-field-to-land-on).
 - **Every field is an `AppField`.** It is the only thing that draws a label, a
@@ -778,6 +779,27 @@ validation runs on the submit click, and the error appears then. What does block
 Save is a reason the page gives it, which is on screen before anything is
 pressed, see [Save's block](#saves-block).
 
+**A refusal about no field at all.** A `handled` map can answer a refusal that
+is about nothing in the form: Core refuses every write of a Project whose
+working tree sits off `draft` with the cause `not_on_draft`, and no field is
+wrong about that. Such a handler calls `setError('root', ...)`, and `AppForm`
+draws it as one line in the error color with `role="alert"` and without a box,
+which is how ci draws a submit that failed. It stands at the top of the form,
+which is the one place every form has: Save sits outside the form's own subtree
+wherever a page or a dialog holds it, see
+[Detached submit buttons](#detached-submit-buttons).
+Focus stays on Save, since the same press saves once the Project is back, and
+`role="alert"` is what announces the line where it stands. One hook words it for
+every form, see
+[Handling submit errors by type](#handling-submit-errors-by-type).
+
+react-hook-form clears the root on the next submit on its own: `handleSubmit`
+replaces `formState.errors` with what the resolver reported, which never holds a
+`root`. So the line goes the moment the next submit runs, and the `onInvalid`
+above never sees it, which is why it is no "error with no field to land on"
+either. [`form-errors.spec.ts`](../../tests/specs/form-errors.spec.ts) drives
+both.
+
 **A rejection thrown after the awaited `onSubmit`.** `handleSubmit` re-throws
 whatever `onSubmit` rejected with, after awaiting it. By then the submit event is
 long over, so a floated call left an unhandled rejection that reached no React
@@ -830,6 +852,27 @@ reference that points at nothing and an Asset of a type the field does not take
 each land below their own field, in their section and their language. That is
 where ci's Messages table puts a field that is wrong, and it replaced the dialog
 both forms used to open.
+
+**Every save answers the refusal that is about the Project rather than the
+form.** [`useSaveRefusals`](../../src/renderer/hooks/useSaveRefusals.ts) is the
+one map for it, and every form's save spreads it into its own `handled`:
+
+```tsx
+const saveRefusals = useSaveRefusals(form);
+const { mutateAsync, handleError } = useAppMutation(
+  queryOptions.entries.update,
+  {
+    handled: { ...saveRefusals, ...refusals },
+  }
+);
+```
+
+It answers a `PreconditionFailed` whose cause is `not_on_draft` on the form's
+root and throws every other cause on, so a read-only Core or a provisioned copy
+still reaches the root error boundary. One sentence for every save is what makes
+an Entry, a Collection's and a Component's settings, an Asset and a Project's
+settings read the same way, see
+[A refusal about no field at all](#when-an-error-has-no-field-to-land-on).
 
 **A handler whose refusal names no place in this form throws the error on.** The
 same `Conflict` Core raises for a taken Value also stands for refusals that name
