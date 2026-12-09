@@ -4,7 +4,7 @@
 
 Name each object a sync stopped on, and say how to fix it.
 
-A sync that stopped used to say the same thing whatever it found: that every field below points at an Entry or an Asset that no longer exists. That is one of eight things a sync checks for once two computers' changes come together, so for the other seven it named a cause that was not there and listed nothing below it.
+A sync that stopped used to say the same thing whatever it found: that every field below points at an Entry or an Asset that no longer exists. That is one of the things a sync checks for once two computers' changes come together, so for every other one it named a cause that was not there and listed nothing below it.
 
 Now a sync that stopped says which of them it is, and names every object it stopped on:
 

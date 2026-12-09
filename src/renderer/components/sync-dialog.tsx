@@ -320,7 +320,7 @@ interface EntryRow {
  * Each Entry and each Collection is read by its id rather than taken from a
  * list the screen behind this dialog already read: a refused sync has already
  * integrated what it pulled, so an Entry that arrived with it is in the Project
- * while no list in the cache holds it yet.
+ * while such a list is still the one from before.
  *
  * The Value is shown because it is the one fact the editor changes to get past
  * the refusal. It reaches no log, no Details and no Copy details, which carry
@@ -655,10 +655,11 @@ function WebsiteList({ websiteIds }: { websiteIds: string[] }): ReactElement {
  * the app uses for it.
  *
  * Exhaustive over Core's own list, so a kind of object a Core release adds
- * fails the type check here until it has a word. A sync names six of the eight:
- * the Project's own file is read before anything else and a Value is part of an
- * Entry, so neither can be the file a sync stopped on, and each still carries a
- * word rather than a case that cannot happen.
+ * fails the type check here until it has a word. A sync can name all but two:
+ * it reads the Collections, Components, Assets, Entries, websites and Contracts
+ * of the integrated tree, so neither the Project's own file nor a Value, which
+ * is part of an Entry, is ever the file it stopped on. Both carry a word all the
+ * same, rather than a case that cannot happen.
  */
 function unreadableKind(objectType: ObjectType): string {
   switch (objectType) {
