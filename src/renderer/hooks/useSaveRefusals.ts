@@ -4,6 +4,8 @@ import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
 import { type CoreErrorHandlers } from '@renderer/hooks/useAppMutation';
 
+import { type CoreErrorReason } from '@elek-io/core';
+
 // The one map of the refusals every save answers, whatever it saves: an Entry,
 // a Collection's or a Component's settings, an Asset or a Project's settings.
 // Core refuses each of them the same way while the Project sits off the branch
@@ -21,9 +23,12 @@ import { type CoreErrorHandlers } from '@renderer/hooks/useAppMutation';
 
 /** What Core names a Project sitting off the branch every change is written to. */
 // One value of Core's own list of causes, which is a name for code to branch on
-// rather than words anybody reads.
-// eslint-disable-next-line lingui/no-unlocalized-strings
-const NOT_ON_DRAFT = 'not_on_draft';
+// rather than words anybody reads, which is why `pnpm lint` leaves it alone
+// where it stands against Core's type. Held against that list, so a Core
+// release that renames the cause is a compile error here rather than seven
+// saves that stop answering, see
+// contributing/error-handling.md#what-the-reason-carries.
+const NOT_ON_DRAFT = 'not_on_draft' satisfies CoreErrorReason;
 
 /**
  * The `handled` map every form's save adds to its own.

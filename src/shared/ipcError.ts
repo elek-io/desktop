@@ -192,9 +192,11 @@ function encodableCause(cause: unknown): unknown {
  * The reason is what Core refused for, one value of its own `CoreErrorReason`
  * list, which holds no git output, no address and no credential and so crosses
  * as it is. It is taken as the string it is, because this module keeps no copy
- * of that list: the renderer reads it through the map that holds a sentence per
+ * of that list: the renderer words it through the map that holds a sentence per
  * value, `SYNC_REFUSAL_CAUSES` in `lib/sync.ts`, which is therefore the one
- * place the list is kept exhaustive. Nothing but that sentence is shown, since
+ * place the list is kept exhaustive. A reader that only branches on a cause
+ * holds the value it compares against that list as well, see
+ * contributing/error-handling.md. Nothing but that sentence is shown, since
  * the value itself is a name for code rather than words for a person.
  */
 export function serializeCoreError(
