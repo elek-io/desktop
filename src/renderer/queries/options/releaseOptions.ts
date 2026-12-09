@@ -25,10 +25,19 @@ import { fetchProjectChanges, projectOptions } from './projectOptions';
  * null bump. Only the types in `RELEASE_READ_REFUSALS` become this outcome, and
  * every other failure is re-thrown to the root error boundary, so the set of
  * expected types stays one list, see contributing/error-handling.md.
+ *
+ * The cause Core named comes along beside the type, because one type stands for
+ * several of them and the dialog words the one Core refused this read for. It
+ * is a plain string, as it crosses IPC, and is read through the map that words
+ * each value rather than as a key of it, see `shared/ipcError.ts`.
  */
 export type PendingRelease =
   | { status: 'readable'; diff: ReleaseDiff }
-  | { status: 'refused'; errorType: CoreErrorType };
+  | {
+      status: 'refused';
+      errorType: CoreErrorType;
+      reason: string | undefined;
+    };
 
 export const releaseOptions = {
   /**
@@ -114,9 +123,9 @@ export const releaseOptions = {
             diff: await window.ipc.core.releases.prepare({ projectId: id }),
           };
         } catch (error) {
-          const { type } = parseIpcError(error);
+          const { type, reason } = parseIpcError(error);
           if (type !== undefined && RELEASE_READ_REFUSALS[type] !== undefined) {
-            return { status: 'refused', errorType: type };
+            return { status: 'refused', errorType: type, reason };
           }
           throw error;
         }

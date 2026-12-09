@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 import { Tag } from 'lucide-react';
@@ -21,13 +22,15 @@ import {
 } from '@renderer/components/ui/dialog';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
-import { describeCoreError } from '@renderer/lib/coreErrorText';
+import { refusalMessage } from '@renderer/lib/coreErrorText';
 import {
   describeReleaseChanges,
   releaseReason,
   RELEASE_CREATE_FALLBACK,
+  RELEASE_CREATE_REFUSAL_CAUSES,
   RELEASE_CREATE_REFUSALS,
   RELEASE_READ_FALLBACK,
+  RELEASE_READ_REFUSAL_CAUSES,
   RELEASE_READ_REFUSALS,
   RELEASE_READ_RETRYABLE,
 } from '@renderer/lib/release';
@@ -97,6 +100,24 @@ export function ReleaseDialog({
     }
   };
 
+  // What the refused Release says, by the cause Core named and then by the
+  // type, since one type stands for several causes.
+  const { type: createErrorType, reason: createErrorReason } =
+    parseIpcError(createError);
+  const createRefusal =
+    createError === null
+      ? null
+      : i18n._(
+          refusalMessage(
+            { type: createErrorType, reason: createErrorReason },
+            {
+              causes: RELEASE_CREATE_REFUSAL_CAUSES,
+              types: RELEASE_CREATE_REFUSALS,
+            },
+            RELEASE_CREATE_FALLBACK
+          )
+        );
+
   const diff =
     pendingRelease?.status === 'readable' ? pendingRelease.diff : undefined;
   const canRelease = diff !== undefined && diff.bump !== null;
@@ -136,23 +157,27 @@ export function ReleaseDialog({
             <ReleaseSummarySkeleton />
           ) : pendingRelease.status === 'refused' ? (
             <p role="alert" className="text-sm text-error">
-              {describeCoreError(
-                pendingRelease.errorType,
-                RELEASE_READ_REFUSALS,
-                RELEASE_READ_FALLBACK
+              {i18n._(
+                refusalMessage(
+                  {
+                    type: pendingRelease.errorType,
+                    reason: pendingRelease.reason,
+                  },
+                  {
+                    causes: RELEASE_READ_REFUSAL_CAUSES,
+                    types: RELEASE_READ_REFUSALS,
+                  },
+                  RELEASE_READ_FALLBACK
+                )
               )}
             </p>
           ) : (
             <PendingReleaseSummary diff={pendingRelease.diff} />
           )}
 
-          {createError === null ? null : (
+          {createRefusal === null ? null : (
             <p role="alert" className="text-sm text-error">
-              {describeCoreError(
-                parseIpcError(createError).type,
-                RELEASE_CREATE_REFUSALS,
-                RELEASE_CREATE_FALLBACK
-              )}
+              {createRefusal}
             </p>
           )}
         </DialogBody>

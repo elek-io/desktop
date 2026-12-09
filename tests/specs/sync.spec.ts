@@ -109,8 +109,8 @@ function syncDialogSentence(page: Page): Locator {
  * text changed on two computers. The rest are injected at the channel, since a
  * local bare repository on its own is none of the things they need: a Git host
  * that refuses an atomic push or cannot serve Git LFS, a repository that keeps
- * moving, a read-only Core, a provisioned copy, a Project somebody opened at
- * another version of its files, a git loader that fails or elek.io Cloud.
+ * moving, a read-only Core, a provisioned copy, a Project set to another
+ * version of its content, a git loader that fails or elek.io Cloud.
  *
  * Two of them no sync names at all, a theme's address without a tagged version
  * and a build that could not read an object of a provisioned copy. They are
@@ -123,7 +123,7 @@ const SYNC_CAUSE_SENTENCES = {
   uncommitted_changes:
     "Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project.",
   not_on_draft:
-    "Something outside elek.io Desktop opened another version of this Project's files, so they cannot be synced. Ask whoever set up this Project.",
+    'Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project.',
   remote_main_without_draft:
     'The Git repository holds a published Release this computer does not have. Sync on the computer that published it, then sync here again.',
   remote_without_atomic_push:

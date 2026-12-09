@@ -3,7 +3,7 @@ import { msg } from '@lingui/core/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 
 import { type CoreErrorHandlers } from '@renderer/hooks/useAppMutation';
-import { coreErrorMessage } from '@renderer/lib/coreErrorText';
+import { refusalMessage } from '@renderer/lib/coreErrorText';
 import { syncConflictOf, type SyncConflict } from '@renderer/lib/syncRefusals';
 
 import { type CoreErrorReason, type CoreErrorType } from '@elek-io/core';
@@ -134,7 +134,7 @@ export type SyncRefusalCauses = Record<CoreErrorReason, MessageDescriptor>;
  */
 export const SYNC_REFUSAL_CAUSES: SyncRefusalCauses = {
   uncommitted_changes: msg`Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project.`,
-  not_on_draft: msg`Something outside elek.io Desktop opened another version of this Project's files, so they cannot be synced. Ask whoever set up this Project.`,
+  not_on_draft: msg`Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project.`,
   remote_holds_something_else: msg`The Git repository holds something other than this Project. Ask whoever set up this Project for an empty Git repository.`,
   remote_main_without_draft: msg`The Git repository holds a published Release this computer does not have. Sync on the computer that published it, then sync here again.`,
   remote_without_atomic_push: msg`This Git host cannot take all of the changes in one go, which elek.io Desktop needs. Ask whoever set up this Project for another Git host.`,
@@ -196,19 +196,6 @@ export const SYNC_CONFLICTS: SyncConflictSentences = {
   shared_names: msg`The websites below ended up under one name, because each was added here and on another computer. Ask whoever set up this Project.`,
 };
 
-/**
- * The same sentences by the cause's name as it arrives, which is a string.
- *
- * A `Map` rather than an index into the record above, so a name that happens
- * to be an inherited key, such as `toString`, answers nothing rather than
- * `Object.prototype`'s own member, the way `ipcError.ts` reads a type off a
- * `Set`. The descriptors are moved, not read, so no catalog is read before one
- * is active.
- */
-const SENTENCE_BY_CAUSE = new Map<string, MessageDescriptor>(
-  Object.entries(SYNC_REFUSAL_CAUSES)
-);
-
 /** The one sentence a refused synchronization leads with, and what it is about. */
 export interface SyncRefusalSentence {
   /** What stopped the sync and what to do next, in the words of the catalog. */
@@ -242,14 +229,22 @@ export interface SyncRefusalSentence {
  */
 export function syncRefusalSentence(error: unknown): SyncRefusalSentence {
   const { type, reason } = parseIpcError(error);
-  const cause =
-    reason === undefined ? undefined : SENTENCE_BY_CAUSE.get(reason);
-  const conflict = cause === undefined ? syncConflictOf(error) : undefined;
+  // The cause wins, so the kind of refusal is read only where the cause has no
+  // sentence of its own. Asked of the map directly, because `refusalMessage`
+  // answers with a sentence either way and this is the one caller that has to
+  // know whether the cause was the one that answered.
+  const conflict =
+    reason !== undefined && Object.hasOwn(SYNC_REFUSAL_CAUSES, reason)
+      ? undefined
+      : syncConflictOf(error);
   const message =
-    cause ??
-    (conflict === undefined
-      ? coreErrorMessage(type, SYNC_REFUSALS, NOTHING_SYNCED_TRY_AGAIN)
-      : SYNC_CONFLICTS[conflict.kind]);
+    conflict === undefined
+      ? refusalMessage(
+          { type, reason },
+          { causes: SYNC_REFUSAL_CAUSES, types: SYNC_REFUSALS },
+          NOTHING_SYNCED_TRY_AGAIN
+        )
+      : SYNC_CONFLICTS[conflict.kind];
 
   return {
     text: i18n._(message),

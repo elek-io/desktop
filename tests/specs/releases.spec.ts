@@ -1346,6 +1346,103 @@ test.describe('Releases', () => {
     await expect(mainWindow.getByText('Unauthorized')).toBeHidden();
   });
 
+  test('says a Project set to another version of its content cannot be read, and offers nothing to press', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await createCollectionViaIpc(mainWindow, { projectId: project.id });
+
+    // Core refuses to read what a Release would publish while the Project's
+    // working tree sits off the branch a Release promotes from, with the cause
+    // it names that state by (see its releases doc). Nothing in the app
+    // switches a branch, so the refusal is injected at the channel.
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:releases:prepare',
+      'PreconditionFailed',
+      { reason: 'not_on_draft' }
+    );
+
+    await navigateToReleases(mainWindow, project.id);
+    await openReleaseDialog(mainWindow);
+    const dialog = mainWindow.getByRole('dialog');
+
+    await expect(
+      dialog.getByText(
+        'Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project.'
+      )
+    ).toBeVisible();
+
+    // The sentence the type alone is worded with is wrong about this cause:
+    // synchronizing puts nothing back, so it must not be what the dialog says.
+    await expect(
+      dialog.getByText(
+        'Changes were saved or a Release was made on another computer, so synchronize this Project first.'
+      )
+    ).toBeHidden();
+
+    // Neither button would change the answer: nothing can be released, and a
+    // second read refuses the same way until the Project is back, which
+    // happens outside this dialog.
+    await expect(
+      dialog.getByRole('button', { name: 'Create Release' })
+    ).toBeHidden();
+    await expect(
+      dialog.getByRole('button', { name: 'Try again' })
+    ).toBeHidden();
+
+    // Core's message names the branch it refused on, and the type names itself
+    // to nobody.
+    await expect(mainWindow.getByText('draft')).toBeHidden();
+    await expect(
+      mainWindow.getByText('PreconditionFailed', { exact: true })
+    ).toBeHidden();
+  });
+
+  test('releases nothing while the Project is set to another version of its content, and says so', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await createCollectionViaIpc(mainWindow, { projectId: project.id });
+
+    await navigateToReleases(mainWindow, project.id);
+    await openReleaseDialog(mainWindow);
+    const dialog = mainWindow.getByRole('dialog');
+    const createRelease = dialog.getByRole('button', {
+      name: 'Create Release',
+    });
+    await expect(createRelease).toBeVisible();
+
+    // The read went through and only the Release itself is refused, which is
+    // what a Project switched between the two looks like.
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:releases:create',
+      'PreconditionFailed',
+      { reason: 'not_on_draft' }
+    );
+
+    await createRelease.click();
+
+    await expect(
+      dialog.getByText(
+        'Nothing was released, and this Project is exactly as it was. Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project.'
+      )
+    ).toBeVisible();
+    await expect(
+      dialog.getByText('so synchronize this Project first.')
+    ).toBeHidden();
+
+    // Core unwinds a failed Release itself, so the same press tries again once
+    // the Project is back.
+    await expect(createRelease).toBeEnabled();
+    await expect(mainWindow.getByText('draft')).toBeHidden();
+  });
+
   test('routes an unexpected Release failure to the root error boundary', async ({
     mainWindow,
     electronApp,

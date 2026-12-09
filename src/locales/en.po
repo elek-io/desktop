@@ -2389,6 +2389,10 @@ msgid "Nothing was released, and this Project is exactly as it was. Please try a
 msgstr "Nothing was released, and this Project is exactly as it was. Please try again."
 
 #: src/renderer/lib/release.ts
+msgid "Nothing was released, and this Project is exactly as it was. Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project."
+msgstr "Nothing was released, and this Project is exactly as it was. Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project."
+
+#: src/renderer/lib/release.ts
 msgid "Nothing was released, and this Project is exactly as it was. The Git repository could not be reached, so check your connection and try again."
 msgstr "Nothing was released, and this Project is exactly as it was. The Git repository could not be reached, so check your connection and try again."
 
@@ -3058,9 +3062,10 @@ msgstr "Somebody else kept syncing with the Git repository while this sync ran. 
 msgid "Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project."
 msgstr "Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project."
 
+#: src/renderer/lib/release.ts
 #: src/renderer/lib/sync.ts
-msgid "Something outside elek.io Desktop opened another version of this Project's files, so they cannot be synced. Ask whoever set up this Project."
-msgstr "Something outside elek.io Desktop opened another version of this Project's files, so they cannot be synced. Ask whoever set up this Project."
+msgid "Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project."
+msgstr "Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project."
 
 #: src/main/index.ts
 msgid "Something went wrong while starting, so no window could open. Starting it again is the first thing to try."

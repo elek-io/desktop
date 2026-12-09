@@ -5,6 +5,7 @@ import {
   type AssetChange,
   type CollectionChange,
   type ComponentChange,
+  type CoreErrorReason,
   type CoreErrorType,
   type EntryChange,
   type FieldChange,
@@ -297,6 +298,28 @@ export const RELEASE_READ_REFUSALS: Partial<
   Internal: msg`The Git repository could not be reached, so check your connection and try again.`,
 };
 
+/**
+ * Why reading what a Release would publish stopped, per cause Core named.
+ *
+ * Core names what it refused for beside the type wherever it has a value for
+ * it, so a refusal that carries one says the single thing that stopped this
+ * read rather than the one its type is worded with. The sentence is picked
+ * through `refusalMessage`, which falls back to the type for a cause this
+ * build has no sentence for, see [`coreErrorText.ts`](./coreErrorText.ts).
+ *
+ * One cause is worded here. `prepare()` compares `draft` against `main`, so a
+ * Project set to anything but `draft` is refused with `not_on_draft`, which the
+ * type's own sentence is wrong about: synchronizing does not put it back, and
+ * nothing in the app does. The rest of the causes the type can carry are not
+ * this read's, see
+ * [`contributing/error-handling.md`](../../../contributing/error-handling.md).
+ */
+export const RELEASE_READ_REFUSAL_CAUSES: Partial<
+  Record<CoreErrorReason, MessageDescriptor>
+> = {
+  not_on_draft: msg`Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project.`,
+};
+
 export const RELEASE_READ_FALLBACK = msg`What a Release would publish could not be read. Your changes on this computer are safe. Please try again.`;
 
 /**
@@ -333,6 +356,18 @@ export const RELEASE_CREATE_REFUSALS: Partial<
   PreconditionFailed: msg`Nothing was released, and this Project is exactly as it was. Changes were saved or a Release was made on another computer, so synchronize this Project first.`,
   Unauthorized: msg`Nothing was released, and this Project is exactly as it was. The Git repository refused access, so ask whoever set up this Project.`,
   Internal: msg`Nothing was released, and this Project is exactly as it was. The Git repository could not be reached, so check your connection and try again.`,
+};
+
+/**
+ * Why a Release could not be made, per cause Core named.
+ *
+ * The read's sentence for the same cause with the fact that nothing was
+ * released in front of it, the same way round as the sentences per type above.
+ */
+export const RELEASE_CREATE_REFUSAL_CAUSES: Partial<
+  Record<CoreErrorReason, MessageDescriptor>
+> = {
+  not_on_draft: msg`Nothing was released, and this Project is exactly as it was. Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project.`,
 };
 
 export const RELEASE_CREATE_FALLBACK = msg`Nothing was released, and this Project is exactly as it was. Please try again.`;
