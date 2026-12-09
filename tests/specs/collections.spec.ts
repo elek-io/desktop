@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { copyFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 import {
   flattenFieldDefinitions,
@@ -11,7 +13,7 @@ import {
   type Project,
 } from '@elek-io/core';
 
-import { test } from '../fixtures/electronApp.js';
+import { test, testDataDirs } from '../fixtures/electronApp.js';
 import { createAssetViaIpc, makeTempFile, pngBytes } from '../helpers/asset.js';
 import {
   addFieldDefinition,
@@ -55,8 +57,10 @@ import { errorScreenTitle } from '../helpers/error.js';
 import { stubCoreReject } from '../helpers/ipc.js';
 import {
   mainPanel,
+  projectCard,
   projectSidebar,
   reloadWindow,
+  waitForProjectCard,
 } from '../helpers/navigation.js';
 import {
   addProjectLanguageViaIpc,
@@ -3336,6 +3340,157 @@ test.describe('Collections', () => {
       dialog.getByRole('button', { name: 'Remove Subtitle from 1 Entry' })
     ).toBeVisible();
   });
+
+  test('leaves the unsaved settings in the Project they were left in, while another Project holds the same Collection', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // A second Project, named so the switcher between them is unambiguous.
+    const other = await createProjectViaIpc(mainWindow, {
+      name: 'Other Project',
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        textFieldDefinition({
+          slug: 'subtitle',
+          label: { en: 'Subtitle' },
+          isRequired: false,
+        }),
+      ],
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Launch day' }),
+        subtitle: stringValue({ en: 'What ships today' }),
+      },
+    });
+    // The same Collection in the other Project, id for id, which is what a
+    // Project built from a Contract holds. Core gives every Collection it
+    // creates an id of its own, so the file is copied where Core keeps it.
+    const projects = join(testDataDirs(testInfo).dataDir, 'projects');
+    const copiedInto = join(projects, other.id, 'collections', collection.id);
+    mkdirSync(copiedInto, { recursive: true });
+    copyFileSync(
+      join(
+        projects,
+        project.id,
+        'collections',
+        collection.id,
+        'collection.json'
+      ),
+      join(copiedInto, 'collection.json')
+    );
+
+    // The Articles settings of the first Project keep what nobody saved, which
+    // is what following the dialog's link to an Entry does.
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await chooseFieldDefinition(mainWindow, 'Subtitle');
+    await mainWindow.getByRole('button', { name: 'More for Subtitle' }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Remove field' }).click();
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await mainWindow
+      .getByRole('dialog')
+      .getByRole('link', { name: 'Launch day' })
+      .click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(
+        `#/projects/${project.id}/collections/${collection.id}/[^/]+/update`
+      )
+    );
+
+    // Through the app into the other Project, which is the way somebody
+    // reaches the same Collection while that draft is still kept.
+    await openCollectionSettingsOf(mainWindow, {
+      from: 'Test Project',
+      to: 'Other Project',
+    });
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/${other.id}/collections/${collection.id}/update$`)
+    );
+
+    // They open on the Collection as this Project holds it, with the field the
+    // other Project's draft removed still there and nothing left unsaved.
+    await expect(
+      mainWindow.getByRole('button', { name: 'Settings of the Subtitle field' })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Save' })
+    ).toHaveAttribute('aria-disabled', 'true');
+
+    // And back in the Project the draft was left in, the same way, where it
+    // comes back as it was left: the field removed and Save there to press.
+    await openCollectionSettingsOf(mainWindow, {
+      from: 'Other Project',
+      to: 'Test Project',
+    });
+    await expect(mainWindow).toHaveURL(
+      new RegExp(
+        `#/projects/${project.id}/collections/${collection.id}/update$`
+      )
+    );
+    await expect(
+      mainWindow.getByRole('button', { name: 'Settings of the Title field' })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Settings of the Subtitle field' })
+    ).toHaveCount(0);
+    await expect(
+      mainWindow.getByRole('button', { name: 'Save' })
+    ).toBeEnabled();
+
+    // Neither Project was written, so the draft is still a draft in both.
+    const storedHere = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    expect(
+      flattenFieldDefinitions(storedHere.fieldDefinitions).map(
+        (fieldDefinition) => fieldDefinition.slug
+      )
+    ).toEqual(['title', 'subtitle']);
+    const storedThere = await readCollectionViaIpc(mainWindow, {
+      projectId: other.id,
+      id: collection.id,
+    });
+    expect(
+      flattenFieldDefinitions(storedThere.fieldDefinitions).map(
+        (fieldDefinition) => fieldDefinition.slug
+      )
+    ).toEqual(['title', 'subtitle']);
+  });
+
+  /**
+   * Switch the window to another Project through the card's switcher and open
+   * the Articles settings there, which is how somebody walks from one Project
+   * to the Collection of the same id in the next.
+   *
+   * Through the app rather than by routing, because the way the suite arranges
+   * a route boots the window, and a boot keeps nothing.
+   */
+  async function openCollectionSettingsOf(
+    mainWindow: Page,
+    projects: { from: string; to: string }
+  ): Promise<void> {
+    await projectCard(mainWindow)
+      .getByRole('button', { name: projects.from })
+      .click();
+    await mainWindow.getByRole('menuitem', { name: projects.to }).click();
+    await waitForProjectCard(mainWindow, projects.to);
+    await projectSidebar(mainWindow)
+      .getByRole('link', { name: /^Articles/ })
+      .click();
+    await mainWindow
+      .getByRole('link', { name: 'Settings of the Articles Collection' })
+      .click();
+  }
 
   test('saves the Collection on screen while another one holds unsaved settings', async ({
     mainWindow,

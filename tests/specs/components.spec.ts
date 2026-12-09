@@ -1,4 +1,6 @@
 import { expect, type Page } from '@playwright/test';
+import { copyFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 import {
   flattenFieldDefinitions,
@@ -11,7 +13,7 @@ import {
   type Project,
 } from '@elek-io/core';
 
-import { test } from '../fixtures/electronApp.js';
+import { test, testDataDirs } from '../fixtures/electronApp.js';
 import {
   addFieldDefinition,
   createCollectionViaIpc,
@@ -58,7 +60,13 @@ import {
   stubCoreResolve,
 } from '../helpers/ipc.js';
 import { recordedLogs, recordLogsViaIpc } from '../helpers/log.js';
-import { mainPanel, navigate, projectSidebar } from '../helpers/navigation.js';
+import {
+  mainPanel,
+  navigate,
+  projectCard,
+  projectSidebar,
+  waitForProjectCard,
+} from '../helpers/navigation.js';
 import {
   addProjectLanguageViaIpc,
   createProjectViaIpc,
@@ -2828,6 +2836,158 @@ test.describe('Components', () => {
     await mainWindow.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog.getByRole('link', { name: 'Home' })).toBeVisible();
   });
+
+  test('leaves the unsaved Component settings in the Project they were left in, while another Project holds the same Component', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // A second Project, named so the switcher between them is unambiguous.
+    const other = await createProjectViaIpc(mainWindow, {
+      name: 'Other Project',
+    });
+    const component = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition({ slug: 'headline', label: { en: 'Headline' } }),
+      ],
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        dynamicFieldDefinition({ ofComponents: [component.id] }),
+      ],
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Home' }),
+        sections: componentValue([
+          {
+            componentId: component.id,
+            values: { headline: stringValue({ en: 'Welcome' }) },
+          },
+        ]),
+      },
+    });
+    // The same Component in the other Project, id for id, which is what a
+    // Project built from a Contract holds. Core gives every Component it
+    // creates an id of its own, so the file is copied where Core keeps it.
+    const projects = join(testDataDirs(testInfo).dataDir, 'projects');
+    const copiedInto = join(projects, other.id, 'components', component.id);
+    mkdirSync(copiedInto, { recursive: true });
+    copyFileSync(
+      join(projects, project.id, 'components', component.id, 'component.json'),
+      join(copiedInto, 'component.json')
+    );
+
+    // The Teaser settings of the first Project keep what nobody saved, which
+    // is what following the dialog's link to an Entry does.
+    await navigateToComponent(mainWindow, {
+      projectId: project.id,
+      componentId: component.id,
+    });
+    const settings = mainWindow.getByRole('main');
+    await settings
+      .getByLabel('Component name', { exact: true })
+      .fill('Teaser block');
+    await addFieldDefinition(mainWindow, { label: 'Subline' });
+    await mainWindow.getByRole('button', { name: 'Save', exact: true }).click();
+    await mainWindow
+      .getByRole('dialog')
+      .getByRole('link', { name: 'Home' })
+      .click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(
+        `#/projects/${project.id}/collections/${collection.id}/[^/]+/update`
+      )
+    );
+
+    // Through the app into the other Project, which is the way somebody
+    // reaches the same Component while that draft is still kept.
+    await openComponentSettingsOf(mainWindow, {
+      from: 'Test Project',
+      to: 'Other Project',
+    });
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/${other.id}/components/${component.id}$`)
+    );
+
+    // They open on the Component as this Project holds it, under the stored
+    // name, without the field the other Project's draft added and with
+    // nothing left unsaved.
+    await expect(
+      settings.getByLabel('Component name', { exact: true })
+    ).toHaveValue('Teaser');
+    await expect(
+      mainWindow.getByRole('button', { name: 'Settings of the Subline field' })
+    ).toHaveCount(0);
+    await expect(
+      mainWindow.getByRole('button', { name: 'Save', exact: true })
+    ).toHaveAttribute('aria-disabled', 'true');
+
+    // And back in the Project the draft was left in, the same way, where it
+    // comes back as it was left: both changes there and Save to press.
+    await openComponentSettingsOf(mainWindow, {
+      from: 'Other Project',
+      to: 'Test Project',
+    });
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/${project.id}/components/${component.id}$`)
+    );
+    await expect(
+      settings.getByLabel('Component name', { exact: true })
+    ).toHaveValue('Teaser block');
+    await expect(
+      mainWindow.getByRole('button', { name: 'Settings of the Subline field' })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Save', exact: true })
+    ).toBeEnabled();
+
+    // Neither Project was written, so the draft is still a draft in both.
+    const storedHere = await readComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      id: component.id,
+    });
+    expect(storedHere.name).toEqual({ en: 'Teaser' });
+    expect(storedHere.fieldDefinitions.map((found) => found.slug)).toEqual([
+      'headline',
+    ]);
+    const storedThere = await readComponentViaIpc(mainWindow, {
+      projectId: other.id,
+      id: component.id,
+    });
+    expect(storedThere.name).toEqual({ en: 'Teaser' });
+    expect(storedThere.fieldDefinitions.map((found) => found.slug)).toEqual([
+      'headline',
+    ]);
+  });
+
+  /**
+   * Switch the window to another Project through the card's switcher and open
+   * the Teaser settings there, which is how somebody walks from one Project to
+   * the Component of the same id in the next.
+   *
+   * Through the app rather than by routing, because the way the suite arranges
+   * a route boots the window, and a boot keeps nothing.
+   */
+  async function openComponentSettingsOf(
+    mainWindow: Page,
+    projects: { from: string; to: string }
+  ): Promise<void> {
+    await projectCard(mainWindow)
+      .getByRole('button', { name: projects.from })
+      .click();
+    await mainWindow.getByRole('menuitem', { name: projects.to }).click();
+    await waitForProjectCard(mainWindow, projects.to);
+    await projectSidebar(mainWindow)
+      .getByRole('link', { name: 'Components' })
+      .click();
+    await mainPanel(mainWindow).getByRole('link', { name: 'Teaser' }).click();
+  }
 
   test('saves the Component on screen while another one holds unsaved settings', async ({
     mainWindow,
