@@ -4,13 +4,9 @@ import { parseIpcError } from '@root/src/shared/ipcError';
 
 import { type CoreErrorHandlers } from '@renderer/hooks/useAppMutation';
 import { coreErrorMessage } from '@renderer/lib/coreErrorText';
+import { syncConflictOf, type SyncConflict } from '@renderer/lib/syncRefusals';
 
-import {
-  type CoreErrorReason,
-  type CoreErrorType,
-  type DanglingReference,
-  type ReferenceComponentPathSegment,
-} from '@elek-io/core';
+import { type CoreErrorReason, type CoreErrorType } from '@elek-io/core';
 
 /**
  * Everything Desktop says about a synchronization that did not go through, and
@@ -25,8 +21,12 @@ import {
  * Every sentence is a message of the catalog, held as a `MessageDescriptor` so
  * a map at module scope is not read before a catalog is active, and rendered at
  * the moment it is shown: a refused sync through `syncRefusalSentence` below,
- * which picks the one sentence by the cause Core named and falls back to the
- * type through [`coreErrorText.ts`](./coreErrorText.ts).
+ * which picks the one sentence by the cause Core named, then by the kind of
+ * refusal [`syncRefusals.ts`](./syncRefusals.ts) reads off the cause, and falls
+ * back to the type through [`coreErrorText.ts`](./coreErrorText.ts).
+ *
+ * The words live here and the shapes Core names live beside them, in
+ * `syncRefusals.ts`, which holds no words at all.
  */
 
 /**
@@ -71,25 +71,28 @@ export const NOTHING_SYNCED = msg`Nothing was synced, and your changes stay on t
 export const NOTHING_SYNCED_TRY_AGAIN = msg`Nothing was synced, and your changes stay on this computer. Try again, and ask whoever set up this Project if it keeps failing.`;
 
 /**
- * Why a synchronization stopped, for a refusal that names no cause, per type.
+ * Why a synchronization stopped, for a refusal that names neither a cause nor a
+ * kind, per type.
  *
- * Each sentence names what stopped the sync and what to do next. The three
- * that name something leave out that nothing was synced, which the dialog says
- * once below the Entries it lists, and the one that can name nothing is that
- * fact itself, which is the slot below.
+ * Each sentence names what stopped the sync and what to do next. The two that
+ * name something leave out that nothing was synced, which the dialog says once
+ * below what it lists, and the two that can name nothing are that fact itself,
+ * which is the slot below.
  *
  * The types are Core's, read off its
  * [git-and-sync doc](../../../node_modules/@elek-io/core/docs/git-and-sync.md#errors-during-git-operations):
- * the integrity scan before the push raises `Conflict`, refused credentials
- * raise `Unauthorized`, and a git command that failed at all, most often a
- * repository nothing can reach, raises `Internal`. A `PreconditionFailed` is
- * the one type Core refuses with a cause, so the sentence per cause below
- * answers it, and the type's own slot is what a refusal that names none is left
- * with: that nothing was synced and to try again, since every cause the type
- * stands for would be a guess.
+ * the scan of the integrated tree before the push raises `Conflict`, refused
+ * credentials raise `Unauthorized`, and a git command that failed at all, most
+ * often a repository nothing can reach, raises `Internal`. Two of the types
+ * carry what stopped the sync beside themselves, so neither keeps a sentence of
+ * its own worth writing: a `PreconditionFailed` names a cause, which
+ * `SYNC_REFUSAL_CAUSES` words, and a `Conflict` names a kind of refusal by what
+ * it puts on its cause, which `SYNC_CONFLICTS` words. Their slots here are what
+ * a refusal naming neither is left with: that nothing was synced and to try
+ * again, since every cause or kind the type stands for would be a guess.
  */
 export const SYNC_REFUSALS: Record<SyncRefusalType, MessageDescriptor> = {
-  Conflict: msg`Each field below points at an Entry or an Asset that no longer exists, because it was deleted here or on another computer. Open each Entry, choose something else or empty the field, then sync again.`,
+  Conflict: NOTHING_SYNCED_TRY_AGAIN,
   PreconditionFailed: NOTHING_SYNCED_TRY_AGAIN,
   Unauthorized: msg`The Git repository refused access, so ask whoever set up this Project.`,
   Internal: msg`The Git repository could not be reached, so check your connection and try again.`,
@@ -150,6 +153,50 @@ export const SYNC_REFUSAL_CAUSES: SyncRefusalCauses = {
 };
 
 /**
+ * A sentence per kind of refusal Core's scan names, which is the shape of the
+ * map below.
+ *
+ * Named, so the type check says which kind has no sentence yet rather than only
+ * that a mapped type was not satisfied.
+ */
+export type SyncConflictSentences = Record<
+  SyncConflict['kind'],
+  MessageDescriptor
+>;
+
+/**
+ * Why a synchronization stopped, per kind of refusal Core's scan of the
+ * integrated tree raises.
+ *
+ * Core refuses a sync with one `Conflict` whatever it found, and names which of
+ * the eight things it checks for only by the shape it puts on the cause, which
+ * [`syncRefusals.ts`](./syncRefusals.ts) reads. So the one sentence the dialog
+ * leads with comes from here, and it says what the merge left behind and what
+ * to do about it, from Core's own
+ * [steps of a sync](../../../node_modules/@elek-io/core/docs/git-and-sync.md#synchronizing).
+ *
+ * Each one is worded for the editor in front of it rather than for whoever set
+ * the Project up. Three of them are nobody's to fix in elek.io Desktop, because
+ * it opens neither a file it cannot read nor a website, so those say whom to
+ * ask, and the rest name the next step in the app. None of them says that
+ * nothing was synced, which the dialog says once below what it lists.
+ *
+ * The map is typed against the readers' own list of kinds, so a kind added
+ * there fails the type check here until it has a sentence of its own.
+ */
+export const SYNC_CONFLICTS: SyncConflictSentences = {
+  unreadable: msg`The files below can't be read any more, because the same file was changed here and on another computer. Ask whoever set up this Project.`,
+  dangling_references: msg`Each field below points at an Entry or an Asset that no longer exists, because it was deleted here or on another computer. Open each Entry, choose something else or empty the field, then sync again.`,
+  mapping_rows: msg`The websites below are set to fill something they no longer ask for, because the Project and the website changed apart. Ask whoever set up this Project.`,
+  crowded_single_entries: msg`The Entries below ended up in a Collection that holds one Entry only, because they were added here and on another computer. Delete all but one, then sync again.`,
+  unique_values: msg`The Entries below hold one Value in a field that has to differ in each, because they were changed here and on another computer. Open each and change all but one, then sync again.`,
+  missing_components: msg`Each field below points at a Component that is no longer in this Project, because it was deleted here or on another computer. Open each and take that Component off the field, then sync again.`,
+  component_rings: msg`The Components below hold each other in a ring, so each of them would contain itself. Open one of them and take the Component it holds off its field, then sync again.`,
+  shared_slugs: msg`The Collections or Components below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.`,
+  shared_names: msg`The websites below ended up under one name, because each was added here and on another computer. Ask whoever set up this Project.`,
+};
+
+/**
  * The same sentences by the cause's name as it arrives, which is a string.
  *
  * A `Map` rather than an index into the record above, so a name that happens
@@ -162,36 +209,52 @@ const SENTENCE_BY_CAUSE = new Map<string, MessageDescriptor>(
   Object.entries(SYNC_REFUSAL_CAUSES)
 );
 
-/** The one sentence a refused synchronization leads with. */
+/** The one sentence a refused synchronization leads with, and what it is about. */
 export interface SyncRefusalSentence {
   /** What stopped the sync and what to do next, in the words of the catalog. */
   text: string;
   /**
    * Whether that sentence already says that nothing was synced, which is what
-   * a refusal naming no cause leads with, so the dialog does not say it twice.
+   * a refusal naming neither a cause nor a kind leads with, so the dialog does
+   * not say it twice.
    */
   saysNothingWasSynced: boolean;
+  /**
+   * The kind of refusal the sentence is about, with what Core named, or
+   * `undefined` for a refusal that names none. Read here rather than in the
+   * dialog, so the sentence and the list below it cannot disagree about which
+   * refusal this is.
+   */
+  conflict: SyncConflict | undefined;
 }
 
 /**
- * What a refused synchronization says: the cause Core named, or, where it named
- * none and for a cause this build has no sentence for, that nothing was synced
- * and to try again.
+ * What a refused synchronization says: the cause Core named, the kind of
+ * refusal it put on the cause, or, where it named neither and for a cause or a
+ * kind this build has no sentence for, that nothing was synced and to try
+ * again.
  *
  * The cause is looked up rather than taken as a key, so a value a newer Core
  * names falls back the same way a refusal without one does, which is the one
- * answer that stays true whatever stopped it.
+ * answer that stays true whatever stopped it. A kind falls back the same way,
+ * since a `Conflict` whose cause no reader matches is a refusal this build
+ * cannot tell apart.
  */
 export function syncRefusalSentence(error: unknown): SyncRefusalSentence {
   const { type, reason } = parseIpcError(error);
   const cause =
     reason === undefined ? undefined : SENTENCE_BY_CAUSE.get(reason);
+  const conflict = cause === undefined ? syncConflictOf(error) : undefined;
   const message =
-    cause ?? coreErrorMessage(type, SYNC_REFUSALS, NOTHING_SYNCED_TRY_AGAIN);
+    cause ??
+    (conflict === undefined
+      ? coreErrorMessage(type, SYNC_REFUSALS, NOTHING_SYNCED_TRY_AGAIN)
+      : SYNC_CONFLICTS[conflict.kind]);
 
   return {
     text: i18n._(message),
     saysNothingWasSynced: message === NOTHING_SYNCED_TRY_AGAIN,
+    conflict,
   };
 }
 
@@ -210,104 +273,6 @@ export function syncRefusalHandlers(
   }
 
   return handlers;
-}
-
-/**
- * One reference a sync would have integrated whose target is gone.
- *
- * Deliberately narrower than Core's `DanglingReference`, which also carries
- * which carrier held the id, every hop of the chain down to the field and what
- * the missing target was. The dialog names the Entry to open and the field
- * inside it, so it reads those and the one hop that says where the field is
- * defined.
- */
-export interface SyncConflictReference {
-  collectionId: string;
-  entryId: string;
-  fieldSlug: string;
-  /**
-   * The Component whose own field definitions hold the field, or `null` where
-   * the field is one of the Collection's own.
-   */
-  componentId: string | null;
-}
-
-/**
- * The Component a reference's chain of hops ends in, or `null` for a field the
- * Collection itself defines.
- *
- * Core walks a reference inside a `dynamic` field as a chain of hops, each
- * naming the Component of the item it stepped into. Only the last one defines
- * the leaf field, so only the last one's Component carries its label.
- */
-function innermostComponentId(componentPath: unknown): string | null {
-  if (Array.isArray(componentPath) === false) {
-    return null;
-  }
-
-  const innermost: unknown = (componentPath as unknown[]).at(-1);
-
-  if (typeof innermost !== 'object' || innermost === null) {
-    return null;
-  }
-
-  const { componentId } = innermost as Partial<
-    Record<keyof ReferenceComponentPathSegment, unknown>
-  >;
-
-  return typeof componentId === 'string' ? componentId : null;
-}
-
-/**
- * The references behind a sync Core refused with a `Conflict`, or an empty list
- * when the error carries none.
- *
- * Core attaches its `DanglingReference[]` as the cause of that `Conflict`, one
- * record per broken reference, and `shared/ipcError.ts` forwards an array cause
- * of plain objects as it is. Every other error answers an empty list, so the
- * dialog shows its sentence alone rather than an empty list under it.
- *
- * Two records can name the same field of the same Entry, once per carrier Core
- * found the id in and once per item of a Component that holds it, so the list
- * is deduplicated: the dialog offers one way into each field rather than one
- * per broken id. A leaf slug two Components both define stays two rows, since
- * each is named by its own Component's label.
- */
-export function syncConflictReferencesOf(
-  error: unknown
-): SyncConflictReference[] {
-  const { cause } = parseIpcError(error);
-
-  if (Array.isArray(cause) === false) {
-    return [];
-  }
-
-  const references: SyncConflictReference[] = [];
-  const seen = new Set<string>();
-
-  for (const candidate of cause as unknown[]) {
-    if (typeof candidate !== 'object' || candidate === null) {
-      continue;
-    }
-    const { collectionId, entryId, fieldSlug, componentPath } =
-      candidate as Partial<Record<keyof DanglingReference, unknown>>;
-    if (
-      typeof collectionId !== 'string' ||
-      typeof entryId !== 'string' ||
-      typeof fieldSlug !== 'string'
-    ) {
-      continue;
-    }
-    const componentId = innermostComponentId(componentPath);
-    const key = `${collectionId}/${entryId}/${componentId ?? ''}/${fieldSlug}`;
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    references.push({ collectionId, entryId, fieldSlug, componentId });
-  }
-
-  return references;
 }
 
 /**

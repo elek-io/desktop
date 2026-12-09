@@ -1,7 +1,8 @@
 import { i18n } from '@lingui/core';
+import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
-import { type ReactElement } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 
 import { entryTitle } from '@renderer/components/fields/entry-title';
 import { Button } from '@renderer/components/ui/button';
@@ -18,18 +19,19 @@ import {
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueriesNoError } from '@renderer/hooks/useQueriesNoError';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
+import { NOTHING_SYNCED, syncRefusalSentence } from '@renderer/lib/sync';
 import {
-  NOTHING_SYNCED,
-  syncConflictReferencesOf,
-  syncRefusalSentence,
+  type SyncConflict,
   type SyncConflictReference,
-} from '@renderer/lib/sync';
+} from '@renderer/lib/syncRefusals';
 import { queryOptions } from '@renderer/queries';
 
 import {
   flattenFieldDefinitions,
   type Collection,
   type Component,
+  type FieldDefinition,
+  type ObjectType,
 } from '@elek-io/core';
 
 /**
@@ -38,13 +40,21 @@ import {
  * It answers a sync the editor started while focus was still on Sync, which is
  * where ci puts a failure somebody is waiting for, and Show why in the Project
  * card reopens it afterwards. One sentence says the one thing that stopped the
- * sync and what to do next, each Entry Core named is a link with the field
- * inside it, and one line says that nothing was synced, which holds because
- * Core pushes nothing until every step before it went through.
+ * sync and what to do next, below it stands every object Core named, and one
+ * line says that nothing was synced, which holds because Core pushes nothing
+ * until every step before it went through.
  *
- * A refusal Core named no cause for leads with that same fact instead, since
- * there is nothing else true to say about what stopped it, and with the one
- * next step left. It stands once then rather than twice.
+ * What stands below the sentence is one of three lists, by what Core refused
+ * over: the Entries to open, the Collections and Components whose settings to
+ * open, or rows the editor cannot open at all, which are the files Desktop
+ * cannot read and the Project's websites. Each object is named the way every
+ * other screen names it, never by the ids Core sent, and where two of them
+ * share that name the moment it was added tells them apart.
+ *
+ * A refusal Core named neither a cause nor a kind for leads with the fact that
+ * nothing was synced instead, since there is nothing else true to say about
+ * what stopped it, and with the one next step left. It stands once then rather
+ * than twice.
  *
  * It never shows Core's error type, the cause's own name, Core's own message or
  * what git wrote, since a Git repository's address can carry a credential, see
@@ -60,18 +70,17 @@ export function SyncDialog({
   /** The refusal the dialog is about, held by the Project card. */
   error: unknown;
 }): ReactElement {
-  const { text, saysNothingWasSynced } = syncRefusalSentence(error);
-  const references = syncConflictReferencesOf(error);
-  // Nothing to put below the sentence where Core named no Entry and the
+  const { text, saysNothingWasSynced, conflict } = syncRefusalSentence(error);
+  // Nothing to put below the sentence where Core named no object and the
   // sentence already says what the line below the others says.
-  const hasBody = references.length > 0 || saysNothingWasSynced === false;
+  const hasBody = conflict !== undefined || saysNothingWasSynced === false;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/*
         An alert dialog, because it answers something the editor just started
         and is waiting for, which is what ci draws it as. It keeps the dialog
-        shell rather than the alert dialog's, since its list of Entries is as
+        shell rather than the alert dialog's, since its list of objects is as
         long as Core makes it and so needs a body that scrolls.
       */}
       <DialogContent role="alertdialog" className="sm:max-w-xl">
@@ -80,10 +89,10 @@ export function SyncDialog({
             <Trans>Sync failed</Trans>
           </DialogTitle>
           {/*
-            The cause Core named, or what a refusal that names none is left
-            with. The dialog opens from the mutation's `handled` map alone,
-            which `SYNC_REFUSAL_TYPES` fills, and every other type reaches the
-            error screen instead.
+            The cause or the kind Core named, or what a refusal that names
+            neither is left with. The dialog opens from the mutation's
+            `handled` map alone, which `SYNC_REFUSAL_TYPES` fills, and every
+            other type reaches the error screen instead.
           */}
           <DialogDescription>{text}</DialogDescription>
         </DialogHeader>
@@ -91,8 +100,8 @@ export function SyncDialog({
         {hasBody === false ? null : (
           <DialogBody>
             <div className="grid gap-3">
-              {references.length === 0 ? null : (
-                <SyncConflictList references={references} />
+              {conflict === undefined ? null : (
+                <WhatCoreNamed conflict={conflict} />
               )}
 
               {saysNothingWasSynced ? null : (
@@ -112,6 +121,585 @@ export function SyncDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * Everything Core named, as the one list the kind of refusal asks for.
+ *
+ * Which list a kind takes follows what the editor does with it: an Entry is
+ * opened where its Values are, a Collection and a Component in their settings,
+ * and neither a file Desktop cannot read nor a website can be opened at all.
+ */
+function WhatCoreNamed({ conflict }: { conflict: SyncConflict }): ReactElement {
+  switch (conflict.kind) {
+    case 'dangling_references':
+      return <SyncConflictList references={conflict.references} />;
+    case 'crowded_single_entries':
+      return (
+        <RefusedEntryList
+          rows={conflict.collections.flatMap((crowded) =>
+            crowded.entryIds.map((entryId) => ({
+              collectionId: crowded.collectionId,
+              entryId,
+              shared: null,
+            }))
+          )}
+        />
+      );
+    case 'unique_values':
+      return (
+        <RefusedEntryList
+          rows={conflict.collisions.flatMap((collision) =>
+            collision.entryIds.map((entryId) => ({
+              collectionId: collision.collectionId,
+              entryId,
+              shared: {
+                fieldDefinitionId: collision.fieldDefinitionId,
+                value: collision.value,
+              },
+            }))
+          )}
+        />
+      );
+    case 'missing_components':
+      return (
+        <RefusedSettingsList
+          rows={conflict.fields.map((field) => ({
+            objectType: field.objectType,
+            id: field.id,
+            shared: { fieldDefinitionId: field.fieldDefinitionId },
+          }))}
+        />
+      );
+    case 'component_rings':
+      return (
+        <RefusedSettingsList
+          rows={conflict.rings.flatMap((ring) =>
+            ring.map((id) => ({
+              objectType: 'component' as const,
+              id,
+              shared: null,
+            }))
+          )}
+        />
+      );
+    case 'shared_slugs':
+      return (
+        <RefusedSettingsList
+          rows={conflict.groups.flatMap((group) =>
+            group.ids.map((id) => ({
+              objectType: group.objectType,
+              id,
+              shared: 'slug' as const,
+            }))
+          )}
+        />
+      );
+    case 'unreadable':
+      return <UnreadableKindList objectTypes={conflict.objects} />;
+    // Both of these are a website's own to fix: one is set to fill something
+    // its theme no longer asks for, and two of them carry one name.
+    case 'mapping_rows':
+    case 'shared_names':
+      return <WebsiteList websiteIds={conflict.websiteIds} />;
+  }
+}
+
+/** The rows a refusal names, in the ruled list ci draws a list as. */
+function RefusalList({ children }: { children: ReactNode }): ReactElement {
+  return <ul className="grid border-t">{children}</ul>;
+}
+
+/**
+ * One row: what Core named on the left, what tells it from a row of the same
+ * name after it, and what the refusal is about on the right.
+ *
+ * The moment the object was added stands beside its name only where another
+ * row carries that same name, which is what two Collections added under one
+ * slug on two computers usually leave: the slug is taken from the name, so the
+ * two names are the same as well.
+ */
+function RefusalRow({
+  name,
+  added,
+  beside,
+}: {
+  /** The object by its own name, as a link where Desktop opens it. */
+  name: ReactNode;
+  /** When it was added, where its name alone would not tell it apart. */
+  added?: string | undefined;
+  /** What the refusal is about, such as the Value two Entries share. */
+  beside?: ReactNode;
+}): ReactElement {
+  return (
+    <li className="flex min-h-9 items-center gap-3 border-b py-1">
+      {name}
+      {added === undefined ? null : (
+        <span className="shrink-0 text-small text-muted-foreground">
+          {added}
+        </span>
+      )}
+      {beside === undefined ? null : (
+        <span className="ml-auto flex shrink-0 items-center gap-3 text-muted-foreground">
+          {beside}
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** The word a row still being read stands as, so no row ever shows an id. */
+function BeingRead({ children }: { children: ReactNode }): ReactElement {
+  return <span className="text-muted-foreground">{children}</span>;
+}
+
+/**
+ * Which of the names a list holds is carried by more than one row.
+ *
+ * What tells two rows apart is added only where it is needed, so a list whose
+ * names already differ reads as the names alone.
+ */
+function namesSharedIn(names: (string | undefined)[]): Set<string> {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+
+  for (const name of names) {
+    if (name === undefined) {
+      continue;
+    }
+    if (seen.has(name)) {
+      shared.add(name);
+    }
+    seen.add(name);
+  }
+
+  return shared;
+}
+
+/**
+ * When an object was added, where its own name would not tell it from another
+ * row of the same list.
+ *
+ * `undefined` where no other row carries that name, so a list whose names
+ * already differ reads as the names alone.
+ */
+function addedWhen({
+  created,
+  isNameShared,
+  formatDatetime,
+}: {
+  created: string;
+  isNameShared: boolean;
+  formatDatetime: ReturnType<typeof useProject>['formatDatetime'];
+}): string | undefined {
+  if (isNameShared === false) {
+    return undefined;
+  }
+
+  const when = formatDatetime({ datetime: created }).absolute;
+
+  return t`added ${when}`;
+}
+
+/** One row of the Entries a refusal named, before they have been read. */
+interface EntryRow {
+  collectionId: string;
+  entryId: string;
+  /**
+   * The Value every Entry of this row's group holds in one unique field, with
+   * the field it is in, or `null` where the refusal is about the Entries
+   * themselves.
+   */
+  shared: { fieldDefinitionId: string; value: string } | null;
+}
+
+/**
+ * The Entries Core named, each a link by its own title, with the Value they
+ * share beside it where a unique field is what stopped the sync.
+ *
+ * Each Entry and each Collection is read by its id rather than taken from a
+ * list the screen behind this dialog already read: a refused sync has already
+ * integrated what it pulled, so an Entry that arrived with it is in the Project
+ * while no list in the cache holds it yet.
+ *
+ * The Value is shown because it is the one fact the editor changes to get past
+ * the refusal. It reaches no log, no Details and no Copy details, which carry
+ * no cause at all, see contributing/error-handling.md.
+ */
+function RefusedEntryList({ rows }: { rows: EntryRow[] }): ReactElement {
+  const {
+    projectId,
+    translateContent,
+    formatDatetime,
+    userQuery: { data: user },
+  } = useProject();
+  const collectionIds = [...new Set(rows.map((row) => row.collectionId))];
+  const collectionQueries = useQueriesNoError(
+    collectionIds.map((id) => queryOptions.collections.read({ projectId, id }))
+  );
+  const entryQueries = useQueriesNoError(
+    rows.map((row) =>
+      queryOptions.entries.read({
+        projectId,
+        collectionId: row.collectionId,
+        id: row.entryId,
+      })
+    )
+  );
+  const collectionOf = (row: EntryRow): Collection | undefined => {
+    const query = collectionQueries[collectionIds.indexOf(row.collectionId)];
+
+    return query === undefined || query.isPending ? undefined : query.data;
+  };
+  const titles = rows.map((row, index) => {
+    const collection = collectionOf(row);
+    const query = entryQueries[index];
+    const entry =
+      query === undefined || query.isPending ? undefined : query.data;
+
+    return entry === undefined ||
+      collection === undefined ||
+      user === null ||
+      user === undefined
+      ? undefined
+      : {
+          text: entryTitle({ entry, collection, language: user.language }),
+          entry,
+        };
+  });
+  const shared = namesSharedIn(titles.map((title) => title?.text));
+
+  return (
+    <RefusalList>
+      {rows.map((row, index) => {
+        const title = titles[index];
+        const collection = collectionOf(row);
+        const fieldDefinition =
+          row.shared === null || collection === undefined
+            ? undefined
+            : flattenFieldDefinitions(collection.fieldDefinitions).find(
+                (candidate) => candidate.id === row.shared?.fieldDefinitionId
+              );
+
+        return (
+          <RefusalRow
+            key={`${row.collectionId}/${row.entryId}`}
+            name={
+              title === undefined ? (
+                <BeingRead>
+                  <Trans>Reading this Entry</Trans>
+                </BeingRead>
+              ) : (
+                <Link
+                  to="/projects/$projectId/collections/$collectionId/$entryId/update"
+                  params={{
+                    projectId,
+                    collectionId: row.collectionId,
+                    entryId: row.entryId,
+                  }}
+                  className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
+                >
+                  {title.text}
+                </Link>
+              )
+            }
+            added={
+              title === undefined
+                ? undefined
+                : addedWhen({
+                    created: title.entry.created,
+                    isNameShared: shared.has(title.text),
+                    formatDatetime,
+                  })
+            }
+            {...(row.shared === null
+              ? {}
+              : {
+                  beside: (
+                    <>
+                      <span className="text-small">
+                        {fieldLabel({
+                          fieldDefinition,
+                          translateContent,
+                        })}
+                      </span>
+                      <span className="max-w-48 truncate text-foreground">
+                        {row.shared.value}
+                      </span>
+                    </>
+                  ),
+                })}
+          />
+        );
+      })}
+    </RefusalList>
+  );
+}
+
+/** One row of the Collections and Components a refusal named. */
+interface SettingsRow {
+  objectType: 'collection' | 'component';
+  id: string;
+  /**
+   * What the row says on the right: the slug the rows of a group share, the
+   * field the refusal is about, or nothing where it is about the object itself.
+   */
+  shared: 'slug' | { fieldDefinitionId: string } | null;
+}
+
+/**
+ * The Collections and Components Core named, each a link into its own settings,
+ * with the slug they share or the field the refusal is about beside it.
+ *
+ * Read by id for the same reason the Entries are: what a refused sync pulled is
+ * already in the Project while the lists in the cache are still the ones the
+ * screen behind the dialog read.
+ */
+function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
+  const { projectId, translateContent, formatDatetime } = useProject();
+  const collectionIds = rows
+    .filter((row) => row.objectType === 'collection')
+    .map((row) => row.id);
+  const componentIds = rows
+    .filter((row) => row.objectType === 'component')
+    .map((row) => row.id);
+  const collectionQueries = useQueriesNoError(
+    collectionIds.map((id) => queryOptions.collections.read({ projectId, id }))
+  );
+  const componentQueries = useQueriesNoError(
+    componentIds.map((id) => queryOptions.components.read({ projectId, id }))
+  );
+  const read = (row: SettingsRow): Collection | Component | undefined => {
+    const query =
+      row.objectType === 'collection'
+        ? collectionQueries[collectionIds.indexOf(row.id)]
+        : componentQueries[componentIds.indexOf(row.id)];
+
+    return query === undefined || query.isPending ? undefined : query.data;
+  };
+  // A Collection is named by its plural, which is what every list of them
+  // shows, and a Component by its one name.
+  const nameOf = (row: SettingsRow): string | undefined => {
+    const object = read(row);
+
+    if (object === undefined) {
+      return undefined;
+    }
+
+    return object.objectType === 'collection'
+      ? translateContent({
+          key: 'collection.name.plural',
+          record: object.name.plural,
+        })
+      : translateContent({ key: 'component.name', record: object.name });
+  };
+  const names = rows.map(nameOf);
+  const shared = namesSharedIn(names);
+
+  return (
+    <RefusalList>
+      {rows.map((row, index) => {
+        const object = read(row);
+        const name = names[index];
+        const field =
+          row.shared === null || row.shared === 'slug' ? null : row.shared;
+        const fieldDefinition =
+          object === undefined || field === null
+            ? undefined
+            : flattenFieldDefinitions(object.fieldDefinitions).find(
+                (candidate) => candidate.id === field.fieldDefinitionId
+              );
+
+        return (
+          <RefusalRow
+            key={`${row.objectType}/${row.id}`}
+            name={
+              name === undefined ? (
+                <BeingRead>
+                  {row.objectType === 'collection' ? (
+                    <Trans>Reading this Collection</Trans>
+                  ) : (
+                    <Trans>Reading this Component</Trans>
+                  )}
+                </BeingRead>
+              ) : row.objectType === 'collection' ? (
+                <Link
+                  to="/projects/$projectId/collections/$collectionId/update"
+                  params={{ projectId, collectionId: row.id }}
+                  className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
+                >
+                  {name}
+                </Link>
+              ) : (
+                <Link
+                  to="/projects/$projectId/components/$componentId"
+                  params={{ projectId, componentId: row.id }}
+                  className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
+                >
+                  {name}
+                </Link>
+              )
+            }
+            added={
+              object === undefined || name === undefined
+                ? undefined
+                : addedWhen({
+                    created: object.created,
+                    isNameShared: shared.has(name),
+                    formatDatetime,
+                  })
+            }
+            {...(row.shared === null
+              ? {}
+              : {
+                  beside:
+                    row.shared === 'slug' ? (
+                      object === undefined ? null : (
+                        <span className="text-foreground">
+                          {object.objectType === 'collection'
+                            ? object.slug.plural
+                            : object.slug}
+                        </span>
+                      )
+                    ) : (
+                      <span className="text-small">
+                        {fieldLabel({ fieldDefinition, translateContent })}
+                      </span>
+                    ),
+                })}
+          />
+        );
+      })}
+    </RefusalList>
+  );
+}
+
+/**
+ * The kinds of file Core cannot read, each named once.
+ *
+ * Nothing but the kind is shown: Core sends the object's id, the error reading
+ * it raised and that error's own message, and a file nothing can read has no
+ * name to be shown under. Which kinds they are is what the editor passes on to
+ * whoever set the Project up, which the sentence above asks them to.
+ */
+function UnreadableKindList({
+  objectTypes,
+}: {
+  objectTypes: ObjectType[];
+}): ReactElement {
+  return (
+    <RefusalList>
+      {[...new Set(objectTypes)].map((objectType) => (
+        <RefusalRow key={objectType} name={unreadableKind(objectType)} />
+      ))}
+    </RefusalList>
+  );
+}
+
+/**
+ * The websites Core named, each by the name it was given.
+ *
+ * ci's rule for a website is its own name, such as autohaus-ebersfelde.de,
+ * rather than "the website", which is why the Project's websites are read for
+ * this list. None of them is a link: elek.io Desktop has no screen for a
+ * website, so there is nothing to open, and the sentence above says whom to
+ * ask instead.
+ */
+function WebsiteList({ websiteIds }: { websiteIds: string[] }): ReactElement {
+  const { projectId, formatDatetime } = useProject();
+  const { data: websites, isPending } = useQueryNoError(
+    queryOptions.destinations.list({ projectId, limit: 0 })
+  );
+  const found = websiteIds.map((id) =>
+    isPending
+      ? undefined
+      : websites.list.find((candidate) => candidate.id === id)
+  );
+  const shared = namesSharedIn(found.map((website) => website?.name));
+
+  return (
+    <RefusalList>
+      {websiteIds.map((id, index) => {
+        const website = found[index];
+
+        return (
+          <RefusalRow
+            key={id}
+            name={
+              website === undefined ? (
+                <BeingRead>
+                  <Trans>Reading this website</Trans>
+                </BeingRead>
+              ) : (
+                <span className="truncate">{website.name}</span>
+              )
+            }
+            added={
+              website === undefined
+                ? undefined
+                : addedWhen({
+                    created: website.created,
+                    isNameShared: shared.has(website.name),
+                    formatDatetime,
+                  })
+            }
+          />
+        );
+      })}
+    </RefusalList>
+  );
+}
+
+/**
+ * What one kind of object Core cannot read is called, in the words the rest of
+ * the app uses for it.
+ *
+ * Exhaustive over Core's own list, so a kind of object a Core release adds
+ * fails the type check here until it has a word. A sync names six of the eight:
+ * the Project's own file is read before anything else and a Value is part of an
+ * Entry, so neither can be the file a sync stopped on, and each still carries a
+ * word rather than a case that cannot happen.
+ */
+function unreadableKind(objectType: ObjectType): string {
+  switch (objectType) {
+    case 'project':
+      return t`This Project's own settings`;
+    case 'collection':
+      return t`A Collection`;
+    case 'component':
+      return t`A Component`;
+    case 'entry':
+      return t`An Entry`;
+    case 'asset':
+      return t`An Asset`;
+    case 'value':
+      return t`A Value`;
+    case 'destination':
+      return t`A website`;
+    case 'contract':
+      return t`What a website needs`;
+  }
+}
+
+/**
+ * The field a refusal is about, by the label somebody gave it.
+ *
+ * It falls back to nothing rather than to an id, because a field definition the
+ * object no longer holds has no label and its id is not for an editor to read.
+ */
+function fieldLabel({
+  fieldDefinition,
+  translateContent,
+}: {
+  fieldDefinition: FieldDefinition | undefined;
+  translateContent: ReturnType<typeof useProject>['translateContent'];
+}): string {
+  return fieldDefinition === undefined
+    ? ''
+    : translateContent({
+        key: 'fieldDefinition.label',
+        record: fieldDefinition.label,
+      });
 }
 
 /**
@@ -168,7 +756,7 @@ function SyncConflictList({
         );
 
   return (
-    <ul className="grid border-t">
+    <RefusalList>
       {references.map((reference, index) => {
         const collection = collectionOf(reference);
         const entryQuery = entryQueries[index];
@@ -215,33 +803,31 @@ function SyncConflictList({
             : entryTitle({ entry, collection, language: user.language });
 
         return (
-          <li
+          <RefusalRow
             key={`${reference.entryId}/${reference.componentId ?? ''}/${reference.fieldSlug}`}
-            className="flex min-h-9 items-center gap-3 border-b py-1"
-          >
-            {title === undefined ? (
-              <span className="text-muted-foreground">
-                <Trans>Reading this Entry</Trans>
-              </span>
-            ) : (
-              <Link
-                to="/projects/$projectId/collections/$collectionId/$entryId/update"
-                params={{
-                  projectId,
-                  collectionId: reference.collectionId,
-                  entryId: reference.entryId,
-                }}
-                className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
-              >
-                {title}
-              </Link>
-            )}
-            <span className="ml-auto shrink-0 text-muted-foreground">
-              {field}
-            </span>
-          </li>
+            name={
+              title === undefined ? (
+                <BeingRead>
+                  <Trans>Reading this Entry</Trans>
+                </BeingRead>
+              ) : (
+                <Link
+                  to="/projects/$projectId/collections/$collectionId/$entryId/update"
+                  params={{
+                    projectId,
+                    collectionId: reference.collectionId,
+                    entryId: reference.entryId,
+                  }}
+                  className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
+                >
+                  {title}
+                </Link>
+              )
+            }
+            beside={field}
+          />
         );
       })}
-    </ul>
+    </RefusalList>
   );
 }

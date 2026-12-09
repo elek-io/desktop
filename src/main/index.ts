@@ -870,6 +870,7 @@ class Main {
         core.components.resolveComponentId.bind(core.components),
       'core:components:update': core.components.update.bind(core.components),
       'core:components:delete': core.components.delete.bind(core.components),
+      'core:destinations:list': core.destinations.list.bind(core.destinations),
       'core:entries:count': core.entries.count.bind(core.entries),
       'core:entries:list': core.entries.list.bind(core.entries),
       'core:entries:create': core.entries.create.bind(core.entries),

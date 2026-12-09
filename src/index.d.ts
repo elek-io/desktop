@@ -124,6 +124,15 @@ declare global {
         update: ElekIoCore['components']['update'];
         delete: ElekIoCore['components']['delete'];
       };
+      destinations: {
+        /**
+         * The websites of a Project, which is the one kind of Destination
+         * there is. Nothing in the app adds or changes one yet, so this lists
+         * them to name each by the name it was given, see
+         * `renderer/components/sync-dialog.tsx`.
+         */
+        list: ElekIoCore['destinations']['list'];
+      };
       entries: {
         count: ElekIoCore['entries']['count'];
         list: ElekIoCore['entries']['list'];

@@ -156,6 +156,10 @@ const ipc: ContextBridgeApi = {
       delete: async (...args) =>
         ipcRenderer.invoke('core:components:delete', ...args),
     },
+    destinations: {
+      list: async (...args) =>
+        ipcRenderer.invoke('core:destinations:list', ...args),
+    },
     entries: {
       count: async (...args) =>
         ipcRenderer.invoke('core:entries:count', ...args),
