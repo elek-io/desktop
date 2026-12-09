@@ -20,12 +20,15 @@ test.describe('Empty states', () => {
   test('renders each area empty state when its total is zero', async ({
     mainWindow,
   }) => {
+    // A User first, since a start without one opens the First start screen
+    // rather than the Projects list.
+    await setUserViaIpc(mainWindow);
+
     // 1. Fresh app: the Projects list is empty.
     await verifyCurrentRouteHash(mainWindow, '#/projects');
     await expect(mainWindow.getByText('No Projects yet')).toBeVisible();
 
     // 2. A project with no Assets shows the Assets empty state.
-    await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);
     await navigateToAssets(mainWindow, project.id);
     await expect(mainWindow.getByText('No Assets yet')).toBeVisible();

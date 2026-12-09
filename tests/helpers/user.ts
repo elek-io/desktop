@@ -2,18 +2,24 @@ import { expect, type Page } from '@playwright/test';
 
 import type { SetUserProps, User } from '@elek-io/core';
 
-import { navigate } from './navigation.js';
+import { navigate, reloadWindow } from './navigation.js';
 
 // SetUserProps is a local | cloud union. The tests only ever set a local User,
 // so overrides target that branch to keep the userType discriminant intact.
 type LocalUserProps = Extract<SetUserProps, { userType: 'local' }>;
 
 /**
- * Set a local User over IPC.
+ * Set a local User over IPC and wait until the renderer has it.
  *
  * Core stamps the git author from the current User, so a User must exist
  * before any write. This talks to `window.ipc` directly through
  * `page.evaluate`, which runs in the renderer where the bridge is exposed.
+ *
+ * The renderer reads the User once per document load and keeps it
+ * (`staleTime: Infinity`), and nothing announces a User set from outside it,
+ * so the next load is what brings it in. Without the reload below the
+ * renderer keeps the `null` it read at launch, and the First start redirect
+ * takes the app to the welcome screen in the middle of a test.
  */
 export async function setUserViaIpc(
   page: Page,
@@ -34,7 +40,15 @@ export async function setUserViaIpc(
     ...overrides,
   };
 
-  return page.evaluate(async (user) => window.ipc.core.user.set(user), props);
+  const user = await page.evaluate(
+    async (props) => window.ipc.core.user.set(props),
+    props
+  );
+
+  await reloadWindow(page);
+  await waitForUserLoaded(page, props.name);
+
+  return user;
 }
 
 /** Route to the User profile page and confirm the app rendered there. */
