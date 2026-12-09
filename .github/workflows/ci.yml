@@ -31,11 +31,16 @@ jobs:
       fail-fast: false
       matrix:
         # Mirrors the platforms and Node.js version @elek-io/core tests on.
-        # Each platform runs as many tests at once as its own runner takes
-        # before the suite stops getting faster, measured count after count on
-        # the same runner in run 48226249531 on 2026-12-09. macos-15 takes one,
-        # where a second app about doubles how long every test takes. How to
-        # measure a runner again is in contributing/testing.md
+        # Each platform runs the lowest count within a tenth of its own
+        # fastest, with every count a test could not hold left out, measured
+        # count after count on the same runner in run 48226249531 on
+        # 2026-12-09. A count a few percent faster sits inside the runner's own
+        # swing, and fewer apps load it less. So at every platform a higher
+        # count ran faster than the one set here: windows-2025 ran three in 27
+        # minutes against two in 31, and kept window.spec.ts:78 red there.
+        # macos-15 takes one, where a second app about doubles how long every
+        # test takes. How to measure a runner again is in
+        # contributing/testing.md
         include:
           - platform: ubuntu-24.04
             workers: 3
