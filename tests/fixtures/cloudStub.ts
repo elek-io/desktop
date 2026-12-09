@@ -15,7 +15,7 @@ import { test as base } from './electronApp.js';
 /** Where Core sends a report, appended to its Cloud URL. */
 const REPORT_PATH = '/management/v1/reports';
 
-/** Where Core reaches the account, see Core's docs/cloud-account.md. */
+/** Where Core reaches the account, see `cloud.account` in Core's types. */
 const ACCOUNT_PATHS = {
   signUp: '/api/auth/sign-up/email',
   signIn: '/api/auth/sign-in/email',
@@ -23,7 +23,7 @@ const ACCOUNT_PATHS = {
   session: '/api/auth/get-session',
 } as const;
 
-/** The header a session's token arrives in, see Core's docs/cloud-account.md. */
+/** The header a session's token arrives in, see `cloud.account` in Core's types. */
 const TOKEN_HEADER = 'set-auth-token';
 
 /** An account the stub knows, with the password it takes. */
@@ -93,8 +93,8 @@ function answerJson(
  *
  * Reports are validated against Core's own `reportRequestSchema`, the contract
  * Cloud enforces too, and answered `201 { id }` or `400`, or `401` when they
- * carry a session that ended. The account routes
- * answer as Core's docs/cloud-account.md lists them: a session's token in the
+ * carry a session that ended. The account routes answer as `cloud.account` in
+ * Core's types describes them: a session's token in the
  * `set-auth-token` header, `401` for a wrong address or password, `422` with
  * the code Core reads for an address an account holds, and `null` from the
  * session read once a session ended. No test may send to a real Cloud, dev

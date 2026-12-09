@@ -1,6 +1,6 @@
 # Signing in to elek.io Cloud
 
-How Desktop signs in to an elek.io Cloud account through Core's `core.cloud.account`, where it keeps the session, what the renderer may see of it, and what each screen does. Core's own [cloud-account doc](../node_modules/@elek-io/core/docs/cloud-account.md) is the reference for the calls, the endpoints they reach and the errors they throw. This doc covers what Desktop builds on top.
+How Desktop signs in to an elek.io Cloud account through Core's `core.cloud.account`, where it keeps the session, what the renderer may see of it, and what each screen does. Core took its elek.io Cloud pages out of its published docs in 0.26, so the calls, the endpoints they reach and the errors they throw are documented on `cloud.account` itself, in the types the package ships. This doc covers what Desktop builds on top.
 
 The rules for the screens and their copy come from the `ci` repository's `docs/desktop.md` (Header, Screens, Signing in, Messages and Sync) and `docs/voice.md`. Desktop builds them in its current design. The ci redesign is applied to Desktop all at once later, as Nils decided on 2026-10-19.
 
@@ -104,7 +104,7 @@ Every account form builds its mutation with `useAppMutation`, see [error handlin
 | `PreconditionFailed` | Cloud can't be reached                               | Above the button: "Can't reach elek.io Cloud. Check your internet connection and try again."        | the same                                                                                  | the same                 |
 | `BadRequest`         | Input Core or Cloud refused                          | Above the button: "elek.io Cloud didn't accept this. Check each field and try again."               | the same                                                                                  | the same                 |
 
-- `RateLimited` carries no `Retry-After` from Core yet, so the wait is a fixed 10 seconds, decided by Nils on 2026-10-19.
+- Core names a 429's `Retry-After` in the message of its `RateLimited` and passes on no number, so the wait is a fixed 10 seconds, decided by Nils on 2026-10-19.
 - A sign up that answers `verification` keeps the form with "Your account needs a confirmed email address, and this version of Desktop can't confirm one yet. Sign in once an update can." It does not happen while Cloud sends no code, and `Conflict` on signing in does not either.
 - The copy that `docs/desktop.md` does not word was approved by Nils on 2026-10-19.
 

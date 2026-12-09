@@ -9,49 +9,49 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WelcomeRouteImport } from './routes/welcome'
-import { Route as UserRouteImport } from './routes/user'
-import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as WelcomeIndexRouteImport } from './routes/welcome/index'
-import { Route as UserIndexRouteImport } from './routes/user/index'
+import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as UserRouteImport } from './routes/user'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
-import { Route as WelcomeSignInRouteImport } from './routes/welcome/sign-in'
-import { Route as WelcomeCreateAccountRouteImport } from './routes/welcome/create-account'
-import { Route as UserProfileRouteImport } from './routes/user/profile'
-import { Route as ProjectsSignInAgainRouteImport } from './routes/projects/sign-in-again'
-import { Route as ProjectsSignInRouteImport } from './routes/projects/sign-in'
-import { Route as ProjectsCreateAccountRouteImport } from './routes/projects/create-account'
-import { Route as ProjectsCreateRouteImport } from './routes/projects/create'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects/$projectId'
+import { Route as ProjectsCreateRouteImport } from './routes/projects/create'
+import { Route as ProjectsCreateAccountRouteImport } from './routes/projects/create-account'
+import { Route as ProjectsSignInRouteImport } from './routes/projects/sign-in'
+import { Route as ProjectsSignInAgainRouteImport } from './routes/projects/sign-in-again'
+import { Route as UserIndexRouteImport } from './routes/user/index'
+import { Route as UserProfileRouteImport } from './routes/user/profile'
+import { Route as WelcomeIndexRouteImport } from './routes/welcome/index'
+import { Route as WelcomeCreateAccountRouteImport } from './routes/welcome/create-account'
+import { Route as WelcomeSignInRouteImport } from './routes/welcome/sign-in'
 import { Route as ProjectsProjectIdIndexRouteImport } from './routes/projects/$projectId/index'
-import { Route as ProjectsProjectIdSettingsRouteImport } from './routes/projects/$projectId/settings'
-import { Route as ProjectsProjectIdHistoryRouteImport } from './routes/projects/$projectId/history'
-import { Route as ProjectsProjectIdDashboardRouteImport } from './routes/projects/$projectId/dashboard'
 import { Route as ProjectsProjectIdCollectionsRouteImport } from './routes/projects/$projectId/collections'
-import { Route as ProjectsProjectIdSettingsIndexRouteImport } from './routes/projects/$projectId/settings/index'
-import { Route as ProjectsProjectIdCollectionsIndexRouteImport } from './routes/projects/$projectId/collections/index'
+import { Route as ProjectsProjectIdComponentsRouteImport } from './routes/projects/$projectId/components'
+import { Route as ProjectsProjectIdDashboardRouteImport } from './routes/projects/$projectId/dashboard'
+import { Route as ProjectsProjectIdHistoryRouteImport } from './routes/projects/$projectId/history'
+import { Route as ProjectsProjectIdReleasesRouteImport } from './routes/projects/$projectId/releases'
+import { Route as ProjectsProjectIdSettingsRouteImport } from './routes/projects/$projectId/settings'
 import { Route as ProjectsProjectIdAssetsIndexRouteImport } from './routes/projects/$projectId/assets/index'
-import { Route as ProjectsProjectIdSettingsVersionControlRouteImport } from './routes/projects/$projectId/settings/version-control'
-import { Route as ProjectsProjectIdSettingsGeneralRouteImport } from './routes/projects/$projectId/settings/general'
-import { Route as ProjectsProjectIdHistoryCommitHashRouteImport } from './routes/projects/$projectId/history/$commitHash'
-import { Route as ProjectsProjectIdCollectionsCreateRouteImport } from './routes/projects/$projectId/collections/create'
+import { Route as ProjectsProjectIdCollectionsIndexRouteImport } from './routes/projects/$projectId/collections/index'
 import { Route as ProjectsProjectIdCollectionsCollectionIdRouteImport } from './routes/projects/$projectId/collections/$collectionId'
+import { Route as ProjectsProjectIdCollectionsCreateRouteImport } from './routes/projects/$projectId/collections/create'
+import { Route as ProjectsProjectIdComponentsIndexRouteImport } from './routes/projects/$projectId/components/index'
+import { Route as ProjectsProjectIdComponentsComponentIdRouteImport } from './routes/projects/$projectId/components/$componentId'
+import { Route as ProjectsProjectIdComponentsCreateRouteImport } from './routes/projects/$projectId/components/create'
+import { Route as ProjectsProjectIdHistoryCommitHashRouteImport } from './routes/projects/$projectId/history/$commitHash'
+import { Route as ProjectsProjectIdSettingsIndexRouteImport } from './routes/projects/$projectId/settings/index'
+import { Route as ProjectsProjectIdSettingsGeneralRouteImport } from './routes/projects/$projectId/settings/general'
+import { Route as ProjectsProjectIdSettingsVersionControlRouteImport } from './routes/projects/$projectId/settings/version-control'
 import { Route as ProjectsProjectIdCollectionsCollectionIdIndexRouteImport } from './routes/projects/$projectId/collections/$collectionId/index'
-import { Route as ProjectsProjectIdCollectionsCollectionIdUpdateRouteImport } from './routes/projects/$projectId/collections/$collectionId/update'
-import { Route as ProjectsProjectIdCollectionsCollectionIdCreateRouteImport } from './routes/projects/$projectId/collections/$collectionId/create'
 import { Route as ProjectsProjectIdCollectionsCollectionIdEntryIdRouteImport } from './routes/projects/$projectId/collections/$collectionId/$entryId'
+import { Route as ProjectsProjectIdCollectionsCollectionIdCreateRouteImport } from './routes/projects/$projectId/collections/$collectionId/create'
+import { Route as ProjectsProjectIdCollectionsCollectionIdUpdateRouteImport } from './routes/projects/$projectId/collections/$collectionId/update'
 import { Route as ProjectsProjectIdCollectionsCollectionIdEntryIdIndexRouteImport } from './routes/projects/$projectId/collections/$collectionId/$entryId/index'
 import { Route as ProjectsProjectIdCollectionsCollectionIdEntryIdUpdateRouteImport } from './routes/projects/$projectId/collections/$collectionId/$entryId/update'
 
-const WelcomeRoute = WelcomeRouteImport.update({
-  id: '/welcome',
-  path: '/welcome',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UserRoute = UserRouteImport.update({
-  id: '/user',
-  path: '/user',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsRoute = ProjectsRouteImport.update({
@@ -59,59 +59,19 @@ const ProjectsRoute = ProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const UserRoute = UserRouteImport.update({
+  id: '/user',
+  path: '/user',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WelcomeIndexRoute = WelcomeIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => WelcomeRoute,
-} as any)
-const UserIndexRoute = UserIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => UserRoute,
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ProjectsRoute,
-} as any)
-const WelcomeSignInRoute = WelcomeSignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => WelcomeRoute,
-} as any)
-const WelcomeCreateAccountRoute = WelcomeCreateAccountRouteImport.update({
-  id: '/create-account',
-  path: '/create-account',
-  getParentRoute: () => WelcomeRoute,
-} as any)
-const UserProfileRoute = UserProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => UserRoute,
-} as any)
-const ProjectsSignInAgainRoute = ProjectsSignInAgainRouteImport.update({
-  id: '/sign-in-again',
-  path: '/sign-in-again',
-  getParentRoute: () => ProjectsRoute,
-} as any)
-const ProjectsSignInRoute = ProjectsSignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => ProjectsRoute,
-} as any)
-const ProjectsCreateAccountRoute = ProjectsCreateAccountRouteImport.update({
-  id: '/create-account',
-  path: '/create-account',
-  getParentRoute: () => ProjectsRoute,
-} as any)
-const ProjectsCreateRoute = ProjectsCreateRouteImport.update({
-  id: '/create',
-  path: '/create',
   getParentRoute: () => ProjectsRoute,
 } as any)
 const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
@@ -119,21 +79,66 @@ const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
   path: '/$projectId',
   getParentRoute: () => ProjectsRoute,
 } as any)
+const ProjectsCreateRoute = ProjectsCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => ProjectsRoute,
+} as any)
+const ProjectsCreateAccountRoute = ProjectsCreateAccountRouteImport.update({
+  id: '/create-account',
+  path: '/create-account',
+  getParentRoute: () => ProjectsRoute,
+} as any)
+const ProjectsSignInRoute = ProjectsSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => ProjectsRoute,
+} as any)
+const ProjectsSignInAgainRoute = ProjectsSignInAgainRouteImport.update({
+  id: '/sign-in-again',
+  path: '/sign-in-again',
+  getParentRoute: () => ProjectsRoute,
+} as any)
+const UserIndexRoute = UserIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => UserRoute,
+} as any)
+const UserProfileRoute = UserProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => UserRoute,
+} as any)
+const WelcomeIndexRoute = WelcomeIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => WelcomeRoute,
+} as any)
+const WelcomeCreateAccountRoute = WelcomeCreateAccountRouteImport.update({
+  id: '/create-account',
+  path: '/create-account',
+  getParentRoute: () => WelcomeRoute,
+} as any)
+const WelcomeSignInRoute = WelcomeSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => WelcomeRoute,
+} as any)
 const ProjectsProjectIdIndexRoute = ProjectsProjectIdIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ProjectsProjectIdRoute,
 } as any)
-const ProjectsProjectIdSettingsRoute =
-  ProjectsProjectIdSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
+const ProjectsProjectIdCollectionsRoute =
+  ProjectsProjectIdCollectionsRouteImport.update({
+    id: '/collections',
+    path: '/collections',
     getParentRoute: () => ProjectsProjectIdRoute,
   } as any)
-const ProjectsProjectIdHistoryRoute =
-  ProjectsProjectIdHistoryRouteImport.update({
-    id: '/history',
-    path: '/history',
+const ProjectsProjectIdComponentsRoute =
+  ProjectsProjectIdComponentsRouteImport.update({
+    id: '/components',
+    path: '/components',
     getParentRoute: () => ProjectsProjectIdRoute,
   } as any)
 const ProjectsProjectIdDashboardRoute =
@@ -142,23 +147,23 @@ const ProjectsProjectIdDashboardRoute =
     path: '/dashboard',
     getParentRoute: () => ProjectsProjectIdRoute,
   } as any)
-const ProjectsProjectIdCollectionsRoute =
-  ProjectsProjectIdCollectionsRouteImport.update({
-    id: '/collections',
-    path: '/collections',
+const ProjectsProjectIdHistoryRoute =
+  ProjectsProjectIdHistoryRouteImport.update({
+    id: '/history',
+    path: '/history',
     getParentRoute: () => ProjectsProjectIdRoute,
   } as any)
-const ProjectsProjectIdSettingsIndexRoute =
-  ProjectsProjectIdSettingsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => ProjectsProjectIdSettingsRoute,
+const ProjectsProjectIdReleasesRoute =
+  ProjectsProjectIdReleasesRouteImport.update({
+    id: '/releases',
+    path: '/releases',
+    getParentRoute: () => ProjectsProjectIdRoute,
   } as any)
-const ProjectsProjectIdCollectionsIndexRoute =
-  ProjectsProjectIdCollectionsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => ProjectsProjectIdCollectionsRoute,
+const ProjectsProjectIdSettingsRoute =
+  ProjectsProjectIdSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => ProjectsProjectIdRoute,
   } as any)
 const ProjectsProjectIdAssetsIndexRoute =
   ProjectsProjectIdAssetsIndexRouteImport.update({
@@ -166,28 +171,10 @@ const ProjectsProjectIdAssetsIndexRoute =
     path: '/assets/',
     getParentRoute: () => ProjectsProjectIdRoute,
   } as any)
-const ProjectsProjectIdSettingsVersionControlRoute =
-  ProjectsProjectIdSettingsVersionControlRouteImport.update({
-    id: '/version-control',
-    path: '/version-control',
-    getParentRoute: () => ProjectsProjectIdSettingsRoute,
-  } as any)
-const ProjectsProjectIdSettingsGeneralRoute =
-  ProjectsProjectIdSettingsGeneralRouteImport.update({
-    id: '/general',
-    path: '/general',
-    getParentRoute: () => ProjectsProjectIdSettingsRoute,
-  } as any)
-const ProjectsProjectIdHistoryCommitHashRoute =
-  ProjectsProjectIdHistoryCommitHashRouteImport.update({
-    id: '/$commitHash',
-    path: '/$commitHash',
-    getParentRoute: () => ProjectsProjectIdHistoryRoute,
-  } as any)
-const ProjectsProjectIdCollectionsCreateRoute =
-  ProjectsProjectIdCollectionsCreateRouteImport.update({
-    id: '/create',
-    path: '/create',
+const ProjectsProjectIdCollectionsIndexRoute =
+  ProjectsProjectIdCollectionsIndexRouteImport.update({
+    id: '/',
+    path: '/',
     getParentRoute: () => ProjectsProjectIdCollectionsRoute,
   } as any)
 const ProjectsProjectIdCollectionsCollectionIdRoute =
@@ -196,16 +183,64 @@ const ProjectsProjectIdCollectionsCollectionIdRoute =
     path: '/$collectionId',
     getParentRoute: () => ProjectsProjectIdCollectionsRoute,
   } as any)
+const ProjectsProjectIdCollectionsCreateRoute =
+  ProjectsProjectIdCollectionsCreateRouteImport.update({
+    id: '/create',
+    path: '/create',
+    getParentRoute: () => ProjectsProjectIdCollectionsRoute,
+  } as any)
+const ProjectsProjectIdComponentsIndexRoute =
+  ProjectsProjectIdComponentsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProjectsProjectIdComponentsRoute,
+  } as any)
+const ProjectsProjectIdComponentsComponentIdRoute =
+  ProjectsProjectIdComponentsComponentIdRouteImport.update({
+    id: '/$componentId',
+    path: '/$componentId',
+    getParentRoute: () => ProjectsProjectIdComponentsRoute,
+  } as any)
+const ProjectsProjectIdComponentsCreateRoute =
+  ProjectsProjectIdComponentsCreateRouteImport.update({
+    id: '/create',
+    path: '/create',
+    getParentRoute: () => ProjectsProjectIdComponentsRoute,
+  } as any)
+const ProjectsProjectIdHistoryCommitHashRoute =
+  ProjectsProjectIdHistoryCommitHashRouteImport.update({
+    id: '/$commitHash',
+    path: '/$commitHash',
+    getParentRoute: () => ProjectsProjectIdHistoryRoute,
+  } as any)
+const ProjectsProjectIdSettingsIndexRoute =
+  ProjectsProjectIdSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProjectsProjectIdSettingsRoute,
+  } as any)
+const ProjectsProjectIdSettingsGeneralRoute =
+  ProjectsProjectIdSettingsGeneralRouteImport.update({
+    id: '/general',
+    path: '/general',
+    getParentRoute: () => ProjectsProjectIdSettingsRoute,
+  } as any)
+const ProjectsProjectIdSettingsVersionControlRoute =
+  ProjectsProjectIdSettingsVersionControlRouteImport.update({
+    id: '/version-control',
+    path: '/version-control',
+    getParentRoute: () => ProjectsProjectIdSettingsRoute,
+  } as any)
 const ProjectsProjectIdCollectionsCollectionIdIndexRoute =
   ProjectsProjectIdCollectionsCollectionIdIndexRouteImport.update({
     id: '/',
     path: '/',
     getParentRoute: () => ProjectsProjectIdCollectionsCollectionIdRoute,
   } as any)
-const ProjectsProjectIdCollectionsCollectionIdUpdateRoute =
-  ProjectsProjectIdCollectionsCollectionIdUpdateRouteImport.update({
-    id: '/update',
-    path: '/update',
+const ProjectsProjectIdCollectionsCollectionIdEntryIdRoute =
+  ProjectsProjectIdCollectionsCollectionIdEntryIdRouteImport.update({
+    id: '/$entryId',
+    path: '/$entryId',
     getParentRoute: () => ProjectsProjectIdCollectionsCollectionIdRoute,
   } as any)
 const ProjectsProjectIdCollectionsCollectionIdCreateRoute =
@@ -214,10 +249,10 @@ const ProjectsProjectIdCollectionsCollectionIdCreateRoute =
     path: '/create',
     getParentRoute: () => ProjectsProjectIdCollectionsCollectionIdRoute,
   } as any)
-const ProjectsProjectIdCollectionsCollectionIdEntryIdRoute =
-  ProjectsProjectIdCollectionsCollectionIdEntryIdRouteImport.update({
-    id: '/$entryId',
-    path: '/$entryId',
+const ProjectsProjectIdCollectionsCollectionIdUpdateRoute =
+  ProjectsProjectIdCollectionsCollectionIdUpdateRouteImport.update({
+    id: '/update',
+    path: '/update',
     getParentRoute: () => ProjectsProjectIdCollectionsCollectionIdRoute,
   } as any)
 const ProjectsProjectIdCollectionsCollectionIdEntryIdIndexRoute =
@@ -250,17 +285,22 @@ export interface FileRoutesByFullPath {
   '/user/': typeof UserIndexRoute
   '/welcome/': typeof WelcomeIndexRoute
   '/projects/$projectId/collections': typeof ProjectsProjectIdCollectionsRouteWithChildren
+  '/projects/$projectId/components': typeof ProjectsProjectIdComponentsRouteWithChildren
   '/projects/$projectId/dashboard': typeof ProjectsProjectIdDashboardRoute
   '/projects/$projectId/history': typeof ProjectsProjectIdHistoryRouteWithChildren
+  '/projects/$projectId/releases': typeof ProjectsProjectIdReleasesRoute
   '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRouteWithChildren
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/collections/$collectionId': typeof ProjectsProjectIdCollectionsCollectionIdRouteWithChildren
   '/projects/$projectId/collections/create': typeof ProjectsProjectIdCollectionsCreateRoute
+  '/projects/$projectId/components/$componentId': typeof ProjectsProjectIdComponentsComponentIdRoute
+  '/projects/$projectId/components/create': typeof ProjectsProjectIdComponentsCreateRoute
   '/projects/$projectId/history/$commitHash': typeof ProjectsProjectIdHistoryCommitHashRoute
   '/projects/$projectId/settings/general': typeof ProjectsProjectIdSettingsGeneralRoute
   '/projects/$projectId/settings/version-control': typeof ProjectsProjectIdSettingsVersionControlRoute
   '/projects/$projectId/assets/': typeof ProjectsProjectIdAssetsIndexRoute
   '/projects/$projectId/collections/': typeof ProjectsProjectIdCollectionsIndexRoute
+  '/projects/$projectId/components/': typeof ProjectsProjectIdComponentsIndexRoute
   '/projects/$projectId/settings/': typeof ProjectsProjectIdSettingsIndexRoute
   '/projects/$projectId/collections/$collectionId/$entryId': typeof ProjectsProjectIdCollectionsCollectionIdEntryIdRouteWithChildren
   '/projects/$projectId/collections/$collectionId/create': typeof ProjectsProjectIdCollectionsCollectionIdCreateRoute
@@ -283,13 +323,17 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeIndexRoute
   '/projects/$projectId/dashboard': typeof ProjectsProjectIdDashboardRoute
   '/projects/$projectId/history': typeof ProjectsProjectIdHistoryRouteWithChildren
+  '/projects/$projectId/releases': typeof ProjectsProjectIdReleasesRoute
   '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/collections/create': typeof ProjectsProjectIdCollectionsCreateRoute
+  '/projects/$projectId/components/$componentId': typeof ProjectsProjectIdComponentsComponentIdRoute
+  '/projects/$projectId/components/create': typeof ProjectsProjectIdComponentsCreateRoute
   '/projects/$projectId/history/$commitHash': typeof ProjectsProjectIdHistoryCommitHashRoute
   '/projects/$projectId/settings/general': typeof ProjectsProjectIdSettingsGeneralRoute
   '/projects/$projectId/settings/version-control': typeof ProjectsProjectIdSettingsVersionControlRoute
   '/projects/$projectId/assets': typeof ProjectsProjectIdAssetsIndexRoute
   '/projects/$projectId/collections': typeof ProjectsProjectIdCollectionsIndexRoute
+  '/projects/$projectId/components': typeof ProjectsProjectIdComponentsIndexRoute
   '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsIndexRoute
   '/projects/$projectId/collections/$collectionId/create': typeof ProjectsProjectIdCollectionsCollectionIdCreateRoute
   '/projects/$projectId/collections/$collectionId/update': typeof ProjectsProjectIdCollectionsCollectionIdUpdateRoute
@@ -315,17 +359,22 @@ export interface FileRoutesById {
   '/user/': typeof UserIndexRoute
   '/welcome/': typeof WelcomeIndexRoute
   '/projects/$projectId/collections': typeof ProjectsProjectIdCollectionsRouteWithChildren
+  '/projects/$projectId/components': typeof ProjectsProjectIdComponentsRouteWithChildren
   '/projects/$projectId/dashboard': typeof ProjectsProjectIdDashboardRoute
   '/projects/$projectId/history': typeof ProjectsProjectIdHistoryRouteWithChildren
+  '/projects/$projectId/releases': typeof ProjectsProjectIdReleasesRoute
   '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRouteWithChildren
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/collections/$collectionId': typeof ProjectsProjectIdCollectionsCollectionIdRouteWithChildren
   '/projects/$projectId/collections/create': typeof ProjectsProjectIdCollectionsCreateRoute
+  '/projects/$projectId/components/$componentId': typeof ProjectsProjectIdComponentsComponentIdRoute
+  '/projects/$projectId/components/create': typeof ProjectsProjectIdComponentsCreateRoute
   '/projects/$projectId/history/$commitHash': typeof ProjectsProjectIdHistoryCommitHashRoute
   '/projects/$projectId/settings/general': typeof ProjectsProjectIdSettingsGeneralRoute
   '/projects/$projectId/settings/version-control': typeof ProjectsProjectIdSettingsVersionControlRoute
   '/projects/$projectId/assets/': typeof ProjectsProjectIdAssetsIndexRoute
   '/projects/$projectId/collections/': typeof ProjectsProjectIdCollectionsIndexRoute
+  '/projects/$projectId/components/': typeof ProjectsProjectIdComponentsIndexRoute
   '/projects/$projectId/settings/': typeof ProjectsProjectIdSettingsIndexRoute
   '/projects/$projectId/collections/$collectionId/$entryId': typeof ProjectsProjectIdCollectionsCollectionIdEntryIdRouteWithChildren
   '/projects/$projectId/collections/$collectionId/create': typeof ProjectsProjectIdCollectionsCollectionIdCreateRoute
@@ -353,17 +402,22 @@ export interface FileRouteTypes {
     | '/user/'
     | '/welcome/'
     | '/projects/$projectId/collections'
+    | '/projects/$projectId/components'
     | '/projects/$projectId/dashboard'
     | '/projects/$projectId/history'
+    | '/projects/$projectId/releases'
     | '/projects/$projectId/settings'
     | '/projects/$projectId/'
     | '/projects/$projectId/collections/$collectionId'
     | '/projects/$projectId/collections/create'
+    | '/projects/$projectId/components/$componentId'
+    | '/projects/$projectId/components/create'
     | '/projects/$projectId/history/$commitHash'
     | '/projects/$projectId/settings/general'
     | '/projects/$projectId/settings/version-control'
     | '/projects/$projectId/assets/'
     | '/projects/$projectId/collections/'
+    | '/projects/$projectId/components/'
     | '/projects/$projectId/settings/'
     | '/projects/$projectId/collections/$collectionId/$entryId'
     | '/projects/$projectId/collections/$collectionId/create'
@@ -386,13 +440,17 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/projects/$projectId/dashboard'
     | '/projects/$projectId/history'
+    | '/projects/$projectId/releases'
     | '/projects/$projectId'
     | '/projects/$projectId/collections/create'
+    | '/projects/$projectId/components/$componentId'
+    | '/projects/$projectId/components/create'
     | '/projects/$projectId/history/$commitHash'
     | '/projects/$projectId/settings/general'
     | '/projects/$projectId/settings/version-control'
     | '/projects/$projectId/assets'
     | '/projects/$projectId/collections'
+    | '/projects/$projectId/components'
     | '/projects/$projectId/settings'
     | '/projects/$projectId/collections/$collectionId/create'
     | '/projects/$projectId/collections/$collectionId/update'
@@ -417,17 +475,22 @@ export interface FileRouteTypes {
     | '/user/'
     | '/welcome/'
     | '/projects/$projectId/collections'
+    | '/projects/$projectId/components'
     | '/projects/$projectId/dashboard'
     | '/projects/$projectId/history'
+    | '/projects/$projectId/releases'
     | '/projects/$projectId/settings'
     | '/projects/$projectId/'
     | '/projects/$projectId/collections/$collectionId'
     | '/projects/$projectId/collections/create'
+    | '/projects/$projectId/components/$componentId'
+    | '/projects/$projectId/components/create'
     | '/projects/$projectId/history/$commitHash'
     | '/projects/$projectId/settings/general'
     | '/projects/$projectId/settings/version-control'
     | '/projects/$projectId/assets/'
     | '/projects/$projectId/collections/'
+    | '/projects/$projectId/components/'
     | '/projects/$projectId/settings/'
     | '/projects/$projectId/collections/$collectionId/$entryId'
     | '/projects/$projectId/collections/$collectionId/create'
@@ -446,18 +509,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/welcome': {
-      id: '/welcome'
-      path: '/welcome'
-      fullPath: '/welcome'
-      preLoaderRoute: typeof WelcomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/user': {
-      id: '/user'
-      path: '/user'
-      fullPath: '/user'
-      preLoaderRoute: typeof UserRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects': {
@@ -467,81 +523,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/user': {
+      id: '/user'
+      path: '/user'
+      fullPath: '/user'
+      preLoaderRoute: typeof UserRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/welcome/': {
-      id: '/welcome/'
-      path: '/'
-      fullPath: '/welcome/'
-      preLoaderRoute: typeof WelcomeIndexRouteImport
-      parentRoute: typeof WelcomeRoute
-    }
-    '/user/': {
-      id: '/user/'
-      path: '/'
-      fullPath: '/user/'
-      preLoaderRoute: typeof UserIndexRouteImport
-      parentRoute: typeof UserRoute
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/projects/': {
       id: '/projects/'
       path: '/'
       fullPath: '/projects/'
       preLoaderRoute: typeof ProjectsIndexRouteImport
-      parentRoute: typeof ProjectsRoute
-    }
-    '/welcome/sign-in': {
-      id: '/welcome/sign-in'
-      path: '/sign-in'
-      fullPath: '/welcome/sign-in'
-      preLoaderRoute: typeof WelcomeSignInRouteImport
-      parentRoute: typeof WelcomeRoute
-    }
-    '/welcome/create-account': {
-      id: '/welcome/create-account'
-      path: '/create-account'
-      fullPath: '/welcome/create-account'
-      preLoaderRoute: typeof WelcomeCreateAccountRouteImport
-      parentRoute: typeof WelcomeRoute
-    }
-    '/user/profile': {
-      id: '/user/profile'
-      path: '/profile'
-      fullPath: '/user/profile'
-      preLoaderRoute: typeof UserProfileRouteImport
-      parentRoute: typeof UserRoute
-    }
-    '/projects/sign-in-again': {
-      id: '/projects/sign-in-again'
-      path: '/sign-in-again'
-      fullPath: '/projects/sign-in-again'
-      preLoaderRoute: typeof ProjectsSignInAgainRouteImport
-      parentRoute: typeof ProjectsRoute
-    }
-    '/projects/sign-in': {
-      id: '/projects/sign-in'
-      path: '/sign-in'
-      fullPath: '/projects/sign-in'
-      preLoaderRoute: typeof ProjectsSignInRouteImport
-      parentRoute: typeof ProjectsRoute
-    }
-    '/projects/create-account': {
-      id: '/projects/create-account'
-      path: '/create-account'
-      fullPath: '/projects/create-account'
-      preLoaderRoute: typeof ProjectsCreateAccountRouteImport
-      parentRoute: typeof ProjectsRoute
-    }
-    '/projects/create': {
-      id: '/projects/create'
-      path: '/create'
-      fullPath: '/projects/create'
-      preLoaderRoute: typeof ProjectsCreateRouteImport
       parentRoute: typeof ProjectsRoute
     }
     '/projects/$projectId': {
@@ -551,32 +551,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdRouteImport
       parentRoute: typeof ProjectsRoute
     }
+    '/projects/create': {
+      id: '/projects/create'
+      path: '/create'
+      fullPath: '/projects/create'
+      preLoaderRoute: typeof ProjectsCreateRouteImport
+      parentRoute: typeof ProjectsRoute
+    }
+    '/projects/create-account': {
+      id: '/projects/create-account'
+      path: '/create-account'
+      fullPath: '/projects/create-account'
+      preLoaderRoute: typeof ProjectsCreateAccountRouteImport
+      parentRoute: typeof ProjectsRoute
+    }
+    '/projects/sign-in': {
+      id: '/projects/sign-in'
+      path: '/sign-in'
+      fullPath: '/projects/sign-in'
+      preLoaderRoute: typeof ProjectsSignInRouteImport
+      parentRoute: typeof ProjectsRoute
+    }
+    '/projects/sign-in-again': {
+      id: '/projects/sign-in-again'
+      path: '/sign-in-again'
+      fullPath: '/projects/sign-in-again'
+      preLoaderRoute: typeof ProjectsSignInAgainRouteImport
+      parentRoute: typeof ProjectsRoute
+    }
+    '/user/': {
+      id: '/user/'
+      path: '/'
+      fullPath: '/user/'
+      preLoaderRoute: typeof UserIndexRouteImport
+      parentRoute: typeof UserRoute
+    }
+    '/user/profile': {
+      id: '/user/profile'
+      path: '/profile'
+      fullPath: '/user/profile'
+      preLoaderRoute: typeof UserProfileRouteImport
+      parentRoute: typeof UserRoute
+    }
+    '/welcome/': {
+      id: '/welcome/'
+      path: '/'
+      fullPath: '/welcome/'
+      preLoaderRoute: typeof WelcomeIndexRouteImport
+      parentRoute: typeof WelcomeRoute
+    }
+    '/welcome/create-account': {
+      id: '/welcome/create-account'
+      path: '/create-account'
+      fullPath: '/welcome/create-account'
+      preLoaderRoute: typeof WelcomeCreateAccountRouteImport
+      parentRoute: typeof WelcomeRoute
+    }
+    '/welcome/sign-in': {
+      id: '/welcome/sign-in'
+      path: '/sign-in'
+      fullPath: '/welcome/sign-in'
+      preLoaderRoute: typeof WelcomeSignInRouteImport
+      parentRoute: typeof WelcomeRoute
+    }
     '/projects/$projectId/': {
       id: '/projects/$projectId/'
       path: '/'
       fullPath: '/projects/$projectId/'
       preLoaderRoute: typeof ProjectsProjectIdIndexRouteImport
-      parentRoute: typeof ProjectsProjectIdRoute
-    }
-    '/projects/$projectId/settings': {
-      id: '/projects/$projectId/settings'
-      path: '/settings'
-      fullPath: '/projects/$projectId/settings'
-      preLoaderRoute: typeof ProjectsProjectIdSettingsRouteImport
-      parentRoute: typeof ProjectsProjectIdRoute
-    }
-    '/projects/$projectId/history': {
-      id: '/projects/$projectId/history'
-      path: '/history'
-      fullPath: '/projects/$projectId/history'
-      preLoaderRoute: typeof ProjectsProjectIdHistoryRouteImport
-      parentRoute: typeof ProjectsProjectIdRoute
-    }
-    '/projects/$projectId/dashboard': {
-      id: '/projects/$projectId/dashboard'
-      path: '/dashboard'
-      fullPath: '/projects/$projectId/dashboard'
-      preLoaderRoute: typeof ProjectsProjectIdDashboardRouteImport
       parentRoute: typeof ProjectsProjectIdRoute
     }
     '/projects/$projectId/collections': {
@@ -586,19 +628,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdCollectionsRouteImport
       parentRoute: typeof ProjectsProjectIdRoute
     }
-    '/projects/$projectId/settings/': {
-      id: '/projects/$projectId/settings/'
-      path: '/'
-      fullPath: '/projects/$projectId/settings/'
-      preLoaderRoute: typeof ProjectsProjectIdSettingsIndexRouteImport
-      parentRoute: typeof ProjectsProjectIdSettingsRoute
+    '/projects/$projectId/components': {
+      id: '/projects/$projectId/components'
+      path: '/components'
+      fullPath: '/projects/$projectId/components'
+      preLoaderRoute: typeof ProjectsProjectIdComponentsRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
     }
-    '/projects/$projectId/collections/': {
-      id: '/projects/$projectId/collections/'
-      path: '/'
-      fullPath: '/projects/$projectId/collections/'
-      preLoaderRoute: typeof ProjectsProjectIdCollectionsIndexRouteImport
-      parentRoute: typeof ProjectsProjectIdCollectionsRoute
+    '/projects/$projectId/dashboard': {
+      id: '/projects/$projectId/dashboard'
+      path: '/dashboard'
+      fullPath: '/projects/$projectId/dashboard'
+      preLoaderRoute: typeof ProjectsProjectIdDashboardRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
+    }
+    '/projects/$projectId/history': {
+      id: '/projects/$projectId/history'
+      path: '/history'
+      fullPath: '/projects/$projectId/history'
+      preLoaderRoute: typeof ProjectsProjectIdHistoryRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
+    }
+    '/projects/$projectId/releases': {
+      id: '/projects/$projectId/releases'
+      path: '/releases'
+      fullPath: '/projects/$projectId/releases'
+      preLoaderRoute: typeof ProjectsProjectIdReleasesRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
+    }
+    '/projects/$projectId/settings': {
+      id: '/projects/$projectId/settings'
+      path: '/settings'
+      fullPath: '/projects/$projectId/settings'
+      preLoaderRoute: typeof ProjectsProjectIdSettingsRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
     }
     '/projects/$projectId/assets/': {
       id: '/projects/$projectId/assets/'
@@ -607,32 +670,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdAssetsIndexRouteImport
       parentRoute: typeof ProjectsProjectIdRoute
     }
-    '/projects/$projectId/settings/version-control': {
-      id: '/projects/$projectId/settings/version-control'
-      path: '/version-control'
-      fullPath: '/projects/$projectId/settings/version-control'
-      preLoaderRoute: typeof ProjectsProjectIdSettingsVersionControlRouteImport
-      parentRoute: typeof ProjectsProjectIdSettingsRoute
-    }
-    '/projects/$projectId/settings/general': {
-      id: '/projects/$projectId/settings/general'
-      path: '/general'
-      fullPath: '/projects/$projectId/settings/general'
-      preLoaderRoute: typeof ProjectsProjectIdSettingsGeneralRouteImport
-      parentRoute: typeof ProjectsProjectIdSettingsRoute
-    }
-    '/projects/$projectId/history/$commitHash': {
-      id: '/projects/$projectId/history/$commitHash'
-      path: '/$commitHash'
-      fullPath: '/projects/$projectId/history/$commitHash'
-      preLoaderRoute: typeof ProjectsProjectIdHistoryCommitHashRouteImport
-      parentRoute: typeof ProjectsProjectIdHistoryRoute
-    }
-    '/projects/$projectId/collections/create': {
-      id: '/projects/$projectId/collections/create'
-      path: '/create'
-      fullPath: '/projects/$projectId/collections/create'
-      preLoaderRoute: typeof ProjectsProjectIdCollectionsCreateRouteImport
+    '/projects/$projectId/collections/': {
+      id: '/projects/$projectId/collections/'
+      path: '/'
+      fullPath: '/projects/$projectId/collections/'
+      preLoaderRoute: typeof ProjectsProjectIdCollectionsIndexRouteImport
       parentRoute: typeof ProjectsProjectIdCollectionsRoute
     }
     '/projects/$projectId/collections/$collectionId': {
@@ -642,6 +684,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdCollectionsCollectionIdRouteImport
       parentRoute: typeof ProjectsProjectIdCollectionsRoute
     }
+    '/projects/$projectId/collections/create': {
+      id: '/projects/$projectId/collections/create'
+      path: '/create'
+      fullPath: '/projects/$projectId/collections/create'
+      preLoaderRoute: typeof ProjectsProjectIdCollectionsCreateRouteImport
+      parentRoute: typeof ProjectsProjectIdCollectionsRoute
+    }
+    '/projects/$projectId/components/': {
+      id: '/projects/$projectId/components/'
+      path: '/'
+      fullPath: '/projects/$projectId/components/'
+      preLoaderRoute: typeof ProjectsProjectIdComponentsIndexRouteImport
+      parentRoute: typeof ProjectsProjectIdComponentsRoute
+    }
+    '/projects/$projectId/components/$componentId': {
+      id: '/projects/$projectId/components/$componentId'
+      path: '/$componentId'
+      fullPath: '/projects/$projectId/components/$componentId'
+      preLoaderRoute: typeof ProjectsProjectIdComponentsComponentIdRouteImport
+      parentRoute: typeof ProjectsProjectIdComponentsRoute
+    }
+    '/projects/$projectId/components/create': {
+      id: '/projects/$projectId/components/create'
+      path: '/create'
+      fullPath: '/projects/$projectId/components/create'
+      preLoaderRoute: typeof ProjectsProjectIdComponentsCreateRouteImport
+      parentRoute: typeof ProjectsProjectIdComponentsRoute
+    }
+    '/projects/$projectId/history/$commitHash': {
+      id: '/projects/$projectId/history/$commitHash'
+      path: '/$commitHash'
+      fullPath: '/projects/$projectId/history/$commitHash'
+      preLoaderRoute: typeof ProjectsProjectIdHistoryCommitHashRouteImport
+      parentRoute: typeof ProjectsProjectIdHistoryRoute
+    }
+    '/projects/$projectId/settings/': {
+      id: '/projects/$projectId/settings/'
+      path: '/'
+      fullPath: '/projects/$projectId/settings/'
+      preLoaderRoute: typeof ProjectsProjectIdSettingsIndexRouteImport
+      parentRoute: typeof ProjectsProjectIdSettingsRoute
+    }
+    '/projects/$projectId/settings/general': {
+      id: '/projects/$projectId/settings/general'
+      path: '/general'
+      fullPath: '/projects/$projectId/settings/general'
+      preLoaderRoute: typeof ProjectsProjectIdSettingsGeneralRouteImport
+      parentRoute: typeof ProjectsProjectIdSettingsRoute
+    }
+    '/projects/$projectId/settings/version-control': {
+      id: '/projects/$projectId/settings/version-control'
+      path: '/version-control'
+      fullPath: '/projects/$projectId/settings/version-control'
+      preLoaderRoute: typeof ProjectsProjectIdSettingsVersionControlRouteImport
+      parentRoute: typeof ProjectsProjectIdSettingsRoute
+    }
     '/projects/$projectId/collections/$collectionId/': {
       id: '/projects/$projectId/collections/$collectionId/'
       path: '/'
@@ -649,11 +747,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdCollectionsCollectionIdIndexRouteImport
       parentRoute: typeof ProjectsProjectIdCollectionsCollectionIdRoute
     }
-    '/projects/$projectId/collections/$collectionId/update': {
-      id: '/projects/$projectId/collections/$collectionId/update'
-      path: '/update'
-      fullPath: '/projects/$projectId/collections/$collectionId/update'
-      preLoaderRoute: typeof ProjectsProjectIdCollectionsCollectionIdUpdateRouteImport
+    '/projects/$projectId/collections/$collectionId/$entryId': {
+      id: '/projects/$projectId/collections/$collectionId/$entryId'
+      path: '/$entryId'
+      fullPath: '/projects/$projectId/collections/$collectionId/$entryId'
+      preLoaderRoute: typeof ProjectsProjectIdCollectionsCollectionIdEntryIdRouteImport
       parentRoute: typeof ProjectsProjectIdCollectionsCollectionIdRoute
     }
     '/projects/$projectId/collections/$collectionId/create': {
@@ -663,11 +761,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdCollectionsCollectionIdCreateRouteImport
       parentRoute: typeof ProjectsProjectIdCollectionsCollectionIdRoute
     }
-    '/projects/$projectId/collections/$collectionId/$entryId': {
-      id: '/projects/$projectId/collections/$collectionId/$entryId'
-      path: '/$entryId'
-      fullPath: '/projects/$projectId/collections/$collectionId/$entryId'
-      preLoaderRoute: typeof ProjectsProjectIdCollectionsCollectionIdEntryIdRouteImport
+    '/projects/$projectId/collections/$collectionId/update': {
+      id: '/projects/$projectId/collections/$collectionId/update'
+      path: '/update'
+      fullPath: '/projects/$projectId/collections/$collectionId/update'
+      preLoaderRoute: typeof ProjectsProjectIdCollectionsCollectionIdUpdateRouteImport
       parentRoute: typeof ProjectsProjectIdCollectionsCollectionIdRoute
     }
     '/projects/$projectId/collections/$collectionId/$entryId/': {
@@ -750,6 +848,27 @@ const ProjectsProjectIdCollectionsRouteWithChildren =
     ProjectsProjectIdCollectionsRouteChildren,
   )
 
+interface ProjectsProjectIdComponentsRouteChildren {
+  ProjectsProjectIdComponentsComponentIdRoute: typeof ProjectsProjectIdComponentsComponentIdRoute
+  ProjectsProjectIdComponentsCreateRoute: typeof ProjectsProjectIdComponentsCreateRoute
+  ProjectsProjectIdComponentsIndexRoute: typeof ProjectsProjectIdComponentsIndexRoute
+}
+
+const ProjectsProjectIdComponentsRouteChildren: ProjectsProjectIdComponentsRouteChildren =
+  {
+    ProjectsProjectIdComponentsComponentIdRoute:
+      ProjectsProjectIdComponentsComponentIdRoute,
+    ProjectsProjectIdComponentsCreateRoute:
+      ProjectsProjectIdComponentsCreateRoute,
+    ProjectsProjectIdComponentsIndexRoute:
+      ProjectsProjectIdComponentsIndexRoute,
+  }
+
+const ProjectsProjectIdComponentsRouteWithChildren =
+  ProjectsProjectIdComponentsRoute._addFileChildren(
+    ProjectsProjectIdComponentsRouteChildren,
+  )
+
 interface ProjectsProjectIdHistoryRouteChildren {
   ProjectsProjectIdHistoryCommitHashRoute: typeof ProjectsProjectIdHistoryCommitHashRoute
 }
@@ -787,8 +906,10 @@ const ProjectsProjectIdSettingsRouteWithChildren =
 
 interface ProjectsProjectIdRouteChildren {
   ProjectsProjectIdCollectionsRoute: typeof ProjectsProjectIdCollectionsRouteWithChildren
+  ProjectsProjectIdComponentsRoute: typeof ProjectsProjectIdComponentsRouteWithChildren
   ProjectsProjectIdDashboardRoute: typeof ProjectsProjectIdDashboardRoute
   ProjectsProjectIdHistoryRoute: typeof ProjectsProjectIdHistoryRouteWithChildren
+  ProjectsProjectIdReleasesRoute: typeof ProjectsProjectIdReleasesRoute
   ProjectsProjectIdSettingsRoute: typeof ProjectsProjectIdSettingsRouteWithChildren
   ProjectsProjectIdIndexRoute: typeof ProjectsProjectIdIndexRoute
   ProjectsProjectIdAssetsIndexRoute: typeof ProjectsProjectIdAssetsIndexRoute
@@ -797,8 +918,11 @@ interface ProjectsProjectIdRouteChildren {
 const ProjectsProjectIdRouteChildren: ProjectsProjectIdRouteChildren = {
   ProjectsProjectIdCollectionsRoute:
     ProjectsProjectIdCollectionsRouteWithChildren,
+  ProjectsProjectIdComponentsRoute:
+    ProjectsProjectIdComponentsRouteWithChildren,
   ProjectsProjectIdDashboardRoute: ProjectsProjectIdDashboardRoute,
   ProjectsProjectIdHistoryRoute: ProjectsProjectIdHistoryRouteWithChildren,
+  ProjectsProjectIdReleasesRoute: ProjectsProjectIdReleasesRoute,
   ProjectsProjectIdSettingsRoute: ProjectsProjectIdSettingsRouteWithChildren,
   ProjectsProjectIdIndexRoute: ProjectsProjectIdIndexRoute,
   ProjectsProjectIdAssetsIndexRoute: ProjectsProjectIdAssetsIndexRoute,

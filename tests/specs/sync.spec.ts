@@ -21,6 +21,7 @@ import {
 } from '../helpers/project.js';
 import {
   commitFileOnRemote,
+  commitUnrelatedFileOnRemote,
   deleteEntryOnRemote,
   localDraftSha,
   remoteBranches,
@@ -120,6 +121,52 @@ test.describe('Synchronize', () => {
     await expect(synchronize).toBeDisabled();
   });
 
+  test('surfaces a repository holding something else in place', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+
+    // A repository a Git host created with a README holds refs that share no
+    // history with the Project, which Core refuses rather than merging.
+    const remote = setupRemote(testInfo);
+    commitUnrelatedFileOnRemote(testInfo, remote.path, {
+      relPath: 'README.md',
+      content: '# Created by the Git host\n',
+    });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    await navigateToProjectDashboard(mainWindow, project.id);
+    const synchronize = mainWindow.getByRole('button', { name: 'Synchronize' });
+    await expect(synchronize).toBeEnabled();
+
+    await synchronize.click();
+
+    // Core refuses with PreconditionFailed, which the sidebar handles in place
+    // through the same dialog, not the root error boundary (the fixture's
+    // console check confirms no error escaped). The description names what
+    // Core raises that type for, rather than an unreachable repository, which
+    // is an Internal error.
+    await expect(
+      mainWindow.getByText('Could not synchronize this Project')
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByText(
+        'No change reached the Git repository. It may hold something besides this Project, it may not be able to store Assets, or the same text may have been changed here and somewhere else. Your changes on this computer are safe. Ask whoever set up this Project.'
+      )
+    ).toBeVisible();
+
+    // Nothing was pushed: the remote still holds only the branch it came with.
+    expect(remoteBranches(remote.path)).toEqual(['main']);
+
+    // Dismissing the dialog leaves the app usable, as the Project is untouched.
+    await dismissDialog(mainWindow);
+    await expect(synchronize).toBeEnabled();
+  });
+
   test('stops a sync that would orphan a reference and pushes nothing', async ({
     mainWindow,
   }, testInfo) => {
@@ -203,11 +250,11 @@ test.describe('Synchronize', () => {
       mainWindow.getByText('Could not synchronize this Project')
     ).toBeVisible();
     // The description reflects the preserved CoreError type: the integrity gate
-    // rejects with a Conflict, so the modal shows the remote-conflict reason
-    // rather than the generic fallback.
+    // rejects with a Conflict, so the modal names the reference whose target is
+    // gone rather than falling back to the generic sentence.
     await expect(
       mainWindow.getByText(
-        'A change on the remote conflicts with your local work, so nothing was pushed. Resolve it and try again.'
+        'An Entry in this Project points at an Entry or an Asset that no longer exists, so no change reached the Git repository. Open that Entry, point it at something else or clear the field, then synchronize again.'
       )
     ).toBeVisible();
 

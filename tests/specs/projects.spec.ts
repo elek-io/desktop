@@ -445,7 +445,7 @@ test.describe('Projects', () => {
     // place, keeping the address to correct
     await expect(
       dialog.getByText(
-        'This repository holds no Project, or one made before Desktop 0.4. Ask whoever set it up.'
+        'This repository holds no Project, or one made with an older version of elek.io Desktop. Ask whoever set it up.'
       )
     ).toBeVisible();
     await expect(dialog.getByLabel('URL', { exact: true })).toHaveValue(
