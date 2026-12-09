@@ -40,9 +40,10 @@ const DEFAULT_CORE_ERROR_TEXT = msg`Something went wrong. Please try again.`;
  * app-wide generic, and finally the default for an unknown type.
  *
  * Held back as the descriptor for a caller that has to know which message
- * answered rather than only its words. The sync dialog does: a refusal whose
- * sentence is already the one saying that nothing was synced must not repeat
- * it below, see [`sync.ts`](./sync.ts).
+ * answered rather than only its words, which is what `refusalMessage` below
+ * hands on. The sync dialog needs it: a refusal whose sentence is already the
+ * one saying that nothing was synced must not repeat it below, see
+ * [`sync.ts`](./sync.ts).
  */
 export function coreErrorMessage(
   type: CoreErrorType | undefined,
