@@ -97,8 +97,9 @@ see [Signing in to elek.io Cloud](./cloud-account.md). What the designs in the
 - **Core support**: since 0.26 Core answers git's credential requests itself,
   for elek.io Cloud's hosts with the session's git tokens. Its helper runs
   Desktop's own binary with `ELECTRON_RUN_AS_NODE=1`.
-- **Client today**: Desktop passes nothing for it, and no Project reaches a
-  Cloud host yet, see [Projects on elek.io Cloud](#projects-on-elekio-cloud).
+- **Client today**: Desktop sets no option for it, since Core derives the git
+  hosts from `cloud.url`, and no Project reaches a Cloud host yet, see
+  [Projects on elek.io Cloud](#projects-on-elekio-cloud).
 - **Notes**: keep Electron's `RunAsNode` fuse on, see
   [build-and-packaging.md](./build-and-packaging.md#electron-fuses).
 

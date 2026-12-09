@@ -16,8 +16,8 @@ type LocalUserProps = Extract<SetUserProps, { userType: 'local' }>;
  * `page.evaluate`, which runs in the renderer where the bridge is exposed.
  *
  * The renderer reads the User once per document load and keeps it
- * (`staleTime: Infinity`), and nothing announces a User set from outside it,
- * so the next load is what brings it in. Without the reload below the
+ * (`staleTime: Infinity`), and nothing announces one written straight into
+ * Core, so the next load is what brings it in. Without the reload below the
  * renderer keeps the `null` it read at launch, and the First start redirect
  * takes the app to the welcome screen in the middle of a test.
  */
