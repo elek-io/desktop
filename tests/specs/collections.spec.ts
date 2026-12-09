@@ -417,6 +417,10 @@ test.describe('Collections', () => {
       .getByRole('option', { name: 'Briefcase', exact: true })
       .click();
     await mainWindow.getByRole('button', { name: 'Save' }).click();
+    // The toast that names the Collection is what says Core wrote the icon,
+    // and the row below is read on the screen this leaves for. Without it the
+    // read would hold the write's own time against its own budget.
+    await expect(mainWindow.getByText('Collection Team saved')).toBeVisible();
     await navigateToEntryUpdate(mainWindow, {
       projectId: project.id,
       collectionId: collection.id,

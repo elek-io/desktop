@@ -479,7 +479,10 @@ appTest.describe('The user menu', () => {
       // The row says which language the app is read in, and its submenu lists
       // every language Desktop has words for, each named in its own language.
       await expect(language).toContainText('English');
-      await language.click();
+      // Opened with a key, because a mouse press on a submenu trigger is
+      // ignored where the submenu opens on hover, see chooseAppLanguage in
+      // tests/helpers/user.ts.
+      await language.press('Enter');
       const languages = mainWindow
         .getByRole('menu')
         .filter({ has: mainWindow.getByRole('menuitemradio') });
