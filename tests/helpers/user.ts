@@ -61,6 +61,12 @@ export async function readUserViaIpc(page: Page): Promise<User | null> {
  * The row that opens the languages is found by the language it says the app is
  * read in, which is named in that language itself, so this works whichever of
  * them the app is in at the time.
+ *
+ * The submenu is opened and the language chosen with the keyboard. A mouse
+ * press on a submenu trigger is ignored where the submenu opens on hover, so a
+ * click would leave the opening to hover intent, and the entry it then clicks
+ * is in a popup still animating in. A key opens the submenu outright, and
+ * leaves both menus open the way a choice with the mouse does.
  */
 export async function chooseAppLanguage(
   page: Page,
@@ -72,14 +78,14 @@ export async function chooseAppLanguage(
   await menu
     .getByRole('menuitem')
     .filter({ hasText: /English|Deutsch/ })
-    .click();
+    .press('Enter');
 
   const languages = page
     .getByRole('menu')
     .filter({ has: page.getByRole('menuitemradio') });
   await languages
     .getByRole('menuitemradio', { name: props.language, exact: true })
-    .click();
+    .press('Enter');
 }
 
 /** Route to the first start, which is where every address settles without a User. */

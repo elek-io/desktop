@@ -171,16 +171,28 @@ export function assetGrid(page: Page): Locator {
  *
  * Core answers the Assets of a Project in no particular order, so a test that
  * is about where a card stands reads the order rather than assuming one.
+ *
+ * The read is one read of the DOM, and a card stands in the grid before its
+ * name is drawn, so on a loaded machine a read taken right after the grid
+ * arrived answers an empty name. Polled until every card has one, which is
+ * when the order it shows is the order it will keep.
  */
 export async function assetGridOrder(page: Page): Promise<string[]> {
-  return assetGrid(page).evaluateAll((cards) =>
-    cards.map(
-      (card) =>
-        card
-          .querySelector('[data-slot="asset-card-name"]')
-          ?.textContent?.trim() ?? ''
-    )
-  );
+  const read = async (): Promise<string[]> =>
+    assetGrid(page).evaluateAll((cards) =>
+      cards.map(
+        (card) =>
+          card
+            .querySelector('[data-slot="asset-card-name"]')
+            ?.textContent?.trim() ?? ''
+      )
+    );
+
+  await expect
+    .poll(read, { message: 'Every card of the Assets grid shows its name' })
+    .not.toContain('');
+
+  return read();
 }
 
 /** The pane beside the grid, which an opened or an added Asset fills. */

@@ -26,6 +26,7 @@ import {
   createCollection,
   createCollectionViaIpc,
   fieldDefinitionGroup,
+  expectFieldDefinitionRows,
   fieldDefinitionRows,
   fillCollectionForm,
   navigateToCollection,
@@ -1496,7 +1497,7 @@ test.describe('Collections', () => {
       settings.getByLabel('Collection name', { exact: true })
     ).toHaveValue('Articles');
     // The group is a row of its own, which the fields inside it follow.
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Street field',
@@ -1636,7 +1637,7 @@ test.describe('Collections', () => {
       .getByRole('complementary', { name: /^The .*field group$/ })
       .getByLabel('Label', { exact: true })
       .fill('Address');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Street field',
       'Settings of the City field',
@@ -1656,7 +1657,7 @@ test.describe('Collections', () => {
         .getByRole('menuitem', { name: 'Move into Address' })
         .click();
     }
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Street field',
@@ -1671,7 +1672,7 @@ test.describe('Collections', () => {
     await chooseFieldDefinition(mainWindow, 'City');
     await mainWindow.getByRole('button', { name: 'More for City' }).click();
     await mainWindow.getByRole('menuitem', { name: 'Move up' }).click();
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the City field',
@@ -1691,7 +1692,7 @@ test.describe('Collections', () => {
     await mainWindow
       .getByRole('menuitem', { name: 'Move out of the group' })
       .click();
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Street field',
@@ -1707,7 +1708,7 @@ test.describe('Collections', () => {
     await mainWindow
       .getByRole('menuitem', { name: 'Move into Address' })
       .click();
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Street field',
@@ -1719,7 +1720,7 @@ test.describe('Collections', () => {
     await chooseFieldDefinition(mainWindow, 'Street');
     await mainWindow.getByRole('button', { name: 'More for Street' }).click();
     await mainWindow.getByRole('menuitem', { name: 'Move down' }).click();
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the City field',
@@ -1730,7 +1731,7 @@ test.describe('Collections', () => {
       mainWindow.getByRole('menuitem', { name: 'Move down' })
     ).toHaveAttribute('data-disabled', '');
     await mainWindow.getByRole('menuitem', { name: 'Move up' }).click();
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Street field',
@@ -1746,7 +1747,7 @@ test.describe('Collections', () => {
     // It moves up and down the Collection's own list as any row does, past
     // the group beside it with the fields inside that one.
     await mainWindow.getByRole('menuitem', { name: 'Move up' }).click();
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Contact field group',
       'Settings of the Address field group',
@@ -1755,7 +1756,7 @@ test.describe('Collections', () => {
     ]);
     await mainWindow.getByRole('button', { name: 'More for Contact' }).click();
     await mainWindow.getByRole('menuitem', { name: 'Move down' }).click();
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Street field',
@@ -1767,7 +1768,7 @@ test.describe('Collections', () => {
     await mainWindow
       .getByRole('menuitem', { name: 'Remove field group' })
       .click();
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Street field',
@@ -1852,7 +1853,7 @@ test.describe('Collections', () => {
         .click();
       await mainWindow.getByRole('menuitem', { name: 'Remove field' }).click();
     }
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
     ]);
@@ -1870,7 +1871,7 @@ test.describe('Collections', () => {
     await mainWindow
       .getByRole('menuitem', { name: 'Remove field group' })
       .click();
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
     ]);
     await expect(
@@ -2251,7 +2252,7 @@ test.describe('Collections', () => {
     await expect(dragAnnouncement(mainWindow)).toHaveText(
       'Moving Body was stopped. It stays where it was.'
     );
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Street field',
@@ -2273,7 +2274,7 @@ test.describe('Collections', () => {
       'Body would go in the field group Address, 1 of 2.'
     );
     await mainWindow.keyboard.press('Space');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Body field',
@@ -2291,7 +2292,7 @@ test.describe('Collections', () => {
       'Body would go among the fields, 2 of 3.'
     );
     await mainWindow.keyboard.press('Space');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Body field',
       'Settings of the Address field group',
@@ -2377,7 +2378,7 @@ test.describe('Collections', () => {
       address.locator('[data-slot="field-group-inside"]')
     ).toHaveAttribute('data-would-enter', 'false');
     await mainWindow.keyboard.press('Space');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Contact field group',
@@ -2408,7 +2409,7 @@ test.describe('Collections', () => {
       'Title would go among the fields, 3 of 3.'
     );
     await mainWindow.keyboard.press('Escape');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Contact field group',
@@ -2428,7 +2429,7 @@ test.describe('Collections', () => {
       'Body would go in the field group Address, 1 of 1.'
     );
     await mainWindow.keyboard.press('Space');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Body field',
@@ -2458,7 +2459,7 @@ test.describe('Collections', () => {
     );
     expect(await contact.getAttribute('style')).not.toContain('scale');
     await mainWindow.keyboard.press('Space');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Contact field group',
       'Settings of the Address field group',
@@ -2495,7 +2496,7 @@ test.describe('Collections', () => {
     ).toBeVisible();
     await expect(errorScreenTitle(mainWindow)).toHaveCount(0);
     await letGo(mainWindow);
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Contact field group',
       'Settings of the Body field',
@@ -2526,7 +2527,7 @@ test.describe('Collections', () => {
     ).toHaveCount(0);
     await mainWindow.keyboard.press('Escape');
     await letGo(mainWindow);
-    expect(await fieldDefinitionRows(mainWindow)).toEqual(stood);
+    await expectFieldDefinitionRows(mainWindow, stood);
 
     await mainWindow.getByRole('button', { name: 'Save' }).click();
     await expect(mainWindow).toHaveURL(
@@ -2601,7 +2602,7 @@ test.describe('Collections', () => {
       'Body would go in the field group Address, 1 of 1.'
     );
     await mainWindow.keyboard.press('Space');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Body field',
@@ -2678,7 +2679,7 @@ test.describe('Collections', () => {
       'Address would go among the fields, 1 of 3.'
     );
     await mainWindow.keyboard.press('Space');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Address field group',
       'Settings of the Street field',
       'Settings of the City field',
@@ -2696,7 +2697,7 @@ test.describe('Collections', () => {
       'Address would go among the fields, 3 of 3.',
     ]);
     await mainWindow.keyboard.press('Space');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Body field',
       'Settings of the Address field group',
@@ -2723,7 +2724,7 @@ test.describe('Collections', () => {
       { steps: 14 }
     );
     await letGo(mainWindow);
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Address field group',
       'Settings of the Street field',
       'Settings of the City field',
@@ -2804,7 +2805,7 @@ test.describe('Collections', () => {
       'Four would go among the fields, 3 of 4.',
     ]);
     await mainWindow.keyboard.press('Space');
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Two field',
       'Settings of the Four field',
@@ -2884,7 +2885,7 @@ test.describe('Collections', () => {
     expect(await body.getAttribute('style')).not.toContain('scale');
     await letGo(mainWindow);
 
-    expect(await fieldDefinitionRows(mainWindow)).toEqual([
+    await expectFieldDefinitionRows(mainWindow, [
       'Settings of the Title field',
       'Settings of the Address field group',
       'Settings of the Body field',

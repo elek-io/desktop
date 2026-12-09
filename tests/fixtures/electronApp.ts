@@ -45,15 +45,17 @@ function findUnpackedBuild(): string {
  * project dir and overflows the 260-char MAX_PATH once the path gets deep.
  * `testInfo.outputPath()` nests under the long test-title folder, which tips CI
  * over the limit, so hash the test into a short dir under `test-results`
- * instead. The hash is deterministic per test and retry, so `relaunchApp` gets
- * the same dirs back. Once a future Core enables `core.longpaths`, git accepts
- * any length and this can go back to `testInfo.outputPath()`.
+ * instead. The hash is deterministic per test, retry and repeat, so
+ * `relaunchApp` gets the same dirs back while two copies of one test under
+ * `--repeat-each` get dirs of their own and cannot sweep each other's. Once a
+ * future Core enables `core.longpaths`, git accepts any length and this can go
+ * back to `testInfo.outputPath()`.
  */
 export function testDataDirs(testInfo: TestInfo): {
   dataDir: string;
   userDataDir: string;
 } {
-  const key = `${testInfo.titlePath.join('|')}#${testInfo.retry}`;
+  const key = `${testInfo.titlePath.join('|')}#${testInfo.retry}#${testInfo.repeatEachIndex}`;
   const hash = createHash('sha1').update(key).digest('hex').slice(0, 10);
   const root = path.join(testInfo.project.outputDir, 'd', hash);
   return {

@@ -867,6 +867,10 @@ export async function addFieldDefinitionGroup(
  * Every row the fields of a Collection draw, in the order they stand in: each
  * field by its own label, and a field group by its label, with the fields
  * inside it following their group.
+ *
+ * One read of the DOM, which is the rows as they stand right now. A caller
+ * that reads them after something moved asserts them with
+ * `expectFieldDefinitionRows` instead.
  */
 export async function fieldDefinitionRows(page: Page): Promise<string[]> {
   return page
@@ -874,6 +878,20 @@ export async function fieldDefinitionRows(page: Page): Promise<string[]> {
     .evaluateAll((found) =>
       found.map((row) => row.getAttribute('aria-label') ?? '')
     );
+}
+
+/**
+ * Assert the rows the fields of a Collection draw, in the order they stand in.
+ *
+ * Polled, because the rows a move leaves behind are drawn when the move lands,
+ * which on a loaded machine is after the menu entry, the key or the release
+ * that made it has returned.
+ */
+export async function expectFieldDefinitionRows(
+  page: Page,
+  rows: string[]
+): Promise<void> {
+  await expect.poll(async () => fieldDefinitionRows(page)).toEqual(rows);
 }
 
 export interface AddFieldDefinitionOptions {

@@ -489,8 +489,10 @@ test.describe('The app in German', () => {
       mainWindow.getByRole('button', { name: 'Create Project' })
     ).toBeHidden();
     await expect(mainWindow.locator('html')).toHaveAttribute('lang', 'de');
-    await mainWindow.getByRole('button', { name: /Mara Klein/ }).click();
-    const menu = mainWindow.getByRole('menu').first();
+    // The menu the language was chosen in is still open, so it is read where
+    // it stands. Pressing the avatar again would close it, and what is read
+    // then is a menu already on its way out of the DOM.
+    const menu = mainWindow.locator('[data-slot="dropdown-menu-content"]');
     await expect(menu.getByRole('menuitem', { name: 'Sprache' })).toContainText(
       'Deutsch'
     );
