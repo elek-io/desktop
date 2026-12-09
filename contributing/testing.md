@@ -29,7 +29,7 @@ CI does the same, since its build step already produced the packaged app. Note t
 
 ## How many tests run at once
 
-Several, each in a worker process of its own. A local run takes Playwright's default of half the machine's cores, and `--workers=<n>` sets another number:
+Several, each in a worker process of its own. A local run takes Playwright's default of half the machine's cores, and `--workers=<n>` sets another number. CI passes each runner its own count, see [CI](#ci):
 
 ```sh
 pnpm exec playwright test --workers=2
@@ -167,3 +167,18 @@ the computer.
 ## CI
 
 CI builds and then runs the tests on the same four platforms as Core (Linux, Windows, macOS on Intel and ARM). Linux has no display server on the runners, so the tests run under `xvfb-run`. The Playwright HTML report is uploaded as an artifact for every run. When a test fails the raw `test-results` folder is uploaded too, which holds each failed test's Core data directory plus a runner-level trace on the retry (the step timeline, stdio and attachments). Playwright does not record screenshots or videos for Electron windows, nor DOM or network in the trace, since those come from its built-in browser fixtures, which these tests do not use.
+
+### How many tests at once each runner takes
+
+Each platform runs as many tests at once as its own runner takes before the suite stops getting faster. The count stands beside the runner's name in [`ci.yml`](../.github/workflows/ci.yml)'s matrix, since it belongs to the runner rather than to the suite, and both test steps pass it to Playwright as `--workers`. The comment above the counts names the run they were measured on.
+
+macos-15 runs one test at a time, so it gives no evidence that tests do not collide. macos-15-intel is what covers that on macOS.
+
+Measure a runner again once it changes, with two commits on the branch at hand:
+
+1. Turn the test step into one step per count, `--workers=1` up to one above the runner's core count, each with `--retries=0 --reporter=line`, an `--output` folder of its own, `continue-on-error: true` and a `timeout-minutes` of its own, so a count that hangs leaves the ones behind it their time. Raise the job's cap to hold all of them, inside GitHub's limit of six hours for a job. Every count belongs in one job on one runner, which keeps the swing between runners out of the comparison.
+2. Read each count's time and its red tests from its own step's log. `continue-on-error` makes every step report as a success, so the log is the only source, and the summary line Playwright prints at the end of a step is that count's time.
+3. A count's time stands while its step ran to its end, because its own red tests only make it slower, each by at most its own timeout. A step that was cancelled or hit its cap has no time, and how many tests it had finished when it was cut is read instead: a count that got less far than the whole suite is one the runner cannot take, and nor is any higher count.
+4. A count is out when a test there named something the whole computer holds, such as a port, the clipboard or a file under `src`, which is a collision to hold apart rather than a count to avoid. It is out as well when a launch got no window, which puts every higher count out too. A count whose red tests were each missing a wait of their own stays a candidate, and the run of the next commit is what shows them green at it.
+5. Each platform takes the lowest count within a tenth of its fastest, which leans toward fewer apps wherever the difference sits inside the runner's own swing. One whose fastest count is within a tenth of one test at a time takes one test at a time, since a second app there costs as much as it saves.
+6. Put the counts in ci.yml's matrix, take the measurement steps back out, and let that run prove them on another runner.
