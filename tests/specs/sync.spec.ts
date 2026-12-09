@@ -1254,6 +1254,73 @@ test.describe('Sync', () => {
     expect(remoteDraftSha(remote.path)).toBe(beforeSha);
   });
 
+  test('names both Components that ended up under one slug, and opens each in one step', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const component = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { en: 'Hero' },
+      slug: 'hero',
+    });
+    const projectPath = projectPathOf(testInfo, project.id);
+    const remote = setupRemote(testInfo, { mirror: projectPath });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    // The same Component added on the other computer, under its own id and
+    // another name, so this one is told apart by the name alone.
+    const twin = uuid();
+    commitFileOnRemote(
+      testInfo,
+      remote.path,
+      {
+        relPath: `components/${twin}/component.json`,
+        content: JSON.stringify({
+          ...projectFile(
+            projectPath,
+            `components/${component.id}/component.json`
+          ),
+          id: twin,
+          name: { en: 'Opening hours' },
+        }),
+      },
+      { method: 'create', reference: { objectType: 'component', id: twin } }
+    );
+
+    await createCollectionViaIpc(mainWindow, { projectId: project.id });
+
+    await navigateToProjectDashboard(mainWindow, project.id);
+    const synchronize = mainWindow.getByRole('button', { name: 'Sync' });
+    await expect(synchronize).toBeEnabled();
+
+    await synchronize.click();
+
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      'The Collections or Components below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.'
+    );
+
+    // Each by its own name, with the slug they share beside it, and neither
+    // with the moment it was added, since their names already differ.
+    const dialog = syncDialog(mainWindow);
+    const rows = dialog.getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.getByRole('link', { name: 'Hero' })).toHaveCount(1);
+    await expect(rows.getByRole('link', { name: 'Opening hours' })).toHaveCount(
+      1
+    );
+    await expect(rows.filter({ hasText: 'hero' })).toHaveCount(2);
+    await expect(rows.getByText(/^added /)).toHaveCount(0);
+
+    await dialog.getByRole('link', { name: 'Opening hours' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/${project.id}/components/${twin}`)
+    );
+  });
+
   test('names each Component of a ring and opens its settings', async ({
     mainWindow,
   }, testInfo) => {
