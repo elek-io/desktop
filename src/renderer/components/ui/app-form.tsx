@@ -727,11 +727,12 @@ export function AppForm<
           <fieldset className={fieldsetClassName}>
             {refusal === undefined ? null : (
               // A refusal of the whole save, in one line without a box, as ci
-              // draws a submit that failed. Focus stays on Save, which is
-              // pressed again once what stopped the save is gone, and
-              // `role="alert"` is what announces the line where it stands. See
+              // draws a submit that failed, in the same role every message of
+              // this layer takes. Focus stays on Save, which is pressed again
+              // once what stopped the save is gone, and `role="alert"` is what
+              // announces the line where it stands. See
               // contributing/renderer/forms.md#when-an-error-has-no-field-to-land-on.
-              <p role="alert" className="m-6 text-sm text-error">
+              <p role="alert" className="m-6 text-small text-error">
                 {refusal}
               </p>
             )}
