@@ -1392,6 +1392,11 @@ fire on an intentional violation.
   the rules of a generated field per shape of rule, and of the Profile's
   hand-written ones, whose character limits exist only in Core's own User
   schema, so a number on screen there proves the walk reads the real schema.
+- **A spread into a form's `values` is a lint error**, and into its
+  `defaultValues` too. The object a read answered with carries the file
+  envelope, of which a save takes the `id` at most, so a form names the keys of
+  its call one by one, see
+  [loading-and-updating-data.md](./loading-and-updating-data.md#filling-a-form-from-its-query).
 - **Placeholder text is a lint error**, in every shape the attribute is written
   in, with the one exception of a filter, which `FilterInput` and
   `ComboboxInput` draw.

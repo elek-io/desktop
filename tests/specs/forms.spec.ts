@@ -395,13 +395,18 @@ test.describe('A form filled from its query', () => {
     // through the renderer, so the open form learns of it only by reading its
     // query again.
     await updateCollectionViaIpc(mainWindow, {
-      ...collection,
+      id: collection.id,
       projectId: project.id,
       name: {
         singular: { en: 'Guide' },
         plural: { en: 'Guides from somewhere else' },
       },
+      slug: collection.slug,
       description: { en: 'Guides from somewhere else' },
+      icon: collection.icon,
+      isSingleEntry: collection.isSingleEntry,
+      entryTitleFieldDefinitionId: collection.entryTitleFieldDefinitionId,
+      fieldDefinitions: collection.fieldDefinitions,
     });
 
     // The sidebar's Sync is on every Project route, this one included.
@@ -450,10 +455,12 @@ test.describe('A form filled from its query', () => {
     await name.fill('A name nobody saved yet');
 
     await updateComponentViaIpc(mainWindow, {
-      ...component,
+      id: component.id,
       projectId: project.id,
       name: { en: 'Promo' },
+      slug: component.slug,
       description: { en: 'A promo from somewhere else' },
+      fieldDefinitions: component.fieldDefinitions,
     });
 
     const synchronize = mainWindow.getByRole('button', { name: 'Sync' });

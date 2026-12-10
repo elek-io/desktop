@@ -421,7 +421,8 @@ Two rules follow:
 - **Never call `reset()` in an effect**, which is a lint error. It is what
   overwrote a Value somebody was writing: the effect re-ran on every answer,
   equal or not, and replaced the whole form.
-- **Fill exactly the keys the form holds.** Two reasons. react-hook-form infers
+- **Fill exactly the keys the form holds**, which a lint rule enforces. Two
+  reasons. react-hook-form infers
   the form's value type from its resolver, and a `values` carrying keys the
   schema does not have takes part in that inference and makes the resolver
   unassignable. And a Core props schema names exactly the keys its call takes,
@@ -444,10 +445,11 @@ Two rules follow:
   `setUser` takes.
 
   Neither the parse nor the type check makes a stray key visible, since the one
-  drops it and the other does not see a spread, so
+  drops it and the other does not see a spread. So the spread is banned where it
+  is written, straight into a `values` or a `defaultValues` of `useAppForm`, and
   [`tests/specs/form-values.spec.ts`](../../tests/specs/form-values.spec.ts)
   holds the three functions of `formValues.ts` against the `shape` of Core's own
-  props schema.
+  props schema. A spread a variable carries into the call slips past both.
 
 A form whose own save is running is a different thing: its fields are held
 read-only until the state the save brings back has arrived, see

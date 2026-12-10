@@ -217,6 +217,21 @@ const noResetInEffect = {
   message:
     'Fill a form from its query with `values` on `useAppForm`, not by resetting it in an effect (contributing/renderer/loading-and-updating-data.md).',
 };
+// A form fills with the keys its call takes, named one by one. A spread of the
+// object a read answered with carries the file envelope along, which the form's
+// own parse drops today and which a parse that refuses a key it does not know
+// would answer with a refusal belonging to no field. The type check does not
+// see such a key either, so the spread is banned where it is written: straight
+// into a `values` or a `defaultValues` object of `useAppForm`. An Entry's own
+// Values sit under a `values` key as well, and a merge of two records belongs in
+// a const beside the form rather than inside the call. A backstop: a spread
+// into a variable that is handed in instead still slips through.
+const noSpreadInFormValues = {
+  selector:
+    "CallExpression[callee.name='useAppForm'] Property[key.name=/^(values|defaultValues)$/] > ObjectExpression > SpreadElement",
+  message:
+    'Fill a form with the keys its call takes, named one by one, rather than with a spread of the object that was read (contributing/renderer/loading-and-updating-data.md).',
+};
 
 // ci rules out placeholder text in every input: it makes an empty field look
 // filled and rarely adds anything, while the label already says what the field
@@ -247,6 +262,7 @@ const rendererRestrictedSyntax = [
   noFieldTypeSwitch,
   noRawUseForm,
   noResetInEffect,
+  noSpreadInFormValues,
   noUnlocalizedPaneName,
   noUnlocalizedPaneNameInBraces,
   noUnlocalizedTextAttribute,
