@@ -12,9 +12,11 @@ import {
 // What an Entry's form, a Collection's settings and a Component's settings
 // start from, picked key by key out of the object that was read.
 //
-// Core returns more about a stored object than the call that saves it takes,
-// such as `objectType`, `created` and `updated`, and it refuses a key a call
-// does not know. So a form never goes in as a copy of what it read, see
+// Core answers a read with more about an object than the call that saves it
+// takes, such as `objectType`, `created` and `updated`. A form that went in as
+// a copy of what it read would hold those three beside the keys of its call,
+// which a parse that refuses a key it does not know would answer with a refusal
+// belonging to no field, see
 // contributing/renderer/loading-and-updating-data.md.
 //
 // It imports nothing of the renderer, so the spec that holds every one of these
@@ -56,8 +58,8 @@ export type ComponentSettingsValues = z.input<
 /**
  * What an Entry's form holds for an Entry that already exists.
  *
- * The Entry's own id is the only thing the save takes of what was read. Where
- * the Entry lives comes from the address, which holds no field either.
+ * The Entry's own id is the only thing the save takes of what was read, and
+ * where the Entry lives comes from the address rather than from a field.
  */
 export function entryFormValuesOf({
   entry,
