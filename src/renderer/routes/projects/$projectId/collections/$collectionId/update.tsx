@@ -8,10 +8,7 @@ import { Check, Ellipsis, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
-import {
-  CollectionForm,
-  type CollectionSettingsValues,
-} from '@renderer/components/forms/collection-form';
+import { CollectionForm } from '@renderer/components/forms/collection-form';
 import {
   RefusedChangeDialog,
   type RefusedChangeAnswer,
@@ -58,6 +55,10 @@ import {
   entryLanguage,
   entryLanguageSearchSchema,
 } from '@renderer/lib/entryLanguage';
+import {
+  collectionSettingsValuesOf,
+  type CollectionSettingsValues,
+} from '@renderer/lib/formValues';
 import { collectionTranslatableTexts } from '@renderer/lib/missingTranslations';
 import { withBlankDefinitionDescriptionsAsNull } from '@renderer/lib/resolver';
 import {
@@ -173,10 +174,12 @@ function ProjectCollectionUpdate(): ReactElement {
       fieldDefinitions: [],
     },
     // Filled from the query rather than reset in an effect, so a refetch keeps
-    // what is being typed. The stored records go in as they are: Core's
-    // language-aware resolver above is the single validator, so any language a
-    // Collection is missing surfaces on its own field rather than needing a
-    // client-side re-seed.
+    // what is being typed, and filled with the keys the save takes rather than
+    // with the whole Collection that was read, see
+    // contributing/renderer/loading-and-updating-data.md. The stored records go
+    // in as they are: Core's language-aware resolver above is the single
+    // validator, so any language a Collection is missing surfaces on its own
+    // field rather than needing a client-side re-seed.
     //
     // What was kept wins over what is stored, since it is what was typed, and
     // the defaults it is compared against stay what they were, so the page
@@ -185,7 +188,7 @@ function ProjectCollectionUpdate(): ReactElement {
     ...(keptSettings.kept === undefined
       ? isReadingCollection
         ? {}
-        : { values: { ...collection, projectId } }
+        : { values: collectionSettingsValuesOf({ collection, projectId }) }
       : {
           values: keptSettings.kept,
           resetOptions: { keepDefaultValues: true },

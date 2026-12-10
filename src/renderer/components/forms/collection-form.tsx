@@ -6,7 +6,6 @@ import {
   type SubmitHandler,
   type UseFormReturn,
 } from 'react-hook-form';
-import { type z } from 'zod';
 
 import { CollectionIconControl } from '@renderer/components/collection-icon';
 import {
@@ -35,6 +34,7 @@ import {
 import { type DefinitionsEditorState } from '@renderer/hooks/useDefinitionsEditor';
 import { useProject } from '@renderer/hooks/useProject';
 import { alwaysFilledFieldRules, uniqueNote } from '@renderer/lib/fieldRules';
+import { type CollectionSettingsValues } from '@renderer/lib/formValues';
 import {
   goneEntryTitleFieldText,
   unusableEntryTitleFieldText,
@@ -45,21 +45,9 @@ import {
   flattenFieldDefinitions,
   type CreateCollectionProps,
   type FieldDefinition,
-  type getCreateCollectionSchemaFromLanguages,
   type Project,
   type SupportedLanguage,
 } from '@elek-io/core';
-
-/**
- * A Collection's settings as the form holds them, which is the input of Core's
- * own create schema. An update carries the Collection's id beside the save
- * rather than in a field, so creating one and changing one are the same shape
- * and every name this screen binds is checked against it, see
- * contributing/renderer/forms.md#form-typing.
- */
-export type CollectionSettingsValues = z.input<
-  ReturnType<typeof getCreateCollectionSchemaFromLanguages>
->;
 
 // A Collection's settings: one page with its names, its slugs and its
 // description, then the fields it defines as editors see them, and the pane of

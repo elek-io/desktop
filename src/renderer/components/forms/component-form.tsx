@@ -2,7 +2,6 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { type ReactElement, type ReactNode } from 'react';
 import { type SubmitHandler, type UseFormReturn } from 'react-hook-form';
-import { type z } from 'zod';
 
 import {
   FieldDefinitionsList,
@@ -22,26 +21,15 @@ import {
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
 import { type DefinitionsEditorState } from '@renderer/hooks/useDefinitionsEditor';
 import { uniqueNote } from '@renderer/lib/fieldRules';
+import { type ComponentSettingsValues } from '@renderer/lib/formValues';
 import { cn } from '@renderer/lib/utils';
 import { paneDividerVariants } from '@renderer/lib/variants';
 
 import {
   type CreateComponentProps,
-  type getCreateComponentSchemaFromLanguages,
   type Project,
   type SupportedLanguage,
 } from '@elek-io/core';
-
-/**
- * A Component's settings as the form holds them, which is the input of Core's
- * own create schema. An update carries the Component's id beside the save
- * rather than in a field, so creating one and changing one are the same shape
- * and every name this screen binds is checked against it, see
- * contributing/renderer/forms.md#form-typing.
- */
-export type ComponentSettingsValues = z.input<
-  ReturnType<typeof getCreateComponentSchemaFromLanguages>
->;
 
 // A Component's settings: one page with its name, its slug and its
 // description, then the fields it defines as editors see them, and the pane of

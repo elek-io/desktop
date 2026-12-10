@@ -8,10 +8,7 @@ import { Check, Ellipsis, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
-import {
-  ComponentForm,
-  type ComponentSettingsValues,
-} from '@renderer/components/forms/component-form';
+import { ComponentForm } from '@renderer/components/forms/component-form';
 import {
   RefusedChangeDialog,
   type RefusedChangeAnswer,
@@ -57,6 +54,10 @@ import {
   entryLanguage,
   entryLanguageSearchSchema,
 } from '@renderer/lib/entryLanguage';
+import {
+  componentSettingsValuesOf,
+  type ComponentSettingsValues,
+} from '@renderer/lib/formValues';
 import { componentTranslatableTexts } from '@renderer/lib/missingTranslations';
 import {
   withBlankDefinitionDescriptionsAsNull,
@@ -194,10 +195,9 @@ function ProjectComponentUpdate(): ReactElement {
       fieldDefinitions: [],
     },
     // Filled from the query rather than reset in an effect, so a refetch keeps
-    // what is being typed. The stored field definitions go back as they are,
-    // ids included, which is what keeps the content of every Entry holding this
-    // Component: Core matches field definitions by id, so a new id would read
-    // as a removal plus an addition.
+    // what is being typed, and filled with the keys the save takes rather than
+    // with the whole Component that was read, see
+    // contributing/renderer/loading-and-updating-data.md.
     //
     // What was kept wins over what is stored, since it is what was typed, and
     // the defaults it is compared against stay what they were, so the page
@@ -205,7 +205,7 @@ function ProjectComponentUpdate(): ReactElement {
     ...(keptSettings.kept === undefined
       ? isReadingComponent
         ? {}
-        : { values: { ...component, projectId } }
+        : { values: componentSettingsValuesOf({ component, projectId }) }
       : {
           values: keptSettings.kept,
           resetOptions: { keepDefaultValues: true },

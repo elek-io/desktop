@@ -1,0 +1,159 @@
+import { expect, test } from '@playwright/test';
+import { type z } from 'zod';
+
+import {
+  createCollectionSchema,
+  createComponentSchema,
+  updateEntrySchema,
+  type Collection,
+  type Component,
+  type Entry,
+} from '@elek-io/core';
+
+import {
+  collectionSettingsValuesOf,
+  componentSettingsValuesOf,
+  entryFormValuesOf,
+} from '../../src/renderer/lib/formValues.js';
+
+/**
+ * What a form that edits something starts from, which needs no window.
+ *
+ * Core answers a read with more about an object than the call that saves it
+ * takes, and it refuses a key a call does not know. A resolver drops such a key
+ * before it reaches the save, and the type check does not see one that comes in
+ * through a spread, so this is what holds the three forms to their call's keys.
+ */
+
+const projectId = '6a1b4c1a-0e0e-4e1a-9b8f-1b4b3a0e9c21';
+const collectionId = 'b2f0d7a5-7a7a-4a1c-8f0d-2c5e7a9b1d34';
+
+/** The keys of what a form holds that the call's own props schema lacks. */
+function keysOutside(
+  values: object,
+  schema: z.ZodObject<Record<string, z.ZodTypeAny>>
+): string[] {
+  return Object.keys(values).filter(
+    (key) => Object.hasOwn(schema.shape, key) === false
+  );
+}
+
+const storedEntry = {
+  objectType: 'entry',
+  id: 'd4a6f3b0-9c21-4c7e-8a3d-5f2b1e0c7a46',
+  coreVersion: '0.30.0',
+  created: '2026-12-01T09:00:00.000Z',
+  updated: '2026-12-02T11:30:00.000Z',
+  values: {
+    title: {
+      objectType: 'value',
+      valueType: 'string',
+      content: { en: 'Spring opening hours' },
+    },
+  },
+} satisfies Entry;
+
+const storedCollection = {
+  objectType: 'collection',
+  id: collectionId,
+  coreVersion: '0.30.0',
+  created: '2026-12-01T09:00:00.000Z',
+  updated: '2026-12-02T11:30:00.000Z',
+  name: {
+    singular: { en: 'Article' },
+    plural: { en: 'Articles' },
+  },
+  slug: { singular: 'article', plural: 'articles' },
+  description: { en: 'What the site publishes' },
+  // An icon name, which is the same in every language.
+  icon: 'file-text',
+  isSingleEntry: true,
+  fieldDefinitions: [],
+  entryTitleFieldDefinitionId: 'f0c9b8a7-1d2e-4f3a-8b5c-6d7e8f9a0b1c',
+} satisfies Collection;
+
+const storedComponent = {
+  objectType: 'component',
+  id: 'a7b6c5d4-3e2f-4a1b-9c8d-7e6f5a4b3c2d',
+  coreVersion: '0.30.0',
+  created: '2026-12-01T09:00:00.000Z',
+  updated: null,
+  name: { en: 'Teaser' },
+  slug: 'teaser',
+  description: { en: 'A headline and an image' },
+  fieldDefinitions: [],
+} satisfies Component;
+
+test.describe('What a form holds for something that already exists', () => {
+  test("an Entry's form holds the keys its update takes, and no more", () => {
+    // The Entry that was read carries keys the update does not take, so what
+    // the form leaves out is in this object rather than only in Core's types.
+    expect(keysOutside(storedEntry, updateEntrySchema)).toEqual([
+      'objectType',
+      'coreVersion',
+      'created',
+      'updated',
+    ]);
+
+    const values = entryFormValuesOf({
+      entry: storedEntry,
+      projectId,
+      collectionId,
+      values: storedEntry.values,
+    });
+
+    expect(keysOutside(values, updateEntrySchema)).toEqual([]);
+    // And every key the update does take, so the save still carries the whole
+    // Entry.
+    expect(Object.keys(values).sort()).toEqual(
+      Object.keys(updateEntrySchema.shape).sort()
+    );
+    expect(values.id).toBe(storedEntry.id);
+    expect(values.values).toBe(storedEntry.values);
+  });
+
+  test("a Collection's settings hold the keys their save takes, and no more", () => {
+    expect(keysOutside(storedCollection, createCollectionSchema)).toEqual([
+      'objectType',
+      'id',
+      'coreVersion',
+      'created',
+      'updated',
+    ]);
+
+    const values = collectionSettingsValuesOf({
+      collection: storedCollection,
+      projectId,
+    });
+
+    expect(keysOutside(values, createCollectionSchema)).toEqual([]);
+    expect(Object.keys(values).sort()).toEqual(
+      Object.keys(createCollectionSchema.shape).sort()
+    );
+    // Whether the Collection holds one Entry is a key the save takes and no
+    // field of the page offers, so it goes in as it was read.
+    expect(values.isSingleEntry).toBe(true);
+    expect(values.fieldDefinitions).toBe(storedCollection.fieldDefinitions);
+  });
+
+  test("a Component's settings hold the keys their save takes, and no more", () => {
+    expect(keysOutside(storedComponent, createComponentSchema)).toEqual([
+      'objectType',
+      'id',
+      'coreVersion',
+      'created',
+      'updated',
+    ]);
+
+    const values = componentSettingsValuesOf({
+      component: storedComponent,
+      projectId,
+    });
+
+    expect(keysOutside(values, createComponentSchema)).toEqual([]);
+    expect(Object.keys(values).sort()).toEqual(
+      Object.keys(createComponentSchema.shape).sort()
+    );
+    expect(values.fieldDefinitions).toBe(storedComponent.fieldDefinitions);
+  });
+});

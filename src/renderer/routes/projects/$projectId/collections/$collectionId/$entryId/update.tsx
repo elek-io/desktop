@@ -28,6 +28,7 @@ import {
   entryLanguageSearchSchema,
 } from '@renderer/lib/entryLanguage';
 import { languagesWithErrors } from '@renderer/lib/formErrors';
+import { entryFormValuesOf } from '@renderer/lib/formValues';
 import { languageName } from '@renderer/lib/utils';
 import { queryOptions } from '@renderer/queries';
 
@@ -124,16 +125,18 @@ function UpdateEntryPage(): ReactElement {
       values: {},
     },
     // Filled from the queries rather than reset in an effect, so a refetch
-    // while somebody is typing keeps what they typed.
+    // while somebody is typing keeps what they typed, and filled with the keys
+    // the save takes rather than with the whole Entry that was read, see
+    // contributing/renderer/loading-and-updating-data.md.
     ...(isReadingEntryForm
       ? {}
       : {
-          values: {
-            ...entry,
+          values: entryFormValuesOf({
+            entry,
             projectId,
             collectionId,
             values: storedValues,
-          },
+          }),
         }),
     disabled: isReadingEntry,
   });
