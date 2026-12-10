@@ -14,7 +14,7 @@ import {
 //
 // Core answers a read with more about an object than the call that saves it
 // takes, such as `objectType`, `created` and `updated`. A form that went in as
-// a copy of what it read would hold those three beside the keys of its call,
+// a copy of what it read would hold them beside the keys of its call,
 // which a parse that refuses a key it does not know would answer with a refusal
 // belonging to no field, see
 // contributing/renderer/loading-and-updating-data.md.

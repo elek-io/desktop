@@ -20,9 +20,11 @@ import {
  * What a form that edits something starts from, which needs no window.
  *
  * Core answers a read with more about an object than the call that saves it
- * takes, and it refuses a key a call does not know. A resolver drops such a key
- * before it reaches the save, and the type check does not see one that comes in
- * through a spread, so this is what holds the three forms to their call's keys.
+ * takes. The form's own parse drops such a key before it reaches the save, so
+ * nothing on screen says it is there, and a parse that refuses a key it does
+ * not know would answer the save with a refusal belonging to no field. The type
+ * check does not see one that comes in through a spread either, so this is what
+ * holds the three forms to their call's keys.
  */
 
 const projectId = '6a1b4c1a-0e0e-4e1a-9b8f-1b4b3a0e9c21';

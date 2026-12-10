@@ -425,8 +425,9 @@ Two rules follow:
   the form's value type from its resolver, and a `values` carrying keys the
   schema does not have takes part in that inference and makes the resolver
   unassignable. And a Core props schema names exactly the keys its call takes,
-  while the object a read answers with carries `objectType`, `created` and
-  `updated` on top. The form's own parse drops those three on the way to the
+  while a read answers with the file envelope on top: `objectType`,
+  `coreVersion`, `created` and `updated`, and the `id` too for a form whose
+  resolver is a create schema. The form's own parse drops them on the way to the
   save today, so nothing on screen says they are there, and a parse that refuses
   a key it does not know would answer the save with a refusal that belongs to no
   field.
