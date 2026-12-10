@@ -58,12 +58,20 @@ mac:
 dmg:
   artifactName: elek-io-desktop-${arch}.${ext}
 linux:
-  # All four targets are auto-updatable via electron-updater (AppImage, deb,
-  # rpm, pacman), so each one keeps in-app updates working. snap is
-  # intentionally excluded: electron-updater cannot update it (only the Snap
-  # Store can), so it would only add size without the update path.
+  # All three targets are auto-updatable via electron-updater (deb, rpm,
+  # pacman), so each one keeps in-app updates working. snap is intentionally
+  # excluded: electron-updater cannot update it (only the Snap Store can), so it
+  # would only add size without the update path.
+  #
+  # AppImage is excluded because it cannot be sandboxed on Ubuntu 24.04 and
+  # later. An AppImage mounts itself, so it can neither carry the SUID sandbox
+  # helper nor install the AppArmor profile that allows unprivileged user
+  # namespaces, and those systems deny them. Its generated AppRun notices that
+  # and adds --no-sandbox on its own, so the app would start without the
+  # renderer's isolation and nobody would see it. deb, rpm and pacman install
+  # that profile and keep the sandbox. An AppImage comes back when it can run
+  # sandboxed there, see contributing/releasing.md.
   target:
-    - AppImage
     - deb
     - rpm
     - pacman
@@ -75,8 +83,6 @@ linux:
   syncDesktopName: true
 # Linux builds are x64 only (see the CI matrix), so version-less and arch-less
 # names are unambiguous and keep the latest-download links stable.
-appImage:
-  artifactName: elek-io-desktop.${ext}
 deb:
   artifactName: elek-io-desktop.${ext}
   # electron-builder's own default list, plus libasound2. The app links
@@ -121,10 +127,11 @@ pacman:
     - libnotify
     - alsa-lib
 npmRebuild: false
-# The CD workflow pre-creates one draft GitHub Release per version. Each runner
-# uploads its installers and update metadata into that shared draft, which
-# electron-builder finds by tag. releaseType draft is kept as a fallback for the
-# case where the draft does not exist yet. Mac overrides this with a per-arch channel.
+# Nothing here publishes. Every build runs with --publish never, and one job of
+# the CD workflow uploads the files that passed their install check into the
+# draft GitHub Release. The provider stays, because electron-builder writes the
+# update metadata (latest*.yml) and bakes app-update.yml into the app from it,
+# which electron-updater needs. Mac overrides this with a per-arch channel.
 publish:
   provider: github
   releaseType: draft

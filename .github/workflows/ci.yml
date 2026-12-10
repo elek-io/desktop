@@ -15,87 +15,10 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Testing on ${{ matrix.platform }}
-    # The cap is here to end a hung job, not to bound the suite. One job installs,
-    # type-checks, lints, packages the app and then runs every E2E test against
-    # it, which takes between 10 and 17 minutes depending on the runner, and the
-    # suite keeps growing. So the cap sits well above the slowest run rather than
-    # just above it, where a slow runner or a few more tests would cancel a job
-    # that had nothing wrong with it.
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        # Mirrors the platforms and Node.js version @elek-io/core tests on
-        platform: [ubuntu-24.04, macos-15-intel, macos-15, windows-2025]
-    runs-on: ${{ matrix.platform }}
-    steps:
-      - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - name: Setup Node.js environment
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Run checks
-        run: pnpm run check
-      # electron-builder's pacman target builds through fpm, which shells out to
-      # bsdtar to write the package .MTREE. The Ubuntu runner does not ship it,
-      # so install it here. bsdtar comes from libarchive-tools.
-      - name: Install Linux packaging tools
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
-      # Full package build (not build:unpack), so PR CI also verifies that
-      # electron-builder can still produce the installers. The E2E tests
-      # only use the unpacked directory this step produces alongside them
-      - name: Build
-        run: pnpm run build
-      # Invoke the runner directly, since "pnpm run test" would rebuild
-      # the app that the build step above already built
-      - name: Run E2E tests (Linux)
-        if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" pnpm exec playwright test
-      - name: Run E2E tests (macOS/Windows)
-        if: runner.os != 'Linux'
-        run: pnpm exec playwright test
-      - name: Upload Playwright report
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report-${{ matrix.platform }}
-          path: playwright-report/
-          retention-days: 30
-      # The HTML report above embeds the trace, but not each failed test's
-      # Core data directory (the git repos and files Core wrote). preserveOutput
-      # in the Playwright config keeps only failed tests' output, so this ships
-      # just those data dirs
-      - name: Upload test results
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: test-results-${{ matrix.platform }}
-          path: test-results/
-          retention-days: 7
-      # Upload the built installers so a PR's packaged output can be inspected.
-      # if-no-files-found: error also doubles as a check that packaging produced them.
-      - name: Upload installers
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: installers-${{ matrix.platform }}
-          path: |
-            dist/*.exe
-            dist/*.dmg
-            dist/*.zip
-            dist/*.AppImage
-            dist/*.deb
-            dist/*.rpm
-            dist/*.pacman
-          if-no-files-found: error
-          retention-days: 7
+  # The same definition CD runs before it uploads anything, so a pull request
+  # shows whether every file a release offers still installs and starts. CI adds
+  # the E2E suite, which CD leaves out because the pull request already ran it.
+  build-and-check:
+    uses: ./.github/workflows/build-and-check-installers.yml
+    with:
+      run-e2e-tests: true

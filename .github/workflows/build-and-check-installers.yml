@@ -1,0 +1,313 @@
+name: Build and check installers
+
+# Builds the app on every supported platform and then installs and starts every
+# file a release offers, each on a clean system of its kind. CI calls this on
+# every pull request, CD before it uploads anything into a release draft, so a
+# file that cannot be installed or cannot be started is found before a person
+# downloads it. See contributing/testing.md for what runs where.
+on:
+  workflow_call:
+    inputs:
+      run-e2e-tests:
+        description: Run the whole E2E suite against the unpacked build
+        type: boolean
+        default: false
+      release-build:
+        description: Build with MAIN_VITE_IS_RELEASE, so the app talks to the production elek.io Cloud
+        type: boolean
+        default: false
+
+# Every job here builds and checks, and none of them may change a release. The
+# upload into the release draft is a separate job in cd.yml, which installs no
+# dependency. A called workflow can only lower what the caller granted, so this
+# holds even when the caller has contents:write.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Building and checking on ${{ matrix.platform }}
+    # The cap is here to end a hung job, not to bound the job. One job installs,
+    # type-checks, lints, packages the app, runs every E2E test against it and
+    # then installs and starts the files it built, which takes between 15 and 30
+    # minutes depending on the runner, and both suites keep growing. So the cap
+    # sits well above the slowest run rather than just above it, where a slow
+    # runner or a few more tests would cancel a job that had nothing wrong with
+    # it.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Mirrors the platforms and Node.js version @elek-io/core tests on
+        platform: [ubuntu-24.04, macos-15-intel, macos-15, windows-2025]
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - name: Install pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - name: Setup Node.js environment
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.node-version'
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run checks
+        run: pnpm run check
+      # electron-builder's pacman target builds through fpm, which shells out to
+      # bsdtar to write the package .MTREE. The Ubuntu runner does not ship it,
+      # so install it here. bsdtar comes from libarchive-tools.
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      # Full package build (not build:unpack), so this also verifies that
+      # electron-builder can still produce the installers. The E2E tests use the
+      # unpacked directory this step produces alongside them, and the install
+      # checks below use the installers themselves. --publish never, because
+      # only the upload job in cd.yml may put a file into a release.
+      - name: Build
+        run: pnpm run build --publish never
+        env:
+          # Points a release build at the production elek.io Cloud instead of
+          # the dev API, see contributing/build-and-packaging.md
+          MAIN_VITE_IS_RELEASE: ${{ inputs.release-build }}
+      # Invoke the runner directly, since "pnpm run test" would rebuild
+      # the app that the build step above already built
+      - name: Run E2E tests (Linux)
+        if: ${{ inputs.run-e2e-tests && runner.os == 'Linux' }}
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" pnpm exec playwright test
+      - name: Run E2E tests (macOS/Windows)
+        if: ${{ inputs.run-e2e-tests && runner.os != 'Linux' }}
+        run: pnpm exec playwright test
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && inputs.run-e2e-tests }}
+        with:
+          name: playwright-report-${{ matrix.platform }}
+          path: playwright-report/
+          retention-days: 30
+      # The HTML report above embeds the trace, but not each failed test's
+      # Core data directory (the git repos and files Core wrote). preserveOutput
+      # in the Playwright config keeps only failed tests' output, so this ships
+      # just those data dirs
+      - name: Upload test results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() && inputs.run-e2e-tests }}
+        with:
+          name: test-results-${{ matrix.platform }}
+          path: test-results/
+          retention-days: 7
+
+      # Each file a release offers is installed and started from here on. Every
+      # check launches the installed app through the same E2E fixture, with
+      # Chromium's sandbox on, and runs app-initialization.spec.ts against it,
+      # so a window that never opens and a sandbox that was turned off both fail
+      # the check. See contributing/testing.md.
+      #
+      # A container check is about the libraries and the install scripts: it
+      # shows that the dependencies resolve, that the install scripts run and
+      # that the app starts with nothing but what every desktop has. The runner
+      # cannot show that, because its own browsers already brought every library
+      # along. seccomp=unconfined is the container engine's own option to let
+      # the sandbox the package installed run, and the app starts as a user that
+      # is not root, the way a person runs it. The runner's Node.js is mounted
+      # read-only, so every check runs the one version .node-version names.
+      - name: Allow unprivileged user namespaces for the container checks
+        if: runner.os == 'Linux'
+        run: |
+          setting=kernel.apparmor_restrict_unprivileged_userns
+          came_with="$(sysctl --values "$setting")"
+          echo "This runner came with $setting=$came_with"
+          # Chromium prefers the user namespace sandbox, and a container has no
+          # AppArmor to allow it with a profile. The last check of this job
+          # turns the restriction on, which is a setting of the whole machine,
+          # so the container checks run before it and set it off themselves.
+          sudo sysctl --write "$setting=0"
+      - name: Install and start the .deb in a clean Ubuntu 24.04 container
+        if: runner.os == 'Linux'
+        run: |
+          node_directory="$(dirname "$(readlink -f "$(command -v node)")")"
+          docker run --rm \
+            --security-opt seccomp=unconfined \
+            --volume "$PWD:$PWD:ro" --workdir "$PWD" \
+            --volume "$node_directory:$node_directory:ro" \
+            --env "PATH=$node_directory:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            --env ELEK_IO_INSTALLED_APP=/usr/bin/elek-io-desktop \
+            ubuntu:24.04 bash -euo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update -qq
+              apt-get install -y -qq ./dist/elek-io-desktop.deb fonts-liberation dbus-x11 xvfb
+              useradd --create-home checker
+              runuser -u checker -- env HOME=/home/checker \
+                dbus-run-session -- xvfb-run --auto-servernum \
+                node_modules/.bin/playwright test app-initialization --reporter=list --output=/tmp/install-check
+            '
+      - name: Install and start the .rpm in a clean Fedora container
+        if: runner.os == 'Linux'
+        run: |
+          node_directory="$(dirname "$(readlink -f "$(command -v node)")")"
+          docker run --rm \
+            --security-opt seccomp=unconfined \
+            --volume "$PWD:$PWD:ro" --workdir "$PWD" \
+            --volume "$node_directory:$node_directory:ro" \
+            --env "PATH=$node_directory:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            --env ELEK_IO_INSTALLED_APP=/usr/bin/elek-io-desktop \
+            fedora:latest bash -euo pipefail -c '
+              dnf install -y -q ./dist/elek-io-desktop.rpm liberation-fonts dbus-daemon xorg-x11-server-Xvfb
+              useradd --create-home checker
+              runuser -u checker -- env HOME=/home/checker \
+                dbus-run-session -- xvfb-run --auto-servernum \
+                node_modules/.bin/playwright test app-initialization --reporter=list --output=/tmp/install-check
+            '
+      - name: Install and start the .pacman in a clean Arch container
+        if: runner.os == 'Linux'
+        run: |
+          node_directory="$(dirname "$(readlink -f "$(command -v node)")")"
+          docker run --rm \
+            --security-opt seccomp=unconfined \
+            --volume "$PWD:$PWD:ro" --workdir "$PWD" \
+            --volume "$node_directory:$node_directory:ro" \
+            --env "PATH=$node_directory:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            --env ELEK_IO_INSTALLED_APP=/usr/bin/elek-io-desktop \
+            archlinux:base bash -euo pipefail -c '
+              # Arch is a rolling release, so it refuses a partial upgrade. Its
+              # packages have to come from the same state of the repositories
+              pacman -Syu --noconfirm
+              pacman -S --noconfirm --needed ttf-liberation dbus xorg-server-xvfb
+              pacman -U --noconfirm ./dist/elek-io-desktop.pacman
+              useradd --create-home checker
+              runuser -u checker -- env HOME=/home/checker \
+                dbus-run-session -- xvfb-run --auto-servernum \
+                node_modules/.bin/playwright test app-initialization --reporter=list --output=/tmp/install-check
+            '
+      # The one check a desktop's own rules decide. Ubuntu 24.04 denies
+      # unprivileged user namespaces, which is the sandbox Chromium prefers and
+      # the only one a package can bring, unless an AppArmor profile allows
+      # them. The .deb installs that profile, and no container can show whether
+      # it works, because a container has no AppArmor. So this runs on the
+      # runner itself, with the restriction a desktop Ubuntu 24.04 has.
+      - name: Install and start the .deb with Ubuntu's user namespace restriction on
+        if: runner.os == 'Linux'
+        env:
+          ELEK_IO_INSTALLED_APP: /usr/bin/elek-io-desktop
+        run: |
+          setting=kernel.apparmor_restrict_unprivileged_userns
+          sudo sysctl --write "$setting=1"
+          restricted="$(sysctl --values "$setting")"
+          if [ "$restricted" != 1 ]; then
+            echo "::error::$setting stayed at $restricted, so this check cannot show what a desktop Ubuntu 24.04 does to the app"
+            exit 1
+          fi
+          # Installed after the restriction is on, because the install script
+          # picks what the app will use for its sandbox from what it finds
+          sudo apt-get install -y ./dist/elek-io-desktop.deb
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" \
+            pnpm exec playwright test app-initialization --reporter=list --output="$RUNNER_TEMP/install-check"
+      # The Windows installer is installed the way a person installs it, for the
+      # current user, and started from where it put itself.
+      - name: Install and start the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process -FilePath '.\dist\elek-io-desktop-setup.exe' -ArgumentList '/S' -Wait
+          # A one-click installer starts the app itself when it is done. Stop
+          # it, so the check drives its own launch and its own data directory
+          Start-Sleep -Seconds 5
+          Get-Process -Name 'elek.io Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force
+          # Where the app went is what the installer registered for Windows to
+          # list and to uninstall, for this user or for the machine
+          $uninstallKeys = @(
+            'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          )
+          $entry = Get-ItemProperty -Path $uninstallKeys -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'elek.io Desktop' } | Select-Object -First 1
+          if (-not $entry) {
+            Write-Output '::error::The installer registered no elek.io Desktop, so Windows did not install it'
+            exit 1
+          }
+          $executable = Get-ChildItem -Path $entry.InstallLocation -Filter '*.exe' |
+            Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          if (-not $executable) {
+            Write-Output "::error::The installer left no executable in $($entry.InstallLocation)"
+            exit 1
+          }
+          $env:ELEK_IO_INSTALLED_APP = $executable.FullName
+          pnpm exec playwright test app-initialization --reporter=list --output="$env:RUNNER_TEMP\install-check"
+
+      # What the collect job hands to CD's upload job. Every file here passed
+      # its install check above, so a release offers only files that were
+      # installed and started. if-no-files-found: error also doubles as a check
+      # that packaging produced them.
+      - name: Upload the checked Linux files
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-${{ matrix.platform }}
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.pacman
+            dist/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload the checked Windows files
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-${{ matrix.platform }}
+          path: |
+            dist/*.exe
+            dist/latest.yml
+            dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 7
+      # macOS has no install check and no signature yet, so no release offers a
+      # macOS file, see contributing/releasing.md. It keeps building here so the
+      # build does not break unseen, and these files are for inspection only,
+      # which is why the collect job does not take them.
+      - name: Upload the macOS files for inspection
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-${{ matrix.platform }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/latest-*-mac.yml
+            dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 7
+
+  collect:
+    name: Collect the checked files
+    # Every platform has to pass, so one file that fails holds every other file
+    # of the same run
+    needs: build
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      # Only the systems that have an install check, named one by one, so a file
+      # nothing checked cannot reach a release. macOS is left out on purpose,
+      # see the build job above.
+      - name: Download the checked Linux files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installers-ubuntu-24.04
+          path: release-files
+      - name: Download the checked Windows files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installers-windows-2025
+          path: release-files
+      - name: Upload them as one artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: release-files/
+          if-no-files-found: error
+          retention-days: 7
