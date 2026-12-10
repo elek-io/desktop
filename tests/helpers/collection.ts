@@ -661,9 +661,8 @@ export async function createCollectionViaIpc(
  * Use this to arrange a precondition a test depends on but does not itself
  * verify, for example adding a field definition to an existing Collection so a
  * later Entry-update back-fill can be observed. `props` is the full
- * `UpdateCollectionProps`, so pass a spread of the Collection plus `projectId`
- * (as the update form does) with the fields adjusted. Returns the updated
- * Collection.
+ * `UpdateCollectionProps`, so pass the Collection plus `projectId` and `id`
+ * with the fields adjusted. Returns the updated Collection.
  */
 export async function updateCollectionViaIpc(
   page: Page,

@@ -18,8 +18,14 @@ import {
   textFieldDefinition,
   timeFieldDefinition,
   toggleFieldDefinition,
+  updateCollectionViaIpc,
 } from '../helpers/collection.js';
-import { navigateToComponentCreate } from '../helpers/component.js';
+import {
+  createComponentViaIpc,
+  navigateToComponent,
+  navigateToComponentCreate,
+  updateComponentViaIpc,
+} from '../helpers/component.js';
 import {
   createEntryViaIpc,
   entryRow,
@@ -345,6 +351,118 @@ test.describe('A form filled from its query', () => {
     // being written keeps what was typed into it.
     await expect(email).toHaveValue('elsewhere@elek.io');
     await expect(title).toHaveValue('A title nobody saved yet');
+  });
+
+  test("keeps a name the editor typed in a Collection's settings when the query answers with another one", async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+
+    // An origin the Project starts out level with, so a synchronize succeeds
+    // and reads every query of the Project again, the one these settings are
+    // filled from included.
+    const projectPath = join(
+      testDataDirs(testInfo).dataDir,
+      'projects',
+      project.id
+    );
+    const remote = setupRemote(testInfo, { mirror: projectPath });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const settings = mainWindow.getByRole('main');
+    const name = settings.getByLabel('Collection name', { exact: true });
+    const description = settings.getByLabel('Description', { exact: true });
+    await expect(name).toHaveValue('Articles');
+    await expect(description).toHaveValue('Articles created by the E2E tests');
+
+    // One field is being written and not saved yet.
+    await name.fill('A name nobody saved yet');
+
+    // The Collection changes behind the open settings, the way a
+    // collaborator's change arrives. This writes through Core rather than
+    // through the renderer, so the open form learns of it only by reading its
+    // query again.
+    await updateCollectionViaIpc(mainWindow, {
+      ...collection,
+      projectId: project.id,
+      name: {
+        singular: { en: 'Guide' },
+        plural: { en: 'Guides from somewhere else' },
+      },
+      description: { en: 'Guides from somewhere else' },
+    });
+
+    // The sidebar's Sync is on every Project route, this one included.
+    const synchronize = mainWindow.getByRole('button', { name: 'Sync' });
+    await expect(synchronize).toBeEnabled();
+    await synchronize.click();
+    await expect(mainWindow.getByText('Changes synced')).toBeVisible();
+
+    // The field nobody touched takes what the query answered with, and the one
+    // being written keeps what was typed into it.
+    await expect(description).toHaveValue('Guides from somewhere else');
+    await expect(name).toHaveValue('A name nobody saved yet');
+  });
+
+  test("keeps a name the editor typed in a Component's settings when the query answers with another one", async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const projectPath = join(
+      testDataDirs(testInfo).dataDir,
+      'projects',
+      project.id
+    );
+    const remote = setupRemote(testInfo, { mirror: projectPath });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    const component = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      description: { en: 'A teaser of the E2E tests' },
+    });
+
+    await navigateToComponent(mainWindow, {
+      projectId: project.id,
+      componentId: component.id,
+    });
+    const settings = mainWindow.getByRole('main');
+    const name = settings.getByLabel('Component name', { exact: true });
+    const description = settings.getByLabel('Description', { exact: true });
+    await expect(name).toHaveValue('Teaser');
+    await expect(description).toHaveValue('A teaser of the E2E tests');
+
+    await name.fill('A name nobody saved yet');
+
+    await updateComponentViaIpc(mainWindow, {
+      ...component,
+      projectId: project.id,
+      name: { en: 'Promo' },
+      description: { en: 'A promo from somewhere else' },
+    });
+
+    const synchronize = mainWindow.getByRole('button', { name: 'Sync' });
+    await expect(synchronize).toBeEnabled();
+    await synchronize.click();
+    await expect(mainWindow.getByText('Changes synced')).toBeVisible();
+
+    await expect(description).toHaveValue('A promo from somewhere else');
+    await expect(name).toHaveValue('A name nobody saved yet');
   });
 
   test('draws every field in the one shell, and names only the parts it shows', async ({

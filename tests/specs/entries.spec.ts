@@ -1120,7 +1120,7 @@ test.describe('Entries', () => {
     });
 
     // updateCollectionViaIpc takes the full UpdateCollectionProps, so spread the
-    // Collection plus projectId (as the update form does) with B appended.
+    // Collection plus projectId with B appended.
     await updateCollectionViaIpc(mainWindow, {
       ...collection,
       projectId: project.id,

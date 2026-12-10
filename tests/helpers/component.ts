@@ -42,7 +42,7 @@ export async function createComponentViaIpc(
  *
  * Used to arrange a change the form cannot make yet, such as renaming a field
  * definition's slug while keeping its id, which is what Core matches on. Pass
- * the whole Component plus `projectId`, as the configure form does.
+ * the Component plus `projectId` and `id`.
  */
 export async function updateComponentViaIpc(
   page: Page,
