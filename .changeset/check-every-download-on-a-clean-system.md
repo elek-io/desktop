@@ -11,5 +11,5 @@ That found two broken downloads, both fixed here:
 
 A release carries two files less than before:
 
-- **No macOS file.** elek.io Desktop is not signed for macOS yet, and no check can tell you what macOS does with an unsigned app, so a release carries no macOS download until the app is signed.
+- **No macOS file.** elek.io Desktop is not signed for macOS yet, and no check we can run shows what macOS asks a person before it opens an unsigned app, so a release carries no macOS download until the app is signed.
 - **No AppImage.** On Ubuntu 24.04 and later, an AppImage cannot keep Chromium's sandbox, which is what holds the part of the app that draws your content apart from the rest of your computer. It would start without that sandbox and nothing would tell you. On Debian and Ubuntu, use the `.deb`, which keeps it. An AppImage comes back when it can run sandboxed.

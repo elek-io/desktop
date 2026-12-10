@@ -64,13 +64,13 @@ linux:
   # would only add size without the update path.
   #
   # AppImage is excluded because it cannot be sandboxed on Ubuntu 24.04 and
-  # later. An AppImage mounts itself, so it can neither carry the SUID sandbox
-  # helper nor install the AppArmor profile that allows unprivileged user
-  # namespaces, and those systems deny them. Its generated AppRun notices that
-  # and adds --no-sandbox on its own, so the app would start without the
-  # renderer's isolation and nobody would see it. deb, rpm and pacman install
-  # that profile and keep the sandbox. An AppImage comes back when it can run
-  # sandboxed there, see contributing/releasing.md.
+  # later. Those systems deny unprivileged user namespaces, and an AppImage
+  # mounts itself, so the SUID sandbox helper inside it cannot take effect and
+  # it installs no AppArmor profile to allow the namespaces. Its generated
+  # AppRun notices that and adds --no-sandbox on its own, so the app would start
+  # without the renderer's isolation and nobody would see it. deb, rpm and
+  # pacman install that profile and keep the sandbox. An AppImage comes back
+  # when it can run sandboxed there, see contributing/releasing.md.
   target:
     - deb
     - rpm
