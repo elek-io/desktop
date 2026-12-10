@@ -213,23 +213,29 @@ jobs:
         shell: pwsh
         run: |
           Start-Process -FilePath '.\dist\elek-io-desktop-setup.exe' -ArgumentList '/S' -Wait
-          # A one-click installer starts the app itself when it is done. Stop
-          # it, so the check drives its own launch and its own data directory
-          Start-Sleep -Seconds 5
-          Get-Process -Name 'elek.io Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force
           # Where the app went is what the installer registered for Windows to
-          # list and to uninstall, for this user or for the machine
+          # list and to uninstall, for this user or for the machine. A one-click
+          # installer can hand the rest of the work to a second process, so give
+          # the entry a minute before calling the install failed
           $uninstallKeys = @(
             'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
             'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
             'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
           )
-          $entry = Get-ItemProperty -Path $uninstallKeys -ErrorAction SilentlyContinue |
-            Where-Object { $_.DisplayName -eq 'elek.io Desktop' } | Select-Object -First 1
+          $entry = $null
+          foreach ($attempt in 1..60) {
+            $entry = Get-ItemProperty -Path $uninstallKeys -ErrorAction SilentlyContinue |
+              Where-Object { $_.DisplayName -eq 'elek.io Desktop' } | Select-Object -First 1
+            if ($entry) { break }
+            Start-Sleep -Seconds 1
+          }
           if (-not $entry) {
             Write-Output '::error::The installer registered no elek.io Desktop, so Windows did not install it'
             exit 1
           }
+          # A one-click installer starts the app itself when it is done. Stop
+          # it, so the check drives its own launch and its own data directory
+          Get-Process -Name 'elek.io Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force
           $executable = Get-ChildItem -Path $entry.InstallLocation -Filter '*.exe' |
             Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
           if (-not $executable) {
