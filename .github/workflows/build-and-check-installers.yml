@@ -16,6 +16,10 @@ on:
         description: Build with MAIN_VITE_IS_RELEASE, so the app talks to the production elek.io Cloud
         type: boolean
         default: false
+    outputs:
+      checked-files:
+        description: true once every file a release offers passed its install check and reached the release-files artifact
+        value: ${{ jobs.collect.outputs.checked-files }}
 
 # Every job here builds and checks, and none of them may change a release. The
 # upload into the release draft is a separate job in cd.yml, which installs no
@@ -69,6 +73,7 @@ jobs:
       # checks below use the installers themselves. --publish never, because
       # only the upload job in cd.yml may put a file into a release.
       - name: Build
+        id: build
         run: pnpm run build --publish never
         env:
           # Points a release build at the production elek.io Cloud instead of
@@ -102,7 +107,12 @@ jobs:
           retention-days: 7
 
       # Each file a release offers is installed and started from here on. Every
-      # check launches the installed app through the same E2E fixture, with
+      # check below runs even after an earlier one failed, as long as there is a
+      # build to check, so one run names every file that failed and not only the
+      # first. The uploads after them carry no condition, so a failed check
+      # still keeps every file of this platform out of a release.
+      #
+      # Every check launches the installed app through the same E2E fixture, with
       # Chromium's sandbox on, and runs app-initialization.spec.ts against it,
       # so a window that never opens and a sandbox that was turned off both fail
       # the check. See contributing/testing.md.
@@ -116,7 +126,7 @@ jobs:
       # starts as a user that is not root, the way a person runs it. The runner's Node.js is mounted
       # read-only, so every check runs the one version .node-version names.
       - name: Allow unprivileged user namespaces for the container checks
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: |
           setting=kernel.apparmor_restrict_unprivileged_userns
           came_with="$(sysctl --values "$setting")"
@@ -127,7 +137,7 @@ jobs:
           # so the container checks run before it and set it off themselves.
           sudo sysctl --write "$setting=0"
       - name: Install and start the .deb in a clean Ubuntu 24.04 container
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: |
           node_directory="$(dirname "$(readlink -f "$(command -v node)")")"
           docker run --rm \
@@ -146,7 +156,7 @@ jobs:
                 node_modules/.bin/playwright test app-initialization --reporter=list --output=/tmp/install-check
             '
       - name: Install and start the .rpm in a clean Fedora container
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: |
           node_directory="$(dirname "$(readlink -f "$(command -v node)")")"
           docker run --rm \
@@ -163,7 +173,7 @@ jobs:
                 node_modules/.bin/playwright test app-initialization --reporter=list --output=/tmp/install-check
             '
       - name: Install and start the .pacman in a clean Arch container
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: |
           node_directory="$(dirname "$(readlink -f "$(command -v node)")")"
           docker run --rm \
@@ -190,7 +200,7 @@ jobs:
       # AppArmor. So this runs on the runner itself, with the restriction a
       # desktop Ubuntu 24.04 has.
       - name: Install and start the .deb with Ubuntu's user namespace restriction on
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         env:
           ELEK_IO_INSTALLED_APP: /usr/bin/elek-io-desktop
         run: |
@@ -209,7 +219,7 @@ jobs:
       # The Windows installer is installed the way a person installs it, for the
       # current user, and started from where it put itself.
       - name: Install and start the Windows installer
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           Start-Process -FilePath '.\dist\elek-io-desktop-setup.exe' -ArgumentList '/S' -Wait
@@ -236,13 +246,17 @@ jobs:
           # A one-click installer starts the app itself when it is done. Stop
           # it, so the check drives its own launch and its own data directory
           Get-Process -Name 'elek.io Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force
-          $executable = Get-ChildItem -Path $entry.InstallLocation -Filter '*.exe' |
-            Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
-          if (-not $executable) {
-            Write-Output "::error::The installer left no executable in $($entry.InstallLocation)"
+          # The uninstall entry carries no InstallLocation. electron-builder
+          # writes that one under Software\<app guid>, and into the uninstall
+          # entry it writes DisplayIcon as "<the app exe>,0", which it only does
+          # while nsis.uninstallerIcon is unset. So the app is what DisplayIcon
+          # points at, without its icon index
+          $executable = $entry.DisplayIcon -replace ',\d+$', ''
+          if ($executable -notlike '*.exe' -or -not (Test-Path -LiteralPath $executable)) {
+            Write-Output "::error::The uninstall entry of elek.io Desktop does not point at an installed app, its DisplayIcon is $($entry.DisplayIcon). Setting nsis.uninstallerIcon takes that value, and then this check has to read the install directory from UninstallString instead"
             exit 1
           }
-          $env:ELEK_IO_INSTALLED_APP = $executable.FullName
+          $env:ELEK_IO_INSTALLED_APP = $executable
           pnpm exec playwright test app-initialization --reporter=list --output="$env:RUNNER_TEMP\install-check"
 
       # The update metadata electron-updater reads is written by the build
@@ -252,14 +266,14 @@ jobs:
       # its own manifest here, and a missing installer is already caught by the
       # install check that would have nothing to install.
       - name: Check that the build wrote the Linux update manifest
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: |
           if [ ! -f dist/latest-linux.yml ]; then
             echo "::error::The build wrote no dist/latest-linux.yml, so an installed app would find no Linux update"
             exit 1
           fi
       - name: Check that the build wrote the Windows update manifest
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           if (-not (Test-Path -LiteralPath 'dist\latest.yml')) {
@@ -313,11 +327,18 @@ jobs:
 
   collect:
     name: Collect the checked files
-    # Every platform has to pass, so one file that fails holds every other file
-    # of the same run
     needs: build
+    # Runs whatever the build matrix did, because what holds a release is a file
+    # that failed its check, not a platform that gives a release no file at all.
+    # A platform whose checks failed uploaded nothing, so the download below
+    # finds nothing and this job fails, which is the hold. macOS gives a release
+    # no file, so its build cannot hold one either.
+    if: ${{ !cancelled() }}
     timeout-minutes: 10
     runs-on: ubuntu-24.04
+    outputs:
+      # What cd.yml's upload job asks before it puts anything into the draft
+      checked-files: ${{ steps.collected.outputs.checked-files }}
     steps:
       # Only the systems that have an install check, named one by one, so a file
       # nothing checked cannot reach a release. macOS is left out on purpose,
@@ -339,3 +360,6 @@ jobs:
           path: release-files/
           if-no-files-found: error
           retention-days: 7
+      - name: Say that the checked files are ready
+        id: collected
+        run: echo "checked-files=true" >> "$GITHUB_OUTPUT"
