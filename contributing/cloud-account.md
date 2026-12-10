@@ -1,6 +1,6 @@
 # Signing in to elek.io Cloud
 
-How Desktop signs in to an elek.io Cloud account through Core's `core.cloud.account`, where it keeps the session, what the renderer may see of it, and what each screen does. Core took its elek.io Cloud pages out of its published docs in 0.26, so the calls, the endpoints they reach and the errors they throw are documented on `cloud.account` itself, in the types the package ships. This doc covers what Desktop builds on top.
+How Desktop signs in to an elek.io Cloud account through Core's `core.cloud.account`, where it keeps the session, what the renderer may see of it, and what each screen does. Core took its elek.io Cloud pages out of its published docs in 0.26, so the calls and the errors they throw are documented on `cloud.account` itself, in the types the package ships. This doc covers what Desktop builds on top.
 
 The rules for the screens and their copy come from the `ci` repository's `docs/desktop.md` (Header, Screens, Signing in, Messages and Sync) and `docs/voice.md`. Desktop builds them in its current design. The ci redesign is applied to Desktop all at once later, as Nils decided on 2026-10-19.
 

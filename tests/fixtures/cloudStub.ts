@@ -15,7 +15,7 @@ import { test as base } from './electronApp.js';
 /** Where Core sends a report, appended to its Cloud URL. */
 const REPORT_PATH = '/management/v1/reports';
 
-/** Where Core reaches the account, see `cloud.account` in Core's types. */
+/** Where Core reaches the account, `AccountService.paths` in Core's Node bundle. */
 const ACCOUNT_PATHS = {
   signUp: '/api/auth/sign-up/email',
   signIn: '/api/auth/sign-in/email',
@@ -23,7 +23,7 @@ const ACCOUNT_PATHS = {
   session: '/api/auth/get-session',
 } as const;
 
-/** The header a session's token arrives in, see `cloud.account` in Core's types. */
+/** The header a session's token arrives in, Core's `AccountService.tokenHeader`. */
 const TOKEN_HEADER = 'set-auth-token';
 
 /** An account the stub knows, with the password it takes. */
