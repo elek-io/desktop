@@ -79,10 +79,47 @@ appImage:
   artifactName: elek-io-desktop.${ext}
 deb:
   artifactName: elek-io-desktop.${ext}
+  # electron-builder's own default list, plus libasound2. The app links
+  # libasound.so.2 and the default list misses it, so without this the installed
+  # app does not start on a clean Ubuntu 24.04. A runner cannot show that,
+  # because its browsers bring the library along. The first name is the one
+  # Ubuntu 24.04 ships, the second the one older releases ship. Setting depends
+  # replaces the default list, so every entry of it is repeated here.
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libasound2t64 | libasound2
 rpm:
   artifactName: elek-io-desktop.${ext}
 pacman:
   artifactName: elek-io-desktop.${ext}
+  # electron-builder's own default list, minus http-parser and
+  # libappindicator-gtk3, which Arch dropped, so pacman refuses to install the
+  # package at all. alsa-lib is added for the same reason as libasound2 above.
+  # Setting depends replaces the default list, so every entry of it is repeated
+  # here. The rpm needs no list of its own, because rpm reads the libraries out
+  # of the binaries itself.
+  depends:
+    - c-ares
+    - ffmpeg
+    - gtk3
+    - libevent
+    - libvpx
+    - libxslt
+    - libxss
+    - minizip
+    - nss
+    - re2
+    - snappy
+    - libnotify
+    - alsa-lib
 npmRebuild: false
 # The CD workflow pre-creates one draft GitHub Release per version. Each runner
 # uploads its installers and update metadata into that shared draft, which
