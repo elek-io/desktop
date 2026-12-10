@@ -136,13 +136,17 @@ jobs:
   upload:
     name: Upload the checked files into the draft release
     needs: [prepare-release, build-and-check]
+    # Asks the checks for their result instead of asking the whole call to have
+    # passed, because a macOS build gives a release no file and so may not hold
+    # one. checked-files is true only when every offered file passed its install
+    # check and reached the artifact, so a file that failed its check leaves
+    # this job out, and the draft keeps its notes and gets no file at all. There
+    # is then nothing to publish.
+    if: ${{ !cancelled() && needs.prepare-release.outputs.should_release == 'true' && needs.build-and-check.outputs.checked-files == 'true' }}
     timeout-minutes: 10
     runs-on: ubuntu-24.04
     # The only job of this workflow that can put a file into a release. It
-    # checks out nothing, installs no dependency and runs nothing but gh, so a
-    # release carries only what the checks above passed. A file that failed its
-    # check skips this job, which leaves the draft with its notes and no files,
-    # so there is nothing to publish.
+    # checks out nothing, installs no dependency and runs nothing but gh.
     permissions:
       contents: write
     steps:
