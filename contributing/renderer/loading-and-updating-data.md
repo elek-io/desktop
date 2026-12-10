@@ -424,18 +424,29 @@ Two rules follow:
 - **Fill exactly the keys the form holds.** Two reasons. react-hook-form infers
   the form's value type from its resolver, and a `values` carrying keys the
   schema does not have takes part in that inference and makes the resolver
-  unassignable. And Core refuses a key the call does not know, so a form filled
-  with the whole object it read would send `objectType`, `created` and `updated`
-  along and lose the save. Every form that edits something picks its keys in a
-  function of its own: `projectFormValuesOf`
-  ([`lib/projectForm.ts`](../../src/renderer/lib/projectForm.ts)) for a
+  unassignable. And a Core props schema names exactly the keys its call takes,
+  while the object a read answers with carries `objectType`, `created` and
+  `updated` on top. The form's own parse drops those three on the way to the
+  save today, so nothing on screen says they are there, and a parse that refuses
+  a key it does not know would answer the save with a refusal that belongs to no
+  field.
+
+  So a form whose stored object carries more than its call takes names its keys
+  one by one. `projectFormValuesOf`
+  ([`lib/projectForm.ts`](../../src/renderer/lib/projectForm.ts)) does it for a
   Project's General settings, and `entryFormValuesOf`,
   `collectionSettingsValuesOf` and `componentSettingsValuesOf`
   ([`lib/formValues.ts`](../../src/renderer/lib/formValues.ts)) for an Entry, a
-  Collection's settings and a Component's settings. Neither the resolver nor the
-  type check catches a key that arrives through a spread, so
+  Collection's settings and a Component's settings. The Asset pane and a
+  Project's Sync page write their props out key by key at the form itself, and
+  the Profile needs none of this, because a User holds exactly the keys
+  `setUser` takes.
+
+  Neither the parse nor the type check makes a stray key visible, since the one
+  drops it and the other does not see a spread, so
   [`tests/specs/form-values.spec.ts`](../../tests/specs/form-values.spec.ts)
-  holds each of them against the `shape` of Core's own props schema.
+  holds the three functions of `formValues.ts` against the `shape` of Core's own
+  props schema.
 
 A form whose own save is running is a different thing: its fields are held
 read-only until the state the save brings back has arrived, see
