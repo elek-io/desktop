@@ -8,17 +8,49 @@ Changes that should end up in a release need a changeset. Run `pnpm changeset` a
 
 ## What CD does
 
-The [CD workflow](../.github/workflows/cd.yml) runs on every push to `main` in three jobs:
+The [CD workflow](../.github/workflows/cd.yml) runs on every push to `main` in four jobs:
 
 1. `changesets` runs the same checks as CI on a single Linux runner. It then creates or updates the release pull request. Only one runner does this to avoid conflicting pushes.
 2. `prepare-release` runs when there are no pending changesets left. That is the push from merging the release pull request, but also any other changeset-free push to main. On a single runner it reads the version from package.json and, if that version is not already published, creates one draft GitHub Release named `vx.x.x` with its body set to that version's section from [CHANGELOG.md](../CHANGELOG.md). If the version is already published it skips the build, so an ordinary push to main does not re-release. It runs before the builds so there is exactly one draft to upload into.
-3. `build-and-upload` runs only when `prepare-release` produced a fresh draft, and builds the app on every supported platform. Each runner uploads its installers and update metadata into that draft via electron-builder, configured in [electron-builder.yml](../electron-builder.yml). electron-builder finds the draft by its tag, so the runners share one draft.
+3. `build-and-check` runs only when `prepare-release` produced a fresh draft. It calls the [shared build and check workflow](../.github/workflows/build-and-check-installers.yml), the same definition every pull request runs, so a release is built and checked the way the pull request already proved. It builds on every supported platform, installs and starts each file the release offers on a clean system of its kind, and collects the checked files into one `release-files` artifact. See [CI](./testing.md#ci) for what runs where.
+4. `upload` puts that artifact into the draft with `gh release upload`. It checks out nothing and installs no dependency, and it is the only job of the workflow that can write to the repository, so no dependency's code can put a file into a release.
 
-The draft release is not public. Review the attached artifacts and publish it manually on GitHub to complete the release. Publishing creates the `vx.x.x` git tag.
+A file that does not install or does not start fails its check, and then `upload` never runs: the draft keeps its notes, gets no file at all, and there is nothing to publish. The failing step names the file and the system it failed on.
 
-Pre-creating the draft solves two earlier problems. The platform runners used to create the release themselves, and running concurrently each one raced to create a draft, so a single version produced several drafts. They were all empty because electron-builder does not write release notes and changesets only creates releases when publishing to npm, which this app never does.
+The draft release is not public. Review the attached files and publish it manually on GitHub to complete the release. Publishing creates the `vx.x.x` git tag.
 
-Unlike Core, which publishes its library to npm from a single runner, the client needs one build per platform. That is why `build-and-upload` runs on a matrix while `changesets` and `prepare-release` do not.
+Pre-creating one draft up front solves an earlier problem. The platform runners used to create the release themselves, and running concurrently each one raced to create a draft, so a single version produced several, all of them empty, because electron-builder does not write release notes and changesets only creates releases when publishing to npm, which this app never does.
+
+Unlike Core, which publishes its library to npm from a single runner, the client needs one build per platform. That is why the shared workflow's `build` job runs on a matrix while `changesets`, `prepare-release` and `upload` do not.
+
+### What a release offers
+
+| File                             | System            | Where it is installed and started                      |
+| -------------------------------- | ----------------- | ------------------------------------------------------ |
+| `elek-io-desktop-setup.exe`      | Windows           | The `windows-2025` runner                              |
+| `elek-io-desktop.deb`            | Debian and Ubuntu | A clean `ubuntu:24.04` container and the Ubuntu runner |
+| `elek-io-desktop.rpm`            | Fedora            | A clean Fedora container                               |
+| `elek-io-desktop.pacman`         | Arch              | A clean Arch container                                 |
+| `latest.yml`, `latest-linux.yml` | -                 | Written by the build, for electron-updater             |
+
+Two files a release does not offer yet, and both keep building on every pull request so the build does not break unseen:
+
+- **No macOS file.** macOS has no install check, because no runner can show what Gatekeeper does with an unsigned app, and the app is not signed yet. The macOS build stays in the matrix and its `.dmg` and `.zip` are kept as artifacts for inspection only.
+- **No AppImage.** An AppImage mounts itself, so it can carry neither the SUID sandbox helper nor the AppArmor profile that allows unprivileged user namespaces. Ubuntu 24.04 and later deny those namespaces, and the `AppRun` that electron-builder generates reacts by adding `--no-sandbox` itself, so the app would start without the renderer's isolation and nobody would see it. The `.deb` installs that profile and keeps the sandbox, so a Debian or Ubuntu user is served by it. An AppImage comes back when it can run sandboxed on those systems.
+
+## When a file gets a real-machine check
+
+CI installs and starts every file on a clean system, but neither a container nor a runner shows what only a person in front of a machine sees: the browser's download warning, SmartScreen and Smart App Control on Windows, the system's software app opening a `.deb` or an `.rpm`, SELinux on Fedora, and whether the app starts on a desktop with its own security rules.
+
+So each file gets one check on a real machine of its system **before it is offered for the first time**, and **again when the steps a person goes through change**: a new target, a changed install script, another install location, a signature where there was none, or a system version the download page names. A release that carries only new app code does not need it again.
+
+Per file, on a real machine:
+
+1. Start from a clean snapshot of the system, with its own default browser and nothing else installed.
+2. Download the file in that browser, from the same address the download page links, so the browser's own warning is the one a person meets.
+3. Install it and start it. Write down every warning, dialog and click on the way, with its words and a picture, because the download page tells a person what comes next.
+4. On Windows, install and start it as a standard user without admin rights.
+5. Uninstall it, and check that every Project folder under `~/elek.io` is still there.
 
 ## Toolchain versions
 
@@ -49,6 +81,8 @@ pnpm 12 added a second approval of the same kind for agent skills a dependency s
 Dependabot is told to propose no `@elek-io/core` update in [dependabot.yml](../.github/dependabot.yml), and a dependency round leaves Core on the version `main` installs. A Core release brings new screens and new specs with it, so it moves with the feature that needs it rather than on its own. `zod` and `dugite` still move inside the peer ranges the installed Core declares, because the packaged app loads them from `node_modules` on Core's behalf (see [build-and-packaging.md](./build-and-packaging.md#the-rule-for-dependencies-vs-devdependencies)).
 
 ## macOS update metadata
+
+No release carries a macOS file yet, see [What a release offers](#what-a-release-offers), so nothing in this section is uploaded anywhere today. It stays because the macOS build stays, and because the two files below have to be separate per architecture the moment a release does carry them.
 
 macOS builds on two runners, Intel and Apple Silicon. Both the artifact names and the update metadata must stay separate per architecture, otherwise the second upload overwrites the first. The artifact names already include the architecture. For the metadata, electron-builder only adds an architecture suffix to `latest-*.yml` on Linux, so on macOS both runners would otherwise write the same `latest-mac.yml` and break auto-updates for one architecture.
 

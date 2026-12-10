@@ -41,12 +41,12 @@ Core sends everything bound for elek.io Cloud, which today is a report, to its `
 
 | Build                                                                                            | Cloud API                 |
 | ------------------------------------------------------------------------------------------------ | ------------------------- |
-| The release build in [cd.yml](../.github/workflows/cd.yml)                                       | `https://api.elek.io`     |
+| The release build CD asks for in [cd.yml](../.github/workflows/cd.yml)                           | `https://api.elek.io`     |
 | Every other build: `pnpm dev`, `pnpm start`, `pnpm build`, and CI with the installers it uploads | `https://api.dev.elek.io` |
 
-A release is marked by `MAIN_VITE_IS_RELEASE=true`, which only the CD build step sets. electron-vite exposes every `MAIN_VITE_` variable of the build environment on `import.meta.env` in the main process and inlines its value, so the choice is fixed at build time and a shipped app carries no switch. It has to be an explicit flag. Neither `app.isPackaged` nor the Vite mode tells a release apart, because CI runs the same `pnpm run build` as CD and its installers are packaged too.
+A release is marked by `MAIN_VITE_IS_RELEASE=true`, which only CD sets, with the `release-build` input of the shared build workflow. electron-vite exposes every `MAIN_VITE_` variable of the build environment on `import.meta.env` in the main process and inlines its value, so the choice is fixed at build time and a shipped app carries no switch. It has to be an explicit flag. Neither `app.isPackaged` nor the Vite mode tells a release apart, because CI runs the same `pnpm run build` as CD and its installers are packaged too.
 
-Dev is the default, so nothing but a release can send to production. The cost is that a release built without the flag would quietly send reports to dev, so keep that line in cd.yml. To try a release build locally, run `MAIN_VITE_IS_RELEASE=true pnpm build`.
+Dev is the default, so nothing but a release can send to production. The cost is that a release built without the flag would quietly send reports to dev, so keep that input in cd.yml's call. To try a release build locally, run `MAIN_VITE_IS_RELEASE=true pnpm build`.
 
 `ELEK_IO_CLOUD_URL` set at launch wins over both, in every build. Core ranks its option above that variable, so the main process reads the variable first and only falls back to the build's URL. The E2E fixture relies on this to point every launch at a closed port (see [testing.md](./testing.md)), and it is how you point a build at a local stub.
 
@@ -95,7 +95,7 @@ An uncompressed app is roughly two halves:
 
 The main lever on the payload is the dependency rule above. Because the renderer is already bundled and tree shaken into `out/`, its libraries must not also ship as raw `node_modules`. Keeping them in `devDependencies` is what stops that double shipping. `dugite` is the largest legitimate payload item, since it bundles a full git per platform.
 
-Artifact size differs across platforms mostly because of how many installer formats each one ships, and each format is a full independent copy of the app. The targets are set in [electron-builder.yml](../electron-builder.yml): Windows builds one (`.exe`), macOS two (`.dmg` plus the `.zip` that Squirrel needs for auto-update), and Linux four (`.AppImage`, `.deb`, `.rpm`, `.pacman`, all of which electron-updater can auto-update). snap was dropped because electron-updater cannot update it, only the Snap Store can. Building the pacman target on the Ubuntu runner needs `bsdtar` from the `libarchive-tools` package, which the CI and CD workflows install before the build. Compression method then accounts for the smaller differences between formats.
+Artifact size differs across platforms mostly because of how many installer formats each one ships, and each format is a full independent copy of the app. The targets are set in [electron-builder.yml](../electron-builder.yml): Windows builds one (`.exe`), macOS two (`.dmg` plus the `.zip` that Squirrel needs for auto-update), and Linux three (`.deb`, `.rpm`, `.pacman`, all of which electron-updater can auto-update). snap was dropped because electron-updater cannot update it, only the Snap Store can, and AppImage because it cannot keep Chromium's sandbox on Ubuntu 24.04 (see [releasing.md](./releasing.md#what-a-release-offers)). Building the pacman target on the Ubuntu runner needs `bsdtar` from the `libarchive-tools` package, which the [shared build and check workflow](../.github/workflows/build-and-check-installers.yml) installs before the build. Compression method then accounts for the smaller differences between formats.
 
 ## Linux window association
 
