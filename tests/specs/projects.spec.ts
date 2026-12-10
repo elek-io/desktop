@@ -100,13 +100,14 @@ test.describe('Projects', () => {
   test('shows the empty state, then a card once a project exists', async ({
     mainWindow,
   }) => {
-    // Fresh app with nothing seeded: the empty state shows and no card renders.
+    // A User first, since a start without one opens the First start screen.
+    // Nothing else is seeded, so the empty state shows and no card renders.
+    await setUserViaIpc(mainWindow);
     await verifyCurrentRouteHash(mainWindow, '#/projects');
     await expect(mainWindow.getByText('No Projects yet')).toBeVisible();
 
     // Seeding a project (over IPC, which skips the renderer cache) and reloading
     // surfaces its card with both name and description, and the empty state goes.
-    await setUserViaIpc(mainWindow);
     await createProjectViaIpc(mainWindow);
     await reloadWindow(mainWindow);
 

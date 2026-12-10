@@ -344,6 +344,13 @@ toasts: {
 },
 ```
 
+`meta.successToast` is the other way to say it: a fixed line instead of
+`{method} {objectType}`, which also becomes the log line, or `false` where the
+page itself says what happened. The account mutations in
+[`cloudOptions.ts`](../../src/renderer/queries/options/cloudOptions.ts) use it,
+with "Signed in to elek.io Cloud" for a sign in and `false` for a sign up,
+which may end without a session and so says on the page which it was.
+
 ## Cache Management
 
 ### Automatic Cache Updates
@@ -477,7 +484,9 @@ onSuccess: async (_data, variables, _result, context) => {
 
 **Cons:** Triggers refetches (slower), may refetch unnecessary data
 
-**Use for:** synchronize (git pull), setRemoteOriginUrl
+**Use for:** synchronize (git pull), setRemoteOriginUrl, and signing in, up or out of elek.io Cloud
+
+Signing in or out sets the User in Core, so the account mutations invalidate both `['user']` and `['cloud', 'account']` (whether Core holds a session token) with `refreshCloudAccount()` in [`cloudOptions.ts`](../../src/renderer/queries/options/cloudOptions.ts). The same function runs whenever the main process announces a change it saw on its own, such as a session that ended, see [Signing in to elek.io Cloud](../cloud-account.md#what-the-renderer-sees).
 
 ### Anti-Patterns to Avoid
 

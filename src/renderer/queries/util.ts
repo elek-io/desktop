@@ -32,8 +32,23 @@ const logableMutationMetaSchema = z.object({
     // API Lifecycle
     'start',
     'stop',
+    // elek.io Cloud account
+    'signUp',
+    'signIn',
+    'signOut',
   ]),
-  objectType: z.enum([...objectTypeSchema.options, 'api', 'user', 'report']),
+  objectType: z.enum([
+    ...objectTypeSchema.options,
+    'api',
+    'user',
+    'report',
+    'account',
+  ]),
+  /**
+   * Replaces the generic success toast and log line with the app's own copy,
+   * or turns the toast off with `false` when the page says what happened.
+   */
+  successToast: z.union([z.string(), z.literal(false)]).optional(),
 });
 type LogableMutationMeta = z.infer<typeof logableMutationMetaSchema>;
 
@@ -120,15 +135,24 @@ export function customMutationOptions<
           meta: errorLogAttributes(logableMutationMeta.error),
         });
       } else {
-        toast.success(
-          toasts
-            ? toasts.success(data)
-            : `${logableMutationMeta.data.method} ${logableMutationMeta.data.objectType}`
-        );
+        const { method, objectType, successToast } = logableMutationMeta.data;
+
+        // `toasts` builds the text from the mutation's data, `successToast` is
+        // a fixed line, or `false` where the page itself says what happened.
+        if (successToast !== false) {
+          toast.success(
+            toasts
+              ? toasts.success(data)
+              : (successToast ?? `${method} ${objectType}`)
+          );
+        }
 
         await window.ipc.core.logger.info({
           source: 'desktop',
-          message: `Successfully ran ${logableMutationMeta.data.method} on ${logableMutationMeta.data.objectType}`,
+          message:
+            typeof successToast === 'string'
+              ? successToast
+              : `Successfully ran ${method} on ${objectType}`,
           meta: mutationLogAttributes(logableMutationMeta.data),
         });
       }

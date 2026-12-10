@@ -136,6 +136,12 @@ The Component configure route ([`components/$componentId.tsx`](/src/renderer/rou
 
 The delete handles `Conflict` alone, for a Component a Collection or another Component still references.
 
+### Example: signing in to elek.io Cloud
+
+The account forms in [`cloud-account-forms.tsx`](/src/renderer/components/cloud-account-forms.tsx) handle the most types of any site, because each one is something the person acts on in the form. All three share `sharedFailureHandlers()`: `PreconditionFailed` (Cloud can't be reached) and `BadRequest` (input refused) set one line above the button, and `RateLimited` makes the button count down "Try again in 10 seconds". On top, Sign in marks Password for `Unauthorized` and puts a line above the button for `Conflict`, an address not confirmed yet. Create account marks Email address for `Conflict`, an address an account holds, with a link to Sign in. `Internal` is handled by none of them, so an answer Core cannot read still reaches the boundary, which a spec drives with a stubbed 500. The copy for each type is in [Signing in to elek.io Cloud](./cloud-account.md#errors-by-type).
+
+Core writes its own record of a refused sign in, at error level, whether or not Desktop handles it in place. That is Core's log of the request, not a failure Desktop missed.
+
 ### Example: local API port in use
 
 Core's `api.start()` rejects with a `Conflict` when something else holds the port (see Core's [local-api doc](../node_modules/@elek-io/core/docs/local-api.md)). Both places that start the API `handle` only `Conflict`. The profile form ([`routes/user/profile.tsx`](/src/renderer/routes/user/profile.tsx)) starts the API before it saves the User, and its handler marks the Port field with `setError`. So a busy port saves nothing and the form stays dirty to pick another port and save again. The Local API switch in the user menu ([`components/user-dropdown.tsx`](/src/renderer/components/user-dropdown.tsx)) has no field to mark, so its handler shows a toast that points to the profile. A toast action would not help here, because the open menu blocks pointer events outside itself, while its Profile item sits right above the switch. At launch the main process does the same in its own way: it logs the failure and opens the app with the API off (see [overview.md](./overview.md#application-lifecycle)).
@@ -180,6 +186,11 @@ There is one sink. `window.ipc.core.logger.*` sends over the `core:logger:*` IPC
 | Main process security events             | main handlers in [`src/main/index.ts`](/src/main/index.ts)                           | error: blocked navigation, or a rejected file request    |
 | The local API fails to start at launch   | `onAppReady` in [`src/main/index.ts`](/src/main/index.ts)                            | error: "Could not start the local API ..."               |
 | The app fails to start                   | `onAppReadyFailed` in [`src/main/index.ts`](/src/main/index.ts)                      | error: "Failed to initialize the app", when Core exists  |
+| The window closes before it loaded       | `loadWindow` in [`src/main/index.ts`](/src/main/index.ts)                            | info: "The window closed before it finished loading"     |
+| A stored Cloud session cannot be used    | `keepCloudSession` in [`src/main/index.ts`](/src/main/index.ts)                      | warn: "Could not use the stored elek.io Cloud session"   |
+| No keyring to encrypt the session        | `keepCloudSession`                                                                   | warn: "Keeping the elek.io Cloud session in memory only" |
+| Storing the session fails                | `keepCloudSession`                                                                   | error: "Could not store the elek.io Cloud session"       |
+| Checking a stored session fails at start | `checkStoredSession` in [`src/main/index.ts`](/src/main/index.ts)                    | warn: "Could not check the stored elek.io Cloud session" |
 
 ### What an error record carries
 
