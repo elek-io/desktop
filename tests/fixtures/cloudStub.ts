@@ -93,12 +93,12 @@ function answerJson(
  *
  * Reports are validated against Core's own `reportRequestSchema`, the contract
  * Cloud enforces too, and answered `201 { id }` or `400`, or `401` when they
- * carry a session that ended. The account routes answer as `cloud.account` in
- * Core's types describes them: a session's token in the
- * `set-auth-token` header, `401` for a wrong address or password, `422` with
- * the code Core reads for an address an account holds, and `null` from the
- * session read once a session ended. No test may send to a real Cloud, dev
- * included, so this is the only way to see Cloud answer.
+ * carry a session that ended. The account routes answer what `cloud.account`
+ * expects of Cloud: a session's token in the `set-auth-token` header, `401`
+ * for a wrong address or password, `422` with the code Core reads for an
+ * address an account holds, and `null` from the session read once a session
+ * ended. No test may send to a real Cloud, dev included, so this is the only
+ * way to see Cloud answer.
  */
 async function startCloudStub(): Promise<
   CloudStub & { close: () => Promise<void> }
