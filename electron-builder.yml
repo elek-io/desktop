@@ -85,7 +85,7 @@ linux:
 # names are unambiguous and keep the latest-download links stable.
 deb:
   artifactName: elek-io-desktop.${ext}
-  # electron-builder's own default list, plus libasound2. The app links
+  # electron-builder 26.18.0's own default list, plus libasound2. The app links
   # libasound.so.2 and the default list misses it, so without this the installed
   # app does not start on a clean Ubuntu 24.04. A runner cannot show that,
   # because its browsers bring the library along. The first name is the one
@@ -106,7 +106,7 @@ rpm:
   artifactName: elek-io-desktop.${ext}
 pacman:
   artifactName: elek-io-desktop.${ext}
-  # electron-builder's own default list, minus http-parser and
+  # electron-builder 26.18.0's own default list, minus http-parser and
   # libappindicator-gtk3, which Arch dropped, so pacman refuses to install the
   # package at all. alsa-lib is added for the same reason as libasound2 above.
   # Setting depends replaces the default list, so every entry of it is repeated

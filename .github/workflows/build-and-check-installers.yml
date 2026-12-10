@@ -245,10 +245,32 @@ jobs:
           $env:ELEK_IO_INSTALLED_APP = $executable.FullName
           pnpm exec playwright test app-initialization --reporter=list --output="$env:RUNNER_TEMP\install-check"
 
+      # The update metadata electron-updater reads is written by the build
+      # itself, not by a publish step, and no install check touches it. The
+      # upload below cannot stand in for one either, because if-no-files-found
+      # only fires when none of its patterns matches. So each platform checks
+      # its own manifest here, and a missing installer is already caught by the
+      # install check that would have nothing to install.
+      - name: Check that the build wrote the Linux update manifest
+        if: runner.os == 'Linux'
+        run: |
+          if [ ! -f dist/latest-linux.yml ]; then
+            echo "::error::The build wrote no dist/latest-linux.yml, so an installed app would find no Linux update"
+            exit 1
+          fi
+      - name: Check that the build wrote the Windows update manifest
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath 'dist\latest.yml')) {
+            Write-Output '::error::The build wrote no dist\latest.yml, so an installed app would find no Windows update'
+            exit 1
+          }
+
       # What the collect job hands to CD's upload job. Every file here passed
       # its install check above, so a release offers only files that were
-      # installed and started. if-no-files-found: error also doubles as a check
-      # that packaging produced them.
+      # installed and started. if-no-files-found: error catches a build that
+      # produced nothing at all.
       - name: Upload the checked Linux files
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
