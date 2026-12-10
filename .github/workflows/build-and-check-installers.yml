@@ -110,10 +110,10 @@ jobs:
       # A container check is about the libraries and the install scripts: it
       # shows that the dependencies resolve, that the install scripts run and
       # that the app starts with nothing but what every desktop has. The runner
-      # cannot show that, because its own browsers already brought every library
-      # along. seccomp=unconfined is the container engine's own option to let
-      # the sandbox the package installed run, and the app starts as a user that
-      # is not root, the way a person runs it. The runner's Node.js is mounted
+      # cannot show that, because its own browsers carry libraries the app needs
+      # without the package asking for them. seccomp=unconfined is the engine's
+      # own option to let the sandbox the package installed run, and the app
+      # starts as a user that is not root, the way a person runs it. The runner's Node.js is mounted
       # read-only, so every check runs the one version .node-version names.
       - name: Allow unprivileged user namespaces for the container checks
         if: runner.os == 'Linux'
@@ -184,11 +184,11 @@ jobs:
                 node_modules/.bin/playwright test app-initialization --reporter=list --output=/tmp/install-check
             '
       # The one check a desktop's own rules decide. Ubuntu 24.04 denies
-      # unprivileged user namespaces, which is the sandbox Chromium prefers and
-      # the only one a package can bring, unless an AppArmor profile allows
-      # them. The .deb installs that profile, and no container can show whether
-      # it works, because a container has no AppArmor. So this runs on the
-      # runner itself, with the restriction a desktop Ubuntu 24.04 has.
+      # unprivileged user namespaces, which is the sandbox Chromium prefers,
+      # unless an AppArmor profile allows them. The .deb installs that profile,
+      # and no container can show whether it works, because a container has no
+      # AppArmor. So this runs on the runner itself, with the restriction a
+      # desktop Ubuntu 24.04 has.
       - name: Install and start the .deb with Ubuntu's user namespace restriction on
         if: runner.os == 'Linux'
         env:
