@@ -14,6 +14,17 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
+ * The executable of an installed app to launch instead of the unpacked build,
+ * taken from `ELEK_IO_INSTALLED_APP`.
+ *
+ * The install checks set it after they installed one of the files a release
+ * offers, so the same launch drives the app a person downloaded (see
+ * testing.md). It is unset everywhere else, which keeps every other run on the
+ * unpacked build in `dist`.
+ */
+export const installedAppExecutable = process.env['ELEK_IO_INSTALLED_APP'];
+
+/**
  * Returns the path to the unpacked build for the current platform
  *
  * Selected explicitly instead of using findLatestBuild,
@@ -70,7 +81,8 @@ export function testDataDirs(testInfo: TestInfo): {
 const UNREACHABLE_CLOUD_URL = 'http://127.0.0.1:1';
 
 /**
- * Launch the unpacked build for the current platform.
+ * Launch the unpacked build for the current platform, or the installed app
+ * `ELEK_IO_INSTALLED_APP` names.
  *
  * Extracted from the `electronApp` fixture so a spec can relaunch against the
  * same data directory to test survival across a process restart (see
@@ -86,7 +98,8 @@ export async function launchApp(
   testInfo: TestInfo,
   overrides: { dataDir?: string; userDataDir?: string; cloudUrl?: string } = {}
 ): Promise<ElectronApplication> {
-  const appInfo = parseElectronApp(findUnpackedBuild());
+  const executablePath =
+    installedAppExecutable ?? parseElectronApp(findUnpackedBuild()).executable;
 
   const defaults = testDataDirs(testInfo);
   const dataDir = overrides.dataDir ?? defaults.dataDir;
@@ -111,12 +124,18 @@ export async function launchApp(
   delete env['ELECTRON_RUN_AS_NODE'];
 
   // No main script argument on purpose, packaged builds load their bundled
-  // app on their own. Playwright adds --no-sandbox on Linux itself, so
-  // unpacked builds without the SUID sandbox helper run fine on CI
+  // app on their own.
+  //
+  // An installed app keeps Chromium's sandbox, because that is how a person
+  // runs it: its package puts the SUID sandbox helper in place or installs the
+  // AppArmor profile the sandbox needs. Playwright turns the sandbox off unless
+  // chromiumSandbox is true, and the unpacked build needs that, since it has
+  // neither
   const app = await electron.launch({
-    executablePath: appInfo.executable,
+    executablePath,
     args: [`--user-data-dir=${userDataDir}`],
     env,
+    chromiumSandbox: installedAppExecutable !== undefined,
   });
 
   // Mirror the app's process output into the test output,
