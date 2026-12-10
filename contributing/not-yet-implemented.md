@@ -89,8 +89,7 @@ see [Signing in to elek.io Cloud](./cloud-account.md). What the designs in the
   "Sync paused" shows in the header only, since Desktop cannot tell which
   Projects are on elek.io Cloud. The Welcome line for a signed in person, the
   card listing what they can download, is not built either.
-- **Where to start**: `ci`'s `docs/desktop.md` under Screens and Sync, and
-  `plans/desktop-cloud.md` for what is still open there.
+- **Where to start**: `ci`'s `docs/desktop.md` under Screens and Sync.
 
 ### git to elek.io Cloud's hosts
 
