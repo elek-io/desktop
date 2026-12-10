@@ -25,17 +25,18 @@ Unlike Core, which publishes its library to npm from a single runner, the client
 
 ### What a release offers
 
-| File                             | System            | Where it is installed and started                      |
-| -------------------------------- | ----------------- | ------------------------------------------------------ |
-| `elek-io-desktop-setup.exe`      | Windows           | The `windows-2025` runner                              |
-| `elek-io-desktop.deb`            | Debian and Ubuntu | A clean `ubuntu:24.04` container and the Ubuntu runner |
-| `elek-io-desktop.rpm`            | Fedora            | A clean Fedora container                               |
-| `elek-io-desktop.pacman`         | Arch              | A clean Arch container                                 |
-| `latest.yml`, `latest-linux.yml` | -                 | Written by the build, for electron-updater             |
+| File                                 | System            | Where it is installed and started                      |
+| ------------------------------------ | ----------------- | ------------------------------------------------------ |
+| `elek-io-desktop-setup.exe`          | Windows           | The `windows-2025` runner                              |
+| `elek-io-desktop.deb`                | Debian and Ubuntu | A clean `ubuntu:24.04` container and the Ubuntu runner |
+| `elek-io-desktop.rpm`                | Fedora            | A clean Fedora container                               |
+| `elek-io-desktop.pacman`             | Arch              | A clean Arch container                                 |
+| `elek-io-desktop-setup.exe.blockmap` | -                 | Written by the build beside the installer              |
+| `latest.yml`, `latest-linux.yml`     | -                 | Written by the build, for electron-updater             |
 
-Two files a release does not offer yet, and both keep building on every pull request so the build does not break unseen:
+Two kinds of file a release does not offer yet, and both keep building on every pull request so the build does not break unseen:
 
-- **No macOS file.** macOS has no install check, because no runner can show what Gatekeeper does with an unsigned app, and the app is not signed yet. The macOS build stays in the matrix and its `.dmg` and `.zip` are kept as artifacts for inspection only.
+- **No macOS file.** macOS has no install check, because no runner can show what Gatekeeper does with an unsigned app, and the app is not signed yet. The macOS build stays in the matrix and its `.dmg` and `.zip` are kept as artifacts for inspection only. A macOS build that fails turns the run red without holding a release, because it gives a release no file to hold back.
 - **No AppImage.** An AppImage mounts itself, so it can carry neither the SUID sandbox helper nor the AppArmor profile that allows unprivileged user namespaces. Ubuntu 24.04 and later deny those namespaces, and the `AppRun` that electron-builder generates reacts by adding `--no-sandbox` itself, so the app would start without the renderer's isolation and nobody would see it. The `.deb` installs that profile and keeps the sandbox, so a Debian or Ubuntu user is served by it. An AppImage comes back when it can run sandboxed on those systems.
 
 ## When a file gets a real-machine check
@@ -47,7 +48,7 @@ So each file gets one check on a real machine of its system **before it is offer
 Per file, on a real machine:
 
 1. Start from a clean snapshot of the system, with its own default browser and nothing else installed.
-2. Download the file in that browser, from the same address the download page links, so the browser's own warning is the one a person meets.
+2. Download the file in that browser, from its own address on the download server, so the browser's own warning is the one a person meets. Not through the download page's link, which resolves to the newest published release and so would hand you the version before this one.
 3. Install it and start it. Write down every warning, dialog and click on the way, with its words and a picture, because the download page tells a person what comes next.
 4. On Windows, install and start it as a standard user without admin rights.
 5. Uninstall it, and check that every Project folder under `~/elek.io` is still there.
