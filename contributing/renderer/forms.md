@@ -1522,8 +1522,11 @@ fire on an intentional violation.
   navigations count as leaving, including the search-only change a language
   switch makes, which no route takes yet.
 
-Every lint rule lives in [`eslint.config.mjs`](../../eslint.config.mjs). A
-rule's options replace rather than merge with an earlier config block's, so the
+Every guardrail above is a `no-restricted-syntax` selector in
+[`eslint.config.mjs`](../../eslint.config.mjs), which is one of the three rules
+eslint still runs after oxlint, see [`linting.md`](../linting.md). Every other
+lint rule lives in [`.oxlintrc.json`](../../.oxlintrc.json). A rule's options
+replace rather than merge with an earlier config block's, so the
 renderer's whole `no-restricted-syntax` list is declared once as
 `rendererRestrictedSyntax` and each blessed file reads it back through
 `exceptFor`, naming only what it drops: `app-form.tsx` drops the raw `<form>`

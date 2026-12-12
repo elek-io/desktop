@@ -420,7 +420,7 @@ React's root callbacks only see errors thrown during render. A rejected floated 
 
 ### The main process cannot always use Core's logger
 
-Two main-process paths log through `console.error` behind an `eslint-disable-next-line no-console`: the app initialization failure handler, and the custom file protocol's "Core is not initialized" guard. In both, Core may be what failed or not there yet. Every other main-process path uses `this.core.logger.error`.
+Two main-process paths log through `console.error` behind an `oxlint-disable-next-line no-console`: the app initialization failure handler, and the custom file protocol's "Core is not initialized" guard. In both, Core may be what failed or not there yet. Every other main-process path uses `this.core.logger.error`.
 
 The initialization failure handler, `onAppReadyFailed`, does more than that, because a packaged app has no console anyone sees. When Core got far enough to exist, it also writes the error to Core's logger and disposes Core, which flushes that record to the log file before the process exits. Then it shows the error in a native box, pointing to GitHub issues since the in-app report needs a running app, and exits.
 

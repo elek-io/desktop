@@ -28,6 +28,7 @@ Then proceed to the specific topics based on your interests or contribution goal
 - **[Theming and Styling](./renderer/theming-and-styling.md)** - the brand package's tokens, shadcn/ui components on Base UI and what the app changes about them, the focus ring, and dark mode
 - **[Internationalization](./renderer/internationalization.md)** - the message catalog every word the app shows comes from, how to add a string, a plural, a placeholder and a language, datetime locales, and multi-language form state
 - **[Build and Packaging](./build-and-packaging.md)** - how electron-vite and electron-builder turn source into installers, the rule for `dependencies` vs `devDependencies`, why the renderer ships unminified, and what drives app size
+- **[Linting](./linting.md)** - the two linters `pnpm lint` runs, the rules Desktop adds on top of Core's rule set, the ones it turns off, and what neither linter can see
 - **[E2E Testing](./testing.md)** - Playwright tests against the packaged app, fixtures, isolation, and CI
 - **[Releasing](./releasing.md)** - versioning with changesets and how CD publishes draft GitHub Releases
 
