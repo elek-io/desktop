@@ -192,10 +192,15 @@ export function customMutationOptions<
  * options' own, which carry the type of what they hold, so no caller shapes a
  * key or an object by hand.
  *
- * A delete removes the object's read rather than writing `undefined` over it,
- * which TanStack Query ignores, so the deleted object stayed in the cache and
- * its own address showed it again. A read of the same object at a commit hash
- * is a key of its own and stays, since the History still reads it.
+ * A delete empties the object's own read, through the query's own `reset`,
+ * rather than writing `undefined` over it, which TanStack Query ignores, so
+ * the deleted object stayed in the cache and its own address showed it again.
+ * It is `reset` rather than `removeQueries`, because a query that is removed
+ * is built again by the observer a screen that is still open holds, which
+ * reads the deleted object from Core once more. A query that is reset keeps
+ * its place with no data and starts no read of its own, so the next read of
+ * that address goes to Core. A read of the same object at a commit hash is a
+ * key of its own and stays, since the History still reads it.
  *
  * A list nobody read stays unwritten. A list of the one object a write touched
  * is not what Core holds, and the screen that mounts the list next would read
@@ -210,7 +215,7 @@ export function writeToCache<T extends BaseFile>(
   write: CacheWrite<T>
 ): void {
   if (write.method === 'delete') {
-    client.removeQueries({ queryKey: keys.read, exact: true });
+    client.getQueryCache().find({ queryKey: keys.read, exact: true })?.reset();
   } else {
     client.setQueryData(keys.read, write.object);
   }

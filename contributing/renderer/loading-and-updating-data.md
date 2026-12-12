@@ -576,7 +576,7 @@ type CacheWrite<T extends BaseFile> =
 **Behavior:**
 
 - **A create, an update or a clone:** writes the object into its own read, and into the list in place where the list already holds it, else at the end with the total one up.
-- **A delete:** removes the object's own read with `removeQueries`, and filters the list with the total one down. Writing `undefined` over a read does nothing, because TanStack Query's `setQueryData` ignores it, which left the deleted object in the cache for its own address to show again. A read of the same object at a commit hash is a key of its own and stays, since the History still reads it.
+- **A delete:** empties the object's own read with that query's own `reset`, and filters the list with the total one down. Writing `undefined` over a read does nothing, because TanStack Query's `setQueryData` ignores it, which left the deleted object in the cache for its own address to show again. It is `reset` rather than `removeQueries`: a query that is removed is built again by the observer a screen that is still open holds, which reads the deleted object from Core once more, while a query that is reset keeps its place with no data and starts no read of its own, so the next read of that address goes to Core. A read of the same object at a commit hash is a key of its own and stays, since the History still reads it.
 - **A delete of an object the list does not hold:** leaves the list as it is, rather than adding a row of only an id and counting one up.
 - **A list nobody read:** stays unwritten. A list of the one object a write touched is not what Core holds, and the screen that mounts the list next would read it as the whole one.
 
