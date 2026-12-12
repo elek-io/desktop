@@ -1342,6 +1342,16 @@ test.describe('Assets', () => {
         )
       ).toBeVisible();
       await expect(errorScreenTitle(window)).toBeHidden();
+
+      // The line about the filter stays about the filter: a grid that is short
+      // because a file could not be read is not a filter that matches nothing.
+      await expect(
+        window.getByText('No Asset matches the filter.')
+      ).toBeHidden();
+      await window.getByLabel('Filter Assets').fill('nothing of the sort');
+      await expect(
+        window.getByText('No Asset matches the filter.')
+      ).toBeVisible();
     } finally {
       // The relaunched app is not covered by the fixture teardown.
       await closeApp(app);

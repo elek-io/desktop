@@ -53,9 +53,9 @@ interface AssetFieldsProps<TFieldValues extends FieldValues> {
  *
  * On that line the two are laid out in the rows of their column, so Name's
  * control and Slug's sit on one line however many lines their rules take: at
- * 197 px in the picker's dialog "Required, up to 128 characters, unique" wraps
- * where Name's rules still fit, and no dialog of ci's 448 px can give the pair
- * the width that line needs in every language.
+ * the 197 px the picker's dialog of 448 px leaves each of them, "Required, up
+ * to 128 characters, unique" wraps where Name's rules still fit, and that
+ * dialog has no more to give the pair.
  */
 export function AssetFields<TFieldValues extends FieldValues>({
   assetForm,
