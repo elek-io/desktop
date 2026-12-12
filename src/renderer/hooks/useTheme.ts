@@ -1,6 +1,9 @@
 import { createContext, useContext } from 'react';
 
 /** Every theme the app can be set to, `system` being the one it starts on. */
+// A theme's name is what the app stores and what a control hands back, not a
+// word anybody reads: `user-dropdown.tsx` holds the words of the three.
+// eslint-disable-next-line lingui/no-unlocalized-strings
 export const themes = ['dark', 'light', 'system'] as const;
 
 export type Theme = (typeof themes)[number];

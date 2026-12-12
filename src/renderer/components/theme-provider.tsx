@@ -21,7 +21,9 @@ export function ThemeProvider({
 }: ThemeProviderProps): React.ReactElement {
   const [theme, setTheme] = useState<Theme>(() =>
     // The system's theme until the person picks one of their own, which is
-    // what `resolveTheme` answers for anything the store does not hold.
+    // what `resolveTheme` answers for anything the store does not hold. The
+    // name is what the app stores, not a word anybody reads.
+    // eslint-disable-next-line lingui/no-unlocalized-strings
     resolveTheme(localStorage.getItem(STORAGE_KEY) ?? 'system')
   );
 
