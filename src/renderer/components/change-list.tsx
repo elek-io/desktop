@@ -8,6 +8,7 @@ import { ChangeMarker } from '@renderer/components/project-state';
 import { Skeleton } from '@renderer/components/ui/skeleton';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
+import { assetFileName } from '@renderer/lib/assetFile';
 import { changeContext, changeSentence } from '@renderer/lib/changeSentence';
 import { type ChangeSyncState } from '@renderer/lib/changeSyncState';
 import { queryOptions } from '@renderer/queries';
@@ -260,7 +261,7 @@ function ChangedAsset({
   return (
     <>
       {changeContext({
-        name: `${asset.name}.${asset.extension}`,
+        name: assetFileName(asset),
         when,
       })}
     </>

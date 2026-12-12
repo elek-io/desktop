@@ -722,6 +722,7 @@ msgid "Apply link"
 msgstr "Link anwenden"
 
 #: src/renderer/components/asset-pane.tsx
+#: src/renderer/components/markdown/plugins/asset-reference.ts
 msgid "Asset"
 msgstr "Asset"
 
@@ -1651,6 +1652,7 @@ msgstr "Einträge aus Sammlungen"
 msgid "Entries in other Collections still point at Entries in this one, so it can't be deleted. Take those references out first, then try again."
 msgstr "Einträge in anderen Sammlungen zeigen noch auf Einträge in dieser, deshalb kann sie nicht gelöscht werden. Nimm diese Referenzen zuerst heraus, und versuche es dann erneut."
 
+#: src/renderer/components/markdown/plugins/entry-reference.ts
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
 msgid "Entry"
 msgstr "Eintrag"

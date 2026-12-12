@@ -298,6 +298,83 @@ async function expectEveryFormat(
 }
 
 test.describe('The markdown field', () => {
+  test('names the kind of a reference without a label in the editor’s own language', async ({
+    mainWindow,
+  }, testInfo) => {
+    // A reference Core stored without a label, which is what an Entry with no
+    // title and an Asset with no alternative text leave. The chip then names
+    // the kind of thing it points at, and the editor is read in the language
+    // the app is read in rather than in English.
+    await setUserViaIpc(mainWindow, { language: 'de' });
+    const project = await createProjectViaIpc(mainWindow);
+    const showroom = await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'showroom.png', pngBytes),
+      name: 'Showroom',
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        markdownFieldDefinition({
+          features: {
+            ...markdownFieldDefinition().features,
+            entryReferences: true,
+            assetReferences: true,
+          },
+        }),
+      ],
+    });
+    const target = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
+    const withReferences: MdAstRoot = {
+      type: 'root',
+      children: [
+        {
+          type: 'paragraph',
+          children: [
+            {
+              type: 'entryReference',
+              collectionId: collection.id,
+              entryId: target.id,
+              children: [],
+            },
+            { type: 'text', value: ' ' },
+            {
+              type: 'assetReference',
+              assetId: showroom.id,
+              alt: '',
+              title: null,
+            },
+          ],
+        },
+      ],
+    };
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Was das Autohaus sagt' }),
+        body: markdownValue({ en: withReferences }),
+      },
+    });
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    const editor = await settledEditor(mainWindow);
+    // Each chip says what it points at, in German, and neither says the
+    // English word the plugin used to write out.
+    await expect(editor.getByText('Eintrag')).toBeVisible();
+    await expect(editor.getByText('Entry')).toBeHidden();
+    await expect(editor.getByText('Asset')).toBeVisible();
+  });
+
   test('shows a format that is on as pressed, by more than its color', async ({
     mainWindow,
   }) => {

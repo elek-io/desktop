@@ -4,8 +4,9 @@ import {
   type MutationFunctionContext,
 } from '@tanstack/react-query';
 
+import { assetFileName } from '@renderer/lib/assetFile';
+
 import type {
-  Asset,
   CountAssetsProps,
   DeleteAssetProps,
   ListAssetsProps,
@@ -14,11 +15,6 @@ import type {
 
 import { queryClient } from '../client';
 import { customMutationOptions, writeToCache } from '../util';
-
-/** What the Assets grid calls an Asset, so a toast names it the same way. */
-function assetFileName(asset: Asset): string {
-  return `${asset.name}.${asset.extension}`;
-}
 
 /**
  * What a deleted Asset was last shown as, or `undefined` when the cache no

@@ -13,8 +13,10 @@ import { test, testDataDirs } from '../fixtures/electronApp.js';
 import {
   createAssetViaIpc,
   deleteAssetViaIpc,
+  deleteOpenAsset,
   jpegBytes,
   makeTempFile,
+  openAsset,
   pngBytes,
   updateAssetViaIpc,
 } from '../helpers/asset.js';
@@ -1215,6 +1217,43 @@ test.describe('The History of a Project', () => {
     await expect(
       mainWindow.getByRole('link', { name: 'Open settings' })
     ).toBeVisible();
+  });
+
+  test('names an Asset that is named after its own file once, wherever a change says it', async ({
+    mainWindow,
+  }, testInfo) => {
+    // An editor who keeps the file's own name is what the rows that add
+    // Assets offer, so the name already ends in the extension Core stored.
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      name: 'Autohaus Ebersfelde',
+      description: 'The showroom in Kassel',
+    });
+    await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      name: 'logo.png',
+      description: 'The wordmark',
+      filePath: makeTempFile(testInfo, 'logo.png', pngBytes),
+    });
+
+    // The History's row names it the way the Assets grid does.
+    await navigate(mainWindow, `#/projects/${project.id}/history`);
+    const inTheHistory = changeRows(mainWindow).first();
+    await expect(inTheHistory).toContainText('logo.png');
+    await expect(inTheHistory).not.toContainText('logo.png.png');
+
+    // The Dashboard's latest changes say the same, since both draw one list.
+    await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
+    const onTheDashboard = changeRows(mainWindow).first();
+    await expect(onTheDashboard).toContainText('logo.png');
+    await expect(onTheDashboard).not.toContainText('logo.png.png');
+
+    // And so does the toast of a delete, which reads the Asset out of the
+    // cache the moment it is gone.
+    await navigate(mainWindow, `#/projects/${project.id}/assets`);
+    await openAsset(mainWindow, 'logo.png');
+    await deleteOpenAsset(mainWindow, 'logo.png');
+    await expect(mainWindow.getByText('Asset logo.png deleted')).toBeVisible();
   });
 
   test('marks the File row alone where a replace changed nothing else', async ({

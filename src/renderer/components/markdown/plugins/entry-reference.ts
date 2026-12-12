@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import type { MarkdownNode } from '@milkdown/kit/transformer';
 import { $command, $nodeSchema } from '@milkdown/kit/utils';
 
@@ -9,6 +11,17 @@ export interface EntryReferenceAttrs {
 
 const chipClass =
   'inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-sm';
+
+/**
+ * What a chip reads as where the reference carries no label of its own: the
+ * kind of thing it points at.
+ *
+ * A node renders outside React, so the word is read from the catalog through
+ * `i18n._` at the moment the chip is drawn rather than through a macro that
+ * needs a provider around it. The word is the app's own, so the editor reads
+ * it in the language the app is read in.
+ */
+const WITHOUT_A_LABEL = msg`Entry`;
 
 // Core's entryReference carries phrasing children as its label. The editor
 // flattens them to plain text (an accepted v1 simplification), so the label
@@ -60,7 +73,11 @@ export const entryReferenceSchema = $nodeSchema('entry_reference', () => ({
       'data-label': String(node.attrs['label']),
       class: chipClass,
     },
-    `🔗 ${String(node.attrs['label']) !== '' ? String(node.attrs['label']) : 'Entry'}`,
+    `🔗 ${
+      String(node.attrs['label']) !== ''
+        ? String(node.attrs['label'])
+        : i18n._(WITHOUT_A_LABEL)
+    }`,
   ],
   parseMarkdown: {
     match: (node) => node.type === 'entryReference',
