@@ -93,18 +93,24 @@ async function openErrorBoundaryWith(
 }
 
 /**
- * Drive the app onto the root error boundary through a project route with a
- * non-existent id. The `projects.read` query (throwOnError: true) fails and
- * `useQueryNoError` re-throws it in render, so the root ErrorComponent replaces
- * the whole view. React Query retries the read a few times first (~8s), so the
- * boundary needs a longer wait.
+ * Drive the app onto the root error boundary through a read of a Project that
+ * Core refuses for something the app cannot answer. The `projects.read` query
+ * fails and `useQueryNoError` re-throws it in render, so the root
+ * ErrorComponent replaces the whole view. React Query retries the read a few
+ * times first (~8s), so the boundary needs a longer wait.
+ *
+ * It is refused rather than missing on purpose: an address whose Project is
+ * not on this computer says so itself and never reaches this screen.
  */
-async function openErrorBoundary(mainWindow: Page): Promise<void> {
-  await navigate(
-    mainWindow,
-    '#/projects/00000000-0000-0000-0000-000000000000/dashboard'
-  );
-  await expect(errorScreenTitle(mainWindow)).toBeVisible({ timeout: 20000 });
+async function openErrorBoundary(
+  electronApp: ElectronApplication,
+  mainWindow: Page
+): Promise<void> {
+  await openErrorBoundaryWith(electronApp, mainWindow, {
+    message: 'Core could not read this Project',
+    stack:
+      'CoreError: Core could not read this Project\n    at ProjectService.read',
+  });
 }
 
 /** The Details disclosure, its button and the text it opens. */
@@ -174,7 +180,7 @@ test.describe('Root error boundary', () => {
   }) => {
     await setUserViaIpc(mainWindow);
     await recordLogsViaIpc(electronApp);
-    await openErrorBoundary(mainWindow);
+    await openErrorBoundary(electronApp, mainWindow);
 
     // What the screen shows of the error is behind Details, and neither it nor
     // anything else on screen carries the raw IPC sentinel JSON. Opened first,
@@ -206,11 +212,15 @@ test.describe('Root error boundary', () => {
     );
 
     // Recovery: Back to Projects returns to the Projects list and the app is
-    // usable again (the empty state renders, since no Project was created).
+    // usable again. The Project whose read was refused is still listed, since
+    // the refusal was of the read and not of the Project.
     await mainWindow.getByRole('button', { name: 'Back to Projects' }).click();
     await verifyCurrentRouteHash(mainWindow, '#/projects');
     await expect(
-      mainWindow.getByText('Create your first Project')
+      mainWindow.getByRole('heading', { name: 'Projects', level: 1 })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Create Project' })
     ).toBeVisible();
   });
 
@@ -279,7 +289,7 @@ test.describe('Root error boundary', () => {
   }) => {
     await setUserViaIpc(mainWindow);
     await clearClipboard(electronApp);
-    await openErrorBoundary(mainWindow);
+    await openErrorBoundary(electronApp, mainWindow);
 
     const { button, text } = details(mainWindow);
     await button.click();
@@ -402,7 +412,7 @@ test.describe('Root error boundary', () => {
   }) => {
     await setUserViaIpc(mainWindow);
     await recordLogsViaIpc(electronApp);
-    await openErrorBoundary(mainWindow);
+    await openErrorBoundary(electronApp, mainWindow);
 
     const { button, text } = details(mainWindow);
     await button.click();
@@ -498,10 +508,11 @@ test.describe('Root error boundary', () => {
   }
 
   test('the boundary offers to report the problem, with logs on', async ({
+    electronApp,
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
-    await openErrorBoundary(mainWindow);
+    await openErrorBoundary(electronApp, mainWindow);
 
     // The screen's own sentence, which says why a report is worth anything:
     // nothing of this error left the machine on its own.
@@ -563,10 +574,11 @@ test.describe('Root error boundary', () => {
   });
 
   test('a send from the boundary that cannot reach Cloud keeps the screen and the text', async ({
+    electronApp,
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
-    await openErrorBoundary(mainWindow);
+    await openErrorBoundary(electronApp, mainWindow);
 
     await mainWindow.getByRole('button', { name: 'Report an issue' }).click();
     const dialog = reportDialog(mainWindow);

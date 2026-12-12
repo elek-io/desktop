@@ -805,15 +805,20 @@ export function screensOf(seed: WalkedThings): Stop[] {
     },
     {
       // Last, because it is the one screen that stands in the place of
-      // whatever was open, and the address that opens it names a Project that
-      // is not there.
+      // whatever was open, and because the read it needs stays refused for the
+      // rest of the walk.
       name: 'the error screen',
       route: '/projects/$projectId/dashboard',
       reach: async (walk) => {
-        await navigate(
-          walk.page,
-          '#/projects/00000000-0000-0000-0000-000000000000/dashboard'
+        // A read refused for something the app cannot answer, rather than an
+        // address whose Project is not there: that one says so itself and
+        // never reaches this screen.
+        await stubCoreRejectWithType(
+          walk.app,
+          'core:projects:read',
+          'Internal'
         );
+        await navigate(walk.page, at.dashboard);
         // The read is tried again a few times before it reaches the boundary,
         // so the screen is given the slack of a slow read.
         await expect(
