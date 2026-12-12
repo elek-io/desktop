@@ -46,9 +46,16 @@ interface AssetFieldsProps<TFieldValues extends FieldValues> {
  * The name, the slug and the description Core asks of every Asset, as one
  * column.
  *
- * Name and Slug share a line wherever the column has the room for it, as ci
- * draws them, and stack in a pane of 296 px, which is measured against the
- * column rather than the window.
+ * Name and Slug share a line where each of them gets the 160 px ci asks of a
+ * field beside another, and stack below that, which is what the 296 px pane
+ * leaves them. It is measured against the column rather than the window, as
+ * every field side by side is.
+ *
+ * On that line the two are laid out in the rows of their column, so Name's
+ * control and Slug's sit on one line however many lines their rules take: at
+ * 197 px in the picker's dialog "Required, up to 128 characters, unique" wraps
+ * where Name's rules still fit, and no dialog of ci's 448 px can give the pair
+ * the width that line needs in every language.
  */
 export function AssetFields<TFieldValues extends FieldValues>({
   assetForm,
@@ -61,8 +68,18 @@ export function AssetFields<TFieldValues extends FieldValues>({
 }: AssetFieldsProps<TFieldValues>): React.JSX.Element {
   return (
     <div className={cn('@container flex flex-col gap-4', className)}>
-      <div className="grid grid-cols-1 gap-3 @min-[344px]:grid-cols-2">
-        <AppField form={assetForm} name={nameField} label={<Trans>Name</Trans>}>
+      {/* 332 px is ci's 160 px per field plus the 12 px between them, so the
+      two share a line exactly where each of them gets that 160 px. The four
+      rows are the parts of the taller of the two fields, which both of them
+      stand in through `grid-rows-subgrid`, so the label, the control and what
+      is below it line up across the pair. */}
+      <div className="grid grid-cols-1 gap-3 @min-[332px]:grid-cols-2 @min-[332px]:grid-rows-[auto_auto_auto_auto]">
+        <AppField
+          form={assetForm}
+          name={nameField}
+          label={<Trans>Name</Trans>}
+          className="grid @min-[332px]:row-span-4 @min-[332px]:grid-rows-subgrid"
+        >
           {({ field, controlProps }) => (
             <TextControl field={field} type="text" {...controlProps} />
           )}
@@ -72,6 +89,7 @@ export function AssetFields<TFieldValues extends FieldValues>({
           form={assetForm}
           name={slugField}
           label={<Trans>Slug</Trans>}
+          className="grid @min-[332px]:row-span-4 @min-[332px]:grid-rows-subgrid"
           // Core keeps a slug unique within the Project where it writes rather
           // than in its schema, so the field says it itself.
           notes={[uniqueNote()]}
