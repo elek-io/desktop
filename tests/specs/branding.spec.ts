@@ -120,6 +120,25 @@ test.describe('Branding', () => {
     expect(shippingRadix).toStrictEqual([]);
   });
 
+  test('reads a probe file away under its feet as empty, and no other file', async () => {
+    // The walk above answers with the files it found something in, so a file it
+    // could not read would pass as one that holds nothing. Only a probe file is
+    // read that way, which a spec of the `source` project writes under `src`
+    // and takes away again while this runs, see contributing/testing.md.
+    const inside = 'src/renderer/components';
+    expect(await readAppSource(path.join(inside, 'goneProbe.tsx'))).toBe('');
+    expect(await readAppSource(path.join(inside, 'goneProbe.ts'))).toBe('');
+
+    // A source file of the app that cannot be read fails the walk instead.
+    const thrown: unknown = await readAppSource(
+      path.join(inside, 'gone.tsx')
+    ).then(
+      () => null,
+      (error: unknown) => error
+    );
+    expect((thrown as { code?: string }).code).toBe('ENOENT');
+  });
+
   test('ships the brand package icons as the app icons', async () => {
     // electron-builder takes the installer icons from
     // directories.buildResources, so these three files are what an installer
