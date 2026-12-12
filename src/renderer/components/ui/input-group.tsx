@@ -35,6 +35,9 @@ function InputGroupAddon({
 }: React.ComponentProps<'div'> &
   VariantProps<typeof inputGroupAddonVariants>): React.JSX.Element {
   return (
+    // The click only moves the focus to the input beside it, which the
+    // keyboard reaches on its own, so there is no key press to answer here.
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- The click is a pointer shortcut to the input, which the keyboard reaches directly.
     <div
       role="group"
       data-slot="input-group-addon"

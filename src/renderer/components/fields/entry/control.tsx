@@ -203,6 +203,7 @@ export function EntryControl<TFieldValues extends FieldValues>({
   }
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The blur is react-hook-form's own, which the group takes for the rows it holds.
     <div
       {...controlProps}
       className={cn('flex flex-col gap-2', className)}
