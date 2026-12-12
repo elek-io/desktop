@@ -27,8 +27,6 @@ allowBuilds:
 permissions:
   '@tanstack/react-router':
     skills: false
-  '@tanstack/react-table':
-    skills: false
   '@tanstack/router-plugin':
     skills: false
 # eslint 10 is past the peer range of these two plugins. Both cap it at 9 and
