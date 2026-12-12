@@ -187,24 +187,41 @@ test.describe('Assets', () => {
       pane.getByText("The file's address on your site follows it.")
     ).toBeVisible();
     const stacked = await mainWindow.evaluate(() => {
-      const field = (label: string): { top: number; bottom: number } => {
-        const found = Array.from(
-          document.querySelectorAll(
-            '[data-slot="asset-pane"] label[data-slot="field-label"]'
-          )
-        ).find((candidate) => (candidate.textContent ?? '').trim() === label);
-        if (found === undefined) {
-          throw new Error(`No field is labelled "${label}"`);
-        }
-        const box = found.getBoundingClientRect();
-        return { top: box.top, bottom: box.bottom };
-      };
+      const labels = Array.from(
+        document.querySelectorAll(
+          '[data-slot="asset-pane"] label[data-slot="field-label"]'
+        )
+      );
+      const nameLabel = labels.find(
+        (candidate) => (candidate.textContent ?? '').trim() === 'Name'
+      );
+      const slugLabel = labels.find(
+        (candidate) => (candidate.textContent ?? '').trim() === 'Slug'
+      );
+      const slugControl =
+        slugLabel === undefined
+          ? null
+          : document.getElementById(slugLabel.getAttribute('for') ?? '');
+      if (
+        nameLabel === undefined ||
+        slugLabel === undefined ||
+        slugControl === null
+      ) {
+        throw new Error('The pane draws no Name or no Slug');
+      }
 
-      return { name: field('Name'), slug: field('Slug') };
+      return {
+        name: nameLabel.getBoundingClientRect().bottom,
+        slug: slugLabel.getBoundingClientRect().top,
+        font: getComputedStyle(slugControl).fontFamily,
+      };
     });
     // The pane is 296 px wide, which leaves no room for two fields of 160 px,
     // so they stack rather than share a line.
-    expect(stacked.slug.top).toBeGreaterThan(stacked.name.bottom);
+    expect(stacked.slug).toBeGreaterThan(stacked.name);
+    // A slug is a value that is code, so it is set in Geist Mono wherever it
+    // is typed.
+    expect(stacked.font).toContain('Geist Mono');
 
     // A name as somebody types it, with a capital and a space in it, which
     // Core keeps as it was typed. The slug of a stored Asset does not follow

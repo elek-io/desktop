@@ -10,6 +10,6 @@ An Asset keeps the name you typed, with its capitals, its spaces and its accents
 
 A slug another Asset already holds is refused below that file's own Slug, in one sentence, and the files added before it stay added. The refused row keeps everything you typed into it, so another slug is all it takes to add it too.
 
-A sync that stopped because two Assets ended up under one slug now names both, each by its file's name with the slug they share beside it, and opens its own pane in one step. It used to say that fields were pointing at something deleted.
+A sync can stop because two Assets ended up under one slug, which is new with the Core release behind this one, and it then names both, each by its file's name with the slug they share beside it, and opens its own pane in one step.
 
 **A Project an older elek.io Desktop made takes one step by hand before this release reads its Assets.** Add a `"slug"` to each `assets/<id>.json` beside its `"name"`, copying the name into it, since the older release had already stored the name as a slug, then commit. It is not migrated for you. Two Assets left under one name need two different slugs, because a slug is unique within a Project, and a name longer than 128 characters or one that reads as a reserved word needs a slug of its own choosing. Until the key is there, that Asset is a file elek.io Desktop cannot read: it is left out of the Assets grid, and a sync of the Project says so.
