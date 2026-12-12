@@ -941,6 +941,9 @@ test.describe('Assets', () => {
     ).toBeVisible({ timeout: READ_GIVES_UP });
     const back = mainWindow.getByRole('link', { name: 'Back to Assets' });
     await expect(back).toBeVisible();
+    // The way out is not the page somebody is on, even though the list it
+    // leads to is an ancestor of this address.
+    await expect(back).not.toHaveAttribute('aria-current', 'page');
 
     // The grid beside it stays, and nothing offers a retry that cannot work.
     await expect(assetCard(mainWindow, 'evening.jpg')).toBeVisible();

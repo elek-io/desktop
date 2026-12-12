@@ -36,8 +36,11 @@ type NoLongerExistsProps = { error: unknown } & (
   | {
       kind: 'entry';
       backTo: LinkProps;
-      /** The Collection's name in plural, which its list of Entries is named by. */
-      listName: string;
+      /**
+       * The Collection's name in plural, which its list of Entries is named
+       * by, or `undefined` where that name is not known.
+       */
+      listName: string | undefined;
     }
 );
 
@@ -64,7 +67,7 @@ export function NoLongerExists(props: NoLongerExistsProps): ReactElement {
     <ObjectIsGone
       kind={props.kind}
       backTo={props.backTo}
-      listName={props.kind === 'entry' ? props.listName : ''}
+      listName={props.kind === 'entry' ? props.listName : undefined}
     />
   );
 }
@@ -84,7 +87,7 @@ function ObjectIsGone({
 }: {
   kind: GoneObject;
   backTo: LinkProps;
-  listName: string;
+  listName: string | undefined;
 }): ReactElement {
   const { t } = useLingui();
   // `other` is the Component, since the three above it are every other object
@@ -95,8 +98,45 @@ function ObjectIsGone({
     collection: 'This Collection no longer exists.',
     other: 'This Component no longer exists.',
   })}`;
-  // An Entry's list is its Collection, so the way back is named by what
-  // somebody called that Collection. The others are named by what they are.
+
+  return (
+    <div
+      role="alert"
+      className="flex flex-col items-start gap-3 px-(--pane-edge) py-4 text-muted-foreground"
+    >
+      <p>{says}</p>
+      {/*
+        An Entry whose Collection's name is not known goes back to the list of
+        Collections instead, named as that list. The sentence above stays the
+        Entry's own, because the Entry is what no longer exists and its
+        Collection is there.
+      */}
+      <WayBack
+        kind={kind === 'entry' && listName === undefined ? 'collection' : kind}
+        listName={listName ?? ''}
+        backTo={backTo}
+      />
+    </div>
+  );
+}
+
+/**
+ * The way out of a pane whose object is gone: the list it stood in, as an
+ * outline button with the arrow, in place of a Try again that cannot work.
+ *
+ * An Entry's list is its Collection, so the way back is named by what somebody
+ * called that Collection. The others are named by what they are.
+ */
+function WayBack({
+  kind,
+  listName,
+  backTo,
+}: {
+  kind: GoneObject;
+  listName: string;
+  backTo: LinkProps;
+}): ReactElement {
+  const { t } = useLingui();
   const back = t`${select(kind, {
     entry: `Back to ${listName}`,
     asset: 'Back to Assets',
@@ -105,21 +145,18 @@ function ObjectIsGone({
   })}`;
 
   return (
-    <div
-      role="alert"
-      className="flex flex-col items-start gap-3 px-(--pane-edge) py-4 text-muted-foreground"
+    <Button
+      variant="outline"
+      size="sm"
+      Icon={ArrowLeft}
+      className="no-underline"
+      // Exact, because the list is an ancestor of the address this screen
+      // stands at, so the way out would otherwise mark itself as the page
+      // somebody is already on.
+      render={<Link {...backTo} activeOptions={{ exact: true }} />}
     >
-      <p>{says}</p>
-      <Button
-        variant="outline"
-        size="sm"
-        Icon={ArrowLeft}
-        className="no-underline"
-        render={<Link {...backTo} />}
-      >
-        {back}
-      </Button>
-    </div>
+      {back}
+    </Button>
   );
 }
 
@@ -154,7 +191,9 @@ function ProjectIsGone(): ReactElement {
             <Button
               Icon={ArrowLeft}
               className="no-underline"
-              render={<Link to="/projects" />}
+              // Exact, for the reason the way out of every other address
+              // carries it.
+              render={<Link to="/projects" activeOptions={{ exact: true }} />}
             >
               <Trans>Back to Projects</Trans>
             </Button>

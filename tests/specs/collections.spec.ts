@@ -789,6 +789,9 @@ test.describe('Collections', () => {
       name: 'Back to Collections',
     });
     await expect(back).toBeVisible();
+    // The way out is not the page somebody is on, even though the list it
+    // leads to is an ancestor of this address.
+    await expect(back).not.toHaveAttribute('aria-current', 'page');
     await expect(
       mainWindow.getByRole('button', { name: 'Try again' })
     ).toHaveCount(0);

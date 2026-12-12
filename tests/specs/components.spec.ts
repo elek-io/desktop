@@ -863,6 +863,9 @@ test.describe('Components', () => {
       name: 'Back to Components',
     });
     await expect(back).toBeVisible();
+    // The way out is not the page somebody is on, even though the list it
+    // leads to is an ancestor of this address.
+    await expect(back).not.toHaveAttribute('aria-current', 'page');
 
     // The list beside it stays, and nothing offers a retry that cannot work.
     await expect(

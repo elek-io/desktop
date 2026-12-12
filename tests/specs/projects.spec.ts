@@ -1089,6 +1089,9 @@ test.describe('Projects', () => {
     ).toBeVisible();
     const back = mainWindow.getByRole('link', { name: 'Back to Projects' });
     await expect(back).toBeVisible();
+    // The way out is not the page somebody is on, even though the list it
+    // leads to is an ancestor of this address.
+    await expect(back).not.toHaveAttribute('aria-current', 'page');
     await expect(
       mainWindow.getByRole('button', { name: 'Reload' })
     ).toHaveCount(0);

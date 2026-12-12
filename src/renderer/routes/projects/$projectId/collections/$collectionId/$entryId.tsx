@@ -28,8 +28,9 @@ export const Route = createFileRoute(
  * The way back is the Collection, named by what somebody called it. Its name is
  * read out of the cache rather than fetched, because the list beside this pane
  * was drawn from the same read, and a fetch that failed here would escape this
- * boundary. Without it the way back is the list of Collections, which is one
- * step further out and says nothing that is not true.
+ * boundary. Where the cache does not hold it, the screen still says that this
+ * Entry no longer exists and the way back leads to the list of Collections,
+ * which is one step further out.
  */
 function EntryNoLongerExists({ error }: ErrorComponentProps): ReactElement {
   const { t } = useLingui();
@@ -48,26 +49,22 @@ function EntryNoLongerExists({ error }: ErrorComponentProps): ReactElement {
 
   return (
     <Pane name={t`this Entry`}>
-      {listName === undefined ? (
-        <NoLongerExists
-          error={error}
-          kind="collection"
-          backTo={{
-            to: '/projects/$projectId/collections',
-            params: { projectId },
-          }}
-        />
-      ) : (
-        <NoLongerExists
-          error={error}
-          kind="entry"
-          listName={listName}
-          backTo={{
-            to: '/projects/$projectId/collections/$collectionId',
-            params: { projectId, collectionId },
-          }}
-        />
-      )}
+      <NoLongerExists
+        error={error}
+        kind="entry"
+        listName={listName}
+        backTo={
+          listName === undefined
+            ? {
+                to: '/projects/$projectId/collections',
+                params: { projectId },
+              }
+            : {
+                to: '/projects/$projectId/collections/$collectionId',
+                params: { projectId, collectionId },
+              }
+        }
+      />
     </Pane>
   );
 }
