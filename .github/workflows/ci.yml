@@ -19,16 +19,37 @@ jobs:
     name: Testing on ${{ matrix.platform }}
     # The cap is here to end a hung job, not to bound the suite. One job installs,
     # type-checks, lints, packages the app and then runs every E2E test against
-    # it, which takes between 10 and 17 minutes depending on the runner, and the
-    # suite keeps growing. So the cap sits well above the slowest run rather than
-    # just above it, where a slow runner or a few more tests would cancel a job
-    # that had nothing wrong with it.
-    timeout-minutes: 40
+    # it at the count below, which measured about 14 minutes of suite on
+    # ubuntu-24.04, 31 on windows-2025, 31 on macos-15 and 42 on macos-15-intel,
+    # on top of 4 to 9 minutes of install, checks and packaging. A dependency
+    # install that misses its cache adds another ten minutes, and the runners
+    # swing widely from one run to the next. So the cap sits well above the
+    # slowest job rather than just above it, where a slow runner or a few more
+    # tests would cancel a job that had nothing wrong with it.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        # Mirrors the platforms and Node.js version @elek-io/core tests on
-        platform: [ubuntu-24.04, macos-15-intel, macos-15, windows-2025]
+        # Mirrors the platforms and Node.js version @elek-io/core tests on.
+        # Each platform runs the lowest count within a tenth of its own
+        # fastest, with every count a test could not hold left out, measured
+        # count after count on the same runner in run 48226249531 on
+        # 2026-12-09. A count a few percent faster sits inside the runner's own
+        # swing, and fewer apps load it less. So at every platform a higher
+        # count ran faster than the one set here: windows-2025 ran three in 27
+        # minutes against two in 31, and kept window.spec.ts:78 red there.
+        # macos-15 takes one, where a second app about doubles how long every
+        # test takes. How to measure a runner again is in
+        # contributing/testing.md
+        include:
+          - platform: ubuntu-24.04
+            workers: 3
+          - platform: macos-15-intel
+            workers: 2
+          - platform: macos-15
+            workers: 1
+          - platform: windows-2025
+            workers: 2
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Check out code
@@ -61,10 +82,10 @@ jobs:
       # the app that the build step above already built
       - name: Run E2E tests (Linux)
         if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" pnpm exec playwright test
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" pnpm exec playwright test --workers=${{ matrix.workers }}
       - name: Run E2E tests (macOS/Windows)
         if: runner.os != 'Linux'
-        run: pnpm exec playwright test
+        run: pnpm exec playwright test --workers=${{ matrix.workers }}
       - name: Upload Playwright report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

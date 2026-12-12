@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 import { queryOptions } from '@tanstack/react-query';
 
@@ -7,6 +8,7 @@ import type {
   CoreErrorType,
   ListReleasesProps,
   Project,
+  ReleaseChangesProps,
   ReleaseDiff,
 } from '@elek-io/core';
 
@@ -23,17 +25,60 @@ import { fetchProjectChanges, projectOptions } from './projectOptions';
  * null bump. Only the types in `RELEASE_READ_REFUSALS` become this outcome, and
  * every other failure is re-thrown to the root error boundary, so the set of
  * expected types stays one list, see contributing/error-handling.md.
+ *
+ * The cause Core named comes along beside the type, because one type stands for
+ * several of them and the dialog words the one Core refused this read for. It
+ * is a plain string, as it crosses IPC, and is read through the map that words
+ * each value rather than as a key of it, see `shared/ipcError.ts`.
  */
 export type PendingRelease =
   | { status: 'readable'; diff: ReleaseDiff }
-  | { status: 'refused'; errorType: CoreErrorType };
+  | {
+      status: 'refused';
+      errorType: CoreErrorType;
+      reason: string | undefined;
+    };
 
 export const releaseOptions = {
+  /**
+   * The Releases of one Project.
+   *
+   * A failed read belongs to the pane it happened in, which is why
+   * `throwOnError` is on. A Project card is the exception and opts its own read
+   * out of it, because the Projects page reads this once per card, see
+   * contributing/error-handling.md.
+   */
   list: (props: ListReleasesProps) =>
     queryOptions({
       queryKey: ['projects', props.projectId, 'current', 'releases', 'list'],
       queryFn: async () => {
         return await window.ipc.core.releases.list(props);
+      },
+      throwOnError: true,
+    }),
+
+  /**
+   * What one Release of this Project changed, in the shape a pending Release
+   * is read in, so one component draws a past Release and the next one.
+   *
+   * A failed read belongs to the pane it happened in, which is why
+   * `throwOnError` is on: a tag that is no Release of the Project and a copy
+   * whose history does not hold what the Release compared against are the two
+   * Core refuses with, and neither is something to act on inside the screen,
+   * see contributing/error-handling.md.
+   */
+  changes: (props: ReleaseChangesProps) =>
+    queryOptions({
+      queryKey: [
+        'projects',
+        props.projectId,
+        'current',
+        'releases',
+        'changes',
+        props.tagId,
+      ],
+      queryFn: async () => {
+        return await window.ipc.core.releases.changes(props);
       },
       throwOnError: true,
     }),
@@ -78,9 +123,9 @@ export const releaseOptions = {
             diff: await window.ipc.core.releases.prepare({ projectId: id }),
           };
         } catch (error) {
-          const { type } = parseIpcError(error);
+          const { type, reason } = parseIpcError(error);
           if (type !== undefined && RELEASE_READ_REFUSALS[type] !== undefined) {
-            return { status: 'refused', errorType: type };
+            return { status: 'refused', errorType: type, reason };
           }
           throw error;
         }
@@ -97,8 +142,11 @@ export const releaseOptions = {
       objectType: 'project',
     },
     toasts: {
-      success: (result) => `Release ${result.version} created`,
-      error: 'Could not create a Release',
+      success: (result) => {
+        const { version } = result;
+        return t`Release ${version} created`;
+      },
+      error: () => t`Could not create a Release`,
     },
     onSuccess: async (_result, variables, _onMutateResult, context) => {
       // A Release writes the new version into the Project, commits, tags and

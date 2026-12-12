@@ -1,0 +1,4159 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-03 15:01+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: de\n"
+
+#. placeholder {0}: added.length
+#: src/renderer/hooks/useAddAssets.ts
+msgid "{0, plural, one {# Asset added} other {# Assets added}}"
+msgstr "{0, plural, one {# Asset hinzugefügt} other {# Assets hinzugefügt}}"
+
+#. placeholder {0}: assets.unreadable.length
+#: src/renderer/routes/projects/$projectId/assets.tsx
+msgid "{0, plural, one {# Asset of this Project can't be read, so it is not shown here. Ask whoever set up this Project.} other {# Assets of this Project can't be read, so they are not shown here. Ask whoever set up this Project.}}"
+msgstr "{0, plural, one {# Asset dieses Projekts kann nicht gelesen werden, deshalb wird es hier nicht gezeigt. Frag die Person, die dieses Projekt eingerichtet hat.} other {# Assets dieses Projekts können nicht gelesen werden, deshalb werden sie hier nicht gezeigt. Frag die Person, die dieses Projekt eingerichtet hat.}}"
+
+#. placeholder {0}: neededEntries.length
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "{0, plural, one {# Entry} other {# Entries}} need a Value before this can be saved."
+msgstr "{0, plural, one {# Eintrag braucht} other {# Einträge brauchen}} einen Wert, damit das gespeichert werden kann."
+
+#. placeholder {0}: refused.length
+#: src/renderer/hooks/useAddAssets.ts
+msgid "{0, plural, one {# file was not added. It says why below its name.} other {# files were not added. Each says why below its name.}}"
+msgstr "{0, plural, one {# Datei wurde nicht hinzugefügt. Der Grund steht unter ihrem Namen.} other {# Dateien wurden nicht hinzugefügt. Die Gründe stehen unter ihren Namen.}}"
+
+#. placeholder {0}: content.length
+#: src/renderer/components/fields/dynamic/index.tsx
+msgid "{0, plural, one {# section} other {# sections}}"
+msgstr "{0, plural, one {# Abschnitt} other {# Abschnitte}}"
+
+#. placeholder {0}: fields.length
+#: src/renderer/hooks/useAddAssets.ts
+msgid "{0, plural, one {Add # Asset} other {Add # Assets}}"
+msgstr "{0, plural, one {# Asset hinzufügen} other {# Assets hinzufügen}}"
+
+#: src/renderer/components/history/settings-change.tsx
+msgid "{added, plural, one {# field added} other {# fields added}}"
+msgstr "{added, plural, one {# Feld hinzugefügt} other {# Felder hinzugefügt}}"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "{author} hat {objectType, select, collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} hinzugefügt"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} added it {when}"
+msgstr "{author} hat es {when} hinzugefügt"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "{author} hat {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} geändert"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} changed it {when}"
+msgstr "{author} hat es {when} geändert"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} created it {when}"
+msgstr "{author} hat es {when} angelegt"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} created this Project"
+msgstr "{author} hat dieses Projekt angelegt"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "{author} hat {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} gelöscht"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} deleted it {when}"
+msgstr "{author} hat es {when} gelöscht"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} released {version}"
+msgstr "{author} hat {version} veröffentlicht"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} released it {when}"
+msgstr "{author} hat es {when} veröffentlicht"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} released this Project"
+msgstr "{author} hat dieses Projekt veröffentlicht"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} upgraded it {when}"
+msgstr "{author} hat es {when} aktualisiert"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{author} upgraded this Project"
+msgstr "{author} hat dieses Projekt aktualisiert"
+
+#: src/renderer/components/history/settings-change.tsx
+msgid "{changed, plural, one {# field changed} other {# fields changed}}"
+msgstr "{changed, plural, one {# Feld geändert} other {# Felder geändert}}"
+
+#: src/renderer/components/history/entry-change.tsx
+msgid "{changedHere, plural, one {# Value changed} other {# Values changed}} in {shownLanguage}"
+msgstr "Auf {shownLanguage} {changedHere, plural, one {wurde # Wert geändert} other {wurden # Werte geändert}}"
+
+#: src/renderer/components/pickers/asset-picker-dialog.tsx
+#: src/renderer/components/pickers/entry-picker-dialog.tsx
+msgid "{chosenCount} chosen."
+msgstr "{chosenCount} ausgewählt."
+
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "{collections, plural, one {in # Collection} other {in # Collections}}"
+msgstr "{collections, plural, one {in # Sammlung} other {in # Sammlungen}}"
+
+#: src/renderer/components/fields/asset/index.tsx
+msgid "{count, plural, one {# Asset} other {# Assets}}"
+msgstr "{count, plural, one {# Asset} other {# Assets}}"
+
+#: src/renderer/components/fields/entry/index.tsx
+#: src/renderer/components/project-sidebar.tsx
+msgid "{count, plural, one {# Entry} other {# Entries}}"
+msgstr "{count, plural, one {# Eintrag} other {# Einträge}}"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/forms/component-form.tsx
+msgid "{count, plural, one {# translation} other {# translations}}"
+msgstr "{count, plural, one {# Übersetzung fehlt} other {# Übersetzungen fehlen}}"
+
+#: src/renderer/components/language-switch.tsx
+msgid "{count, plural, one {# Value} other {# Values}}"
+msgstr "{count, plural, one {# Wert fehlt} other {# Werte fehlen}}"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "{count, plural, one {A Collection} other {# Collections}}"
+msgstr "{count, plural, one {Eine Sammlung} other {# Sammlungen}}"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "{count, plural, one {A Component} other {# Components}}"
+msgstr "{count, plural, one {Eine Komponente} other {# Komponenten}}"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "{count, plural, one {A Value} other {# Values}}"
+msgstr "{count, plural, one {Ein Wert} other {# Werte}}"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "{count, plural, one {A website} other {# websites}}"
+msgstr "{count, plural, one {Eine Website} other {# Websites}}"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "{count, plural, one {An Asset} other {# Assets}}"
+msgstr "{count, plural, one {Ein Asset} other {# Assets}}"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "{count, plural, one {An Entry} other {# Entries}}"
+msgstr "{count, plural, one {Ein Eintrag} other {# Einträge}}"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "{count, plural, one {What a website needs} other {What a website needs, in # files}}"
+msgstr "{count, plural, one {Was eine Website braucht} other {Was eine Website braucht, in # Dateien}}"
+
+#: src/renderer/components/release-summary.tsx
+msgid "{currentVersion} becomes {nextVersion}"
+msgstr "{currentVersion} wird {nextVersion}"
+
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "{defaultName}, the default"
+msgstr "{defaultName}, die Standardsprache"
+
+#: src/renderer/components/component-list.tsx
+msgid "{entriesUsing, plural, one {# Entry uses it} other {# Entries use it}}, {fields, plural, one {# field} other {# fields}}"
+msgstr "{entriesUsing, plural, one {# Eintrag nutzt sie} other {# Einträge nutzen sie}}, {fields, plural, one {# Feld} other {# Felder}}"
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "{field} in {entry}"
+msgstr "{field} in {entry}"
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "{field} in {entry}, {place}"
+msgstr "{field} in {entry}, {place}"
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "{field} in <0/>"
+msgstr "{field} in <0/>"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "{fieldType} in {insideName}"
+msgstr "{fieldType} in {insideName}"
+
+#: src/renderer/lib/fieldRules.ts
+msgid "{highest, plural, one {up to # character} other {up to # characters}}"
+msgstr "{highest, plural, one {höchstens # Zeichen} other {höchstens # Zeichen}}"
+
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "{images, plural, one {# image} other {# images}} and {otherFiles, plural, one {# other file} other {# other files}}"
+msgstr "{images, plural, one {# Bild} other {# Bilder}} und {otherFiles, plural, one {# weitere Datei} other {# weitere Dateien}}"
+
+#: src/renderer/components/project-state.tsx
+msgid "{incoming, plural, one {# incoming change} other {# incoming changes}}"
+msgstr "{incoming, plural, one {# eingehende Änderung} other {# eingehende Änderungen}}"
+
+#: src/renderer/components/entry-list.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
+msgid "{language} is missing {missingValues, plural, one {# Value} other {# Values}}"
+msgstr "Auf {language} {missingValues, plural, one {fehlt # Wert} other {fehlen # Werte}}"
+
+#: src/renderer/lib/fieldRules.ts
+msgid "{lowest, plural, one {at least # character} other {at least # characters}}"
+msgstr "{lowest, plural, one {mindestens # Zeichen} other {mindestens # Zeichen}}"
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "{maximum, plural, one {Use up to # character.} other {Use up to # characters.}}"
+msgstr "{maximum, plural, one {Nutze höchstens # Zeichen.} other {Nutze höchstens # Zeichen.}}"
+
+#: src/renderer/lib/fieldRules.ts
+msgid "{min} to {max}"
+msgstr "{min} bis {max}"
+
+#: src/renderer/lib/fieldRules.ts
+msgid "{min} to {max} characters"
+msgstr "{min} bis {max} Zeichen"
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "{minimum, plural, one {Use at least # character.} other {Use at least # characters.}}"
+msgstr "{minimum, plural, one {Nutze mindestens # Zeichen.} other {Nutze mindestens # Zeichen.}}"
+
+#: src/renderer/lib/emptyFields.ts
+msgid "{missing, plural, one {# field is still empty} other {# fields are still empty}}"
+msgstr "{missing, plural, one {# Feld ist noch leer} other {# Felder sind noch leer}}"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+#: src/renderer/routes/projects/$projectId/collections/create.tsx
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+#: src/renderer/routes/projects/$projectId/components/create.tsx
+msgid "{missing} is missing {missingTexts, plural, one {# translation} other {# translations}}"
+msgstr "Auf {missing} {missingTexts, plural, one {fehlt # Übersetzung} other {fehlen # Übersetzungen}}"
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "{missing} is missing {missingValues, plural, one {# Value} other {# Values}}"
+msgstr "Auf {missing} {missingValues, plural, one {fehlt # Wert} other {fehlen # Werte}}"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "{name} is now {place}."
+msgstr "{name} ist jetzt {place}."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "{name} stays where it is."
+msgstr "{name} bleibt, wo es ist."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "{name} would go {place}."
+msgstr "{name} landet {place}."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "{name} would stay where it is."
+msgstr "{name} bliebe, wo es ist."
+
+#: src/renderer/lib/changeSentence.ts
+msgid "{name}, {when}"
+msgstr "{name}, {when}"
+
+#: src/renderer/components/language-switch.tsx
+msgid "{name}, missing {what}"
+msgstr "{name}, {what}"
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "{name}, section {position} of {total}"
+msgstr "{name}, Abschnitt {position} von {total}"
+
+#: src/renderer/components/language-switch.tsx
+msgid "{name}, with a Value that was refused"
+msgstr "{name}, mit einem abgelehnten Wert"
+
+#. placeholder {0}: neededEntries.length
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "{neededField} needs a Value in {0, plural, one {# Entry} other {# Entries}}."
+msgstr "{neededField} braucht einen Wert in {0, plural, one {# Eintrag} other {# Einträgen}}."
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "{notSynced, plural, one {# change isn't synced. Removing loses it.} other {# changes aren't synced. Removing loses them.}}"
+msgstr "{notSynced, plural, one {# Änderung ist nicht synchron. Beim Entfernen geht sie verloren.} other {# Änderungen sind nicht synchron. Beim Entfernen gehen sie verloren.}}"
+
+#: src/renderer/components/project-state.tsx
+msgid "{notSynced, plural, one {# change not synced} other {# changes not synced}}"
+msgstr "{notSynced, plural, one {# Änderung nicht synchron} other {# Änderungen nicht synchron}}"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "{offered} types"
+msgstr "{offered} Typen"
+
+#: src/renderer/routes/projects/create.tsx
+msgid "{projectName} was created, but not synced"
+msgstr "{projectName} wurde angelegt, aber nicht synchronisiert"
+
+#: src/renderer/components/release-list.tsx
+msgid "{published}, {author}"
+msgstr "{published}, {author}"
+
+#: src/renderer/components/entry-history.tsx
+msgid "{published}, by {author}"
+msgstr "{published}, von {author}"
+
+#: src/renderer/components/history/settings-change.tsx
+msgid "{removed, plural, one {# field removed} other {# fields removed}}"
+msgstr "{removed, plural, one {# Feld entfernt} other {# Felder entfernt}}"
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "{section}, section {position} of {total} in {field}"
+msgstr "{section}, Abschnitt {position} von {total} in {field}"
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "{step} of {outward}"
+msgstr "{step} in {outward}"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "{type} file"
+msgstr "{type}-Datei"
+
+#: src/renderer/components/asset-card.tsx
+#: src/renderer/components/asset-pane.tsx
+#: src/renderer/components/fields/asset/control.tsx
+#: src/renderer/components/fields/asset/read-rows.tsx
+#: src/renderer/components/history/asset-change.tsx
+msgid "{type}, {size}"
+msgstr "{type}, {size}"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "1/2"
+msgstr "1/2"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "1/3"
+msgstr "1/3"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "1/4"
+msgstr "1/4"
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "A change of this Project"
+msgstr "Eine Änderung dieses Projekts"
+
+#: src/renderer/components/history/settings-change.tsx
+msgid "A Collection"
+msgstr "Eine Sammlung"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "A Collection or another Component still uses this Component, so it cannot be deleted. Take it out of the Fields that allow it first, then try again."
+msgstr "Eine Sammlung oder eine andere Komponente nutzt diese Komponente noch, deshalb kann sie nicht gelöscht werden. Nimm sie zuerst aus den Feldern heraus, die sie erlauben, und versuche es dann erneut."
+
+#: src/renderer/routes/projects/$projectId/collections/index.tsx
+msgid "A Collection says which fields each of its Entries holds, such as a title, a date and a cover. Create the first one to start writing."
+msgstr "Eine Sammlung legt fest, welche Felder jeder ihrer Einträge hält, etwa einen Titel, ein Datum und ein Titelbild. Lege die erste an, um zu schreiben."
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "A Collection that can't be read"
+msgstr "Eine Sammlung, die nicht gelesen werden kann"
+
+#: src/renderer/components/fields/entry/definition.tsx
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "A Collection that is gone"
+msgstr "Eine Sammlung, die es nicht mehr gibt"
+
+#: src/renderer/lib/release.ts
+msgid "A Collection was added"
+msgstr "Eine Sammlung wurde hinzugefügt"
+
+#: src/renderer/lib/release.ts
+msgid "A Collection was deleted"
+msgstr "Eine Sammlung wurde gelöscht"
+
+#: src/renderer/lib/release.ts
+msgid "A Collection was renamed"
+msgstr "Eine Sammlung wurde umbenannt"
+
+#: src/renderer/components/history/settings-change.tsx
+msgid "A Component"
+msgstr "Eine Komponente"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+#: src/renderer/routes/projects/$projectId/components/create.tsx
+msgid "A Component cannot use itself, not directly and not through another Component. Change which Components its dynamic Field allows and try again."
+msgstr "Eine Komponente kann sich nicht selbst nutzen, weder direkt noch über eine andere Komponente. Ändere, welche Komponenten ihr dynamisches Feld erlaubt, und versuche es erneut."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "A Component holds no slug field. Choose another type."
+msgstr "Eine Komponente hält kein Slug-Feld. Wähle einen anderen Typ."
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "A Component that can't be read"
+msgstr "Eine Komponente, die nicht gelesen werden kann"
+
+#: src/renderer/components/fields/dynamic/definition.tsx
+msgid "A Component that is gone"
+msgstr "Eine Komponente, die es nicht mehr gibt"
+
+#: src/renderer/lib/release.ts
+msgid "A Component was added"
+msgstr "Eine Komponente wurde hinzugefügt"
+
+#: src/renderer/lib/release.ts
+msgid "A Component was deleted"
+msgstr "Eine Komponente wurde gelöscht"
+
+#: src/renderer/lib/release.ts
+msgid "A Component was renamed"
+msgstr "Eine Komponente wurde umbenannt"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "A Component's fields can't be unique, since one Component is used in more than one place."
+msgstr "Die Felder einer Komponente können nicht eindeutig sein, da eine Komponente an mehreren Stellen genutzt wird."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "A Component's fields can't be unique."
+msgstr "Die Felder einer Komponente können nicht eindeutig sein."
+
+#: src/renderer/components/fields/dynamic/index.tsx
+msgid "A dynamic field can't be unique."
+msgstr "Ein dynamisches Feld kann nicht eindeutig sein."
+
+#: src/renderer/hooks/useFieldGroupLabel.ts
+msgid "A field group with no label"
+msgstr "Eine Feldgruppe ohne Anzeigenamen"
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "A field that is gone"
+msgstr "Ein Feld, das es nicht mehr gibt"
+
+#: src/renderer/lib/release.ts
+msgid "A Field was renamed to {slug}"
+msgstr "Ein Feld wurde zu {slug} umbenannt"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "A field with no label"
+msgstr "Ein Feld ohne Anzeigenamen"
+
+#: src/renderer/lib/release.ts
+msgid "A language was added"
+msgstr "Eine Sprache wurde hinzugefügt"
+
+#: src/renderer/lib/release.ts
+msgid "A language was removed"
+msgstr "Eine Sprache wurde entfernt"
+
+#: src/renderer/components/fields/markdown/index.tsx
+msgid "A markdown field can't be unique."
+msgstr "Ein Markdown-Feld kann nicht eindeutig sein."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
+msgid "a new Entry"
+msgstr "einen neuen Eintrag"
+
+#: src/renderer/components/fields/number/index.tsx
+#: src/renderer/components/fields/range/index.tsx
+#: src/renderer/components/fields/select/index.tsx
+msgid "A number field can't be unique."
+msgstr "Ein Zahlenfeld kann nicht eindeutig sein."
+
+#: src/renderer/routes/projects/index.tsx
+msgid "A Project holds the content of one website or app. It is a folder of files on this computer, and you can work on it offline."
+msgstr "Ein Projekt hält die Inhalte einer Website oder App. Es ist ein Ordner mit Dateien auf diesem Computer, und du kannst offline daran arbeiten."
+
+#: src/renderer/routes/projects/index.tsx
+msgid "A Project on GitHub, GitLab or any other Git host, to work on it on this computer."
+msgstr "Ein Projekt auf GitHub, GitLab oder einem anderen Git-Host, um auf diesem Computer daran zu arbeiten."
+
+#: src/renderer/components/fields/range/index.tsx
+msgid "A range is always required, since the slider always holds a number."
+msgstr "Ein Bereich ist immer erforderlich, da der Schieberegler immer eine Zahl hält."
+
+#: src/renderer/components/fields/asset/index.tsx
+#: src/renderer/components/fields/entry/index.tsx
+msgid "A reference field can't be unique."
+msgstr "Ein Referenzfeld kann nicht eindeutig sein."
+
+#: src/renderer/components/release-dialog.tsx
+msgid "A Release is a version of the whole Project that your website and apps build from. It cannot be undone."
+msgstr "Ein Release ist eine Version des ganzen Projekts, aus der deine Website und deine Apps gebaut werden. Es kann nicht zurückgenommen werden."
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "A required condition was not met, so the action was stopped."
+msgstr "Eine erforderliche Bedingung war nicht erfüllt, deshalb wurde die Aktion gestoppt."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "A slug can only be written from a text field."
+msgstr "Ein Slug kann nur aus einem Textfeld geschrieben werden."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "A slug can't be written from itself."
+msgstr "Ein Slug kann nicht aus sich selbst geschrieben werden."
+
+#: src/renderer/components/fields/slug/index.tsx
+msgid "A slug is always unique, so one Entry can be found by it."
+msgstr "Ein Slug ist immer eindeutig, damit ein Eintrag darüber gefunden wird."
+
+#: src/renderer/components/fields/toggle/index.tsx
+msgid "A toggle can't be unique, since it is either on or off."
+msgstr "Ein Schalter kann nicht eindeutig sein, da er entweder ein oder aus ist."
+
+#: src/renderer/components/fields/toggle/index.tsx
+msgid "A toggle is always required, since it is either on or off."
+msgstr "Ein Schalter ist immer erforderlich, da er entweder ein oder aus ist."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "A unique field takes no Default Value, since every Entry would start with the same one."
+msgstr "Ein eindeutiges Feld nimmt keinen Standardwert, da jeder Eintrag mit demselben beginnen würde."
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "A website"
+msgstr "Eine Website"
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "A website of this Project"
+msgstr "Eine Website dieses Projekts"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "A website that can't be read"
+msgstr "Eine Website, die nicht gelesen werden kann"
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Add a field"
+msgstr "Ein Feld hinzufügen"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Add a mark"
+msgstr "Eine Auszeichnung hinzufügen"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Add a name, or clear the email to send this anonymously."
+msgstr "Gib einen Namen an, oder leere die E-Mail-Adresse, um das anonym zu senden."
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Add a text field first, then come back to choose it."
+msgstr "Füge zuerst ein Textfeld hinzu, dann kannst du es hier wählen."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Add a text field, then choose it for the Entry title."
+msgstr "Füge ein Textfeld hinzu und wähle es für den Titel des Eintrags."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Add an email, or clear your name to send this anonymously."
+msgstr "Gib eine E-Mail-Adresse an, oder leere deinen Namen, um das anonym zu senden."
+
+#: src/renderer/components/add-asset-button.tsx
+#: src/renderer/components/asset-pane.tsx
+#: src/renderer/routes/projects/$projectId/assets/new.tsx
+msgid "Add Asset"
+msgstr "Asset hinzufügen"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Add block"
+msgstr "Block hinzufügen"
+
+#: src/renderer/components/fields/entry/definition.tsx
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Add Collection"
+msgstr "Sammlung hinzufügen"
+
+#: src/renderer/components/fields/dynamic/definition.tsx
+msgid "Add Component"
+msgstr "Komponente hinzufügen"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Add field"
+msgstr "Feld hinzufügen"
+
+#: src/renderer/components/fields/asset/definition.tsx
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Add file type"
+msgstr "Dateityp hinzufügen"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Add language"
+msgstr "Sprache hinzufügen"
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Add option"
+msgstr "Option hinzufügen"
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "Add section"
+msgstr "Abschnitt hinzufügen"
+
+#: src/renderer/components/add-asset-button.tsx
+msgid "Add to Assets"
+msgstr "Zu den Assets hinzufügen"
+
+#: src/renderer/components/ui/change-marks.tsx
+msgid "Added"
+msgstr "Hinzugefügt"
+
+#: src/renderer/components/referencing-entry-list.tsx
+msgid "added {when}"
+msgstr "hinzugefügt am {when}"
+
+#: src/renderer/components/forms/project-form.tsx
+#: src/renderer/routes/projects/index.tsx
+msgid "Address"
+msgstr "Adresse"
+
+#: src/renderer/components/fields/dynamic/definition.tsx
+msgid "Allowed Components"
+msgstr "Erlaubte Komponenten"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Also send my logs"
+msgstr "Auch meine Logs senden"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "among the fields, {at} of {count}"
+msgstr "unter den Feldern, {at} von {count}"
+
+#: src/renderer/components/history/asset-change.tsx
+msgid "An Asset"
+msgstr "Ein Asset"
+
+#: src/renderer/routes/projects/$projectId/assets.tsx
+msgid "An Asset is a file an Entry can point at, such as an image or a PDF. Add the first one to use it in a Collection's fields."
+msgstr "Ein Asset ist eine Datei, auf die ein Eintrag zeigen kann, etwa ein Bild oder ein PDF. Füge das erste hinzu, um es in den Feldern einer Sammlung zu nutzen."
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "An Asset that can't be read"
+msgstr "Ein Asset, das nicht gelesen werden kann"
+
+#: src/renderer/hooks/useEntryRefusals.ts
+msgid "An Asset this field points at no longer exists. Choose another one."
+msgstr "Ein Asset, auf das dieses Feld zeigt, gibt es nicht mehr. Wähle ein anderes."
+
+#: src/renderer/lib/release.ts
+msgid "An Asset was added"
+msgstr "Ein Asset wurde hinzugefügt"
+
+#: src/renderer/lib/release.ts
+msgid "An Asset was deleted"
+msgstr "Ein Asset wurde gelöscht"
+
+#: src/renderer/lib/release.ts
+msgid "An Asset's file was replaced"
+msgstr "Die Datei eines Assets wurde ersetzt"
+
+#: src/renderer/lib/release.ts
+msgid "An Asset's name or description changed"
+msgstr "Der Name oder die Beschreibung eines Assets hat sich geändert"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "An empty repository that supports Git LFS."
+msgstr "Ein leeres Repository, das Git LFS unterstützt."
+
+#: src/renderer/routes/projects/$projectId/settings/version-control.tsx
+msgid "An empty repository that supports Git LFS. Once it is saved, Sync uploads the Project there."
+msgstr "Ein leeres Repository, das Git LFS unterstützt. Sobald es gespeichert ist, lädt Synchronisieren das Projekt dorthin."
+
+#: src/renderer/components/history/entry-change.tsx
+msgid "An Entry in the {collectionName} Collection"
+msgstr "Ein Eintrag in der Sammlung {collectionName}"
+
+#: src/renderer/components/referencing-entry-list.tsx
+#: src/renderer/components/sync-dialog.tsx
+msgid "An Entry that can't be read"
+msgstr "Ein Eintrag, der nicht gelesen werden kann"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "An Entry this change needs a Value for has changed in the meantime, so nothing was saved. Save again to see what the change needs now."
+msgstr "Ein Eintrag, für den diese Änderung einen Wert braucht, hat sich zwischenzeitlich geändert, deshalb wurde nichts gespeichert. Speichere erneut, um zu sehen, was die Änderung jetzt braucht."
+
+#: src/renderer/hooks/useEntryRefusals.ts
+msgid "An Entry this field points at no longer exists. Choose another one."
+msgstr "Einen Eintrag, auf den dieses Feld zeigt, gibt es nicht mehr. Wähle einen anderen."
+
+#: src/renderer/lib/release.ts
+msgid "An Entry was added"
+msgstr "Ein Eintrag wurde hinzugefügt"
+
+#: src/renderer/lib/release.ts
+msgid "An Entry was changed"
+msgstr "Ein Eintrag wurde geändert"
+
+#: src/renderer/lib/release.ts
+msgid "An Entry was deleted"
+msgstr "Ein Eintrag wurde gelöscht"
+
+#: src/renderer/routes/__root.tsx
+msgid "An unexpected error stopped this screen"
+msgstr "Ein unerwarteter Fehler hat diesen Bildschirm gestoppt"
+
+#: src/renderer/components/asset-pane.tsx
+#: src/renderer/hooks/useAddAssets.ts
+msgid "Another Asset in this Project already uses this slug. Choose another one."
+msgstr "Ein anderes Asset in diesem Projekt nutzt diesen Slug schon. Wähle einen anderen."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+#: src/renderer/routes/projects/$projectId/collections/create.tsx
+msgid "Another Collection in this Project already uses this slug. Choose another one."
+msgstr "Eine andere Sammlung in diesem Projekt nutzt diesen Slug schon. Wähle einen anderen."
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+#: src/renderer/routes/projects/$projectId/components/create.tsx
+msgid "Another Component in this Project already uses this slug. Choose another one."
+msgstr "Eine andere Komponente in diesem Projekt nutzt diesen Slug schon. Wähle einen anderen."
+
+#: src/renderer/hooks/useEntryRefusals.ts
+msgid "Another Entry already uses this Value. Change it to save."
+msgstr "Ein anderer Eintrag nutzt diesen Wert schon. Ändere ihn, um zu speichern."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "Another field already uses this slug. Choose another one."
+msgstr "Ein anderes Feld nutzt diesen Slug schon. Wähle einen anderen."
+
+#: src/renderer/components/forms/project-form.tsx
+#: src/renderer/lib/gitHost.ts
+msgid "Another Git host"
+msgstr "Ein anderer Git-Host"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Any content already translated into {languagePendingRemoval} stays in the Collection and Entry files but is no longer reachable, and saving does not remove it for you. This is a breaking change for anything consuming this Project's content. You can still discard it by leaving without saving."
+msgstr "Inhalte, die schon auf {languagePendingRemoval} übersetzt sind, bleiben in den Dateien der Sammlungen und Einträge, sind aber nicht mehr erreichbar, und das Speichern entfernt sie nicht für dich. Das ist ein Breaking Change für alles, was die Inhalte dieses Projekts liest. Du kannst es noch verwerfen, indem du ohne Speichern gehst."
+
+#: src/renderer/components/user-dropdown.tsx
+msgid "Appearance"
+msgstr "Darstellung"
+
+#: src/renderer/components/markdown/link-dialog.tsx
+msgid "Apply link"
+msgstr "Link anwenden"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Asset"
+msgstr "Asset"
+
+#: src/renderer/components/asset-display.tsx
+msgid "Asset \"{assetName}\""
+msgstr "Asset „{assetName}“"
+
+#: src/renderer/queries/options/assetOptions.ts
+msgid "Asset {fileName} deleted"
+msgstr "Asset {fileName} gelöscht"
+
+#: src/renderer/queries/options/assetOptions.ts
+msgid "Asset {fileName} saved"
+msgstr "Asset {fileName} gespeichert"
+
+#: src/renderer/queries/options/assetOptions.ts
+msgid "Asset deleted"
+msgstr "Asset gelöscht"
+
+#: src/renderer/queries/options/assetOptions.ts
+msgid "Asset saved to your computer"
+msgstr "Asset auf deinem Computer gespeichert"
+
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/assets.tsx
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "Assets"
+msgstr "Assets"
+
+#: src/renderer/components/release-summary.tsx
+msgid "Assets added"
+msgstr "Assets hinzugefügt"
+
+#: src/renderer/components/release-summary.tsx
+msgid "Assets changed"
+msgstr "Assets geändert"
+
+#: src/renderer/components/release-summary.tsx
+msgid "Assets deleted"
+msgstr "Assets gelöscht"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Assets of file types"
+msgstr "Assets dieser Dateitypen"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Assets of this Project"
+msgstr "Assets dieses Projekts"
+
+#: src/renderer/lib/fieldRules.ts
+msgid "at least {min}"
+msgstr "mindestens {min}"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Audio"
+msgstr "Audio"
+
+#: src/renderer/components/fields/asset/kind.ts
+msgid "audio only"
+msgstr "nur Audio"
+
+#: src/renderer/components/fields/asset/kind.ts
+msgid "Audio only."
+msgstr "Nur Audio."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Award"
+msgstr "Medaille"
+
+#: src/renderer/routes/__root.tsx
+msgid "Back to Projects"
+msgstr "Zurück zu den Projekten"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Bed"
+msgstr "Bett"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Bicycle"
+msgstr "Fahrrad"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Blockquote"
+msgstr "Zitatblock"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Blocks"
+msgstr "Blöcke"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Bold"
+msgstr "Fett"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Book"
+msgstr "Buch"
+
+#: src/renderer/components/ui/breadcrumb.tsx
+msgid "breadcrumb"
+msgstr "Pfad"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Briefcase"
+msgstr "Aktentasche"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Building"
+msgstr "Gebäude"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Bullet list"
+msgstr "Aufzählung"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Bus"
+msgstr "Bus"
+
+#: src/renderer/lib/utils.ts
+msgid "Bytes"
+msgstr "Bytes"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Cake"
+msgstr "Kuchen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Calendar"
+msgstr "Kalender"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Camera"
+msgstr "Kamera"
+
+#: src/renderer/lib/sync.ts
+msgid "Can't reach elek.io Cloud. Check your internet connection and try again."
+msgstr "elek.io Cloud ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut."
+
+#: src/renderer/components/project-state.tsx
+msgid "Can't reach the Git repository"
+msgstr "Git-Repository nicht erreichbar"
+
+#: src/renderer/components/component-list.tsx
+msgid "Can't read how many Entries use it, {fields, plural, one {# field} other {# fields}}"
+msgstr "Nicht lesbar, wie viele Einträge sie nutzen, {fields, plural, one {# Feld} other {# Felder}}"
+
+#: src/renderer/components/project-state.tsx
+msgid "Can't read the Releases"
+msgstr "Releases nicht lesbar"
+
+#: src/renderer/components/add-asset-button.tsx
+#: src/renderer/components/delete-dialog.tsx
+#: src/renderer/components/forms/project-form.tsx
+#: src/renderer/components/markdown/link-dialog.tsx
+#: src/renderer/components/pickers/asset-picker-dialog.tsx
+#: src/renderer/components/pickers/entry-picker-dialog.tsx
+#: src/renderer/components/refused-change-dialog.tsx
+#: src/renderer/components/release-dialog.tsx
+#: src/renderer/components/report-dialog.tsx
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/routes/projects/index.tsx
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Car"
+msgstr "Auto"
+
+#: src/renderer/components/fields/asset/kind.ts
+msgid "certain file types only"
+msgstr "nur bestimmte Dateitypen"
+
+#: src/renderer/components/fields/asset/kind.ts
+msgid "Certain file types only."
+msgstr "Nur bestimmte Dateitypen."
+
+#: src/renderer/components/ui/change-marks.tsx
+msgid "Changed"
+msgstr "Geändert"
+
+#: src/renderer/components/history-sidebar.tsx
+msgid "Changes"
+msgstr "Änderungen"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Changes synced"
+msgstr "Änderungen synchronisiert"
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Changes that aren't synced may be lost. Desktop can't reach the Git repository to count them."
+msgstr "Änderungen, die nicht synchron sind, können verloren gehen. Desktop erreicht das Git-Repository nicht, um sie zu zählen."
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Changes that aren't synced may be lost. Desktop is still counting them."
+msgstr "Änderungen, die nicht synchron sind, können verloren gehen. Desktop zählt sie noch."
+
+#: src/renderer/lib/release.ts
+msgid "Changes were saved or a Release was made on another computer, so synchronize this Project first."
+msgstr "Auf einem anderen Computer wurden Änderungen gespeichert oder ein Release angelegt, synchronisiere dieses Projekt deshalb zuerst."
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Changing it checks every Entry's Value against the new type."
+msgstr "Beim Ändern wird der Wert jedes Eintrags gegen den neuen Typ geprüft."
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "Check now"
+msgstr "Jetzt prüfen"
+
+#: src/renderer/routes/projects/create.tsx
+msgid "Check the address with whoever set the Git repository up."
+msgstr "Prüfe die Adresse mit der Person, die das Git-Repository eingerichtet hat."
+
+#: src/renderer/components/project-state.tsx
+msgid "Checked {ago}"
+msgstr "Geprüft {ago}"
+
+#: src/renderer/components/project-state.tsx
+msgid "Checked just now"
+msgstr "Gerade geprüft"
+
+#: src/renderer/components/fields/index.ts
+msgid "Choices"
+msgstr "Auswahl"
+
+#: src/renderer/components/fields/asset/control.tsx
+#: src/renderer/components/fields/entry/control.tsx
+#: src/renderer/components/pickers/asset-picker-dialog.tsx
+#: src/renderer/components/pickers/entry-picker-dialog.tsx
+msgid "Choose"
+msgstr "Wählen"
+
+#: src/renderer/components/fields/asset/control.tsx
+#: src/renderer/components/fields/entry/control.tsx
+msgid "Choose {label}"
+msgstr "{label} wählen"
+
+#: src/renderer/components/fields/asset/control.tsx
+#: src/renderer/components/fields/entry/control.tsx
+msgid "Choose {label}, Required"
+msgstr "{label} wählen, Erforderlich"
+
+#: src/renderer/routes/projects/$projectId/collections/index.tsx
+msgid "Choose a Collection in the sidebar to see its Entries."
+msgstr "Wähle in der Seitenleiste eine Sammlung, um ihre Einträge zu sehen."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Choose a date and a time."
+msgstr "Wähle ein Datum und eine Zeit."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Choose a date."
+msgstr "Wähle ein Datum."
+
+#: src/renderer/components/user-dropdown.tsx
+msgid "Choose a different port on your profile to start the local API."
+msgstr "Wähle in deinem Profil einen anderen Port, um die lokale API zu starten."
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Choose a file to replace {fileName}"
+msgstr "Wähle eine Datei, die {fileName} ersetzt"
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "Choose a separator from the list."
+msgstr "Wähle ein Trennzeichen aus der Liste."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Choose a time."
+msgstr "Wähle eine Zeit."
+
+#: src/renderer/components/add-asset-button.tsx
+msgid "Choose files to add as Assets"
+msgstr "Wähle Dateien, die als Assets hinzugefügt werden"
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "Choose the Default Value from the options above."
+msgstr "Wähle den Standardwert aus den Optionen oben."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Choose the field for the Entry title."
+msgstr "Wähle das Feld für den Titel des Eintrags."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Clock"
+msgstr "Uhr"
+
+#: src/renderer/components/delete-dialog.tsx
+#: src/renderer/components/release-dialog.tsx
+#: src/renderer/components/sync-dialog.tsx
+#: src/renderer/components/ui/dialog.tsx
+#: src/renderer/components/ui/sheet.tsx
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+#: src/renderer/routes/projects/$projectId/components/create.tsx
+msgid "Close"
+msgstr "Schließen"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Close {fileName}"
+msgstr "{fileName} schließen"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Close {label}"
+msgstr "{label} schließen"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Close Add Asset"
+msgstr "Asset hinzufügen schließen"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Close the field types"
+msgstr "Die Feldtypen schließen"
+
+#: src/renderer/components/entry-history.tsx
+msgid "Close the History"
+msgstr "Verlauf schließen"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Code"
+msgstr "Code"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Code block"
+msgstr "Codeblock"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Code blocks"
+msgstr "Codeblöcke"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Coffee"
+msgstr "Kaffee"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Collection"
+msgstr "Sammlung"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Collection {name} created"
+msgstr "Sammlung {name} angelegt"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Collection {name} deleted"
+msgstr "Sammlung {name} gelöscht"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Collection {name} saved"
+msgstr "Sammlung {name} gespeichert"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Collection deleted"
+msgstr "Sammlung gelöscht"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Collection name"
+msgstr "Name der Sammlung"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Collection slug"
+msgstr "Slug der Sammlung"
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "Collections"
+msgstr "Sammlungen"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "Component"
+msgstr "Komponente"
+
+#: src/renderer/queries/options/componentOptions.ts
+msgid "Component {name} created"
+msgstr "Komponente {name} angelegt"
+
+#: src/renderer/queries/options/componentOptions.ts
+msgid "Component {name} deleted"
+msgstr "Komponente {name} gelöscht"
+
+#: src/renderer/queries/options/componentOptions.ts
+msgid "Component {name} saved"
+msgstr "Komponente {name} gespeichert"
+
+#: src/renderer/queries/options/componentOptions.ts
+msgid "Component deleted"
+msgstr "Komponente gelöscht"
+
+#: src/renderer/components/forms/component-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Component name"
+msgstr "Name der Komponente"
+
+#: src/renderer/components/forms/component-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Component slug"
+msgstr "Slug der Komponente"
+
+#: src/renderer/components/component-list.tsx
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/components.tsx
+msgid "Components"
+msgstr "Komponenten"
+
+#: src/renderer/components/fields/index.ts
+msgid "Contact and web"
+msgstr "Kontakt und Web"
+
+#: src/renderer/routes/welcome.tsx
+msgid "Continue"
+msgstr "Weiter"
+
+#: src/renderer/components/error-details.tsx
+msgid "Copy details"
+msgstr "Details kopieren"
+
+#: src/renderer/queries/options/assetOptions.ts
+msgid "Could not add the Asset"
+msgstr "Das Asset konnte nicht hinzugefügt werden"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Could not clone the Project"
+msgstr "Das Projekt konnte nicht heruntergeladen werden"
+
+#: src/renderer/queries/options/releaseOptions.ts
+msgid "Could not create a Release"
+msgstr "Es konnte kein Release angelegt werden"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Could not create the Collection"
+msgstr "Die Sammlung konnte nicht angelegt werden"
+
+#: src/renderer/queries/options/componentOptions.ts
+msgid "Could not create the Component"
+msgstr "Die Komponente konnte nicht angelegt werden"
+
+#: src/renderer/queries/options/entryOptions.ts
+msgid "Could not create the Entry"
+msgstr "Der Eintrag konnte nicht angelegt werden"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Could not create the Project"
+msgstr "Das Projekt konnte nicht angelegt werden"
+
+#: src/renderer/routes/projects/$projectId/components/create.tsx
+msgid "Could not create this Component"
+msgstr "Diese Komponente konnte nicht angelegt werden"
+
+#: src/renderer/queries/options/assetOptions.ts
+msgid "Could not delete the Asset"
+msgstr "Das Asset konnte nicht gelöscht werden"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Could not delete the Collection"
+msgstr "Die Sammlung konnte nicht gelöscht werden"
+
+#: src/renderer/queries/options/componentOptions.ts
+msgid "Could not delete the Component"
+msgstr "Die Komponente konnte nicht gelöscht werden"
+
+#: src/renderer/queries/options/entryOptions.ts
+msgid "Could not delete the Entry"
+msgstr "Der Eintrag konnte nicht gelöscht werden"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Could not delete the Project"
+msgstr "Das Projekt konnte nicht gelöscht werden"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Could not delete this Asset"
+msgstr "Dieses Asset konnte nicht gelöscht werden"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Could not delete this Collection"
+msgstr "Diese Sammlung konnte nicht gelöscht werden"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "Could not delete this Component"
+msgstr "Diese Komponente konnte nicht gelöscht werden"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Could not delete this Entry"
+msgstr "Dieser Eintrag konnte nicht gelöscht werden"
+
+#: src/renderer/queries/options/assetOptions.ts
+msgid "Could not save the Asset"
+msgstr "Das Asset konnte nicht gespeichert werden"
+
+#: src/renderer/queries/options/assetOptions.ts
+msgid "Could not save the Asset to your computer"
+msgstr "Das Asset konnte nicht auf deinem Computer gespeichert werden"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Could not save the Collection"
+msgstr "Die Sammlung konnte nicht gespeichert werden"
+
+#: src/renderer/queries/options/componentOptions.ts
+msgid "Could not save the Component"
+msgstr "Die Komponente konnte nicht gespeichert werden"
+
+#: src/renderer/queries/options/entryOptions.ts
+msgid "Could not save the Entry"
+msgstr "Der Eintrag konnte nicht gespeichert werden"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Could not save the Git repository"
+msgstr "Das Git-Repository konnte nicht gespeichert werden"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Could not save the Project"
+msgstr "Das Projekt konnte nicht gespeichert werden"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "Could not save this Component"
+msgstr "Diese Komponente konnte nicht gespeichert werden"
+
+#: src/renderer/queries/options/userOptions.ts
+msgid "Could not save your choice"
+msgstr "Deine Auswahl konnte nicht gespeichert werden"
+
+#: src/renderer/queries/options/userOptions.ts
+msgid "Could not save your profile"
+msgstr "Dein Profil konnte nicht gespeichert werden"
+
+#: src/renderer/queries/options/cloudOptions.ts
+msgid "Could not send the feedback"
+msgstr "Das Feedback konnte nicht gesendet werden"
+
+#: src/renderer/queries/options/cloudOptions.ts
+msgid "Could not send the report"
+msgstr "Der Bericht konnte nicht gesendet werden"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Could not send this report"
+msgstr "Dieser Bericht konnte nicht gesendet werden"
+
+#: src/renderer/queries/options/apiOptions.ts
+msgid "Could not start the local API"
+msgstr "Die lokale API konnte nicht gestartet werden"
+
+#: src/renderer/queries/options/apiOptions.ts
+msgid "Could not stop the local API"
+msgstr "Die lokale API konnte nicht gestoppt werden"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
+#: src/renderer/routes/projects/$projectId/components/create.tsx
+msgid "Create"
+msgstr "Anlegen"
+
+#: src/renderer/components/entry-list.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
+msgid "Create {entryName}"
+msgstr "{entryName} anlegen"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
+msgid "Create a new {entryName}"
+msgstr "{entryName} neu anlegen"
+
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/collections/create.tsx
+#: src/renderer/routes/projects/$projectId/collections/index.tsx
+msgid "Create Collection"
+msgstr "Sammlung anlegen"
+
+#: src/renderer/components/component-list.tsx
+#: src/renderer/routes/projects/$projectId/components.tsx
+#: src/renderer/routes/projects/$projectId/components/create.tsx
+msgid "Create Component"
+msgstr "Komponente anlegen"
+
+#: src/renderer/routes/projects/create.tsx
+#: src/renderer/routes/projects/index.tsx
+msgid "Create Project"
+msgstr "Projekt anlegen"
+
+#: src/renderer/components/release-dialog.tsx
+#: src/renderer/components/release-list.tsx
+#: src/renderer/routes/projects/$projectId/releases.tsx
+msgid "Create Release"
+msgstr "Release anlegen"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "Create your first Project"
+msgstr "Lege dein erstes Projekt an"
+
+#: src/renderer/components/release-dialog.tsx
+msgid "Creating Release"
+msgstr "Release wird angelegt"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Croissant"
+msgstr "Croissant"
+
+#: src/renderer/components/user-dropdown.tsx
+msgid "Dark"
+msgstr "Dunkel"
+
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: src/renderer/components/fields/index.ts
+msgid "Dates and times"
+msgstr "Datum und Zeit"
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Decamelize"
+msgstr "camelCase trennen"
+
+#: src/renderer/components/forms/project-form.tsx
+#: src/renderer/components/history/project-change.tsx
+msgid "Default language"
+msgstr "Standardsprache"
+
+#: src/renderer/components/fields/date/index.tsx
+#: src/renderer/components/fields/datetime/index.tsx
+#: src/renderer/components/fields/email/index.tsx
+#: src/renderer/components/fields/ipv4/index.tsx
+#: src/renderer/components/fields/number/index.tsx
+#: src/renderer/components/fields/range/index.tsx
+#: src/renderer/components/fields/select/definition.tsx
+#: src/renderer/components/fields/telephone/index.tsx
+#: src/renderer/components/fields/text/index.tsx
+#: src/renderer/components/fields/textarea/index.tsx
+#: src/renderer/components/fields/time/index.tsx
+#: src/renderer/components/fields/toggle/index.tsx
+#: src/renderer/components/fields/url/index.tsx
+msgid "Default Value"
+msgstr "Standardwert"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Define this Collection's fields"
+msgstr "Lege die Felder dieser Sammlung fest"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Define this Component's fields"
+msgstr "Lege die Felder dieser Komponente fest"
+
+#. placeholder {0}: lost.length
+#. placeholder {1}: lostEntries.length
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "Delete {0, plural, one {# Value} other {# Values}} from {1, plural, one {# Entry} other {# Entries}}"
+msgstr "{0, plural, one {# Wert} other {# Werte}} aus {1, plural, one {# Eintrag} other {# Einträgen}} löschen"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Delete {collectionName}?"
+msgstr "{collectionName} löschen?"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Delete {entryName}"
+msgstr "{entryName} löschen"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Delete {fileName}?"
+msgstr "{fileName} löschen?"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Delete {name}?"
+msgstr "{name} löschen?"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Delete {title}?"
+msgstr "{title} löschen?"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Delete Asset"
+msgstr "Asset löschen"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Delete Collection"
+msgstr "Sammlung löschen"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "Delete Component"
+msgstr "Komponente löschen"
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Delete Project"
+msgstr "Projekt löschen"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Deleting the default language"
+msgstr "Die Standardsprache löschen"
+
+#: src/renderer/components/forms/asset-form.tsx
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/forms/component-form.tsx
+#: src/renderer/components/forms/field-definition-editor.tsx
+#: src/renderer/components/forms/project-form.tsx
+#: src/renderer/components/history/asset-change.tsx
+#: src/renderer/components/history/project-change.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Description"
+msgstr "Beschreibung"
+
+#: src/renderer/components/pane.tsx
+msgid "Desktop can't read {name}."
+msgstr "Desktop kann {name} nicht lesen."
+
+#: src/renderer/components/markdown/markdown-editor.tsx
+msgid "Desktop can't save this text. Please report it, so we can fix it."
+msgstr "Desktop kann diesen Text nicht speichern. Bitte melde das, damit wir es beheben können."
+
+#: src/renderer/components/markdown/markdown-editor.tsx
+msgid "Desktop can't show this text. It stays saved as it is, and this Entry can't be saved until it is fixed."
+msgstr "Desktop kann diesen Text nicht anzeigen. Er bleibt gespeichert, wie er ist, und dieser Eintrag kann erst gespeichert werden, wenn das behoben ist."
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "Desktop can't show what this change holds."
+msgstr "Desktop kann nicht anzeigen, was diese Änderung enthält."
+
+#: src/renderer/routes/projects/$projectId/settings/version-control.tsx
+msgid "Desktop checks it for incoming changes every 3 minutes."
+msgstr "Desktop prüft alle 3 Minuten, ob es eingehende Änderungen gibt."
+
+#: src/renderer/components/release-dialog.tsx
+msgid "Desktop sets the version from what changed."
+msgstr "Desktop legt die Version anhand der Änderungen fest."
+
+#: src/renderer/routes/projects/$projectId/settings/version-control.tsx
+msgid "Desktop syncs this Project with it. A password or token in the address stays hidden."
+msgstr "Desktop synchronisiert dieses Projekt damit. Ein Passwort oder Token in der Adresse bleibt verborgen."
+
+#: src/renderer/components/error-details.tsx
+msgid "Details"
+msgstr "Details"
+
+#: src/renderer/components/error-details.tsx
+msgid "Details copied"
+msgstr "Details kopiert"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#: src/renderer/components/discard-changes-dialog.tsx
+msgid "Discard"
+msgstr "Verwerfen"
+
+#: src/renderer/components/discard-changes-dialog.tsx
+msgid "Discard your changes to {title}?"
+msgstr "Deine Änderungen an {title} verwerfen?"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Dividers"
+msgstr "Trennlinien"
+
+#: src/renderer/components/app-header.tsx
+msgid "Docs"
+msgstr "Docs"
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Dot (.)"
+msgstr "Punkt (.)"
+
+#: src/renderer/lib/collectionIcons.ts
+#: src/renderer/routes/projects/index.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "Download from another Git host"
+msgstr "Von einem anderen Git-Host herunterladen"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "Drag to reorder"
+msgstr "Zum Umsortieren ziehen"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "draggable"
+msgstr "verschiebbar"
+
+#: src/renderer/lib/sync.ts
+msgid "Each field below points at a Component that is no longer in this Project, because it was deleted here or on another computer. Open each and take that Component off the field, then sync again."
+msgstr "Jedes Feld unten zeigt auf eine Komponente, die es in diesem Projekt nicht mehr gibt, weil sie hier oder auf einem anderen Computer gelöscht wurde. Öffne jedes und nimm diese Komponente aus dem Feld, dann synchronisiere erneut."
+
+#: src/renderer/lib/sync.ts
+msgid "Each field below points at an Entry or an Asset that no longer exists, because it was deleted here or on another computer. Open each Entry, choose something else or empty the field, then sync again."
+msgstr "Jedes Feld unten zeigt auf einen Eintrag oder ein Asset, das es nicht mehr gibt, weil es hier oder auf einem anderen Computer gelöscht wurde. Öffne jeden Eintrag, wähle etwas anderes oder leere das Feld, und synchronisiere dann erneut."
+
+#: src/renderer/components/add-asset-button.tsx
+msgid "Each file is added once it has a name, a slug and a description."
+msgstr "Jede Datei wird hinzugefügt, sobald sie einen Namen, einen Slug und eine Beschreibung hat."
+
+#: src/renderer/components/fields/dynamic/definition.tsx
+msgid "Editors can only add a section built from these Components. Every Component is allowed while this is empty."
+msgstr "Es lassen sich nur Abschnitte hinzufügen, die aus diesen Komponenten gebaut sind. Solange das leer ist, sind alle Komponenten erlaubt."
+
+#: src/renderer/components/fields/asset/definition.tsx
+msgid "Editors can only choose an Asset of these types. Every type is allowed while this is empty."
+msgstr "Es lassen sich nur Assets dieser Typen wählen. Solange das leer ist, sind alle Typen erlaubt."
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Editors can only link an Entry of these Collections. Every Collection is allowed while this is empty."
+msgstr "Es lassen sich nur Einträge dieser Sammlungen verlinken. Solange das leer ist, sind alle Sammlungen erlaubt."
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Editors can only place an Asset of these types. Every type is allowed while this is empty."
+msgstr "Es lassen sich nur Assets dieser Typen einsetzen. Solange das leer ist, sind alle Typen erlaubt."
+
+#: src/renderer/components/fields/entry/definition.tsx
+msgid "Editors can only point at an Entry of these Collections. Every Collection is allowed while this is empty."
+msgstr "Es lässt sich nur auf Einträge dieser Sammlungen zeigen. Solange das leer ist, sind alle Sammlungen erlaubt."
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Editors can't save an Entry without it."
+msgstr "Ohne dieses Feld lässt sich kein Eintrag speichern."
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Editors fill in these fields for all {name}, in this order."
+msgstr "Diese Felder werden für alle {name} ausgefüllt, in dieser Reihenfolge."
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Editors fill in these fields for every Entry, in this order."
+msgstr "Diese Felder werden für jeden Eintrag ausgefüllt, in dieser Reihenfolge."
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Editors fill in these fields in every section built from {name}, in this order."
+msgstr "Diese Felder werden in jedem Abschnitt ausgefüllt, der aus {name} gebaut ist, in dieser Reihenfolge."
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Editors fill in these fields in every section built from this Component, in this order."
+msgstr "Diese Felder werden in jedem Abschnitt ausgefüllt, der aus dieser Komponente gebaut ist, in dieser Reihenfolge."
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Editors read the Value but can't change it."
+msgstr "Der Wert lässt sich lesen, aber nicht ändern."
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Editors write paragraphs only."
+msgstr "Es lassen sich nur Absätze schreiben."
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Editors write plain text only."
+msgstr "Es lässt sich nur einfacher Text schreiben."
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Editors write the slug themselves while this is empty."
+msgstr "Solange das leer ist, wird der Slug von Hand geschrieben."
+
+#: src/renderer/lib/sync.ts
+msgid "elek.io Cloud could not reach this Project's Git host. Try again later."
+msgstr "elek.io Cloud konnte den Git-Host dieses Projekts nicht erreichen. Versuche es später erneut."
+
+#: src/renderer/lib/sync.ts
+msgid "elek.io Cloud keeps this Project somewhere other than the address it syncs with. Ask whoever set up this Project to check that address."
+msgstr "elek.io Cloud hält dieses Projekt an einer anderen Stelle als der Adresse, mit der es synchronisiert. Bitte die Person, die dieses Projekt eingerichtet hat, diese Adresse zu prüfen."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "elek.io Cloud rejected this report. Shortening it usually helps."
+msgstr "elek.io Cloud hat diesen Bericht abgelehnt. Ihn zu kürzen hilft meistens."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "elek.io Cloud rejected this report. Shortening it, or sending it without the logs, usually helps."
+msgstr "elek.io Cloud hat diesen Bericht abgelehnt. Ihn zu kürzen oder ohne die Logs zu senden hilft meistens."
+
+#: src/renderer/components/error-details.tsx
+msgid "elek.io Desktop could not copy the details"
+msgstr "elek.io Desktop konnte die Details nicht kopieren"
+
+#: src/renderer/components/error-details.tsx
+msgid "elek.io Desktop could not prepare the details of this error, so there is nothing to show or copy here."
+msgstr "elek.io Desktop konnte die Details dieses Fehlers nicht aufbereiten, deshalb gibt es hier nichts zu zeigen oder zu kopieren."
+
+#: src/main/index.ts
+msgid "elek.io Desktop could not start"
+msgstr "elek.io Desktop konnte nicht starten"
+
+#: src/renderer/hooks/useAddAssets.ts
+msgid "elek.io Desktop does not know this kind of file, so it cannot become an Asset. Pick another file."
+msgstr "elek.io Desktop kennt diese Art von Datei nicht, deshalb kann sie kein Asset werden. Wähle eine andere Datei."
+
+#: src/renderer/routes/__root.tsx
+msgid "elek.io Desktop has no screen at {hash}."
+msgstr "elek.io Desktop hat keinen Bildschirm unter {hash}."
+
+#: src/renderer/hooks/useAddAssets.ts
+msgid "elek.io Desktop is set up to read content only, so it cannot add this file. Ask whoever set it up on this computer."
+msgstr "elek.io Desktop ist so eingerichtet, dass es Inhalte nur liest, deshalb kann es diese Datei nicht hinzufügen. Frag die Person, die es auf diesem Computer eingerichtet hat."
+
+#: src/renderer/lib/sync.ts
+msgid "elek.io Desktop is set up to read content only, so it cannot sync. Ask whoever set it up on this computer."
+msgstr "elek.io Desktop ist so eingerichtet, dass es Inhalte nur liest, deshalb kann es nicht synchronisieren. Frag die Person, die es auf diesem Computer eingerichtet hat."
+
+#: src/renderer/components/app-header.tsx
+msgid "elek.io Desktop, Projects"
+msgstr "elek.io Desktop, Projekte"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Email"
+msgstr "E-Mail"
+
+#: src/renderer/components/forms/user-form.tsx
+msgid "Email address"
+msgstr "E-Mail-Adresse"
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Enter a phone number with its country code, such as +4930123456."
+msgstr "Gib eine Telefonnummer mit Ländervorwahl ein, etwa +4930123456."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Enter a web address, such as https://elek.io."
+msgstr "Gib eine Webadresse ein, etwa https://elek.io."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Enter an email address, such as name@example.com."
+msgstr "Gib eine E-Mail-Adresse ein, etwa name@example.com."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Enter an IPv4 address, such as 192.168.0.1."
+msgstr "Gib eine IPv4-Adresse ein, etwa 192.168.0.1."
+
+#: src/renderer/components/entry-list.tsx
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "Entries"
+msgstr "Einträge"
+
+#: src/renderer/components/release-summary.tsx
+msgid "Entries added"
+msgstr "Einträge hinzugefügt"
+
+#: src/renderer/components/release-summary.tsx
+msgid "Entries changed"
+msgstr "Einträge geändert"
+
+#: src/renderer/components/release-summary.tsx
+msgid "Entries deleted"
+msgstr "Einträge gelöscht"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Entries from Collections"
+msgstr "Einträge aus Sammlungen"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Entries in other Collections still point at Entries in this one, so it can't be deleted. Take those references out first, then try again."
+msgstr "Einträge in anderen Sammlungen zeigen noch auf Einträge in dieser, deshalb kann sie nicht gelöscht werden. Nimm diese Referenzen zuerst heraus, und versuche es dann erneut."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
+msgid "Entry"
+msgstr "Eintrag"
+
+#: src/renderer/queries/options/entryOptions.ts
+msgid "Entry {title} deleted"
+msgstr "Eintrag {title} gelöscht"
+
+#: src/renderer/queries/options/entryOptions.ts
+msgid "Entry created"
+msgstr "Eintrag angelegt"
+
+#: src/renderer/queries/options/entryOptions.ts
+msgid "Entry deleted"
+msgstr "Eintrag gelöscht"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Entry name"
+msgstr "Name des Eintrags"
+
+#: src/renderer/queries/options/entryOptions.ts
+msgid "Entry saved"
+msgstr "Eintrag gespeichert"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Entry slug"
+msgstr "Slug des Eintrags"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Entry title"
+msgstr "Titel des Eintrags"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Euro"
+msgstr "Euro"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Every block is allowed."
+msgstr "Alle Blöcke sind erlaubt."
+
+#: src/renderer/routes/projects/index.tsx
+msgid "Every change is saved on this computer first."
+msgstr "Jede Änderung wird zuerst auf diesem Computer gespeichert."
+
+#: src/renderer/components/fields/entry/definition.tsx
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Every Collection is allowed."
+msgstr "Alle Sammlungen sind erlaubt."
+
+#: src/renderer/components/fields/dynamic/definition.tsx
+msgid "Every Component is allowed."
+msgstr "Alle Komponenten sind erlaubt."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Every Entry of this Collection goes with it, in every language, and for everyone on this Project once you sync."
+msgstr "Jeder Eintrag dieser Sammlung geht mit ihr, in allen Sprachen, und für alle in diesem Projekt, sobald du synchronisierst."
+
+#: src/renderer/components/forms/mime-type-rows.tsx
+msgid "Every file type is allowed."
+msgstr "Alle Dateitypen sind erlaubt."
+
+#: src/renderer/components/fields/date/index.tsx
+#: src/renderer/components/fields/email/index.tsx
+#: src/renderer/components/fields/ipv4/index.tsx
+#: src/renderer/components/fields/number/index.tsx
+#: src/renderer/components/fields/range/index.tsx
+#: src/renderer/components/fields/select/definition.tsx
+#: src/renderer/components/fields/telephone/index.tsx
+#: src/renderer/components/fields/text/index.tsx
+#: src/renderer/components/fields/textarea/index.tsx
+#: src/renderer/components/fields/time/index.tsx
+#: src/renderer/components/fields/toggle/index.tsx
+#: src/renderer/components/fields/url/index.tsx
+msgid "Every new Entry starts with it, in every language."
+msgstr "Jeder neue Eintrag beginnt damit, in allen Sprachen."
+
+#: src/renderer/components/fields/datetime/index.tsx
+msgid "Every new Entry starts with it, in every language. It is shown in your local time and stored as UTC."
+msgstr "Jeder neue Eintrag beginnt damit, in allen Sprachen. Er wird in deiner lokalen Zeit angezeigt und als UTC gespeichert."
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Everything is allowed."
+msgstr "Alles ist erlaubt."
+
+#: src/renderer/components/project-state.tsx
+msgid "Everything synced"
+msgstr "Alles synchron"
+
+#: src/renderer/routes/projects/create.tsx
+msgid "Everything you entered is on this computer. Nothing was synced with the Git repository yet."
+msgstr "Alles, was du eingegeben hast, liegt auf diesem Computer. Mit dem Git-Repository wurde noch nichts synchronisiert."
+
+#: src/renderer/queries/options/cloudOptions.ts
+msgid "Feedback sent"
+msgstr "Feedback gesendet"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "field group"
+msgstr "Feldgruppe"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Field group"
+msgstr "Feldgruppe"
+
+#: src/renderer/components/history/asset-change.tsx
+msgid "File"
+msgstr "Datei"
+
+#: src/renderer/components/fields/asset/definition.tsx
+msgid "File types"
+msgstr "Dateitypen"
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Fill in this field."
+msgstr "Fülle dieses Feld aus."
+
+#: src/renderer/components/entry-list.tsx
+msgid "Filter {collectionName}"
+msgstr "{collectionName} filtern"
+
+#: src/renderer/components/pickers/entry-picker-dialog.tsx
+msgid "Filter {onlyCollectionName}"
+msgstr "{onlyCollectionName} filtern"
+
+#: src/renderer/components/pickers/asset-picker-dialog.tsx
+#: src/renderer/routes/projects/$projectId/assets.tsx
+msgid "Filter Assets"
+msgstr "Assets filtern"
+
+#: src/renderer/components/pickers/entry-picker-dialog.tsx
+msgid "Filter Entries"
+msgstr "Einträge filtern"
+
+#: src/renderer/components/collection-icon.tsx
+msgid "Filter icons"
+msgstr "Symbole filtern"
+
+#: src/renderer/components/fields/select/control.tsx
+msgid "Filter options"
+msgstr "Optionen filtern"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "Filter Projects"
+msgstr "Projekte filtern"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Flag"
+msgstr "Fahne"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Folder"
+msgstr "Ordner"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Food"
+msgstr "Essen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Food and nature"
+msgstr "Essen und Natur"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Footnotes"
+msgstr "Fußnoten"
+
+#: src/renderer/components/fields/entry/definition.tsx
+msgid "From Collections"
+msgstr "Aus Sammlungen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Fuel pump"
+msgstr "Zapfsäule"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Full"
+msgstr "Ganz"
+
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "Full History"
+msgstr "Ganzer Verlauf"
+
+#: src/renderer/routes/projects/$projectId/settings.tsx
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "General"
+msgstr "Allgemein"
+
+#: src/renderer/components/fields/slug/control.tsx
+msgid "Generate from the source Fields"
+msgstr "Aus den Quellfeldern erzeugen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Gift"
+msgstr "Geschenk"
+
+#: src/renderer/lib/sync.ts
+msgid "Git on this computer is missing a part it needs. Ask whoever set up this computer to install it."
+msgstr "Auf diesem Computer fehlt Git ein Teil, den es braucht. Bitte die Person, die diesen Computer eingerichtet hat, ihn zu installieren."
+
+#: src/renderer/routes/projects/$projectId/settings/version-control.tsx
+msgid "Git repository"
+msgstr "Git-Repository"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Git repository saved"
+msgstr "Git-Repository gespeichert"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "GitHub, GitLab or any other. Desktop syncs the Project with it."
+msgstr "GitHub, GitLab oder ein anderer. Desktop synchronisiert das Projekt damit."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Globe"
+msgstr "Globus"
+
+#: src/renderer/components/app-header.tsx
+msgid "Go back"
+msgstr "Zurück"
+
+#: src/renderer/components/app-header.tsx
+msgid "Go forward"
+msgstr "Vorwärts"
+
+#: src/renderer/components/ui/pagination.tsx
+msgid "Go to next page"
+msgstr "Zur nächsten Seite"
+
+#: src/renderer/components/ui/pagination.tsx
+msgid "Go to previous page"
+msgstr "Zur vorherigen Seite"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Graduation cap"
+msgstr "Doktorhut"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Hammer"
+msgstr "Hammer"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Handshake"
+msgstr "Handschlag"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Hard hat"
+msgstr "Schutzhelm"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Heading"
+msgstr "Überschrift"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Heading {depth}"
+msgstr "Überschrift {depth}"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Heart"
+msgstr "Herz"
+
+#: src/renderer/components/app-header.tsx
+msgid "Help"
+msgstr "Hilfe"
+
+#: src/renderer/components/entry-history.tsx
+#: src/renderer/components/history-sidebar.tsx
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/history.tsx
+msgid "History"
+msgstr "Verlauf"
+
+#: src/renderer/components/entry-history.tsx
+msgid "History of this Entry"
+msgstr "Verlauf dieses Eintrags"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "House"
+msgstr "Haus"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "How much of a row it takes, where the row has the room."
+msgstr "Wie viel einer Zeile es einnimmt, wo die Zeile den Platz hat."
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Hyphen (-)"
+msgstr "Bindestrich (-)"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Icon"
+msgstr "Symbol"
+
+#: src/main/index.ts
+msgid "If this keeps happening, please open an issue at {issuesUrl}"
+msgstr "Wenn das weiter passiert, öffne bitte ein Issue unter {issuesUrl}"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Images from the web"
+msgstr "Bilder aus dem Web"
+
+#: src/renderer/components/fields/asset/kind.ts
+msgid "images only"
+msgstr "nur Bilder"
+
+#: src/renderer/components/fields/asset/kind.ts
+msgid "Images only."
+msgstr "Nur Bilder."
+
+#: src/renderer/components/fields/field-from-definition.tsx
+msgid "In {defaultLanguageName}: {translateFrom}"
+msgstr "Auf {defaultLanguageName}: {translateFrom}"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "In plural, such as \"Blog posts\"."
+msgstr "Im Plural, etwa „Blogbeiträge“."
+
+#: src/renderer/components/entry-history.tsx
+msgid "In Release {version}"
+msgstr "In Release {version}"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "In singular, for one Entry, such as \"Blog post\"."
+msgstr "Im Singular, für einen Eintrag, etwa „Blogbeitrag“."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "in the field group {name}, {at} of {count}"
+msgstr "in der Feldgruppe {name}, {at} von {count}"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Inline code"
+msgstr "Code im Text"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Inside a line"
+msgstr "Innerhalb einer Zeile"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "It goes for everyone on this Project once you sync, in every language."
+msgstr "Es verschwindet für alle in diesem Projekt, sobald du synchronisierst, in allen Sprachen."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "It goes in {languagesItGoesIn}, and for everyone on this Project once you sync."
+msgstr "Auf {languagesItGoesIn} verschwindet der Eintrag für alle in diesem Projekt, sobald du synchronisierst."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "It goes in {languagesItGoesIn}, and from this Project on this computer."
+msgstr "Auf {languagesItGoesIn} verschwindet der Eintrag aus diesem Projekt auf diesem Computer."
+
+#: src/renderer/components/fields/markdown/definition.tsx
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Italic"
+msgstr "Kursiv"
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Its folder here goes. Its Git repository and the copies on other computers stay."
+msgstr "Sein Ordner hier verschwindet. Sein Git-Repository und die Kopien auf anderen Computern bleiben."
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Its folder here is its only copy, since it has no Git repository."
+msgstr "Sein Ordner hier ist die einzige Kopie, da es kein Git-Repository hat."
+
+#: src/renderer/components/history/change-page.tsx
+msgid "just now"
+msgstr "gerade eben"
+
+#: src/renderer/components/discard-changes-dialog.tsx
+msgid "Keep editing"
+msgstr "Weiter bearbeiten"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Key"
+msgstr "Schlüssel"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Label"
+msgstr "Anzeigename"
+
+#: src/renderer/components/language-switch.tsx
+#: src/renderer/components/user-dropdown.tsx
+msgid "Language"
+msgstr "Sprache"
+
+#: src/renderer/components/forms/project-form.tsx
+#: src/renderer/components/history/project-change.tsx
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "Languages"
+msgstr "Sprachen"
+
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "Last Release"
+msgstr "Letztes Release"
+
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "Latest changes"
+msgstr "Neueste Änderungen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Layers"
+msgstr "Ebenen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Leaf"
+msgstr "Blatt"
+
+#: src/renderer/components/user-dropdown.tsx
+msgid "Light"
+msgstr "Hell"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Lightbulb"
+msgstr "Glühbirne"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Line breaks"
+msgstr "Zeilenumbrüche"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Link"
+msgstr "Link"
+
+#: src/renderer/components/markdown/link-dialog.tsx
+msgid "Link the selected text"
+msgstr "Den ausgewählten Text verlinken"
+
+#: src/renderer/components/fields/index.ts
+msgid "Links"
+msgstr "Links"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Links to Entries"
+msgstr "Links zu Einträgen"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Links to the web"
+msgstr "Links ins Web"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Lists"
+msgstr "Listen"
+
+#: src/renderer/components/ui/spinner.tsx
+msgid "Loading"
+msgstr "Wird geladen"
+
+#: src/renderer/components/entry-list.tsx
+msgid "Loading Entries"
+msgstr "Einträge werden geladen"
+
+#: src/renderer/components/component-list.tsx
+msgid "Loading the Components"
+msgstr "Komponenten werden geladen"
+
+#: src/renderer/components/entry-history.tsx
+msgid "Loading the History"
+msgstr "Verlauf wird geladen"
+
+#: src/renderer/components/release-summary.tsx
+msgid "Loading the Release"
+msgstr "Release wird geladen"
+
+#: src/renderer/components/release-list.tsx
+msgid "Loading the Releases"
+msgstr "Releases werden geladen"
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "Loading this Project's Components"
+msgstr "Komponenten dieses Projekts werden geladen"
+
+#: src/renderer/components/user-dropdown.tsx
+#: src/renderer/routes/user/profile.tsx
+msgid "Local API"
+msgstr "Lokale API"
+
+#: src/renderer/queries/options/apiOptions.ts
+msgid "Local API started"
+msgstr "Lokale API gestartet"
+
+#: src/renderer/queries/options/apiOptions.ts
+msgid "Local API stopped"
+msgstr "Lokale API gestoppt"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Location"
+msgstr "Ort"
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "Lost when you save"
+msgstr "Beim Speichern verloren"
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Lowercase"
+msgstr "Kleinschreibung"
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Made from"
+msgstr "Gebildet aus"
+
+#: src/renderer/lib/release.ts
+msgid "Major"
+msgstr "Major"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Marks and signs"
+msgstr "Zeichen und Symbole"
+
+#: src/renderer/components/forms/definition-controls.tsx
+msgid "Maximum"
+msgstr "Maximum"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Media and files"
+msgstr "Medien und Dateien"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Megaphone"
+msgstr "Megafon"
+
+#: src/renderer/components/forms/definition-controls.tsx
+msgid "Minimum"
+msgstr "Minimum"
+
+#: src/renderer/lib/release.ts
+msgid "Minor"
+msgstr "Minor"
+
+#: src/renderer/components/entry-list.tsx
+msgid "Missing"
+msgstr "Fehlt"
+
+#: src/renderer/components/fields/field-from-definition.tsx
+msgid "Missing in {shownLanguageName}"
+msgstr "Fehlt auf {shownLanguageName}"
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "Missing, so the changes can't be saved yet"
+msgstr "Fehlt, deshalb können die Änderungen noch nicht gespeichert werden"
+
+#: src/renderer/components/ui/breadcrumb.tsx
+msgid "More"
+msgstr "Mehr"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "More for {collectionName}"
+msgstr "Mehr für {collectionName}"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "More for {fileName}"
+msgstr "Mehr für {fileName}"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "More for {label}"
+msgstr "Mehr für {label}"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "More for {name}"
+msgstr "Mehr für {name}"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "More for {title}"
+msgstr "Mehr für {title}"
+
+#: src/renderer/components/ui/pagination.tsx
+msgid "More pages"
+msgstr "Weitere Seiten"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Move down"
+msgstr "Nach unten"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Move into {into}"
+msgstr "In {into} verschieben"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Move out of the group"
+msgstr "Aus der Gruppe heraus"
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "Move the {name} section down"
+msgstr "Den Abschnitt {name} nach unten bewegen"
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "Move the {name} section up"
+msgstr "Den Abschnitt {name} nach oben bewegen"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Move up"
+msgstr "Nach oben"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "Moving {name} was stopped. It stays where it was."
+msgstr "Verschieben von {name} abgebrochen. {name} bleibt, wo es war."
+
+#: src/renderer/components/forms/asset-form.tsx
+#: src/renderer/components/forms/project-form.tsx
+#: src/renderer/components/forms/user-form.tsx
+#: src/renderer/components/history/asset-change.tsx
+#: src/renderer/components/history/project-change.tsx
+#: src/renderer/components/report-dialog.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/renderer/routes/projects/$projectId/settings.tsx
+msgid "Name, description and languages"
+msgstr "Name, Beschreibung und Sprachen"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Names this Collection in your code and in API paths."
+msgstr "Benennt diese Sammlung in deinem Code und in API-Pfaden."
+
+#: src/renderer/components/forms/component-form.tsx
+msgid "Names this Component in your code."
+msgstr "Benennt diese Komponente in deinem Code."
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "Needs a Value"
+msgstr "Braucht einen Wert"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "New file: {newFileName}"
+msgstr "Neue Datei: {newFileName}"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Newspaper"
+msgstr "Zeitung"
+
+#: src/renderer/components/ui/pagination.tsx
+msgid "Next"
+msgstr "Weiter"
+
+#: src/renderer/components/fields/asset/control.tsx
+#: src/renderer/components/fields/asset/read-rows.tsx
+msgid "No Asset chosen"
+msgstr "Kein Asset gewählt"
+
+#: src/renderer/components/pickers/asset-picker-dialog.tsx
+#: src/renderer/routes/projects/$projectId/assets.tsx
+msgid "No Asset matches the filter."
+msgstr "Kein Asset passt zum Filter."
+
+#: src/renderer/components/pickers/asset-picker-dialog.tsx
+msgid "No Asset of a type this field takes yet."
+msgstr "Noch kein Asset eines Typs, den dieses Feld nimmt."
+
+#: src/renderer/routes/projects/$projectId/assets.tsx
+msgid "No Assets yet"
+msgstr "Noch keine Assets"
+
+#: src/renderer/components/pickers/asset-picker-dialog.tsx
+msgid "No Assets yet. Add one on the Assets screen first."
+msgstr "Noch keine Assets. Füge zuerst eines im Bereich Assets hinzu."
+
+#: src/renderer/routes/projects/$projectId/history/index.tsx
+msgid "No change chosen"
+msgstr "Keine Änderung gewählt"
+
+#: src/renderer/routes/projects/$projectId/collections/index.tsx
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "No Collections yet"
+msgstr "Noch keine Sammlungen"
+
+#: src/renderer/routes/projects/$projectId/components/index.tsx
+msgid "No Component chosen"
+msgstr "Keine Komponente gewählt"
+
+#: src/renderer/routes/projects/$projectId/components.tsx
+msgid "No Components yet"
+msgstr "Noch keine Komponenten"
+
+#: src/renderer/components/fields/entry/control.tsx
+#: src/renderer/components/fields/entry/read-rows.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/index.tsx
+msgid "No Entry chosen"
+msgstr "Kein Eintrag gewählt"
+
+#: src/renderer/components/pickers/entry-picker-dialog.tsx
+msgid "No Entry matches the filter."
+msgstr "Kein Eintrag passt zum Filter."
+
+#: src/renderer/components/pickers/entry-picker-dialog.tsx
+msgid "No Entry yet in the Collections this field allows. Create one first."
+msgstr "Noch kein Eintrag in den Sammlungen, die dieses Feld erlaubt. Lege zuerst einen an."
+
+#: src/renderer/components/fields/field-from-definition.tsx
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "No fields in this group yet."
+msgstr "Noch keine Felder in dieser Gruppe."
+
+#: src/renderer/components/collection-icon.tsx
+msgid "No icon matches the filter."
+msgstr "Kein Symbol passt zum Filter."
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "No languages found."
+msgstr "Keine Sprachen gefunden."
+
+#: src/renderer/components/fields/select/control.tsx
+msgid "No option matches the filter."
+msgstr "Keine Option passt zum Filter."
+
+#: src/renderer/routes/projects/index.tsx
+msgid "No Project matches the filter."
+msgstr "Kein Projekt passt zum Filter."
+
+#: src/renderer/routes/projects/$projectId/releases/index.tsx
+msgid "No Release chosen"
+msgstr "Kein Release gewählt"
+
+#: src/renderer/components/project-state.tsx
+msgid "No Release yet"
+msgstr "Noch kein Release"
+
+#: src/renderer/routes/projects/$projectId/releases.tsx
+msgid "No Releases yet"
+msgstr "Noch keine Releases"
+
+#: src/renderer/components/entry-list.tsx
+msgid "No results."
+msgstr "Keine Ergebnisse."
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "No sections yet."
+msgstr "Noch keine Abschnitte."
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "No two Entries can hold the same Value in it."
+msgstr "Keine zwei Einträge können darin denselben Wert halten."
+
+#: src/renderer/components/fields/select/control.tsx
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "None"
+msgstr "Keine"
+
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "None yet"
+msgstr "Noch keins"
+
+#: src/renderer/components/history-sidebar.tsx
+msgid "Not synced"
+msgstr "Nicht synchron"
+
+#: src/renderer/components/history/change-page.tsx
+msgid "not synced yet"
+msgstr "noch nicht synchron"
+
+#: src/renderer/components/component-list.tsx
+msgid "Not used yet, {fields, plural, one {# field} other {# fields}}"
+msgstr "Noch nicht genutzt, {fields, plural, one {# Feld} other {# Felder}}"
+
+#: src/renderer/routes/__root.tsx
+msgid "Nothing about it was sent to us, so a report is how we find out."
+msgstr "Zu uns ist davon nichts gelangt, ein Bericht ist also der Weg, wie wir davon erfahren."
+
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "Nothing added yet"
+msgstr "Noch nichts hinzugefügt"
+
+#: src/renderer/routes/projects/$projectId/releases.tsx
+msgid "Nothing has been published from this Project yet. A Release takes everything saved here and gives it a version your website and apps build from."
+msgstr "Aus diesem Projekt wurde noch nichts veröffentlicht. Ein Release nimmt alles, was hier gespeichert ist, und gibt ihm eine Version, aus der deine Website und deine Apps gebaut werden."
+
+#: src/renderer/components/change-list.tsx
+msgid "Nothing has changed in this Project yet."
+msgstr "In diesem Projekt hat sich noch nichts geändert."
+
+#: src/renderer/lib/release.ts
+msgid "Nothing has changed since version {currentVersion}, so there is nothing to release."
+msgstr "Seit Version {currentVersion} hat sich nichts geändert, es gibt also nichts zu veröffentlichen."
+
+#: src/renderer/routes/projects/$projectId/components.tsx
+msgid "Nothing in this Project is built from Components yet. Create one to give a Collection a field whose sections an editor fills in."
+msgstr "In diesem Projekt ist noch nichts aus Komponenten gebaut. Lege eine an, um einer Sammlung ein Feld zu geben, dessen Abschnitte sich ausfüllen lassen."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Nothing is sent to us automatically, so this is how we find out. Tell us what broke."
+msgstr "Zu uns wird nichts automatisch gesendet, so erfahren wir davon. Sag uns, was kaputt ist."
+
+#: src/renderer/lib/release.ts
+msgid "Nothing was released, and this Project is exactly as it was. Changes were saved or a Release was made on another computer, so synchronize this Project first."
+msgstr "Es wurde nichts veröffentlicht, und dieses Projekt ist genau wie vorher. Auf einem anderen Computer wurden Änderungen gespeichert oder ein Release angelegt, synchronisiere dieses Projekt deshalb zuerst."
+
+#: src/renderer/lib/release.ts
+msgid "Nothing was released, and this Project is exactly as it was. Please try again."
+msgstr "Es wurde nichts veröffentlicht, und dieses Projekt ist genau wie vorher. Bitte versuche es erneut."
+
+#: src/renderer/lib/release.ts
+msgid "Nothing was released, and this Project is exactly as it was. Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project."
+msgstr "Es wurde nichts veröffentlicht, und dieses Projekt ist genau wie vorher. Etwas außerhalb von elek.io Desktop hat es auf eine andere Version seiner Inhalte umgestellt, frag deshalb die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/lib/release.ts
+msgid "Nothing was released, and this Project is exactly as it was. The Git repository could not be reached, so check your connection and try again."
+msgstr "Es wurde nichts veröffentlicht, und dieses Projekt ist genau wie vorher. Das Git-Repository war nicht erreichbar, prüfe deshalb deine Verbindung und versuche es erneut."
+
+#: src/renderer/lib/release.ts
+msgid "Nothing was released, and this Project is exactly as it was. The Git repository refused access, so ask whoever set up this Project."
+msgstr "Es wurde nichts veröffentlicht, und dieses Projekt ist genau wie vorher. Das Git-Repository hat den Zugriff verweigert, frag deshalb die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/hooks/useSaveRefusals.ts
+msgid "Nothing was saved. Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project."
+msgstr "Es wurde nichts gespeichert. Etwas außerhalb von elek.io Desktop hat dieses Projekt auf eine andere Version seiner Inhalte umgestellt, frag deshalb die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/lib/sync.ts
+msgid "Nothing was synced, and your changes stay on this computer."
+msgstr "Es wurde nichts synchronisiert, und deine Änderungen bleiben auf diesem Computer."
+
+#: src/renderer/lib/sync.ts
+msgid "Nothing was synced, and your changes stay on this computer. Try again, and ask whoever set up this Project if it keeps failing."
+msgstr "Es wurde nichts synchronisiert, und deine Änderungen bleiben auf diesem Computer. Versuche es erneut, und frag die Person, die dieses Projekt eingerichtet hat, wenn es weiter fehlschlägt."
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Number"
+msgstr "Zahl"
+
+#: src/renderer/components/fields/index.ts
+msgid "Numbers"
+msgstr "Zahlen"
+
+#: src/renderer/components/entry-history.tsx
+msgid "of this Entry"
+msgstr "dieses Eintrags"
+
+#: src/renderer/components/history-sidebar.tsx
+msgid "of this Project"
+msgstr "dieses Projekts"
+
+#: src/renderer/components/fields/toggle/index.tsx
+msgid "Off"
+msgstr "Aus"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "Offline"
+msgstr "Offline"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Ok"
+msgstr "Ok"
+
+#: src/renderer/components/fields/toggle/index.tsx
+msgid "On"
+msgstr "Ein"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "On this computer"
+msgstr "Auf diesem Computer"
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Once deleted, it can't be brought back."
+msgstr "Einmal gelöscht, kann es nicht zurückgeholt werden."
+
+#: src/renderer/components/fields/entry/index.tsx
+msgid "One Entry here is from a Collection this field doesn't take. Choose another one."
+msgstr "Ein Eintrag hier ist aus einer Sammlung, die dieses Feld nicht nimmt. Wähle einen anderen."
+
+#: src/renderer/components/fields/markdown/index.tsx
+msgid "One Entry in this text is from a Collection this field doesn't take. Point it somewhere else."
+msgstr "Ein Eintrag in diesem Text ist aus einer Sammlung, die dieses Feld nicht nimmt. Zeige woanders hin."
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Only here. You can set up sync later in its Settings."
+msgstr "Nur hier. Du kannst die Synchronisierung später in den Einstellungen einrichten."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Only so we can come back to you about this feedback. Both are yours to change. Leave them empty to send this anonymously."
+msgstr "Nur damit wir uns zu diesem Feedback bei dir melden können. Beides kannst du ändern. Lass beides leer, um das anonym zu senden."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Only so we can come back to you about this report. Both are yours to change. Leave them empty to send this anonymously."
+msgstr "Nur damit wir uns zu diesem Bericht bei dir melden können. Beides kannst du ändern. Lass beides leer, um das anonym zu senden."
+
+#: src/renderer/components/user-dropdown.tsx
+msgid "Open"
+msgstr "Öffnen"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Open an issue on GitHub"
+msgstr "Ein Issue auf GitHub öffnen"
+
+#: src/renderer/components/history/asset-change.tsx
+msgid "Open Asset"
+msgstr "Asset öffnen"
+
+#: src/renderer/components/history/entry-change.tsx
+msgid "Open Entry"
+msgstr "Eintrag öffnen"
+
+#: src/renderer/routes/projects/$projectId/releases/$tagId.tsx
+msgid "Open in History"
+msgstr "Im Verlauf öffnen"
+
+#: src/renderer/components/history/release-change.tsx
+msgid "Open Release"
+msgstr "Release öffnen"
+
+#: src/renderer/components/history/project-change.tsx
+#: src/renderer/components/history/settings-change.tsx
+msgid "Open settings"
+msgstr "Einstellungen öffnen"
+
+#: src/renderer/routes/projects/create.tsx
+msgid "Open the Project"
+msgstr "Projekt öffnen"
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Option {position}"
+msgstr "Option {position}"
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Option {position} label"
+msgstr "Anzeigename von Option {position}"
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Option {position} of {total}"
+msgstr "Option {position} von {total}"
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Option {position} value"
+msgstr "Wert von Option {position}"
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Options"
+msgstr "Optionen"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Ordered list"
+msgstr "Nummerierte Liste"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Other Entries still point at this Entry, so it can't be deleted. Take those references out first, then try again."
+msgstr "Andere Einträge zeigen noch auf diesen Eintrag, deshalb kann er nicht gelöscht werden. Nimm diese Referenzen zuerst heraus, und versuche es dann erneut."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Package"
+msgstr "Paket"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Page"
+msgstr "Seite"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Pages and posts"
+msgstr "Seiten und Beiträge"
+
+#: src/renderer/components/ui/pagination.tsx
+msgid "pagination"
+msgstr "Seitennavigation"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Paint roller"
+msgstr "Farbroller"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Palette"
+msgstr "Palette"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Paper clip"
+msgstr "Büroklammer"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Paragraph"
+msgstr "Absatz"
+
+#: src/renderer/lib/release.ts
+msgid "Patch"
+msgstr "Patch"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Paw print"
+msgstr "Pfote"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "People"
+msgstr "Personen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "People and organizations"
+msgstr "Personen und Organisationen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Percent"
+msgstr "Prozent"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Person"
+msgstr "Person"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "Picked up {name}, {place}."
+msgstr "{name} aufgenommen, {place}."
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "Picked up {name}."
+msgstr "{name} aufgenommen."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Places and dates"
+msgstr "Orte und Termine"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Plane"
+msgstr "Flugzeug"
+
+#: src/renderer/routes/user/profile.tsx
+msgid "Port"
+msgstr "Port"
+
+#: src/renderer/components/user-dropdown.tsx
+msgid "Port {port} is already in use"
+msgstr "Port {port} ist schon belegt"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Prefer to report this in the open?"
+msgstr "Möchtest du das lieber öffentlich melden?"
+
+#: src/renderer/components/drag-and-drop.tsx
+msgid "Press space or enter to pick this up. Use the arrow keys to choose where it goes, then press space or enter to drop it. Press escape to stop."
+msgstr "Mit Leertaste oder Enter aufnehmen. Mit den Pfeiltasten eine Stelle wählen, dann mit Leertaste oder Enter ablegen. Mit Escape abbrechen."
+
+#: src/renderer/components/release-list.tsx
+msgid "Preview"
+msgstr "Vorschau"
+
+#: src/renderer/components/history/release-change.tsx
+#: src/renderer/routes/projects/$projectId/releases/$tagId.tsx
+msgid "Preview {version}"
+msgstr "Vorschau {version}"
+
+#: src/renderer/components/ui/pagination.tsx
+msgid "Previous"
+msgstr "Zurück"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Products and prices"
+msgstr "Produkte und Preise"
+
+#: src/renderer/components/user-dropdown.tsx
+#: src/renderer/routes/user/profile.tsx
+msgid "Profile"
+msgstr "Profil"
+
+#: src/renderer/queries/options/userOptions.ts
+msgid "Profile saved"
+msgstr "Profil gespeichert"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Project {name} cloned"
+msgstr "Projekt {name} heruntergeladen"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Project {name} created"
+msgstr "Projekt {name} angelegt"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Project {name} deleted"
+msgstr "Projekt {name} gelöscht"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Project {name} saved"
+msgstr "Projekt {name} gespeichert"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Project deleted"
+msgstr "Projekt gelöscht"
+
+#: src/renderer/components/project-switcher.tsx
+#: src/renderer/routes/projects.tsx
+#: src/renderer/routes/projects/index.tsx
+#: src/renderer/routes/user.tsx
+msgid "Projects"
+msgstr "Projekte"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Question mark"
+msgstr "Fragezeichen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Quote"
+msgstr "Zitat"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Quotes"
+msgstr "Zitate"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Raw HTML"
+msgstr "Reines HTML"
+
+#: src/renderer/components/history-sidebar.tsx
+msgid "Reading the changes"
+msgstr "Änderungen werden gelesen"
+
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "Reading the latest changes"
+msgstr "Neueste Änderungen werden gelesen"
+
+#: src/renderer/routes/projects/$projectId/settings.tsx
+msgid "Reading these Settings"
+msgstr "Diese Einstellungen werden gelesen"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "Reading this Asset"
+msgstr "Dieses Asset wird gelesen"
+
+#: src/renderer/components/history/asset-change.tsx
+#: src/renderer/components/history/entry-change.tsx
+#: src/renderer/components/history/project-change.tsx
+#: src/renderer/components/history/settings-change.tsx
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "Reading this change"
+msgstr "Diese Änderung wird gelesen"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "Reading this Collection"
+msgstr "Diese Sammlung wird gelesen"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "Reading this Component"
+msgstr "Diese Komponente wird gelesen"
+
+#: src/renderer/components/referencing-entry-list.tsx
+#: src/renderer/components/sync-dialog.tsx
+msgid "Reading this Entry"
+msgstr "Dieser Eintrag wird gelesen"
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "Reading this website"
+msgstr "Diese Website wird gelesen"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Receipt"
+msgstr "Kassenbon"
+
+#: src/renderer/components/markdown/asset-reference-picker.tsx
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Reference an Asset"
+msgstr "Auf ein Asset verweisen"
+
+#: src/renderer/components/markdown/entry-reference-picker.tsx
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Reference an Entry"
+msgstr "Auf einen Eintrag verweisen"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "Release"
+msgstr "Release"
+
+#: src/renderer/components/history/release-change.tsx
+#: src/renderer/components/project-state.tsx
+#: src/renderer/routes/projects/$projectId/releases/$tagId.tsx
+msgid "Release {version}"
+msgstr "Release {version}"
+
+#: src/renderer/queries/options/releaseOptions.ts
+msgid "Release {version} created"
+msgstr "Release {version} angelegt"
+
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/components/release-list.tsx
+#: src/renderer/routes/projects/$projectId/releases.tsx
+msgid "Releases"
+msgstr "Releases"
+
+#: src/renderer/routes/__root.tsx
+msgid "Reload"
+msgstr "Neu laden"
+
+#: src/renderer/components/fields/entry/control.tsx
+msgid "Remove"
+msgstr "Entfernen"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Remove {language}"
+msgstr "{language} entfernen"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Remove {languagePendingRemoval} from this Project?"
+msgstr "{languagePendingRemoval} aus diesem Projekt entfernen?"
+
+#: src/renderer/components/fields/asset/control.tsx
+msgid "Remove {name} from {label}"
+msgstr "{name} aus {label} entfernen"
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Remove {name} from this computer?"
+msgstr "{name} von diesem Computer entfernen?"
+
+#. placeholder {0}: lostEntries.length
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "Remove {removedField} from {0, plural, one {# Entry} other {# Entries}}"
+msgstr "{removedField} aus {0, plural, one {# Eintrag} other {# Einträgen}} entfernen"
+
+#: src/renderer/components/fields/entry/control.tsx
+msgid "Remove {title} from {label}"
+msgstr "{title} aus {label} entfernen"
+
+#: src/renderer/components/forms/definition-controls.tsx
+msgid "Remove {title} from {labelText}"
+msgstr "{title} aus {labelText} entfernen"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Remove field"
+msgstr "Feld entfernen"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Remove field group"
+msgstr "Feldgruppe entfernen"
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Remove from this computer"
+msgstr "Von diesem Computer entfernen"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Remove language"
+msgstr "Sprache entfernen"
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Remove option {position}"
+msgstr "Option {position} entfernen"
+
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+msgid "Remove Project"
+msgstr "Projekt entfernen"
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "Remove the {name} section"
+msgstr "Den Abschnitt {name} entfernen"
+
+#: src/renderer/components/fields/asset/control.tsx
+msgid "Remove the missing Asset from {label}"
+msgstr "Das fehlende Asset aus {label} entfernen"
+
+#: src/renderer/components/fields/entry/control.tsx
+msgid "Remove the missing Entry from {label}"
+msgstr "Den fehlenden Eintrag aus {label} entfernen"
+
+#: src/renderer/components/ui/change-marks.tsx
+msgid "Removed"
+msgstr "Entfernt"
+
+#. placeholder {0}: lostEntries.length
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "Removing {removedField} deletes its Value from {0, plural, one {# Entry} other {# Entries}}."
+msgstr "{removedField} zu entfernen löscht seinen Wert aus {0, plural, one {# Eintrag} other {# Einträgen}}."
+
+#: src/renderer/components/fields/asset/control.tsx
+msgid "Replace"
+msgstr "Ersetzen"
+
+#: src/renderer/components/fields/asset/control.tsx
+msgid "Replace {label}"
+msgstr "{label} ersetzen"
+
+#: src/renderer/components/fields/asset/control.tsx
+msgid "Replace {label}, Required"
+msgstr "{label} ersetzen, Erforderlich"
+
+#: src/renderer/components/fields/asset/control.tsx
+msgid "Replace {name} in {label}"
+msgstr "{name} in {label} ersetzen"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Replace file"
+msgstr "Datei ersetzen"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Replace file of {fileName}"
+msgstr "Datei von {fileName} ersetzen"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Report a bug"
+msgstr "Fehler melden"
+
+#: src/renderer/components/app-header.tsx
+#: src/renderer/routes/__root.tsx
+msgid "Report an issue"
+msgstr "Problem melden"
+
+#: src/renderer/queries/options/cloudOptions.ts
+msgid "Report sent"
+msgstr "Bericht gesendet"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+#: src/renderer/lib/fieldRules.ts
+msgid "Required"
+msgstr "Erforderlich"
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "Retry"
+msgstr "Erneut versuchen"
+
+#: src/renderer/components/asset-pane.tsx
+#: src/renderer/components/refused-change-dialog.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/routes/projects/$projectId/settings/version-control.tsx
+#: src/renderer/routes/user/profile.tsx
+msgid "Save"
+msgstr "Speichern"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Save {fileName}"
+msgstr "{fileName} speichern"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Save a copy"
+msgstr "Kopie speichern"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Save a copy of {fileName}"
+msgstr "Eine Kopie von {fileName} speichern"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Save the changes to the {collectionName} Collection?"
+msgstr "Die Änderungen an der Sammlung {collectionName} speichern?"
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "Save the changes to the {name} Component?"
+msgstr "Die Änderungen an der Komponente {name} speichern?"
+
+#. placeholder {0}: lost.length
+#. placeholder {1}: lostEntries.length
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "Saving deletes {0, plural, one {# Value} other {# Values}} from {1, plural, one {# Entry} other {# Entries}}."
+msgstr "Das Speichern löscht {0, plural, one {# Wert} other {# Werte}} aus {1, plural, one {# Eintrag} other {# Einträgen}}."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Scales"
+msgstr "Waage"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Scissors"
+msgstr "Schere"
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "Search comes later"
+msgstr "Suche kommt später"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Search languages"
+msgstr "Sprachen suchen"
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "Section"
+msgstr "Abschnitt"
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "Section {position} of {total}"
+msgstr "Abschnitt {position} von {total}"
+
+#: src/renderer/components/ui/date-picker.tsx
+msgid "Select date"
+msgstr "Datum wählen"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Select which languages this Projects content has to be translated into. Adding one means every existing Collection and Entry needs a translation for it before it can be saved again, and removing one orphans the content already translated into it."
+msgstr "Wähle, in welche Sprachen die Inhalte dieses Projekts übersetzt werden müssen. Eine hinzuzufügen heißt, dass jede bestehende Sammlung und jeder Eintrag eine Übersetzung dafür braucht, bevor sie wieder gespeichert werden können, und eine zu entfernen lässt die Inhalte zurück, die schon dorthin übersetzt sind."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Send feedback"
+msgstr "Feedback senden"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Send report"
+msgstr "Bericht senden"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Sends what elek.io Desktop recorded on this machine in the last 24 hours. That includes the ids of your Projects, Collections and Entries, the files they live in and the actions you took, but never the content you wrote or the names you gave them. It is the single most useful thing for finding a bug."
+msgstr "Sendet, was elek.io Desktop auf diesem Rechner in den letzten 24 Stunden aufgezeichnet hat. Dazu gehören die Ids deiner Projekte, Sammlungen und Einträge, die Dateien, in denen sie liegen, und die Aktionen, die du ausgeführt hast, aber nie die Inhalte, die du geschrieben hast, oder die Namen, die du ihnen gegeben hast. Es ist das Nützlichste, um einen Fehler zu finden."
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Separator"
+msgstr "Trennzeichen"
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "Set up sync in Settings"
+msgstr "Sync einrichten"
+
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+#: src/renderer/routes/projects/$projectId/settings.tsx
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: src/renderer/components/entry-list.tsx
+#: src/renderer/components/history/settings-change.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Settings of the {collectionName} Collection"
+msgstr "Einstellungen der Sammlung {collectionName}"
+
+#: src/renderer/components/fields/field-from-definition.tsx
+msgid "Settings of the {label} field"
+msgstr "Einstellungen des Feldes {label}"
+
+#: src/renderer/components/fields/field-from-definition.tsx
+msgid "Settings of the {label} field group"
+msgstr "Einstellungen der Feldgruppe {label}"
+
+#: src/renderer/components/history/settings-change.tsx
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "Settings of the {name} Component"
+msgstr "Einstellungen der Komponente {name}"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "Share changes with everyone on the Project."
+msgstr "Teile Änderungen mit allen im Projekt."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Share feedback"
+msgstr "Feedback geben"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Shield"
+msgstr "Schild"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Shirt"
+msgstr "Hemd"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Shopping bag"
+msgstr "Einkaufstasche"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Show the History of this Entry"
+msgstr "Den Verlauf dieses Eintrags anzeigen"
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "Show why"
+msgstr "Warum"
+
+#: src/renderer/components/forms/field-definition-group-editor.tsx
+msgid "Shown above the fields in this group, such as \"Address\"."
+msgstr "Steht über den Feldern dieser Gruppe, etwa „Adresse“."
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Shown above the input, such as \"Date of birth\"."
+msgstr "Steht über dem Eingabefeld, etwa „Geburtsdatum“."
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Shown below the input to guide editors."
+msgstr "Steht unter dem Eingabefeld, als Hilfe beim Ausfüllen."
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Shown below the name on the Projects page."
+msgstr "Steht unter dem Namen auf der Seite Projekte."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Shown wherever this Collection appears."
+msgstr "Steht überall, wo diese Sammlung auftaucht."
+
+#: src/renderer/components/forms/asset-form.tsx
+#: src/renderer/components/forms/field-definition-editor.tsx
+#: src/renderer/components/history/asset-change.tsx
+msgid "Slug"
+msgstr "Slug"
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "Some of the information provided was not valid."
+msgstr "Einige der angegebenen Informationen waren nicht gültig."
+
+#: src/renderer/lib/sync.ts
+msgid "Some of this Project's files can't be read, so they cannot be used as they are. Ask whoever set up this Project."
+msgstr "Einige Dateien dieses Projekts lassen sich nicht lesen, deshalb können sie so nicht verwendet werden. Frag die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/lib/sync.ts
+msgid "Somebody else kept syncing with the Git repository while this sync ran. Try again."
+msgstr "Jemand anders hat während dieser Synchronisierung weiter mit dem Git-Repository synchronisiert. Versuche es erneut."
+
+#: src/renderer/lib/sync.ts
+msgid "Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project."
+msgstr "Etwas außerhalb von elek.io Desktop hat die Dateien dieses Projekts geändert, deshalb können sie so nicht synchronisiert werden. Frag die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/lib/release.ts
+#: src/renderer/lib/sync.ts
+msgid "Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project."
+msgstr "Etwas außerhalb von elek.io Desktop hat dieses Projekt auf eine andere Version seiner Inhalte umgestellt, frag deshalb die Person, die dieses Projekt eingerichtet hat."
+
+#: src/main/index.ts
+msgid "Something went wrong while starting, so no window could open. Starting it again is the first thing to try."
+msgstr "Beim Starten ist etwas schiefgegangen, deshalb konnte kein Fenster öffnen. Es noch einmal zu starten ist das Erste, was du versuchen kannst."
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "Something went wrong. Please try again."
+msgstr "Etwas ist schiefgegangen. Bitte versuche es erneut."
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Splits camelCase words, so \"myWord\" becomes \"my-word\"."
+msgstr "Trennt camelCase-Wörter, sodass aus „myWord“ „my-word“ wird."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Star"
+msgstr "Stern"
+
+#: src/renderer/routes/welcome.tsx
+msgid "Start with your name and email address."
+msgstr "Beginne mit deinem Namen und deiner E-Mail-Adresse."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Stethoscope"
+msgstr "Stethoskop"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Store"
+msgstr "Laden"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Strikethrough"
+msgstr "Durchstreichen"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Struck through"
+msgstr "Durchgestrichen"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/forms/component-form.tsx
+msgid "Switches names, labels and descriptions. Slugs and fields are the same in every language."
+msgstr "Wechselt Namen, Anzeigenamen und Beschreibungen. Slugs und Felder sind in allen Sprachen gleich."
+
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/settings.tsx
+#: src/renderer/routes/projects/$projectId/settings/version-control.tsx
+#: src/renderer/routes/projects/index.tsx
+msgid "Sync"
+msgstr "Synchronisieren"
+
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/components/sync-dialog.tsx
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Sync failed"
+msgstr "Sync fehlgeschlagen"
+
+#: src/renderer/components/history/change-page.tsx
+msgid "synced"
+msgstr "synchron"
+
+#: src/renderer/components/history-sidebar.tsx
+msgid "Synced"
+msgstr "Synchron"
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "Syncing"
+msgstr "Wird synchronisiert"
+
+#: src/renderer/components/user-dropdown.tsx
+msgid "System"
+msgstr "System"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Table"
+msgstr "Tabelle"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Tables"
+msgstr "Tabellen"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "Task lists"
+msgstr "Aufgabenlisten"
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "Task lists need Lists as well."
+msgstr "Aufgabenlisten brauchen auch Listen."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Tell us what happened, in a sentence or two."
+msgstr "Sag uns, was passiert ist, in einem oder zwei Sätzen."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Tell us what you think of elek.io Desktop. We read every one of these."
+msgstr "Sag uns, was du von elek.io Desktop hältst. Wir lesen jede dieser Nachrichten."
+
+#: src/renderer/components/fields/index.ts
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Text"
+msgstr "Text"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "The {label} field"
+msgstr "Das Feld {label}"
+
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "The {label} field group"
+msgstr "Die Feldgruppe {label}"
+
+#: src/renderer/lib/sync.ts
+msgid "The address this Project syncs with names no Project on elek.io Cloud. Ask whoever set up this Project to check it."
+msgstr "Die Adresse, mit der dieses Projekt synchronisiert, benennt kein Projekt in elek.io Cloud. Bitte die Person, die dieses Projekt eingerichtet hat, sie zu prüfen."
+
+#: src/renderer/components/markdown/asset-reference-picker.tsx
+msgid "The Asset is inserted at the cursor position."
+msgstr "Das Asset wird an der Cursorposition eingefügt."
+
+#: src/renderer/routes/projects/$projectId/assets/new.tsx
+msgid "the Assets being added"
+msgstr "die Assets, die hinzugefügt werden"
+
+#: src/renderer/routes/projects/$projectId/assets.tsx
+msgid "the Assets of this Project"
+msgstr "die Assets dieses Projekts"
+
+#: src/renderer/components/fields/asset/control.tsx
+msgid "The Assets this field takes."
+msgstr "Die Assets, die dieses Feld nimmt."
+
+#: src/renderer/routes/projects/$projectId/history.tsx
+msgid "the changes of this Project"
+msgstr "die Änderungen dieses Projekts"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "The Collection slug in singular."
+msgstr "Der Slug der Sammlung im Singular."
+
+#: src/renderer/lib/sync.ts
+msgid "The Collections, Components or Assets below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again."
+msgstr "Die Sammlungen, Komponenten oder Assets unten liegen unter einem Slug, weil sie hier und auf einem anderen Computer hinzugefügt wurden. Öffne sie und ändere alle Slugs bis auf einen, dann synchronisiere erneut."
+
+#: src/renderer/lib/sync.ts
+msgid "The Components below hold each other in a ring, so each of them would contain itself. Open one of them and take the Component it holds off its field, then sync again."
+msgstr "Die Komponenten unten enthalten sich im Kreis gegenseitig, sodass jede sich selbst enthalten würde. Öffne eine von ihnen und nimm die Komponente, die sie enthält, aus ihrem Feld, dann synchronisiere erneut."
+
+#: src/renderer/routes/projects/$projectId/components.tsx
+msgid "the Components of this Project"
+msgstr "die Komponenten dieses Projekts"
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "The default language can't be deleted. Please select another language as the default and then delete this language."
+msgstr "Die Standardsprache kann nicht gelöscht werden. Wähle bitte eine andere Sprache als Standard und lösche diese Sprache dann."
+
+#: src/renderer/lib/release.ts
+msgid "The default language changed"
+msgstr "Die Standardsprache hat sich geändert"
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "The Default Value doesn't fit between the minimum and the maximum."
+msgstr "Der Standardwert passt nicht zwischen Minimum und Maximum."
+
+#: src/renderer/lib/sync.ts
+msgid "The Entries below ended up in a Collection that holds one Entry only, because they were added here and on another computer. Delete all but one, then sync again."
+msgstr "Die Einträge unten liegen in einer Sammlung, die nur einen Eintrag hält, weil sie hier und auf einem anderen Computer hinzugefügt wurden. Lösche alle bis auf einen, dann synchronisiere erneut."
+
+#: src/renderer/lib/sync.ts
+msgid "The Entries below hold one Value in a field that has to differ in each, because they were changed here and on another computer. Open each and change all but one, then sync again."
+msgstr "Die Einträge unten halten denselben Wert in einem Feld, das sich in jedem unterscheiden muss, weil sie hier und auf einem anderen Computer geändert wurden. Öffne jeden und ändere alle bis auf einen, dann synchronisiere erneut."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId.tsx
+msgid "the Entries of this Collection"
+msgstr "die Einträge dieser Sammlung"
+
+#: src/renderer/components/fields/entry/control.tsx
+msgid "The Entries this field allows."
+msgstr "Die Einträge, die dieses Feld erlaubt."
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} allows less than before"
+msgstr "Das Feld {slug} erlaubt weniger als vorher"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} allows more than before"
+msgstr "Das Feld {slug} erlaubt mehr als vorher"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} allows other Components"
+msgstr "Das Feld {slug} erlaubt andere Komponenten"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} has another default Value"
+msgstr "Das Feld {slug} hat einen anderen Standardwert"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} has another description"
+msgstr "Das Feld {slug} hat eine andere Beschreibung"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} has another label"
+msgstr "Das Feld {slug} hat einen anderen Anzeigenamen"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} has another type"
+msgstr "Das Feld {slug} hat einen anderen Typ"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} holds another kind of Value"
+msgstr "Das Feld {slug} hält eine andere Art von Wert"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} is built from other Fields"
+msgstr "Das Feld {slug} ist aus anderen Feldern gebaut"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} is no longer required"
+msgstr "Das Feld {slug} ist nicht mehr erforderlich"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} is now required"
+msgstr "Das Feld {slug} ist jetzt erforderlich"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} is shown at another width"
+msgstr "Das Feld {slug} wird in einer anderen Breite gezeigt"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} may no longer repeat a Value"
+msgstr "Das Feld {slug} darf einen Wert nicht mehr wiederholen"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} may repeat a Value now"
+msgstr "Das Feld {slug} darf einen Wert jetzt wiederholen"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} points at other Collections"
+msgstr "Das Feld {slug} zeigt auf andere Sammlungen"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} was added"
+msgstr "Das Feld {slug} wurde hinzugefügt"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} was removed"
+msgstr "Das Feld {slug} wurde entfernt"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} was turned on or off"
+msgstr "Das Feld {slug} wurde ein- oder ausgeschaltet"
+
+#: src/renderer/lib/release.ts
+msgid "The Field {slug} writes its Values differently"
+msgstr "Das Feld {slug} schreibt seine Werte anders"
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "The field for the Entry title is gone. Choose another one."
+msgstr "Das Feld für den Titel des Eintrags gibt es nicht mehr. Wähle ein anderes."
+
+#: src/renderer/components/asset-pane.tsx
+msgid "The file goes from this Project, and for everyone on it once you sync."
+msgstr "Die Datei verschwindet aus diesem Projekt, und für alle darin, sobald du synchronisierst."
+
+#: src/renderer/components/forms/asset-form.tsx
+msgid "The file's address on your site follows it."
+msgstr "Die Adresse der Datei auf deiner Website folgt ihm."
+
+#: src/renderer/lib/sync.ts
+msgid "The files below can't be read any more, because the same file was changed here and on another computer. Ask whoever set up this Project."
+msgstr "Die Dateien unten lassen sich nicht mehr lesen, weil dieselbe Datei hier und auf einem anderen Computer geändert wurde. Frag die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/lib/sync.ts
+msgid "The Git repository a website of this Project is built from has tagged no version yet. Ask whoever set up this Project."
+msgstr "Das Git-Repository, aus dem eine Website dieses Projekts gebaut wird, hat noch keine Version getaggt. Frag die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/routes/projects/create.tsx
+msgid "The Git repository could not be reached, so check your connection and the address."
+msgstr "Das Git-Repository war nicht erreichbar, prüfe deshalb deine Verbindung und die Adresse."
+
+#: src/renderer/lib/release.ts
+#: src/renderer/lib/sync.ts
+msgid "The Git repository could not be reached, so check your connection and try again."
+msgstr "Das Git-Repository war nicht erreichbar, prüfe deshalb deine Verbindung und versuche es erneut."
+
+#: src/renderer/lib/sync.ts
+msgid "The Git repository holds a published Release this computer does not have. Sync on the computer that published it, then sync here again."
+msgstr "Das Git-Repository hält ein veröffentlichtes Release, das dieser Computer nicht hat. Synchronisiere auf dem Computer, der es veröffentlicht hat, und dann hier erneut."
+
+#: src/renderer/lib/sync.ts
+msgid "The Git repository holds something other than this Project. Ask whoever set up this Project for an empty Git repository."
+msgstr "Das Git-Repository hält etwas anderes als dieses Projekt. Bitte die Person, die dieses Projekt eingerichtet hat, um ein leeres Git-Repository."
+
+#: src/renderer/routes/projects/create.tsx
+msgid "The Git repository may already hold something, or it may not be able to store the Assets. Ask whoever set it up."
+msgstr "Das Git-Repository hält vielleicht schon etwas, oder es kann die Assets nicht speichern. Frag die Person, die es eingerichtet hat."
+
+#: src/renderer/components/project-state.tsx
+msgid "The Git repository refused access"
+msgstr "Git-Repository verweigert Zugriff"
+
+#: src/renderer/routes/projects/create.tsx
+msgid "The Git repository refused access, so ask whoever set it up."
+msgstr "Das Git-Repository hat den Zugriff verweigert, frag deshalb die Person, die es eingerichtet hat."
+
+#: src/renderer/lib/release.ts
+#: src/renderer/lib/sync.ts
+msgid "The Git repository refused access, so ask whoever set up this Project."
+msgstr "Das Git-Repository hat den Zugriff verweigert, frag deshalb die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/lib/sync.ts
+msgid "The Git repository will not take this Project's Assets. Ask whoever set up this Project to turn on Git LFS there, or to use another Git host."
+msgstr "Das Git-Repository nimmt die Assets dieses Projekts nicht. Bitte die Person, die dieses Projekt eingerichtet hat, dort Git LFS einzuschalten oder einen anderen Git-Host zu nutzen."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "the History of this Entry"
+msgstr "den Verlauf dieses Eintrags"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "The key its Values are stored under."
+msgstr "Der Schlüssel, unter dem seine Werte gespeichert werden."
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "The label is what editors read, the value is what is stored."
+msgstr "Der Anzeigename steht in der Auswahl, gespeichert wird der Wert."
+
+#: src/renderer/components/markdown/link-dialog.tsx
+msgid "The link applies to the text selected in the editor. Core accepts http(s), mailto and tel URLs, plus relative and fragment links."
+msgstr "Der Link gilt für den im Editor ausgewählten Text. Core nimmt http(s)-, mailto- und tel-URLs, dazu relative Links und Fragmente."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "The minimum can't be above the maximum."
+msgstr "Das Minimum kann nicht über dem Maximum liegen."
+
+#: src/renderer/components/fields/number/index.tsx
+msgid "The number editors can enter."
+msgstr "Die Zahl, die eingegeben werden kann."
+
+#: src/renderer/components/fields/asset/definition.tsx
+msgid "The number of Assets editors can choose."
+msgstr "Die Anzahl der Assets, die gewählt werden können."
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "The number of blocks, such as paragraphs and headings, the text can hold."
+msgstr "Die Anzahl der Blöcke, etwa Absätze und Überschriften, die der Text halten kann."
+
+#: src/renderer/components/fields/text/index.tsx
+#: src/renderer/components/fields/textarea/index.tsx
+msgid "The number of characters editors can enter."
+msgstr "Die Anzahl der Zeichen, die eingegeben werden können."
+
+#: src/renderer/components/fields/entry/definition.tsx
+msgid "The number of Entries editors can choose."
+msgstr "Die Anzahl der Einträge, die gewählt werden können."
+
+#: src/renderer/components/fields/dynamic/definition.tsx
+msgid "The number of sections editors can add."
+msgstr "Die Anzahl der Abschnitte, die hinzugefügt werden können."
+
+#: src/renderer/components/fields/asset/control.tsx
+msgid "The one you choose replaces {replacedName}."
+msgstr "Was du wählst, ersetzt {replacedName}."
+
+#: src/renderer/routes/projects/$projectId/settings.tsx
+msgid "the pages of these Settings"
+msgstr "die Seiten dieser Einstellungen"
+
+#: src/renderer/lib/release.ts
+msgid "The Project was renamed"
+msgstr "Das Projekt wurde umbenannt"
+
+#: src/renderer/lib/release.ts
+msgid "The Project's description changed"
+msgstr "Die Beschreibung des Projekts hat sich geändert"
+
+#: src/renderer/components/markdown/entry-reference-picker.tsx
+msgid "The reference is inserted at the cursor position."
+msgstr "Die Referenz wird an der Cursorposition eingefügt."
+
+#: src/renderer/routes/projects/$projectId/releases.tsx
+msgid "the Releases of this Project"
+msgstr "die Releases dieses Projekts"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "The report could not be sent. Your text is still here, so you can try again."
+msgstr "Der Bericht konnte nicht gesendet werden. Dein Text ist noch hier, du kannst es also erneut versuchen."
+
+#: src/renderer/lib/sync.ts
+msgid "The same text was changed here and on another computer, so the two cannot be put together. Ask whoever set up this Project."
+msgstr "Derselbe Text wurde hier und auf einem anderen Computer geändert, deshalb lassen sich die beiden nicht zusammenbringen. Frag die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/forms/component-form.tsx
+msgid "the settings of the chosen field"
+msgstr "die Einstellungen des gewählten Feldes"
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "The slug is written from these fields, in this order, while an Entry is created."
+msgstr "Der Slug wird aus diesen Feldern geschrieben, in dieser Reihenfolge, während ein Eintrag angelegt wird."
+
+#: src/renderer/components/fields/range/index.tsx
+msgid "The two ends of the slider."
+msgstr "Die beiden Enden des Schiebereglers."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "The Value of the chosen field names each Entry."
+msgstr "Der Wert des gewählten Feldes benennt jeden Eintrag."
+
+#: src/renderer/lib/sync.ts
+msgid "The websites below are set to fill something they no longer ask for, because the Project and the website changed apart. Ask whoever set up this Project."
+msgstr "Die Websites unten sollen etwas füllen, das sie nicht mehr verlangen, weil sich das Projekt und die Website auseinander entwickelt haben. Frag die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/lib/sync.ts
+msgid "The websites below ended up under one name, because each was added here and on another computer. Ask whoever set up this Project."
+msgstr "Die Websites unten liegen unter einem Namen, weil jede hier und auf einem anderen Computer hinzugefügt wurde. Frag die Person, die dieses Projekt eingerichtet hat."
+
+#: src/renderer/components/history/project-change.tsx
+#: src/renderer/components/history/release-change.tsx
+msgid "The whole Project"
+msgstr "Das ganze Projekt"
+
+#: src/renderer/routes/projects/$projectId/releases/$tagId.tsx
+msgid "The whole Project. {author} released it on {when}"
+msgstr "Das ganze Projekt. {author} hat es am {when} veröffentlicht"
+
+#: src/renderer/routes/projects/$projectId/releases/$tagId.tsx
+msgid "The whole Project. You released it on {when}"
+msgstr "Das ganze Projekt. Du hast es am {when} veröffentlicht"
+
+#: src/renderer/components/markdown/markdown-toolbar.tsx
+msgid "Thematic break"
+msgstr "Trennlinie"
+
+#: src/renderer/components/forms/collection-form.tsx
+#: src/renderer/components/forms/component-form.tsx
+msgid "these settings"
+msgstr "diese Einstellungen"
+
+#: src/renderer/routes/projects/$projectId/assets/$assetId.tsx
+msgid "this Asset"
+msgstr "dieses Asset"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "This Asset could not be deleted. Please review and try again."
+msgstr "Dieses Asset konnte nicht gelöscht werden. Bitte prüfe es und versuche es erneut."
+
+#: src/renderer/components/asset-pane.tsx
+msgid "This Asset is used by one or more Entries and can’t be deleted. Remove or repoint those references first, then try again."
+msgstr "Dieses Asset wird von einem oder mehreren Einträgen genutzt und kann nicht gelöscht werden. Entferne diese Referenzen zuerst oder zeige woanders hin, und versuche es dann erneut."
+
+#: src/renderer/components/fields/asset/control.tsx
+msgid "This Asset no longer exists"
+msgstr "Dieses Asset gibt es nicht mehr"
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+#: src/renderer/routes/projects/$projectId/history/index.tsx
+msgid "this change"
+msgstr "diese Änderung"
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "This change"
+msgstr "Diese Änderung"
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "This change conflicts with the current state. Please review and try again."
+msgstr "Diese Änderung widerspricht dem aktuellen Stand. Bitte prüfe sie und versuche es erneut."
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "This change isn't in the History of this Project"
+msgstr "Diese Änderung ist nicht im Verlauf dieses Projekts"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/index.tsx
+msgid "this Collection"
+msgstr "diese Sammlung"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "This Collection could not be deleted. Please try again."
+msgstr "Diese Sammlung konnte nicht gelöscht werden. Bitte versuche es erneut."
+
+#: src/renderer/routes/projects/$projectId/components/index.tsx
+msgid "this Component"
+msgstr "diese Komponente"
+
+#: src/renderer/routes/projects/$projectId/components/create.tsx
+msgid "This Component could not be created. Please review your changes and try again."
+msgstr "Diese Komponente konnte nicht angelegt werden. Bitte prüfe deine Änderungen und versuche es erneut."
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "This Component could not be deleted. Please review and try again."
+msgstr "Diese Komponente konnte nicht gelöscht werden. Bitte prüfe es und versuche es erneut."
+
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
+msgid "This Component could not be saved. Please review your changes and try again."
+msgstr "Diese Komponente konnte nicht gespeichert werden. Bitte prüfe deine Änderungen und versuche es erneut."
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "This Component has no fields yet, so this section holds nothing."
+msgstr "Diese Komponente hat noch keine Felder, deshalb hält dieser Abschnitt nichts."
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "This computer"
+msgstr "Dieser Computer"
+
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/components/project-state.tsx
+#: src/renderer/routes/projects/$projectId/settings.tsx
+msgid "This computer only"
+msgstr "Nur dieser Computer"
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "This Default Value holds something the field doesn't allow."
+msgstr "Dieser Standardwert hält etwas, das das Feld nicht erlaubt."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "this Entry"
+msgstr "diesen Eintrag"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "This Entry could not be deleted. Please try again."
+msgstr "Dieser Eintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
+
+#: src/renderer/components/entry-history.tsx
+msgid "This Entry has not changed since it was created."
+msgstr "Dieser Eintrag hat sich seit dem Anlegen nicht geändert."
+
+#: src/renderer/components/fields/entry/control.tsx
+msgid "This Entry is no longer available"
+msgstr "Diesen Eintrag gibt es nicht mehr"
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "This field can't hold the Entry title. Choose another one."
+msgstr "Dieses Feld eignet sich nicht für den Titel des Eintrags. Wähle ein anderes."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "This field can't hold what's in it. Please report it, so we can fix it."
+msgstr "Dieses Feld kann nicht halten, was darin steht. Bitte melde das, damit wir es beheben können."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "This field can't take part of what's in it. Change it to save."
+msgstr "Dieses Feld kann einen Teil davon nicht nehmen. Ändere es, um zu speichern."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "This field can't take that. Change it to save."
+msgstr "Dieses Feld kann das nicht nehmen. Ändere es, um zu speichern."
+
+#: src/renderer/hooks/useEntryRefusals.ts
+msgid "This field does not take an Asset of that type. Choose another one."
+msgstr "Dieses Feld nimmt kein Asset dieses Typs. Wähle ein anderes."
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "This field holds at most {sectionMaximum} sections. Remove one to add another."
+msgstr "Dieses Feld hält höchstens {sectionMaximum} Abschnitte. Entferne einen, um einen weiteren hinzuzufügen."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "This field is gone. Take it out of the list."
+msgstr "Dieses Feld gibt es nicht mehr. Nimm es aus der Liste."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "This field is in the list twice."
+msgstr "Dieses Feld steht zweimal in der Liste."
+
+#: src/renderer/components/fields/slug/index.tsx
+msgid "This field needs \"{canonical}\" instead."
+msgstr "Dieses Feld braucht stattdessen „{canonical}“."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "This field needs at least {smallest}."
+msgstr "Dieses Feld braucht mindestens {smallest}."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "This field takes up to {largest}."
+msgstr "Dieses Feld nimmt höchstens {largest}."
+
+#: src/renderer/hooks/useAddAssets.ts
+msgid "This file was not added. Try it again, and ask whoever set up this Project if it keeps failing."
+msgstr "Diese Datei wurde nicht hinzugefügt. Versuche es erneut, und frag die Person, die dieses Projekt eingerichtet hat, wenn es weiter fehlschlägt."
+
+#: src/renderer/components/ui/app-form.tsx
+msgid "This form can't be saved, and none of its fields says why. Please report it, so we can fix it."
+msgstr "Dieses Formular kann nicht gespeichert werden, und keines seiner Felder sagt, warum. Bitte melde das, damit wir es beheben können."
+
+#: src/renderer/lib/sync.ts
+msgid "This Git host cannot take all of the changes in one go, which elek.io Desktop needs. Ask whoever set up this Project for another Git host."
+msgstr "Dieser Git-Host kann nicht alle Änderungen in einem Zug nehmen, was elek.io Desktop braucht. Bitte die Person, die dieses Projekt eingerichtet hat, um einen anderen Git-Host."
+
+#: src/renderer/lib/release.ts
+msgid "This is a major Release, because {change}."
+msgstr "Das ist ein Major-Release, denn {change}."
+
+#: src/renderer/lib/release.ts
+msgid "This is a major Release, because of the version it moved to rather than a change in it."
+msgstr "Das ist ein Major-Release, wegen der Version, auf die es gewechselt ist, nicht wegen einer Änderung darin."
+
+#: src/renderer/lib/release.ts
+msgid "This is a minor Release, because {change}."
+msgstr "Das ist ein Minor-Release, denn {change}."
+
+#: src/renderer/lib/release.ts
+msgid "This is a minor Release, because of the version it moved to rather than a change in it."
+msgstr "Das ist ein Minor-Release, wegen der Version, auf die es gewechselt ist, nicht wegen einer Änderung darin."
+
+#: src/renderer/lib/release.ts
+msgid "This is a patch Release, because {change}."
+msgstr "Das ist ein Patch-Release, denn {change}."
+
+#: src/renderer/lib/release.ts
+msgid "This is a patch Release, because of the version it moved to rather than a change in it."
+msgstr "Das ist ein Patch-Release, wegen der Version, auf die es gewechselt ist, nicht wegen einer Änderung darin."
+
+#: src/renderer/lib/release.ts
+msgid "This is a patch Release, because what a site reads is unchanged."
+msgstr "Das ist ein Patch-Release, denn was eine Website liest, ist unverändert."
+
+#: src/renderer/routes/projects/$projectId/settings.tsx
+msgid "this page of these Settings"
+msgstr "diese Seite dieser Einstellungen"
+
+#: src/renderer/routes/user/profile.tsx
+msgid "This port is already in use. Choose a different one."
+msgstr "Dieser Port ist schon belegt. Wähle einen anderen."
+
+#: src/renderer/components/fields/dynamic/control.tsx
+msgid "This Project has no Component this field allows, so no section can be added. Create one, or allow another one on this field."
+msgstr "Dieses Projekt hat keine Komponente, die dieses Feld erlaubt, deshalb kann kein Abschnitt hinzugefügt werden. Lege eine an, oder erlaube eine andere an diesem Feld."
+
+#: src/renderer/components/forms/mime-type-rows.tsx
+msgid "This Project holds no Asset yet, so there is no file type to choose."
+msgstr "Dieses Projekt hält noch kein Asset, deshalb gibt es keinen Dateityp zu wählen."
+
+#: src/renderer/components/fields/dynamic/definition.tsx
+msgid "This Project holds no Component yet. Create one first, then come back to choose it."
+msgstr "Dieses Projekt hält noch keine Komponente. Lege zuerst eine an, dann kannst du sie hier wählen."
+
+#: src/renderer/components/fields/entry/definition.tsx
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "This Project holds no other Collection yet."
+msgstr "Dieses Projekt hält noch keine andere Sammlung."
+
+#: src/renderer/lib/sync.ts
+msgid "This Project is a copy made for building a site, so it cannot sync. Remove it and download the Project again to work on it."
+msgstr "Dieses Projekt ist eine Kopie, die zum Bauen einer Website gemacht wurde, deshalb kann es nicht synchronisieren. Entferne es und lade das Projekt erneut herunter, um daran zu arbeiten."
+
+#: src/renderer/hooks/useAddAssets.ts
+msgid "This Project is a copy made for building a site, so nothing can be added to it. Remove it and download the Project again to work on it."
+msgstr "Dieses Projekt ist eine Kopie, die zum Bauen einer Website gemacht wurde, deshalb kann ihm nichts hinzugefügt werden. Entferne es und lade das Projekt erneut herunter, um daran zu arbeiten."
+
+#: src/renderer/components/sync-dialog.tsx
+msgid "This Project's own settings"
+msgstr "Die Einstellungen dieses Projekts"
+
+#: src/renderer/routes/projects/$projectId/releases/$tagId.tsx
+#: src/renderer/routes/projects/$projectId/releases/index.tsx
+msgid "this Release"
+msgstr "dieses Release"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "This repository holds no Project, or one made with an older version of elek.io Desktop. Ask whoever set it up."
+msgstr "Dieses Repository hält kein Projekt, oder eines, das mit einer älteren Version von elek.io Desktop gemacht wurde. Frag die Person, die es eingerichtet hat."
+
+#: src/renderer/routes/__root.tsx
+msgid "This screen does not exist"
+msgstr "Diesen Bildschirm gibt es nicht"
+
+#: src/renderer/components/fields/markdown/index.tsx
+msgid "This text has too many levels inside it. Take some out to save."
+msgstr "Dieser Text hat zu viele Ebenen. Nimm einige heraus, um zu speichern."
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "This was written by a newer version of elek.io. Update to open it."
+msgstr "Das wurde von einer neueren Version von elek.io geschrieben. Aktualisiere, um es zu öffnen."
+
+#: src/renderer/lib/settingsRefusals.ts
+msgid "This word is kept for elek.io. Choose another slug."
+msgstr "Dieses Wort ist für elek.io reserviert. Wähle einen anderen Slug."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Ticket"
+msgstr "Ticket"
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Tilde (~)"
+msgstr "Tilde (~)"
+
+#: src/renderer/components/ui/sidebar.tsx
+msgid "Toggle Sidebar"
+msgstr "Seitenleiste umschalten"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Too many reports were sent from here recently. Your text is still here, so you can try again in a few minutes."
+msgstr "Von hier wurden zuletzt zu viele Berichte gesendet. Dein Text ist noch hier, du kannst es also in ein paar Minuten erneut versuchen."
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "Too much was sent from here recently. Please try again shortly."
+msgstr "Von hier wurde zuletzt zu viel gesendet. Bitte versuche es in Kürze erneut."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Train"
+msgstr "Zug"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Truck"
+msgstr "Lastwagen"
+
+#: src/renderer/components/pane.tsx
+#: src/renderer/components/release-dialog.tsx
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Type"
+msgstr "Typ"
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Type of options"
+msgstr "Typ der Optionen"
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Underscore (_)"
+msgstr "Unterstrich (_)"
+
+#: src/renderer/components/asset-pane.tsx
+msgid "Undo the file replacement of {fileName}"
+msgstr "Das Ersetzen der Datei von {fileName} zurücknehmen"
+
+#: src/renderer/lib/fieldRules.ts
+msgid "unique"
+msgstr "eindeutig"
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Unique"
+msgstr "Eindeutig"
+
+#: src/renderer/components/fields/entry-title.ts
+msgid "Untitled"
+msgstr "Ohne Titel"
+
+#. placeholder {0}: fieldDefinition.max
+#: src/renderer/components/fields/asset/control.tsx
+msgid "Up to {0, plural, one {# Asset} other {# Assets}}."
+msgstr "Höchstens {0, plural, one {# Asset} other {# Assets}}."
+
+#. placeholder {0}: fieldDefinition.max
+#: src/renderer/components/fields/entry/control.tsx
+msgid "Up to {0, plural, one {# Entry} other {# Entries}}."
+msgstr "Höchstens {0, plural, one {# Eintrag} other {# Einträge}}."
+
+#: src/renderer/lib/fieldRules.ts
+msgid "up to {max}"
+msgstr "höchstens {max}"
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "Upgrading this Project did not work."
+msgstr "Dieses Projekt zu aktualisieren hat nicht funktioniert."
+
+#: src/renderer/components/markdown/link-dialog.tsx
+msgid "URL"
+msgstr "URL"
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Use {largest} or less."
+msgstr "Nutze {largest} oder weniger."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Use {smallest} or more."
+msgstr "Nutze {smallest} oder mehr."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Use a multiple of {divisor}."
+msgstr "Nutze ein Vielfaches von {divisor}."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Use less than {largest}."
+msgstr "Nutze weniger als {largest}."
+
+#: src/renderer/components/fields/slug/index.tsx
+msgid "Use letters or numbers, so this can be part of a web address."
+msgstr "Nutze Buchstaben oder Zahlen, damit das Teil einer Webadresse sein kann."
+
+#: src/renderer/lib/refusedValueText.ts
+msgid "Use more than {smallest}."
+msgstr "Nutze mehr als {smallest}."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Vehicles and travel"
+msgstr "Fahrzeuge und Reisen"
+
+#: src/renderer/components/release-summary.tsx
+msgid "Version"
+msgstr "Version"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "Version the whole Project for your site."
+msgstr "Versioniere das ganze Projekt für deine Website."
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Video"
+msgstr "Video"
+
+#: src/renderer/components/fields/asset/kind.ts
+msgid "videos only"
+msgstr "nur Videos"
+
+#: src/renderer/components/fields/asset/kind.ts
+msgid "Videos only."
+msgstr "Nur Videos."
+
+#: src/renderer/components/project-switcher.tsx
+msgid "View all Projects"
+msgstr "Alle Projekte ansehen"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "We could not reach elek.io Cloud. Your text is still here, so you can try again in a moment."
+msgstr "Wir konnten elek.io Cloud nicht erreichen. Dein Text ist noch hier, du kannst es also in einem Moment erneut versuchen."
+
+#: src/renderer/routes/welcome.tsx
+msgid "Welcome"
+msgstr "Willkommen"
+
+#: src/renderer/routes/welcome.tsx
+msgid "Welcome to elek.io Desktop"
+msgstr "Willkommen bei elek.io Desktop"
+
+#: src/renderer/lib/release.ts
+msgid "What a Release would publish could not be read. Your changes on this computer are safe. Please try again."
+msgstr "Was ein Release veröffentlichen würde, konnte nicht gelesen werden. Deine Änderungen auf diesem Computer sind sicher. Bitte versuche es erneut."
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "What a website needs"
+msgstr "Was eine Website braucht"
+
+#: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
+msgid "What a website of this Project needs"
+msgstr "Was eine Website dieses Projekts braucht"
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "What editors can mark inside a line."
+msgstr "Was sich innerhalb einer Zeile auszeichnen lässt."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "What is missing, what got in your way, or what you would like to see next."
+msgstr "Was fehlt, was dir im Weg war, oder was du als Nächstes sehen möchtest."
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "What stands between the words of the slug."
+msgstr "Was zwischen den Wörtern des Slugs steht."
+
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "What the text can be built from, besides paragraphs."
+msgstr "Woraus der Text gebaut werden kann, außer aus Absätzen."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "What this Collection holds, for your team."
+msgstr "Was diese Sammlung hält, für dein Team."
+
+#: src/renderer/components/forms/component-form.tsx
+msgid "What this Component is used for, for your team."
+msgstr "Wofür diese Komponente genutzt wird, für dein Team."
+
+#: src/renderer/components/forms/field-definition-group-editor.tsx
+msgid "What this group of fields holds, for your team."
+msgstr "Was diese Feldgruppe hält, für dein Team."
+
+#: src/renderer/components/forms/component-form.tsx
+msgid "What this group of fields is, in singular, such as \"Teaser\"."
+msgstr "Was diese Gruppe von Feldern ist, im Singular, etwa „Teaser“."
+
+#: src/renderer/routes/__root.tsx
+#: src/renderer/routes/projects/$projectId.tsx
+#: src/renderer/routes/projects/create.tsx
+#: src/renderer/routes/welcome.tsx
+msgid "what this screen shows"
+msgstr "was dieser Bildschirm zeigt"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "What went wrong?"
+msgstr "Was ist schiefgegangen?"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "What would you like to tell us?"
+msgstr "Was möchtest du uns sagen?"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "What you did just before it happened, roughly when, and what you expected instead. That is usually what lets us find it in the logs and reproduce it."
+msgstr "Was du kurz davor gemacht hast, etwa wann, und was du stattdessen erwartet hast. Damit finden wir es meist in den Logs und können es nachstellen."
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "What you were looking for could not be found."
+msgstr "Was du gesucht hast, konnte nicht gefunden werden."
+
+#: src/renderer/components/forms/project-form.tsx
+msgid "Where to keep it"
+msgstr "Wo es liegen soll"
+
+#: src/renderer/components/fields/select/definition.tsx
+msgid "Whether its options hold text or numbers."
+msgstr "Ob seine Optionen Text oder Zahlen halten."
+
+#: src/renderer/routes/user/profile.tsx
+msgid "While it's on, other apps on this computer read your Projects at <0>{localApiUrl}</0>. You turn it on in the user menu."
+msgstr "Solange sie an ist, lesen andere Apps auf diesem Computer deine Projekte unter <0>{localApiUrl}</0>. Du schaltest sie im Benutzermenü ein."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Who this feedback is from."
+msgstr "Von wem dieses Feedback ist."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Who this report is from."
+msgstr "Von wem dieser Bericht ist."
+
+#: src/renderer/routes/user/profile.tsx
+msgid "Who your changes are from, and the Local API."
+msgstr "Von wem deine Änderungen sind, und die Lokale API."
+
+#: src/renderer/routes/projects/index.tsx
+msgid "Whoever set the Project up sends you this address."
+msgstr "Diese Adresse bekommst du von der Person, die das Projekt eingerichtet hat."
+
+#: src/renderer/components/forms/field-definition-editor.tsx
+msgid "Width"
+msgstr "Breite"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Wine"
+msgstr "Wein"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Work and tools"
+msgstr "Arbeit und Werkzeug"
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "Would be lost:"
+msgstr "Würde verloren gehen:"
+
+#: src/renderer/lib/collectionIcons.ts
+msgid "Wrench"
+msgstr "Schraubenschlüssel"
+
+#: src/renderer/components/fields/markdown/index.tsx
+msgid "Write something here, or clear the field completely."
+msgstr "Schreibe hier etwas, oder leere das Feld ganz."
+
+#: src/renderer/components/fields/slug/definition.tsx
+msgid "Writes the slug in small letters."
+msgstr "Schreibt den Slug in Kleinbuchstaben."
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You added {objectType, select, collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "Du hast {objectType, select, collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} hinzugefügt"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You added it {when}"
+msgstr "Du hast es {when} hinzugefügt"
+
+#: src/renderer/routes/projects/create.tsx
+msgid "You can set the address again in the Project's Sync settings, and sync from the sidebar."
+msgstr "Du kannst die Adresse später in den Einstellungen des Projekts setzen und aus der Seitenleiste synchronisieren."
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You changed {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "Du hast {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} geändert"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You changed it {when}"
+msgstr "Du hast es {when} geändert"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You created it {when}"
+msgstr "Du hast es {when} angelegt"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You created this Project"
+msgstr "Du hast dieses Projekt angelegt"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You deleted {objectType, select, project {this Project} collection {a Collection} component {a Component} entry {an Entry} asset {an Asset} value {a Value} destination {a website} contract {what a website needs} other {something}}"
+msgstr "Du hast {objectType, select, project {dieses Projekt} collection {eine Sammlung} component {eine Komponente} entry {einen Eintrag} asset {ein Asset} value {einen Wert} destination {eine Website} contract {das, was eine Website braucht,} other {etwas}} gelöscht"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You deleted it {when}"
+msgstr "Du hast es {when} gelöscht"
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "You need to set up a user before doing this."
+msgstr "Dafür muss zuerst ein Profil eingerichtet werden."
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You released {version}"
+msgstr "Du hast {version} veröffentlicht"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You released it {when}"
+msgstr "Du hast es {when} veröffentlicht"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You released this Project"
+msgstr "Du hast dieses Projekt veröffentlicht"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You upgraded it {when}"
+msgstr "Du hast es {when} aktualisiert"
+
+#: src/renderer/lib/changeSentence.ts
+msgid "You upgraded this Project"
+msgstr "Du hast dieses Projekt aktualisiert"
+
+#: src/renderer/components/forms/user-form.tsx
+msgid "Your name and email address mark your changes in the History. They're saved with each change, so whoever you sync a Project with sees them. Desktop sends them nowhere else without asking."
+msgstr "Dein Name und deine E-Mail-Adresse kennzeichnen deine Änderungen im Verlauf. Sie werden mit jeder Änderung gespeichert, damit alle, mit denen du ein Projekt synchronisierst, sie sehen. Desktop sendet sie nirgendwo anders hin, ohne zu fragen."
+
+#: src/renderer/routes/user.tsx
+msgid "your Profile"
+msgstr "dein Profil"
+
+#: src/renderer/routes/projects/index.tsx
+msgid "your Projects"
+msgstr "deine Projekte"

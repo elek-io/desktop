@@ -15,25 +15,28 @@ import {
   referenceValue,
   stringValue,
 } from '../helpers/entry.js';
-import { expectRejects } from '../helpers/ipc.js';
+import { expectRejects, maskViaIpc } from '../helpers/ipc.js';
 import { navigate } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
 import { setUserViaIpc } from '../helpers/user.js';
 
 /**
- * These guards have no UI path, so the doctrine sanctions observing them as a
- * bare IPC throw / no-throw (see testing.md). Each `ViaIpc` helper awaits its
- * `window.ipc` call inside `page.evaluate`, so a rejected call rejects the
- * helper's promise (observed with `expectRejects`) without surfacing on the
- * renderer console. Core owns the error's type, cause and on-disk result, so
- * only throw / no-throw is asserted here.
+ * These guards are observed as a bare IPC throw / no-throw, which the doctrine
+ * sanctions for a guard with no UI path of its own (see testing.md). Each
+ * `ViaIpc` helper awaits its `window.ipc` call inside `page.evaluate`, so a
+ * rejected call rejects the helper's promise (observed with `expectRejects`)
+ * without surfacing on the renderer console. Core owns the error's type, cause
+ * and on-disk result, so only throw / no-throw is asserted here. What an editor
+ * sees of the one guard a screen does reach, the Entry delete, is driven in
+ * `entries.spec.ts`.
  */
 test.describe('IPC guards', () => {
   test('entry delete is blocked while another entry references it, then succeeds', async ({
     mainWindow,
   }) => {
-    // P1-09: no UI control deletes an Entry (the EntryTable actions column is
-    // commented out), so this reference guard is only reachable over IPC.
+    // The Entry's More menu reaches this guard too, and what it says about it
+    // is driven in `entries.spec.ts`. Here it is the guard itself: that Core
+    // refuses the delete at all, and resolves once the referrer is gone.
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);
     const collection = await createCollectionViaIpc(mainWindow, {
@@ -111,6 +114,43 @@ test.describe('IPC guards', () => {
     await expect(mainWindow.getByText('No results.')).toBeVisible();
   });
 
+  test('masking takes a text and refuses everything else', async ({
+    mainWindow,
+  }) => {
+    // The channel that masks what the error screen shows takes one string,
+    // checked with zod in the main process, so the renderer hands Core nothing
+    // it would have to walk. No UI path can send anything else, so the guard
+    // is observed here rather than through a screen.
+    const masked = await maskViaIpc(mainWindow, 'nothing to mask here');
+    expect(masked).toEqual({ accepted: true, text: 'nothing to mask here' });
+
+    // The neighbors of a text are in here on purpose: an empty one, which is
+    // still a text, and each shape that wraps one.
+    expect(await maskViaIpc(mainWindow, '')).toEqual({
+      accepted: true,
+      text: '',
+    });
+
+    for (const refused of [
+      42,
+      0,
+      true,
+      null,
+      undefined,
+      ['a text'],
+      { text: 'a text' },
+    ]) {
+      const answer = await maskViaIpc(mainWindow, refused);
+      const what = `${String(JSON.stringify(refused))} must be refused`;
+
+      expect(answer.accepted, what).toBe(false);
+      // Refused by the parse, which is the only thing between the renderer and
+      // Core here. A channel that stopped parsing would still reject some of
+      // these, by Core tripping over them further in.
+      expect(answer.text, what).toContain('Refused to mask something');
+    }
+  });
+
   test('project create is rejected when no user is set', async ({
     mainWindow,
   }) => {
@@ -119,8 +159,12 @@ test.describe('IPC guards', () => {
     // the root error boundary); this observes the guard over IPC instead.
     await expectRejects(createProjectViaIpc(mainWindow));
 
-    // Nothing was created: the Projects list shows its empty state.
+    // Nothing was created: once a User exists, the Projects page shows the
+    // Welcome screen it has while there is no Project.
+    await setUserViaIpc(mainWindow);
     await navigate(mainWindow, '#/projects');
-    await expect(mainWindow.getByText('No Projects yet')).toBeVisible();
+    await expect(
+      mainWindow.getByText('Create your first Project')
+    ).toBeVisible();
   });
 });
