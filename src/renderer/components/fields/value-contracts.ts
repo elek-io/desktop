@@ -58,11 +58,6 @@ export function storedText({
   return null;
 }
 
-/** A Value of a type that is never read as text. */
-export function noText(): null {
-  return null;
-}
-
 /**
  * The text a Value of a text-like type contributes to an Entry's title: the
  * chosen language's content, or the first other language that holds something.

@@ -77,28 +77,6 @@ function controlPropsFor(
   return allowed;
 }
 
-/**
- * The words for a refusal Core wrote its own English for, from the field type
- * it landed on.
- *
- * Everything zod refuses is worded by the error map
- * `lib/refusedValueText.ts` installs. Core's own refusals carry a message that
- * outranks that map, so the type's folder words them instead, and one sentence
- * stands for a refusal no folder knows. Either way Core's English never
- * reaches the field.
- */
-function coreRefusalTextOf(
-  fieldDefinition: FieldDefinition,
-  refusal: FieldRefusal
-): string {
-  const module = fieldModule(fieldDefinition);
-
-  return (
-    module.coreRefusalText?.({ ...refusal, fieldDefinition }) ??
-    unknownRefusalText()
-  );
-}
-
 // TTransformedValues is defaulted and never read: only `control` and
 // `formState.errors` are used, and both are typed by TFieldValues alone.
 // Carrying the generic lets a caller pass its form as it is, instead of erasing
@@ -209,28 +187,15 @@ export function FieldFromDefinition<
           record: fieldDefinition.description,
         });
 
-  const renderControl = (
-    field: ControllerRenderProps<TFieldValues>,
-    controlProps: FieldControlProps,
-    controlLabel: string
-  ): React.ReactElement => (
-    <>
-      {module.Control({
-        field,
-        fieldDefinition,
-        disabled: fieldDefinition.isDisabled || field.disabled === true,
-        controlProps: controlPropsFor(
-          fieldDefinition,
-          controlProps,
-          naming?.text
-        ),
-        label: controlLabel,
-      })}
-    </>
-  );
-
+  // The words for a refusal Core wrote its own English for, from the field
+  // type it landed on. Everything zod refuses is worded by the error map
+  // `lib/refusedValueText.ts` installs. Core's own refusals carry a message
+  // that outranks that map, so the type's folder words them instead, and one
+  // sentence stands for a refusal no folder knows. Either way Core's English
+  // never reaches the field.
   const coreRefusalText = (refusal: FieldRefusal): string =>
-    coreRefusalTextOf(fieldDefinition, refusal);
+    module.coreRefusalText?.({ ...refusal, fieldDefinition }) ??
+    unknownRefusalText();
 
   // Whether this field is one of the Values the language on screen is still
   // missing. It is the one answer the count under Save and the switch above
@@ -288,9 +253,23 @@ export function FieldFromDefinition<
         className
       )}
     >
-      {({ field, controlProps }: AppFieldRenderProps<TFieldValues>) =>
-        renderControl(field, controlProps, label)
-      }
+      {({ field, controlProps }: AppFieldRenderProps<TFieldValues>) => (
+        // The fragment is what makes this an element rather than any node a
+        // field type's control may answer with.
+        <>
+          {module.Control({
+            field,
+            fieldDefinition,
+            disabled: fieldDefinition.isDisabled || field.disabled === true,
+            controlProps: controlPropsFor(
+              fieldDefinition,
+              controlProps,
+              naming?.text
+            ),
+            label,
+          })}
+        </>
+      )}
     </AppField>
   );
 }

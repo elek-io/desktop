@@ -573,11 +573,17 @@ function FeedbackForm({ onSent }: { onSent: () => void }): ReactElement {
   );
 }
 
+/**
+ * Which of the two forms the dialog opens on. Both entry points want the bug
+ * report, the header's as much as the error screen's.
+ */
+// Which form is open, which nobody reads as words.
+// eslint-disable-next-line lingui/no-unlocalized-strings
+const OPENS_ON: ReportMode = 'bug';
+
 export interface ReportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Which form to open on. Defaults to the bug report. */
-  defaultMode?: ReportMode;
   /**
    * Whether "Also send my logs" starts on. Off from the header, on from the
    * error boundary, where the logs are the point.
@@ -599,10 +605,9 @@ export interface ReportDialogProps {
 export function ReportDialog({
   open,
   onOpenChange,
-  defaultMode = 'bug',
   defaultHasLogConsent = false,
 }: ReportDialogProps): ReactElement {
-  const [mode, setMode] = useState<ReportMode>(defaultMode);
+  const [mode, setMode] = useState<ReportMode>(OPENS_ON);
 
   // Reset on open, in an effect rather than from onOpenChange. The dialog calls
   // onOpenChange only from its own parts (a trigger, the close button, Escape,
@@ -611,9 +616,9 @@ export function ReportDialog({
   // Without this, switching to feedback and reopening would still show feedback.
   useEffect(() => {
     if (open) {
-      setMode(defaultMode);
+      setMode(OPENS_ON);
     }
-  }, [open, defaultMode]);
+  }, [open]);
 
   return (
     // Only the X and Cancel close it. A stray Escape or a click beside the

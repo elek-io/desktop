@@ -159,12 +159,6 @@ interface AssetFormProps<
    * page or a pane of its own rather than in a dialog.
    */
   unsavedChangesTitle?: string | undefined;
-  /**
-   * Associates the form with a submit button rendered outside it (in the
-   * dialog's `DialogFooter`). The footer button carries `type="submit"` and the
-   * same `form={id}`, so it submits this form natively from outside its subtree.
-   */
-  id?: string;
 }
 
 /**
@@ -186,7 +180,6 @@ export function AssetForm<TFieldValues extends FieldValues>({
   schema,
   blockedBy,
   unsavedChangesTitle,
-  id,
   ...fields
 }: AssetFormProps<TFieldValues>): React.JSX.Element {
   return (
@@ -194,7 +187,6 @@ export function AssetForm<TFieldValues extends FieldValues>({
       form={fields.assetForm}
       onSubmit={onFormSubmit}
       schema={schema}
-      id={id}
       blockedBy={blockedBy}
       unsavedChangesTitle={unsavedChangesTitle}
     >

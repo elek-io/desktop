@@ -4,7 +4,7 @@ import { type ReactElement, type ReactNode } from 'react';
 import { AssetDisplay } from '@renderer/components/asset-display';
 import { Skeleton } from '@renderer/components/ui/skeleton';
 import { assetFileName } from '@renderer/lib/assetFile';
-import { cn, formatBytes } from '@renderer/lib/utils';
+import { formatBytes } from '@renderer/lib/utils';
 import { assetCardVariants } from '@renderer/lib/variants';
 
 import type { Asset } from '@elek-io/core';
@@ -58,24 +58,6 @@ export function AssetCardContents({
         </span>
       </span>
     </>
-  );
-}
-
-/**
- * One Asset as a card of its own, for a place that shows an Asset without
- * opening or choosing it, such as a change in the History.
- */
-export function AssetCard({
-  asset,
-  className,
-}: {
-  asset: Asset;
-  className?: string;
-}): ReactElement {
-  return (
-    <div data-slot="asset-card" className={cn(assetCardVariants(), className)}>
-      <AssetCardContents asset={asset} />
-    </div>
   );
 }
 

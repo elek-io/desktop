@@ -427,13 +427,9 @@ export function ChangeList({
 }
 
 /** The same rows while the changes are still being read. */
-export function ChangeListSkeleton({
-  rows = 5,
-  label,
-}: {
-  rows?: number;
-  label: string;
-}): ReactElement {
+export function ChangeListSkeleton({ label }: { label: string }): ReactElement {
+  const rows = 5;
+
   return (
     <div
       role="status"

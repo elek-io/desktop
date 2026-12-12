@@ -6,7 +6,7 @@ import {
   type ErrorComponentProps,
   HeadContent,
   Outlet,
-  createRootRouteWithContext,
+  createRootRoute,
   redirect,
   useRouter,
 } from '@tanstack/react-router';
@@ -44,15 +44,12 @@ import { UnsavedChangesProvider } from '@renderer/providers/UnsavedChangesProvid
 import { UserProvider } from '@renderer/providers/UserProvider';
 import { queryClient, queryOptions } from '@renderer/queries';
 
-export interface RouterContext {}
-
 /** The route the first start is on, which is the one screen without a User. */
 // A route's own address, which no language has a form of its own for.
 // eslint-disable-next-line lingui/no-unlocalized-strings
 const FIRST_START = '/welcome';
 
-// Use the routerContext to create your root route
-export const Route = createRootRouteWithContext<RouterContext>()({
+export const Route = createRootRoute({
   /**
    * The gate in front of every screen: nothing can be written before a User
    * exists, because Core stamps the name and the email address on every change
@@ -178,7 +175,6 @@ function ErrorComponent({ error }: ErrorComponentProps): ReactElement {
       <ReportDialog
         open={isReportDialogOpen}
         onOpenChange={setIsReportDialogOpen}
-        defaultMode="bug"
         defaultHasLogConsent
       />
 

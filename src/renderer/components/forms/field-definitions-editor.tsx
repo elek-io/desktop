@@ -29,8 +29,10 @@ import {
   FieldDefinitionPreview,
 } from '@renderer/components/fields/field-from-definition';
 import { type FieldDefinitionsOwner } from '@renderer/components/fields/module';
-import { FieldDefinitionEditor } from '@renderer/components/forms/field-definition-editor';
-import { FieldDefinitionGroupEditor } from '@renderer/components/forms/field-definition-group-editor';
+import {
+  DefinitionTexts,
+  FieldDefinitionEditor,
+} from '@renderer/components/forms/field-definition-editor';
 import { PaneHead } from '@renderer/components/pane';
 import { FieldSubtreeError } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
@@ -635,7 +637,13 @@ export function FieldDefinitionsPane<
         </PaneHead>
         <ScrollArea className="flex-1">
           <div className="flex flex-col gap-5 px-(--pane-edge) pb-6">
-            <FieldDefinitionGroupEditor
+            {/* A group holds no type, no slug and no rules, so its settings
+            are its label and its description and nothing else, drawn by the
+            part a field's settings draw them with. Core asks a group for a
+            label in every language of the Project, and for a description
+            either in every language or in none, which is the rule a field's
+            two texts follow. */}
+            <DefinitionTexts
               // Keyed by the group, so what each field holds belongs to the
               // group whose settings are open rather than to whichever was
               // open first.
@@ -643,6 +651,15 @@ export function FieldDefinitionsPane<
               form={form}
               prefix={definitions.chosenGroupPrefix}
               language={language}
+              labelHint={
+                <Trans>
+                  Shown above the fields in this group, such as
+                  &quot;Address&quot;.
+                </Trans>
+              }
+              descriptionHint={
+                <Trans>What this group of fields holds, for your team.</Trans>
+              }
             />
           </div>
         </ScrollArea>

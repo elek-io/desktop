@@ -147,7 +147,7 @@ export function ReleaseListPane({
         negative margin takes back, and each row carries the edge itself. */}
         <div className="px-(--pane-edge) pb-6">
           {releases === undefined ? (
-            <ReleaseListSkeleton />
+            <SkeletonRows label={t`Loading the Releases`} />
           ) : (
             <div
               data-slot="release-list"
@@ -167,11 +167,4 @@ export function ReleaseListPane({
       </ScrollArea>
     </nav>
   );
-}
-
-/** The same rows while the Releases are still being read. */
-export function ReleaseListSkeleton(): ReactElement {
-  const { t } = useLingui();
-
-  return <SkeletonRows label={t`Loading the Releases`} />;
 }

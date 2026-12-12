@@ -2768,12 +2768,10 @@ msgstr "Reading this website"
 msgid "Receipt"
 msgstr "Receipt"
 
-#: src/renderer/components/markdown/asset-reference-picker.tsx
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Reference an Asset"
 msgstr "Reference an Asset"
 
-#: src/renderer/components/markdown/entry-reference-picker.tsx
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Reference an Entry"
 msgstr "Reference an Entry"
@@ -3068,7 +3066,7 @@ msgstr "Show the History of this Entry"
 msgid "Show why"
 msgstr "Show why"
 
-#: src/renderer/components/forms/field-definition-group-editor.tsx
+#: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "Shown above the fields in this group, such as \"Address\"."
 msgstr "Shown above the fields in this group, such as \"Address\"."
 
@@ -3226,7 +3224,7 @@ msgstr "The {label} field group"
 msgid "The address this Project syncs with names no Project on elek.io Cloud. Ask whoever set up this Project to check it."
 msgstr "The address this Project syncs with names no Project on elek.io Cloud. Ask whoever set up this Project to check it."
 
-#: src/renderer/components/markdown/asset-reference-picker.tsx
+#: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "The Asset is inserted at the cursor position."
 msgstr "The Asset is inserted at the cursor position."
 
@@ -3485,7 +3483,7 @@ msgstr "The Project was renamed"
 msgid "The Project's description changed"
 msgstr "The Project's description changed"
 
-#: src/renderer/components/markdown/entry-reference-picker.tsx
+#: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "The reference is inserted at the cursor position."
 msgstr "The reference is inserted at the cursor position."
 
@@ -3964,7 +3962,7 @@ msgstr "What this Collection holds, for your team."
 msgid "What this Component is used for, for your team."
 msgstr "What this Component is used for, for your team."
 
-#: src/renderer/components/forms/field-definition-group-editor.tsx
+#: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "What this group of fields holds, for your team."
 msgstr "What this group of fields holds, for your team."
 

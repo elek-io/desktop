@@ -11,16 +11,10 @@ import {
   type DefinitionBinding,
   type DefinitionOf,
 } from '@renderer/components/fields/module';
-import {
-  OptionChoice,
-  type ChoiceOption,
-} from '@renderer/components/fields/select/control';
+import { OptionChoice } from '@renderer/components/fields/select/control';
 import { AppField } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
-import {
-  TextControl,
-  type FieldControlProps,
-} from '@renderer/components/ui/field-controls';
+import { TextControl } from '@renderer/components/ui/field-controls';
 import {
   Select,
   SelectContent,
@@ -164,48 +158,6 @@ function OptionRow<
         <span className="sr-only">{t`Remove option ${position}`}</span>
       </Button>
     </div>
-  );
-}
-
-/**
- * A Default Value picker keyed by option position, which is what the select
- * field's own control is: a list of radio buttons led by None, since a Default
- * Value may stay empty, and a dropdown with a filter once the list is long.
- *
- * An option's own value can be the empty string, which no item value may be,
- * so the stored value maps to the option's position.
- */
-function DefaultOptionChoice({
-  label,
-  items,
-  selectedIndex,
-  onSelectIndex,
-  controlProps,
-  field,
-  disabled,
-}: {
-  label: string;
-  items: ChoiceOption[];
-  selectedIndex: number;
-  onSelectIndex: (index: number | null) => void;
-  controlProps: FieldControlProps;
-  field: { onBlur: () => void; ref: (instance: unknown) => void };
-  disabled: boolean;
-}): ReactElement {
-  return (
-    <OptionChoice
-      {...controlProps}
-      label={label}
-      options={items}
-      chosen={selectedIndex === -1 ? null : String(selectedIndex)}
-      withNone
-      disabled={disabled}
-      onChoose={(itemValue) =>
-        onSelectIndex(itemValue === null ? null : Number(itemValue))
-      }
-      onBlur={field.onBlur}
-      controlRef={field.ref}
-    />
   );
 }
 
@@ -380,25 +332,37 @@ export function SelectDefinitionEditor<
           <Trans>Every new Entry starts with it, in every language.</Trans>
         }
       >
-        {({ field, controlProps, disabled }) => (
-          <DefaultOptionChoice
-            label={defaultValueLabel}
-            controlProps={controlProps}
-            field={field}
-            disabled={disabled}
-            items={items}
-            selectedIndex={
-              field.value === null || field.value === undefined
-                ? -1
-                : options.findIndex((option) => option.value === field.value)
-            }
-            onSelectIndex={(index) =>
-              field.onChange(
-                index === null ? null : (options[index]?.value ?? null)
-              )
-            }
-          />
-        )}
+        {({ field, controlProps, disabled }) => {
+          // A Default Value is picked by the option's position, because an
+          // option's own value can be the empty string, which no item value
+          // may be. The control is the select field's own: radio buttons led
+          // by None, since a Default Value may stay empty, and a dropdown with
+          // a filter once the list is long.
+          const chosenIndex =
+            field.value === null || field.value === undefined
+              ? -1
+              : options.findIndex((option) => option.value === field.value);
+
+          return (
+            <OptionChoice
+              {...controlProps}
+              label={defaultValueLabel}
+              options={items}
+              chosen={chosenIndex === -1 ? null : String(chosenIndex)}
+              withNone
+              disabled={disabled}
+              onChoose={(itemValue) =>
+                field.onChange(
+                  itemValue === null
+                    ? null
+                    : (options[Number(itemValue)]?.value ?? null)
+                )
+              }
+              onBlur={field.onBlur}
+              controlRef={field.ref}
+            />
+          );
+        }}
       </AppField>
     </>
   );

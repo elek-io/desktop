@@ -193,18 +193,11 @@ export function DynamicControl<TFieldValues extends FieldValues>({
     return Array.isArray(value) ? value : [];
   }
 
-  /**
-   * Writes the new list. Each section is keyed by its own id below, so a
-   * structural change moves a section's fields to another index, which changes
-   * the `name` each of them is bound to and makes its Controller re-read on its
-   * own.
-   */
-  function setSections(next: ComponentItemDraft[]): void {
-    field.onChange(next);
-  }
-
+  // Each section is keyed by its own id below, so a structural change moves a
+  // section's fields to another index, which changes the `name` each of them is
+  // bound to and makes its Controller re-read on its own.
   function addSection(component: Component): void {
-    setSections([
+    field.onChange([
       ...sections(),
       {
         id: uuid(),
@@ -229,7 +222,7 @@ export function DynamicControl<TFieldValues extends FieldValues>({
   function removeSection(index: number): void {
     const current = sections();
     const staying = current.filter((_item, itemIndex) => itemIndex !== index);
-    setSections(staying);
+    field.onChange(staying);
     focus.afterRemoval(index);
   }
 
@@ -239,7 +232,7 @@ export function DynamicControl<TFieldValues extends FieldValues>({
     if (target < 0 || target >= current.length) {
       return;
     }
-    setSections(arrayMove(current, index, target));
+    field.onChange(arrayMove(current, index, target));
   }
 
   return (

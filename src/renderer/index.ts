@@ -43,7 +43,6 @@ const hashHistory = createHashHistory(); // Use hash based routing since in prod
 const router = createRouter({
   routeTree,
   history: hashHistory,
-  context: {},
 });
 // eslint-disable-next-line lingui/no-unlocalized-strings -- A router event's name.
 router.subscribe('onBeforeLoad', (event) => {

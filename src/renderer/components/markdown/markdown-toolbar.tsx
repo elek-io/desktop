@@ -38,6 +38,9 @@ import {
 } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
+import { assetKindSentence } from '@renderer/components/fields/asset/kind';
+import { AssetPickerDialog } from '@renderer/components/pickers/asset-picker-dialog';
+import { EntryPickerDialog } from '@renderer/components/pickers/entry-picker-dialog';
 import { Button } from '@renderer/components/ui/button';
 import {
   DropdownMenu,
@@ -49,8 +52,6 @@ import { Toggle } from '@renderer/components/ui/toggle';
 
 import type { MarkdownFieldDefinition } from '@elek-io/core';
 
-import { AssetReferencePicker } from './asset-reference-picker';
-import { EntryReferencePicker } from './entry-reference-picker';
 import { LinkDialog } from './link-dialog';
 import { insertAssetReferenceCommand } from './plugins/asset-reference';
 import { insertEntryReferenceCommand } from './plugins/entry-reference';
@@ -303,12 +304,27 @@ export const MarkdownToolbar = ({
           }}
         />
       ) : null}
+      {/* The Asset field's own picker with one choice, so the Assets are
+      listed the same way, each with a radio button. */}
       {features.assetReferences ? (
-        <AssetReferencePicker
+        <AssetPickerDialog
           open={isAssetPickerOpen}
           onOpenChange={setIsAssetPickerOpen}
+          title={t`Reference an Asset`}
+          description={[
+            assetKindSentence(fieldDefinition.ofAssetMimeTypes),
+            t`The Asset is inserted at the cursor position.`,
+          ]
+            .filter((part): part is string => part !== null)
+            .join(' ')}
           ofAssetMimeTypes={fieldDefinition.ofAssetMimeTypes}
-          onPick={(asset) => {
+          chosenIds={[]}
+          max={1}
+          onChoose={(assets) => {
+            const asset = assets[0];
+            if (asset === undefined) {
+              return;
+            }
             run(insertAssetReferenceCommand.key, {
               assetId: asset.id,
               alt: asset.name,
@@ -318,16 +334,25 @@ export const MarkdownToolbar = ({
           }}
         />
       ) : null}
+      {/* The Entry field's own picker with one choice, as above. */}
       {features.entryReferences ? (
-        <EntryReferencePicker
+        <EntryPickerDialog
           open={isEntryPickerOpen}
           onOpenChange={setIsEntryPickerOpen}
+          title={t`Reference an Entry`}
+          description={t`The reference is inserted at the cursor position.`}
           ofCollections={fieldDefinition.ofCollections}
-          onPick={({ entry, collection, label }) => {
+          chosenIds={[]}
+          max={1}
+          onChoose={(entries) => {
+            const chosen = entries[0];
+            if (chosen === undefined) {
+              return;
+            }
             run(insertEntryReferenceCommand.key, {
-              collectionId: collection.id,
-              entryId: entry.id,
-              label,
+              collectionId: chosen.collection.id,
+              entryId: chosen.entry.id,
+              label: chosen.title,
             });
             setIsEntryPickerOpen(false);
           }}

@@ -945,15 +945,8 @@ export function FormActions<
  */
 export interface SubmitButtonProps extends Omit<
   React.ComponentProps<typeof Button>,
-  'type' | 'render'
+  'type' | 'render' | 'form' | 'isLoading' | 'disabled' | 'onClick'
 > {
-  /**
-   * The id of the form to submit. Needed when the button is rendered outside the
-   * form's subtree (the detached header/footer case) and no enclosing
-   * FormActions or AppForm supplies it. When omitted, it falls back to the
-   * enclosing FormActions' id, then the enclosing AppForm's id.
-   */
-  form?: string;
   /**
    * Disable the button until the form is dirty. Off by default, so a create form
    * stays enabled on open; update forms opt in to keep their per-form intent.
@@ -975,18 +968,17 @@ export interface SubmitButtonProps extends Omit<
  * See contributing/renderer/forms.md.
  */
 export function SubmitButton({
-  form,
   requireDirty = false,
-  disabled,
-  isLoading,
   Icon,
-  onClick,
   children,
   ...props
 }: SubmitButtonProps): ReactNode {
   const actions = useContext(FormActionsContext);
   const appFormId = useAppFormId();
-  const formId = form ?? actions?.formId ?? appFormId ?? undefined;
+  // The form this submits, which comes from the enclosing FormActions, else
+  // from the enclosing AppForm. It is the form association, so no caller
+  // passes one of its own.
+  const formId = actions?.formId ?? appFormId ?? undefined;
 
   const isSubmitting = actions?.isSubmitting ?? false;
   const isDirty = actions?.isDirty ?? true;
@@ -994,9 +986,8 @@ export function SubmitButton({
   // defaults over what is stored. Its fields are disabled, so this is the same
   // fact said once more for the control that sits outside them.
   const isDisabled = actions?.isDisabled ?? false;
-  const isBusy = isLoading ?? isSubmitting;
+  const isBusy = isSubmitting;
   const isBlocked =
-    disabled === true ||
     isBusy ||
     isDisabled ||
     actions?.blockedBy !== undefined ||
@@ -1018,9 +1009,7 @@ export function SubmitButton({
           // Stops the submit a click on a submit button would raise, without
           // taking the control out of the tab order the way `disabled` would.
           event.preventDefault();
-          return;
         }
-        onClick?.(event);
       }}
       // The spinner is rendered here rather than through `Button`'s own
       // `isLoading`, which sets the native `disabled` this control must not

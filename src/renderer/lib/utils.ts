@@ -210,16 +210,6 @@ export function ownLanguageName(language: string): string {
 }
 
 /**
- * Often used by tailwind components to join multiple strings of classes
- *
- * @param classes Array of classes to join
- * @returns Joined class string
- */
-export function classNames(...classes: string[]): string {
-  return classes.filter(Boolean).join(' ');
-}
-
-/**
  * The classes one field's width takes, out of the four widths Core offers.
  *
  * Each is a container query rather than a viewport one, because ci measures a

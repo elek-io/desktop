@@ -306,7 +306,7 @@ export function EntryListPane({
         negative margin takes back, and each row carries the edge itself. */}
         <div className="px-(--pane-edge) pb-6">
           {entries === undefined || collection === undefined ? (
-            <EntryListSkeleton />
+            <SkeletonRows label={t`Loading Entries`} />
           ) : shown.length === 0 ? (
             <p className="py-4 text-muted-foreground">
               <Trans>No results.</Trans>
@@ -332,11 +332,4 @@ export function EntryListPane({
       </ScrollArea>
     </nav>
   );
-}
-
-/** The same rows while the Entries are still being read. */
-export function EntryListSkeleton(): ReactElement {
-  const { t } = useLingui();
-
-  return <SkeletonRows label={t`Loading Entries`} />;
 }

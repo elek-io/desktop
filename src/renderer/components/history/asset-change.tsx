@@ -152,7 +152,7 @@ export function AssetChange({
       }
     >
       {isReading || shown === undefined ? (
-        <ReadFieldsSkeleton fields={4} label={t`Reading this change`} />
+        <ReadFieldsSkeleton label={t`Reading this change`} />
       ) : (
         <ReadFields>
           {/* The preview first, as the Asset's own pane shows it. It says the

@@ -55,9 +55,10 @@ they exist is in [Why it is built this way](#why-it-is-built-this-way).
   [A form is read-only while it saves](#a-form-is-read-only-while-it-saves).
 - **Every submit control is a `SubmitButton`.** It sets `type="submit"` and the
   form association structurally, so a submit button can never silently do nothing.
-  `SubmitButtonProps` omits `type` and `render`, so neither can be passed, and
-  the caller's props are spread before the structural ones rather than after. A
-  lint rule bans a literal `type="submit"` outside `app-form.tsx`.
+  `SubmitButtonProps` omits `type`, `render`, `form`, `isLoading`, `disabled`
+  and `onClick`, so none of them can be passed, and the caller's props are
+  spread before the structural ones rather than after. A lint rule bans a
+  literal `type="submit"` outside `app-form.tsx`.
 - **A failed submit is never silent.** `AppForm` passes `handleSubmit` an
   `onInvalid` that reports any validation error no mounted message covers, and
   routes a rejection thrown after the awaited `onSubmit` to the root error
@@ -215,7 +216,8 @@ head rather than taking `Page`'s.
 
 `SubmitButton` is the only submit control. It sets `type="submit"` and associates
 back with `form={id}`, the HTML form-association mechanism, so a click in the
-header fires a real submit event on the form in the body. Because both the `type`
+header fires a real submit event on the form in the body. The id comes from the
+enclosing `FormActions`, else from the enclosing `AppForm`, and from no caller. Because both the `type`
 and the association are structural, a submit button can never silently do nothing.
 
 A detached button sits outside the form's provider, so it cannot read `formState`
@@ -1455,9 +1457,11 @@ fire on an intentional violation.
   [loading-and-updating-data.md](./loading-and-updating-data.md#filling-a-form-from-its-query).
 - **`SubmitButton` sets `type="submit"` structurally** and `AppForm` owns
   `noValidate`, the `id` and `stopPropagation`. None of these are props a caller
-  can get wrong: `SubmitButtonProps` omits `type` and `render` outright, so
-  passing either is a compile error rather than a button that renders as a submit
-  control and does not submit.
+  can get wrong: `SubmitButtonProps` omits `type`, `render`, `form`,
+  `isLoading`, `disabled` and `onClick` outright, so passing one of them is a
+  compile error rather than a button that renders as a submit control and does
+  not submit, or one blocked by something the enclosing `FormActions` does not
+  know about.
 - **A test asserts no native constraint attributes.** An E2E spec in
   [`tests/specs/entries.spec.ts`](../../tests/specs/entries.spec.ts) checks that a
   rendered required text and number field carry no `required` / `min` / `max` /

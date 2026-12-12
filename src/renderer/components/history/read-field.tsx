@@ -219,13 +219,9 @@ export function ReadFields({
 }
 
 /** The same fields while what the change holds is still being read. */
-export function ReadFieldsSkeleton({
-  fields = 4,
-  label,
-}: {
-  fields?: number;
-  label: string;
-}): ReactElement {
+export function ReadFieldsSkeleton({ label }: { label: string }): ReactElement {
+  const fields = 4;
+
   return (
     <div
       role="status"

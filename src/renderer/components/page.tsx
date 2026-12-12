@@ -1,10 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
-import {
-  type DragEventHandler,
-  type HTMLAttributes,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
 
 import { PaneHead } from '@renderer/components/pane';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
@@ -36,10 +31,6 @@ export interface PageProps extends HTMLAttributes<HTMLElement> {
    */
   bodyClassName?: string;
   children?: ReactNode;
-  onDragOver?: DragEventHandler<HTMLElement>;
-  onDragLeave?: DragEventHandler<HTMLElement>;
-  onDragEnter?: DragEventHandler<HTMLElement>;
-  onDrop?: DragEventHandler<HTMLElement>;
 }
 
 /**
@@ -63,23 +54,12 @@ export function Page({
   belowHead,
   bodyClassName,
   children,
-  onDragOver,
-  onDragLeave,
-  onDragEnter,
-  onDrop,
   ...props
 }: PageProps): ReactElement {
   const { i18n } = useLingui();
 
   return (
-    <main
-      className={cn('flex min-h-0 flex-1 flex-col', className)}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDragEnter={onDragEnter}
-      onDrop={onDrop}
-      {...props}
-    >
+    <main className={cn('flex min-h-0 flex-1 flex-col', className)} {...props}>
       <PaneHead>
         <div className="min-w-0 flex-1">
           {/*

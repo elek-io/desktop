@@ -96,7 +96,7 @@ if (!rootElement.innerHTML) {
   root.render(
     <StrictMode>
       <I18nProvider i18n={i18n}>
-        <ThemeProvider defaultTheme="system">
+        <ThemeProvider>
           <QueryClientProvider client={queryClient}>
             <RouterProvider router={router} />
           </QueryClientProvider>
