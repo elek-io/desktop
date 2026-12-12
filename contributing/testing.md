@@ -77,9 +77,11 @@ Per-route assertions now opt in ahead of that fixture-wide check via `expectNoAx
 
 Each one takes what it reaches as an argument: a `bucket` with a `put`, and for the publish a `fetchTo` that reads one file from the server onto disk. So a test drives the whole decision without a network, without the AWS CLI and without a bucket, and `main()` is the only place the real ones are built.
 
-What the tests pin is what a release must never get wrong: the key each file takes, that a feed points at the version folder its files are in, that a build missing a file writes nothing and names every missing one, that a pre-release reaches no stable address, and that a version which is no version reaches no folder at all. Every refusal names every problem it found rather than the first one, because an operator reads it once and fixes everything it lists.
+What the tests pin is what a release must never get wrong: the key each file takes, that a feed points at the version folder its files are in, that a build missing a file writes nothing and names every missing one, that a pre-release reaches no stable address, and that a version which is no version reaches no folder at all.
 
-The same runner also holds the two configuration files around those scripts, in [`scripts/release-configuration.test.mjs`](../scripts/release-configuration.test.mjs): that `publish` in [electron-builder.yml](../electron-builder.yml) names elek.io's own server first, which is the address a build bakes into `app-update.yml`, and that no job naming the `download` environment installs a dependency or runs an action beside GitHub's own. Nothing else reads either file until a release runs.
+A refusal names every problem of the kind it is about rather than the first one, because an operator reads it once and then fixes everything it lists: every file the build does not hold, every file the server does not hold whole or cannot be read at all, every feed written for another version, and every name in a feed that no file of a release has.
+
+The same runner also holds the two configuration files around those scripts, in [`scripts/release-configuration.test.mjs`](../scripts/release-configuration.test.mjs): that `publish` in [electron-builder.yml](../electron-builder.yml) names elek.io's own server first, which is the address a build bakes into `app-update.yml`, and that no job naming the `download` environment installs a dependency or runs an action beside GitHub's own. No other check reads either file. A build takes the first `publish` entry as given, and the workflow files are read by GitHub alone.
 
 The shared workflow runs `pnpm test:scripts` on every platform it builds on, next to `pnpm run check`, because a path behaves differently on Windows.
 
