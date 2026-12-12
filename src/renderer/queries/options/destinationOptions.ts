@@ -30,7 +30,6 @@ export const destinationOptions = {
       queryFn: async () => {
         return await window.ipc.core.destinations.list(props);
       },
-      throwOnError: true,
       staleTime: 0,
       gcTime: 0,
     }),

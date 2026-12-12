@@ -10,7 +10,6 @@ export const userOptions = {
       queryFn: async () => {
         return await window.ipc.core.user.get();
       },
-      throwOnError: true,
     }),
   set: customMutationOptions({
     mutationFn: window.ipc.core.user.set,

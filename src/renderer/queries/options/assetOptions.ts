@@ -96,7 +96,6 @@ export const assetOptions = {
       queryFn: async () => {
         return await window.ipc.core.assets.read(props);
       },
-      throwOnError: true,
     }),
   update: customMutationOptions({
     mutationFn: window.ipc.core.assets.update,
@@ -203,7 +202,6 @@ export const assetOptions = {
 
         return assets;
       },
-      throwOnError: true,
     }),
   /**
    * How many Assets the Project holds.
@@ -219,6 +217,5 @@ export const assetOptions = {
       queryFn: async () => {
         return await window.ipc.core.assets.count(props);
       },
-      throwOnError: true,
     }),
 };

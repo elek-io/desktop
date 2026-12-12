@@ -103,7 +103,6 @@ export const collectionOptions = {
       queryFn: async () => {
         return await window.ipc.core.collections.read(props);
       },
-      throwOnError: true,
     }),
   update: customMutationOptions({
     mutationFn: window.ipc.core.collections.update,
@@ -194,6 +193,5 @@ export const collectionOptions = {
 
         return collections;
       },
-      throwOnError: true,
     }),
 };

@@ -1,6 +1,5 @@
 import {
   type DefaultError,
-  type QueryClient,
   type QueryKey,
   type QueryObserverLoadingResult,
   type QueryObserverPendingResult,
@@ -21,12 +20,14 @@ export type UseQueryResultNoError<
   | QueryObserverPlaceholderResult<NoInfer<TData>, TError>;
 
 /**
- * A wrapper around useQuery that ensures the correct type is returned when `throwOnError` is set to `true`
+ * A wrapper around useQuery that ensures the correct type is returned, since
+ * every read throws on error.
  *
- * Setting `throwOnError: true` in the queryOptions propagates errors to the nearest error boundary
- * but that doesn't change the TypeScript type which still is `T | undefined`.
- * We therefore would have to manually check for errors every time we use useQuery
- * with `throwOnError: true`, just to satisfy TypeScript.
+ * `throwOnError: true` is the QueryClient's default (see `queries/client.ts`),
+ * which propagates errors to the nearest error boundary but doesn't change the
+ * TypeScript type, which still is `T | undefined`. We therefore would have to
+ * manually check for errors every time we use useQuery, just to satisfy
+ * TypeScript.
  *
  * @see https://github.com/TanStack/query/discussions/6805
  *
@@ -37,8 +38,6 @@ export type UseQueryResultNoError<
  * in `queries/client.ts`, so the pane it was read in answers it in its own
  * place instead of the whole view going to the root error screen. See
  * `lib/readFailure.ts` and `components/pane.tsx`.
- *
- * It also logs an error if `throwOnError` is not set to `true`.
  *
  * @example
  * const { data, isPending } = useQueryNoError(options);
@@ -52,19 +51,9 @@ export function useQueryNoError<
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 >(
-  options: UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>,
-  queryClient?: QueryClient
+  options: UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>
 ): UseQueryResultNoError<TQueryFnData, TError, TData> {
-  const query = useQuery(options, queryClient);
-
-  if (options.throwOnError === undefined || options.throwOnError === false) {
-    void window.ipc.core.logger.error({
-      source: 'desktop',
-      message: `useQueryNoError called for queryKey "${JSON.stringify(
-        options.queryKey
-      )}" without throwOnError set to true`,
-    });
-  }
+  const query = useQuery(options);
 
   if (query.isError) {
     throw query.error;

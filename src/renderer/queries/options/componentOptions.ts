@@ -111,7 +111,6 @@ export const componentOptions = {
       queryFn: async () => {
         return await window.ipc.core.components.read(props);
       },
-      throwOnError: true,
     }),
   update: customMutationOptions({
     mutationFn: window.ipc.core.components.update,
@@ -216,7 +215,6 @@ export const componentOptions = {
 
         return components;
       },
-      throwOnError: true,
     }),
   /**
    * How many Components the Project holds.
@@ -232,6 +230,5 @@ export const componentOptions = {
       queryFn: async () => {
         return await window.ipc.core.components.count(props);
       },
-      throwOnError: true,
     }),
 };

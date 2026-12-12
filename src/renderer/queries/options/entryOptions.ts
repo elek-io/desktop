@@ -115,7 +115,6 @@ export const entryOptions = {
       queryFn: async () => {
         return await window.ipc.core.entries.read(props);
       },
-      throwOnError: true,
     }),
   /**
    * The changes of one Entry, newest first, each with the first Release that
@@ -142,7 +141,6 @@ export const entryOptions = {
       queryFn: async () => {
         return await window.ipc.core.entries.history(props);
       },
-      throwOnError: true,
     }),
   update: customMutationOptions({
     mutationFn: window.ipc.core.entries.update,
@@ -262,7 +260,6 @@ export const entryOptions = {
 
         return entries;
       },
-      throwOnError: true,
     }),
   /**
    * How many Entries a Collection holds.
@@ -287,6 +284,5 @@ export const entryOptions = {
       queryFn: async () => {
         return await window.ipc.core.entries.count(props);
       },
-      throwOnError: true,
     }),
 };

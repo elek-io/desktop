@@ -43,9 +43,9 @@ export const releaseOptions = {
   /**
    * The Releases of one Project.
    *
-   * A failed read belongs to the pane it happened in, which is why
-   * `throwOnError` is on. A Project card is the exception and opts its own read
-   * out of it, because the Projects page reads this once per card, see
+   * A failed read belongs to the pane it happened in, so nothing here opts out
+   * of the app's `throwOnError`. A Project card is the exception and opts its
+   * own read out of it, because the Projects page reads this once per card, see
    * contributing/error-handling.md.
    */
   list: (props: ListReleasesProps) =>
@@ -54,18 +54,17 @@ export const releaseOptions = {
       queryFn: async () => {
         return await window.ipc.core.releases.list(props);
       },
-      throwOnError: true,
     }),
 
   /**
    * What one Release of this Project changed, in the shape a pending Release
    * is read in, so one component draws a past Release and the next one.
    *
-   * A failed read belongs to the pane it happened in, which is why
-   * `throwOnError` is on: a tag that is no Release of the Project and a copy
-   * whose history does not hold what the Release compared against are the two
-   * Core refuses with, and neither is something to act on inside the screen,
-   * see contributing/error-handling.md.
+   * A failed read belongs to the pane it happened in, so nothing here opts out
+   * of the app's `throwOnError`: a tag that is no Release of the Project and a
+   * copy whose history does not hold what the Release compared against are the
+   * two Core refuses with, and neither is something to act on inside the
+   * screen, see contributing/error-handling.md.
    */
   changes: (props: ReleaseChangesProps) =>
     queryOptions({
@@ -80,7 +79,6 @@ export const releaseOptions = {
       queryFn: async () => {
         return await window.ipc.core.releases.changes(props);
       },
-      throwOnError: true,
     }),
 
   /**
@@ -130,7 +128,6 @@ export const releaseOptions = {
           throw error;
         }
       },
-      throwOnError: true,
       staleTime: 0,
       gcTime: 0,
     }),

@@ -10,7 +10,6 @@ export const apiOptions = {
       queryFn: async () => {
         return await window.ipc.core.api.isRunning();
       },
-      throwOnError: true,
     }),
   start: customMutationOptions({
     mutationFn: window.ipc.core.api.start,

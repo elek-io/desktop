@@ -53,7 +53,6 @@ function deletedProjectName(
 export const projectOptions = {
   create: customMutationOptions({
     mutationFn: window.ipc.core.projects.create,
-    // throwOnError: true,
     meta: {
       method: 'create',
       objectType: 'project',
@@ -86,7 +85,6 @@ export const projectOptions = {
       queryFn: async () => {
         return await window.ipc.core.projects.read(props);
       },
-      throwOnError: true,
     }),
   history: (props: ProjectHistoryProps) =>
     queryOptions({
@@ -94,7 +92,6 @@ export const projectOptions = {
       queryFn: async () => {
         return await window.ipc.core.projects.history(props);
       },
-      throwOnError: true,
     }),
   update: customMutationOptions({
     mutationFn: window.ipc.core.projects.update,
@@ -166,7 +163,6 @@ export const projectOptions = {
 
         return projects;
       },
-      throwOnError: true,
     }),
   clone: customMutationOptions({
     mutationFn: window.ipc.core.projects.clone,
