@@ -8,10 +8,10 @@ The app now draws itself from `@elek-io/branding`, the package elek.io publishes
 
 Three things are now visible that were not:
 
-- A label on a button reaches 4.5:1 against its fill in light and in dark mode, which WCAG 2.2 AA asks for. So do red text and the text you type in a field. The fill of a primary button goes from cyan-600 to cyan-700 for it, and red text that was the color of a red button is now its own, darker red.
+- A label on a button reaches 4.5:1 against its fill in light and in dark mode, which WCAG 2.2 AA asks for. So do red text and the text you type in a field. The fill of a primary button goes from cyan-600 to cyan-700 for it, and red text that was the color of a red button is now its own red, darker in light mode and lighter in dark mode.
 - Focus is a 2 px ring at full opacity, 2 px outside whatever you are on. The ring before was 50% opaque and reached 1.86:1 on white.
 - A chosen segment of a segmented control, such as Report a bug next to Share feedback, carries a ring as well as a surface, so the choice does not rest on color alone.
 
-Every interface component was rebuilt from the current shadcn/ui on Base UI, which adds radio buttons, checkboxes, toggles and a spinner for the screens that come next. Every window, dialog, form and list behaves the way it did.
+Every interface component was rebuilt from the current shadcn/ui on Base UI, which adds radio buttons, checkboxes, toggles and a spinner.
 
 Nothing about your Projects changes, and nothing needs a migration.

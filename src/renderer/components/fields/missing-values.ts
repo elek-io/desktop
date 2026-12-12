@@ -12,7 +12,7 @@ import type { FieldDefinition, SupportedLanguage } from '@elek-io/core';
 // `empty-values.ts`, so nothing here knows a field type. It runs without a
 // validator, so it is cheap enough to answer on every change.
 //
-// See contributing/renderer/forms.md#a-missing-value-and-saves-block.
+// See contributing/renderer/forms.md#saves-block.
 
 /**
  * The content of one Value as the form holds it. A form's Values are typed as

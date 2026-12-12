@@ -8,7 +8,7 @@ import { isEmptyParagraphOnly, type MdAstBlockNode } from '@elek-io/core';
 // It holds no words, no React and no path alias, which is what lets the spec
 // read it without the app, see tests/specs/missing-values.spec.ts.
 //
-// See contributing/renderer/forms.md#a-missing-value-and-saves-block.
+// See contributing/renderer/forms.md#saves-block.
 
 /**
  * Whether one language's content of a text, a number, a choice, a date, a

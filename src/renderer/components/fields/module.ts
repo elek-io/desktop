@@ -230,7 +230,7 @@ export interface FieldTypeModule<T extends FieldType> {
    * Core's own check. It is handed one language's content for every type but
    * `dynamic`, whose Value is one flat list, and it runs without a validator,
    * so the answer is cheap on every change. See
-   * contributing/renderer/forms.md#a-missing-value-and-saves-block.
+   * contributing/renderer/forms.md#saves-block.
    */
   isEmpty: (content: unknown) => boolean;
   /**

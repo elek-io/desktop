@@ -4,7 +4,7 @@
 
 Ask before a field change deletes what your Entries hold, and fill in the Values it needs right there.
 
-Changing the fields of a Collection or a Component can delete Values your Entries hold, or leave Entries without a Value they now need. elek.io Core refuses such a change rather than carrying it out, and until now the app only said that nothing was saved and listed the Entries it could not reach by their internal ids, with nothing you could do about it but put your changes back.
+Changing the fields of a Collection or a Component can delete Values your Entries hold, or leave Entries without a Value they now need. elek.io Core refuses such a change rather than carrying it out, and until now the app only said that nothing was saved, and for a Component listed the Entries it could not reach by their internal ids, with nothing you could do about it but put your changes back.
 
 Saving now opens one dialog that says what the change would do and lets you answer it:
 

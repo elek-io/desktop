@@ -14,6 +14,6 @@ The settings beside it are laid out like a Collection's: the Component's name, i
 - **Saving keeps you where you are**, with the Component still chosen, instead of dropping you back on the list.
 - **Delete Component moved into the More menu** beside Save, where an Entry's and a Collection's already are, and it asks before it deletes. The "Danger Zone" at the end of the page is gone. A Component a Collection or another Component still uses says why it cannot go.
 - **Create Component opens that same screen, empty**, beside the list, rather than a page of its own.
-- **The Slug field says that it has to be unique** among its rules at the top right, where every other field states its rules, instead of saying it in the sentence below the input.
+- **The Slug field says that it has to be unique** among its rules, where every other field states its rules, instead of saying it in the sentence below the input.
 
 Nothing about your Projects changes, and nothing needs a migration.

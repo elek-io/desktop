@@ -442,7 +442,7 @@ while its own save runs.
     either, since the row is one control over the field it shows.
 
   The Project's languages were the first case of it: the picker and the remove
-  buttons of Supported take no press while the form saves, and the default
+  buttons of Languages take no press while the form saves, and the default
   language takes no choice.
 
 - **It lasts as long as the submit handler**, which is until the state the save
@@ -731,10 +731,11 @@ ask for the same three things in the same words.
   stand for, see [error-handling.md](../error-handling.md).
 - **Every `CoreError` type is answered in the loop**, rather than by the
   mutation, which is the second deliberate departure from the recipe in
-  [error-handling.md](../error-handling.md#user-initiated-reports) and is
-  documented there. One mutation runs every row, so its error state is the last
-  call's: a type left to the boundary reached it only where the last row raised
-  it, and the same unreadable file was swallowed in the middle of the rows.
+  [error-handling.md](../error-handling.md#the-second-exception-one-press-one-create-per-picked-file)
+  and is documented there. One mutation runs every row, so its error state is
+  the last call's: a type left to the boundary reached it only where the last
+  row raised it, and the same unreadable file was swallowed in the middle of the
+  rows.
 - **One toast says how many were added**, which is why
   [`assetOptions.create`](../../src/renderer/queries/options/assetOptions.ts)
   raises none of its own, and no row's failure reaches a toast either. How many
@@ -1264,8 +1265,10 @@ draws a label, a rule, a warning, a description or an error.
   [dynamic-form-field-generation.md](./dynamic-form-field-generation.md#the-path-a-value-is-bound-to).
 - **`name` is typed against the form that is passed in.** A path the form does
   not hold is a compile error at the call site. A shared form body that stays
-  generic over its caller's values asserts only the name (`as FieldPath<T>`),
-  never the whole form, see [Form typing](#form-typing).
+  generic over its caller's values takes its paths in from that caller, see
+  [Form typing](#form-typing). It asserts only a path it builds from a slug or
+  an index, such as `EntryForm`'s path of each Value, and then only the name
+  (`as FieldPath<T>`), never the whole form.
 - **The error it shows is the first one at its own path or below it** that no
   error target mounted deeper renders, see
   [When an error has no field to land on](#when-an-error-has-no-field-to-land-on).
@@ -1418,11 +1421,12 @@ Each control places the props on its real focusable element (the `input` for the
 scalars, the group for a list of radio buttons, the editable element for the
 markdown editor), so a label, a description and an error always point at
 something a user can focus. A field whose control is several controls, such as
-the Asset and Entry fields and the Project form's Supported languages, puts them
-on their container and hands its `aria-describedby` to each button inside, so
-the parts are read out with whichever one has focus. A control whose element
-takes no name from a `<label>` says the field's label itself with `aria-label`,
-which is what the shell hands every control as text.
+the Asset and Entry fields, puts them on their container and hands its
+`aria-describedby` to each button inside, so the parts are read out with
+whichever one has focus. The Project form's Languages field puts them on its
+container alone. A control whose element takes no name from a `<label>` says the
+field's label itself with `aria-label`, which is what the shell hands every
+control as text.
 
 ## Guardrails
 
@@ -1468,7 +1472,8 @@ fire on an intentional violation.
   [`tests/specs/entries.spec.ts`](../../tests/specs/entries.spec.ts) checks that a
   rendered required text and number field carry no `required` / `min` / `max` /
   `minLength` / `maxLength`, that they do carry `aria-required`, that an optional
-  field does not, and that the range slider keeps its `aria-value*` domain.
+  field does not, and that the range slider carries its `min` and `max`, which
+  are its value domain, and no `aria-required`.
 - **A test asserts every field sits in the shell.**
   [`tests/specs/forms.spec.ts`](../../tests/specs/forms.spec.ts) reads every
   label of an Entry's generated fields and of a Collection's hand-written ones
@@ -1494,6 +1499,8 @@ fire on an intentional violation.
   envelope, of which a save takes the `id` at most, so a form names the keys of
   its call one by one, see
   [loading-and-updating-data.md](./loading-and-updating-data.md#filling-a-form-from-its-query).
+  It is a backstop, since a spread into a variable that is handed in instead
+  still slips through.
 - **Placeholder text is a lint error**, in every shape the attribute is written
   in, with the one exception of a filter, which `FilterInput` and
   `ComboboxInput` draw.
@@ -1521,9 +1528,9 @@ renderer's whole `no-restricted-syntax` list is declared once as
 `rendererRestrictedSyntax` and each blessed file reads it back through
 `exceptFor`, naming only what it drops: `app-form.tsx` drops the raw `<form>`
 and the literal `type="submit"`, a field type's folder drops the two field-type
-bans, `useAppForm.ts` drops the raw-`useForm` ban, and `filter-input.tsx` drops
-the placeholder ban. Add a new ban to that one list, so it reaches those files
-too.
+bans, `useAppForm.ts` drops the raw-`useForm` ban, and `filter-input.tsx` and
+`combobox.tsx` drop the placeholder ban. Add a new ban to that one list, so it
+reaches those files too.
 
 One rule was deliberately **not** written: "forbid `useAppForm` outside
 `components/forms`". It is self-contradictory, because `AppForm` takes the form

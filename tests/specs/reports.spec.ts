@@ -241,7 +241,7 @@ test.describe('Reporting a bug or feedback', () => {
     await dialog.getByLabel('What went wrong?').fill(message);
 
     // Either would close an ordinary dialog and throw away what was written,
-    // so only the X and Cancel close this one.
+    // so only Cancel closes this one.
     await mainWindow.keyboard.press('Escape');
     await expect(dialog).toBeVisible();
 

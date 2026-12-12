@@ -13,4 +13,4 @@ Every message after a change says what happened to what, in your words:
 - A message after something failed says what did not happen, such as "Could not save the Collection" or "Sync failed". It never shows an error type, an id, the name of a call or what Git wrote.
 - A count is now one message with plural rules of its own, such as "1 Collection" and "3 Collections". A language that has more forms than English's two gets its own wording for each of them.
 
-Where each message appears is unchanged, and so is which failure takes you to the error screen. Nothing about your Projects changes, and nothing needs a migration.
+Nothing about your Projects changes, and nothing needs a migration.

@@ -1,5 +1,5 @@
 ---
-'@elek-io/desktop': patch
+'@elek-io/desktop': minor
 ---
 
 Keep the unsaved settings of a Collection or a Component in the Project you left them in.

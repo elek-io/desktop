@@ -619,11 +619,11 @@ export function ReportDialog({
   }, [open]);
 
   return (
-    // Only the X and Cancel close it. A stray Escape or a click beside the
-    // dialog would otherwise throw away what the user wrote, which is the one
-    // thing this dialog exists to keep. `disablePointerDismissal` turns away a
-    // press outside and a focus that leaves, and the Escape key is canceled by
-    // its reason.
+    // Only Cancel closes it, and a send that went through. A stray Escape or a
+    // click beside the dialog would otherwise throw away what the user wrote,
+    // which is the one thing this dialog exists to keep.
+    // `disablePointerDismissal` turns away a press outside, and the Escape key
+    // is canceled by its reason. The dialog is modal, so focus cannot leave it.
     <Dialog
       open={open}
       disablePointerDismissal

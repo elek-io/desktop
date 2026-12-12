@@ -353,9 +353,9 @@ export function useAddAssets({
   };
 
   // Placed a render after the refusals are said, as every focus a form moves
-  // is: the line above the button appears with them, which takes the button
-  // that was pressed off the screen, and the picker's dialog answers a focus
-  // lost inside it by taking it to the dialog itself.
+  // is, so the Slug takes the focus once it is drawn as refused: marked
+  // invalid and described by its refusal, which a screen reader reads out with
+  // the focus.
   useEffect(() => {
     if (refusedSlugAt === null) {
       return;
