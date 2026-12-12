@@ -2,7 +2,7 @@
 '@elek-io/desktop': minor
 ---
 
-Downloads and updates of elek.io Desktop now come from elek.io's own server in Germany, `https://download.elek.io/desktop`, and from nowhere else. Your address goes to no provider outside the EU, the server keeps nothing that says who downloaded or who asked for an update, and an outage at GitHub stops neither.
+Every download of elek.io Desktop and every update it installs now comes from elek.io's own server in Germany, `https://download.elek.io/desktop`. Your address goes to no provider outside the EU, the server keeps nothing that says who downloaded or who asked for an update, and an outage at GitHub stops neither.
 
 What that changes for you:
 

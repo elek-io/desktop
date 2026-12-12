@@ -8,7 +8,7 @@ Changes that should end up in a release need a changeset. Run `pnpm changeset` a
 
 ## Where a release is served from
 
-elek.io Desktop's installers and its update feed come from elek.io's own server in Germany, `https://download.elek.io/desktop`, and from nowhere else. No outage at GitHub stops a download or an update, and no address of a person reaches a provider outside the EU.
+Every file a release offers comes from elek.io's own server in Germany, `https://download.elek.io/desktop`, and so does the update feed. No outage at GitHub stops a download or an update of a file a release offers, and no address of a person reaches a provider outside the EU.
 
 | Address                                            | Holds                                                                             | Written by                                                               |
 | -------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -45,9 +45,18 @@ The [publish workflow](../.github/workflows/publish-release.yml) runs on the `re
 
 A pre-release fires `prereleased` rather than `released` ([release events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)), so it reaches no installed app and no download button. Its files sit in their version folder, which nothing links, and one tester gets them from the pre-release itself.
 
-Only `main` and the release tags can use the `download` environment that holds the upload key, so no branch and no fork writes to the server. A `v*` tag is therefore the repository owner's to create.
-
 Both scripts read the server, the bucket and the key from the environment, so the repository owner can run either by hand with the key when a workflow run has to be repeated.
+
+### What the repository owner sets for a release
+
+Both jobs that write to the download server take their key from one GitHub environment, `download`, and nothing else of this repository holds it:
+
+| Where                                            | What                                                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| The `download` environment's deployment branches | `main` and the release tags, and nothing else, so no branch and no fork reaches the key                      |
+| Its secrets                                      | `ELEK_IO_DOWNLOAD_ACCESS_KEY` and `ELEK_IO_DOWNLOAD_SECRET_KEY`, the upload key of the bucket                |
+| Its variables                                    | `ELEK_IO_DOWNLOAD_URL`, `ELEK_IO_DOWNLOAD_BUCKET`, `ELEK_IO_DOWNLOAD_ENDPOINT` and `ELEK_IO_DOWNLOAD_REGION` |
+| Who may create a `v*` tag                        | The repository owner alone, because the workflow of a tag runs with that environment                         |
 
 Pre-creating one draft up front solves an earlier problem. The platform runners used to create the release themselves, and running concurrently each one raced to create a draft, so a single version produced several, all of them empty, because electron-builder does not write release notes and changesets only creates releases when publishing to npm, which this app never does.
 
