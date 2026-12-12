@@ -21,6 +21,7 @@ import {
 } from '@renderer/components/ui/dialog';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
+import { assetFileName } from '@renderer/lib/assetFile';
 import { NOTHING_SYNCED, syncRefusalSentence } from '@renderer/lib/sync';
 import {
   type SyncConflict,
@@ -30,6 +31,7 @@ import { queryOptions } from '@renderer/queries';
 
 import {
   flattenFieldDefinitions,
+  type Asset,
   type Collection,
   type Component,
   type FieldDefinition,
@@ -165,7 +167,7 @@ function WhatCoreNamed({ conflict }: { conflict: SyncConflict }): ReactElement {
       );
     case 'missing_components':
       return (
-        <RefusedSettingsList
+        <RefusedObjectList
           rows={conflict.fields.map((field) => ({
             objectType: field.objectType,
             id: field.id,
@@ -175,7 +177,7 @@ function WhatCoreNamed({ conflict }: { conflict: SyncConflict }): ReactElement {
       );
     case 'component_rings':
       return (
-        <RefusedSettingsList
+        <RefusedObjectList
           rows={conflict.rings.flatMap((ring) =>
             ring.map((id) => ({
               objectType: 'component' as const,
@@ -187,7 +189,7 @@ function WhatCoreNamed({ conflict }: { conflict: SyncConflict }): ReactElement {
       );
     case 'shared_slugs':
       return (
-        <RefusedSettingsList
+        <RefusedObjectList
           rows={conflict.groups.flatMap((group) =>
             group.ids.map((id) => ({
               objectType: group.objectType,
@@ -557,9 +559,85 @@ function RefusedEntryList({ rows }: { rows: EntryRow[] }): ReactElement {
   );
 }
 
-/** One row of the Collections and Components a refusal named. */
-interface SettingsRow {
-  objectType: 'collection' | 'component';
+/** What a row reads as while the read its name needs is still running. */
+function whileReading(objectType: ObjectRow['objectType']): ReactNode {
+  switch (objectType) {
+    case 'collection':
+      return <Trans>Reading this Collection</Trans>;
+    case 'component':
+      return <Trans>Reading this Component</Trans>;
+    case 'asset':
+      return <Trans>Reading this Asset</Trans>;
+  }
+}
+
+/** What a row reads as where that read did not come back. */
+function withoutARead(objectType: ObjectRow['objectType']): ReactNode {
+  switch (objectType) {
+    case 'collection':
+      return <Trans>A Collection that can't be read</Trans>;
+    case 'component':
+      return <Trans>A Component that can't be read</Trans>;
+    case 'asset':
+      return <Trans>An Asset that can't be read</Trans>;
+  }
+}
+
+/**
+ * The one place this object's slug is changed, as the link the row is named by.
+ *
+ * A Collection and a Component open their own settings, an Asset its pane
+ * beside the Assets grid.
+ */
+function ObjectLink({
+  row,
+  projectId,
+  name,
+}: {
+  row: ObjectRow;
+  projectId: string;
+  name: string;
+}): ReactElement {
+  const className =
+    'truncate underline decoration-link-underline decoration-2 underline-offset-2';
+
+  switch (row.objectType) {
+    case 'collection':
+      return (
+        <Link
+          to="/projects/$projectId/collections/$collectionId/update"
+          params={{ projectId, collectionId: row.id }}
+          className={className}
+        >
+          {name}
+        </Link>
+      );
+    case 'component':
+      return (
+        <Link
+          to="/projects/$projectId/components/$componentId"
+          params={{ projectId, componentId: row.id }}
+          className={className}
+        >
+          {name}
+        </Link>
+      );
+    case 'asset':
+      return (
+        <Link
+          to="/projects/$projectId/assets/$assetId"
+          params={{ projectId, assetId: row.id }}
+          className={className}
+        >
+          {name}
+        </Link>
+      );
+  }
+}
+
+/** One row of the Collections, Components and Assets a refusal named. */
+interface ObjectRow {
+  objectType: 'collection' | 'component' | 'asset';
   id: string;
   /**
    * What the row says on the right: the slug the rows of a group share, the
@@ -569,21 +647,24 @@ interface SettingsRow {
 }
 
 /**
- * The Collections and Components Core named, each a link into its own settings,
- * with the slug they share or the field the refusal is about beside it.
+ * The Collections, Components and Assets Core named, each a link into the one
+ * place its slug is changed, with the slug they share or the field the refusal
+ * is about beside it.
+ *
+ * A Collection and a Component open their own settings and an Asset opens its
+ * pane, which is where each of them carries its Slug.
  *
  * Read by id for the same reason the Entries are: what a refused sync pulled is
  * already in the Project while the lists in the cache are still the ones the
  * screen behind the dialog read.
  */
-function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
+function RefusedObjectList({ rows }: { rows: ObjectRow[] }): ReactElement {
   const { projectId, translateContent, formatInUserLocale } = useProject();
-  const collectionIds = rows
-    .filter((row) => row.objectType === 'collection')
-    .map((row) => row.id);
-  const componentIds = rows
-    .filter((row) => row.objectType === 'component')
-    .map((row) => row.id);
+  const idsOf = (objectType: ObjectRow['objectType']): string[] =>
+    rows.filter((row) => row.objectType === objectType).map((row) => row.id);
+  const collectionIds = idsOf('collection');
+  const componentIds = idsOf('component');
+  const assetIds = idsOf('asset');
   const collectionQueries = useQueries({
     queries: collectionIds.map((id) => ({
       ...queryOptions.collections.read({ projectId, id }),
@@ -596,23 +677,37 @@ function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
       ...ANSWERED_IN_ITS_ROW,
     })),
   });
+  const assetQueries = useQueries({
+    queries: assetIds.map((id) => ({
+      ...queryOptions.assets.read({ projectId, id }),
+      ...ANSWERED_IN_ITS_ROW,
+    })),
+  });
   useLoggedReadFailures([
     ...collectionQueries.map((query) => query.error),
     ...componentQueries.map((query) => query.error),
+    ...assetQueries.map((query) => query.error),
   ]);
-  const read = (row: SettingsRow): RowRead<Collection | Component> =>
-    rowRead<Collection | Component>(
+  const read = (row: ObjectRow): RowRead<Collection | Component | Asset> =>
+    rowRead<Collection | Component | Asset>(
       row.objectType === 'collection'
         ? collectionQueries[collectionIds.indexOf(row.id)]
-        : componentQueries[componentIds.indexOf(row.id)]
+        : row.objectType === 'component'
+          ? componentQueries[componentIds.indexOf(row.id)]
+          : assetQueries[assetIds.indexOf(row.id)]
     );
   // A Collection is named by its plural, which is what every list of them
-  // shows, and a Component by its one name.
-  const nameOf = (row: SettingsRow): string | undefined => {
+  // shows, a Component by its one name, and an Asset by its file's name, which
+  // is what its own grid shows.
+  const nameOf = (row: ObjectRow): string | undefined => {
     const object = read(row);
 
     if (object.status !== 'read') {
       return undefined;
+    }
+
+    if (object.object.objectType === 'asset') {
+      return assetFileName(object.object);
     }
 
     return object.object.objectType === 'collection'
@@ -633,8 +728,11 @@ function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
         const name = names[index];
         const field =
           row.shared === null || row.shared === 'slug' ? null : row.shared;
+        // An Asset defines no field, so no refusal about one ever names it.
         const fieldDefinition =
-          object === undefined || field === null
+          object === undefined ||
+          object.objectType === 'asset' ||
+          field === null
             ? undefined
             : flattenFieldDefinitions(object.fieldDefinitions).find(
                 (candidate) => candidate.id === field.fieldDefinitionId
@@ -645,37 +743,11 @@ function RefusedSettingsList({ rows }: { rows: SettingsRow[] }): ReactElement {
             key={`${row.objectType}/${row.id}`}
             name={
               state.status === 'pending' ? (
-                <WithoutAName>
-                  {row.objectType === 'collection' ? (
-                    <Trans>Reading this Collection</Trans>
-                  ) : (
-                    <Trans>Reading this Component</Trans>
-                  )}
-                </WithoutAName>
+                <WithoutAName>{whileReading(row.objectType)}</WithoutAName>
               ) : state.status === 'failed' || name === undefined ? (
-                <WithoutAName>
-                  {row.objectType === 'collection' ? (
-                    <Trans>A Collection that can't be read</Trans>
-                  ) : (
-                    <Trans>A Component that can't be read</Trans>
-                  )}
-                </WithoutAName>
-              ) : row.objectType === 'collection' ? (
-                <Link
-                  to="/projects/$projectId/collections/$collectionId/update"
-                  params={{ projectId, collectionId: row.id }}
-                  className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
-                >
-                  {name}
-                </Link>
+                <WithoutAName>{withoutARead(row.objectType)}</WithoutAName>
               ) : (
-                <Link
-                  to="/projects/$projectId/components/$componentId"
-                  params={{ projectId, componentId: row.id }}
-                  className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
-                >
-                  {name}
-                </Link>
+                <ObjectLink row={row} projectId={projectId} name={name} />
               )
             }
             added={

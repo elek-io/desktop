@@ -610,6 +610,10 @@ msgstr "An Asset"
 msgid "An Asset is a file an Entry can point at, such as an image or a PDF. Add the first one to use it in a Collection's fields."
 msgstr "An Asset is a file an Entry can point at, such as an image or a PDF. Add the first one to use it in a Collection's fields."
 
+#: src/renderer/components/sync-dialog.tsx
+msgid "An Asset that can't be read"
+msgstr "An Asset that can't be read"
+
 #: src/renderer/hooks/useEntryRefusals.ts
 msgid "An Asset this field points at no longer exists. Choose another one."
 msgstr "An Asset this field points at no longer exists. Choose another one."
@@ -2712,6 +2716,10 @@ msgstr "Reading the latest changes"
 msgid "Reading these Settings"
 msgstr "Reading these Settings"
 
+#: src/renderer/components/sync-dialog.tsx
+msgid "Reading this Asset"
+msgstr "Reading this Asset"
+
 #: src/renderer/components/history/asset-change.tsx
 #: src/renderer/components/history/entry-change.tsx
 #: src/renderer/components/history/project-change.tsx
@@ -3222,8 +3230,8 @@ msgid "The Collection slug in singular."
 msgstr "The Collection slug in singular."
 
 #: src/renderer/lib/sync.ts
-msgid "The Collections or Components below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again."
-msgstr "The Collections or Components below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again."
+msgid "The Collections, Components or Assets below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again."
+msgstr "The Collections, Components or Assets below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again."
 
 #: src/renderer/lib/sync.ts
 msgid "The Components below hold each other in a ring, so each of them would contain itself. Open one of them and take the Component it holds off its field, then sync again."

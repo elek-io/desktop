@@ -33,7 +33,12 @@ import {
  * Written out rather than taken from Core's whole list, because a shape that
  * named another kind would be a shape this reader does not know.
  */
-const keptUniqueSchema = z.enum(['collection', 'component', 'destination']);
+const keptUniqueSchema = z.enum([
+  'collection',
+  'component',
+  'asset',
+  'destination',
+]);
 const definingObjectSchema = z.enum(['collection', 'component']);
 
 /**
@@ -185,9 +190,9 @@ export interface MissingComponentField {
   fieldDefinitionId: string;
 }
 
-/** One group of Collections or Components that ended up under one slug. */
+/** One group of Collections, Components or Assets that ended up under one slug. */
 export interface SharedSlugGroup {
-  objectType: 'collection' | 'component';
+  objectType: 'collection' | 'component' | 'asset';
   ids: string[];
 }
 
@@ -198,8 +203,8 @@ export interface SharedSlugGroup {
  * One value per kind Core's scan raises, so the sentence `lib/sync.ts` picks
  * and the list `SyncDialog` shows cannot disagree about which refusal this is.
  * Two of Core's eight kinds are told apart by the objects they name rather than
- * by their shape: a slug two Collections or two Components share is the
- * editor's to fix, where a name two websites share is not.
+ * by their shape: a slug two Collections, two Components or two Assets share is
+ * the editor's to fix, where a name two websites share is not.
  */
 export type SyncConflict =
   | { kind: 'unreadable'; objects: ObjectType[] }
@@ -377,8 +382,8 @@ export function componentRingsOf(error: unknown): string[][] {
 }
 
 /**
- * The groups of Collections or Components that ended up under one slug, or an
- * empty list where the refusal is about something else.
+ * The groups of Collections, Components or Assets that ended up under one slug,
+ * or an empty list where the refusal is about something else.
  *
  * One refusal can hold both a slug two Collections share and a name two
  * websites share, because Core looks for them in one pass, and the two are a

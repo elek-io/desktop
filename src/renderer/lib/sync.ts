@@ -192,7 +192,7 @@ export const SYNC_CONFLICTS: SyncConflictSentences = {
   unique_values: msg`The Entries below hold one Value in a field that has to differ in each, because they were changed here and on another computer. Open each and change all but one, then sync again.`,
   missing_components: msg`Each field below points at a Component that is no longer in this Project, because it was deleted here or on another computer. Open each and take that Component off the field, then sync again.`,
   component_rings: msg`The Components below hold each other in a ring, so each of them would contain itself. Open one of them and take the Component it holds off its field, then sync again.`,
-  shared_slugs: msg`The Collections or Components below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.`,
+  shared_slugs: msg`The Collections, Components or Assets below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.`,
   shared_names: msg`The websites below ended up under one name, because each was added here and on another computer. Ask whoever set up this Project.`,
 };
 
