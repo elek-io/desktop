@@ -367,6 +367,28 @@ test.describe('The message catalog', () => {
     ).toHaveLength(4);
   });
 
+  test('a reference chip without a label takes its word from the catalog', async () => {
+    // A Milkdown node renders outside React, so each of the two reference
+    // plugins reads the kind it points at through `i18n._` rather than through
+    // a macro in a component. The catalog is what says it does: the message
+    // carries the plugin as one of its sources. The German of one of them is
+    // the same word, so nothing in the app can read that one wrong.
+    const english = await readFile(catalogPath, 'utf8');
+    const blocks = english.split('\n\n');
+
+    for (const [word, plugin] of [
+      ['Entry', 'entry-reference.ts'],
+      ['Asset', 'asset-reference.ts'],
+    ]) {
+      const block = blocks.find((candidate) =>
+        candidate.includes(`msgid "${word}"\n`)
+      );
+
+      expect(block, word).toBeDefined();
+      expect(block, word).toContain(`markdown/plugins/${plugin}`);
+    }
+  });
+
   test('the German closes a relative clause one of those variants opens', async () => {
     // The German for a Contract is "das, was eine Website braucht", which
     // opens a relative clause, and German closes one with a comma before the
