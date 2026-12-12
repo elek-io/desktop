@@ -577,8 +577,6 @@ function FeedbackForm({ onSent }: { onSent: () => void }): ReactElement {
  * Which of the two forms the dialog opens on. Both entry points want the bug
  * report, the header's as much as the error screen's.
  */
-// Which form is open, which nobody reads as words.
-// eslint-disable-next-line lingui/no-unlocalized-strings
 const OPENS_ON: ReportMode = 'bug';
 
 export interface ReportDialogProps {

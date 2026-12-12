@@ -411,7 +411,7 @@ export default [
           allowConstantExport: true,
           // TanStack Router's route factories wrap the route component
           // and handle HMR for it themselves
-          extraHOCs: ['createFileRoute', 'createRootRouteWithContext'],
+          extraHOCs: ['createFileRoute', 'createRootRoute'],
         },
       ],
       // React 19 optimizations
