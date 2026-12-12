@@ -1,7 +1,7 @@
 import { translatableDefault } from '@renderer/lib/utils';
 import type { ValueMark } from '@renderer/lib/valueMarks';
 
-import type { SupportedLanguage } from '@elek-io/core';
+import type { FieldDefinition, SupportedLanguage } from '@elek-io/core';
 
 import type { ValueStateAt } from './module';
 
@@ -25,12 +25,24 @@ export function contentInLanguage(
   return (content as Record<string, unknown>)[language];
 }
 
-/** A per-language record holding the same default in every language. */
-export function translatableContent(
-  defaultValue: unknown,
+/**
+ * What a new Entry starts with: the same default in every language of the
+ * Project, as a per-language record.
+ *
+ * The default is the field definition's own `defaultValue`, which is why the
+ * definition comes in rather than the value. A type that offers no Default
+ * Value holds a list of references, which starts empty, so the empty list
+ * stands where the definition carries none.
+ */
+export function defaultInEveryLanguage(
+  fieldDefinition: FieldDefinition,
   supportedLanguages: SupportedLanguage[]
 ): Record<SupportedLanguage, unknown> {
-  return translatableDefault({ supportedLanguages, defaultValue });
+  return translatableDefault({
+    supportedLanguages,
+    defaultValue:
+      'defaultValue' in fieldDefinition ? fieldDefinition.defaultValue : [],
+  });
 }
 
 /**

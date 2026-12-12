@@ -8,7 +8,7 @@ import {
   emptyPreview,
   storedText,
   textTitle,
-  translatableContent,
+  defaultInEveryLanguage,
 } from '@renderer/components/fields/value-contracts';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
 
@@ -39,8 +39,7 @@ export const slugField: FieldTypeModule<'slug'> = {
       {...controlProps}
     />
   ),
-  defaultContent: (fieldDefinition, supportedLanguages) =>
-    translatableContent(fieldDefinition.defaultValue, supportedLanguages),
+  defaultContent: defaultInEveryLanguage,
   previewContent: emptyPreview,
   isEmpty: holdsNothing,
   readsAsWords: true,

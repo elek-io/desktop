@@ -6,7 +6,7 @@ import {
   emptyPreview,
   storedText,
   textTitle,
-  translatableContent,
+  defaultInEveryLanguage,
 } from '@renderer/components/fields/value-contracts';
 import { DefaultValueField } from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
@@ -31,8 +31,7 @@ export const urlField: FieldTypeModule<'url'> = {
       {...controlProps}
     />
   ),
-  defaultContent: (fieldDefinition, supportedLanguages) =>
-    translatableContent(fieldDefinition.defaultValue, supportedLanguages),
+  defaultContent: defaultInEveryLanguage,
   previewContent: emptyPreview,
   isEmpty: holdsNothing,
   readsAsWords: true,
