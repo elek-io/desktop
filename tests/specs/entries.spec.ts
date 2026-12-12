@@ -4622,7 +4622,9 @@ test.describe('Deleting an Entry', () => {
       })
     ).toMatchObject({ id: target.id });
 
-    // The row's link opens the Entry to take the reference out of.
+    // The row's link opens the Entry to take the reference out of, and the
+    // refusal is gone once it does, rather than standing over the Entry the
+    // editor went to fix.
     await refusal
       .getByRole('link', { name: 'Opening hours, in short' })
       .click();
@@ -4631,6 +4633,10 @@ test.describe('Deleting an Entry', () => {
         url.hash ===
         `#/projects/${project.id}/collections/${collection.id}/${referrer.id}/update`
     );
+    await expect(refusal).toBeHidden();
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Opening hours, in short' })
+    ).toBeVisible();
   });
 
   test('says which Entry of a refused delete cannot be read, and names the rest', async ({

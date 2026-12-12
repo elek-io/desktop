@@ -269,6 +269,8 @@ A delete that went through is the one way out of the pane the screen takes on pu
 
 **The two dialogs of every delete are one component**, [`DeleteDialog`](/src/renderer/components/delete-dialog.tsx): the confirm that asks first and the refusal that takes its place. An Entry, an Asset, a Collection and a Component each pass their own question, the one sentence on what goes and who it reaches, the words of the red button and the refusal they word with `describeCoreError`, and the Entry passes the list besides. What is refused stays with the caller, since the sentence belongs to the type Core refused with. The Project's own Remove is not one of these: it stands at the end of its Settings and says what cannot be brought back.
 
+**Following a row's link takes the refusal off screen.** The router draws the next Entry with this same screen rather than a new one, so the dialog would otherwise stand over the Entry the editor went to take the link out of. The refusal holds which Entry it is about and is open only while that Entry is the open one, which is also what keeps a dialog whose words are still drawn from emptying itself while it closes.
+
 A delete that went through is the one way out of the screen the Entry takes on purpose: it navigates to its Collection with `ignoreBlocker`, so the question before unsaved changes are lost does not ask about an Entry that is gone, and the list of Entries then takes the focus back to the row that stands where the deleted one stood, see [keeping focus after a row is removed](./renderer/forms.md#keeping-focus-after-a-row-is-removed).
 
 ### Example: a Value, a reference or an Asset type an Entry cannot be saved with

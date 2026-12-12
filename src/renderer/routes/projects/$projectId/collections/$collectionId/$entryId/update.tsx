@@ -262,11 +262,16 @@ function UpdateEntryPage(): ReactElement {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isDeleteErrorDialogOpen, setIsDeleteErrorDialogOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<unknown>(null);
+  // Which Entry the refusal is about, so following a row's link takes it off
+  // screen: the router draws the next Entry with this screen rather than a new
+  // one, and the editor went there to take that link out.
+  const [refusedEntry, setRefusedEntry] = useState<string | null>(null);
   const { mutateAsync: deleteEntry, handleError: handleDeleteError } =
     useAppMutation(queryOptions.entries.delete, {
       handled: {
         Conflict: (error) => {
           setDeleteError(error);
+          setRefusedEntry(entryId);
           setIsDeleteErrorDialogOpen(true);
         },
       },
@@ -448,7 +453,7 @@ function UpdateEntryPage(): ReactElement {
         confirm={t`Delete ${entryName}`}
         onConfirm={() => void onDelete()}
         refusal={{
-          open: isDeleteErrorDialogOpen,
+          open: isDeleteErrorDialogOpen && refusedEntry === entryId,
           onOpenChange: setIsDeleteErrorDialogOpen,
           title: t`Could not delete this Entry`,
           says: describeCoreError(
