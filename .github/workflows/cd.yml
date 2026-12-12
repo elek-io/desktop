@@ -7,11 +7,12 @@ on:
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 # Read-only by default, and every job that writes says so itself. prepare-release
-# creates the draft and upload puts the checked files into it, and neither
-# installs a dependency. changesets needs contents:write as well, to push the
+# creates the draft, and upload puts the checked files into it and onto the
+# download server. Neither installs a dependency, and upload checks out the
+# release scripts alone. changesets needs contents:write as well, to push the
 # release pull request's commit. The build jobs run every dependency's code and
-# keep the read-only token, so nothing a dependency does can put a file into a
-# release.
+# keep the read-only token and no environment, so nothing a dependency does can
+# put a file into a release or reach the upload key.
 permissions:
   contents: read
 
@@ -69,8 +70,8 @@ jobs:
     outputs:
       # false when this version is already released, so the platform builds are skipped
       should_release: ${{ steps.draft.outputs.should_release }}
-      # The draft the upload job puts the checked files into, so that job needs
-      # no checkout and no dependency
+      # The draft the upload job puts the checked files into, and the version
+      # it writes them under on the download server
       tag: ${{ steps.draft.outputs.tag }}
     steps:
       - name: Check out code

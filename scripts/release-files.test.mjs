@@ -40,10 +40,16 @@ sha512: aaa
 releaseDate: '2026-12-12T10:00:00.000Z'
 `;
 
-test('a release offers the installers, the blockmap and both feeds', () => {
-  assert.deepEqual(releaseFiles, [...installerFiles, ...feedFiles]);
+test('a release offers one file per system a chooser can install, the blockmap and both feeds', () => {
+  assert.deepEqual(installerFiles, [
+    'elek-io-desktop-setup.exe',
+    'elek-io-desktop-setup.exe.blockmap',
+    'elek-io-desktop.deb',
+    'elek-io-desktop.rpm',
+    'elek-io-desktop.pacman',
+  ]);
   assert.deepEqual(feedFiles, ['latest.yml', 'latest-linux.yml']);
-  assert.ok(releaseFiles.includes('elek-io-desktop-setup.exe.blockmap'));
+  assert.deepEqual(releaseFiles, [...installerFiles, ...feedFiles]);
 });
 
 test('a file of a version lives under its version', () => {
