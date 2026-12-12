@@ -2,6 +2,12 @@ import { parseIpcError } from '@root/src/shared/ipcError';
 import { z } from 'zod';
 
 import {
+  componentPathSegmentSchema,
+  itemsOf,
+  type EntryFieldReference,
+} from '@renderer/lib/refusalCauses';
+
+import {
   objectTypeSchema,
   type DanglingReference,
   type ObjectType,
@@ -70,16 +76,6 @@ const unreadableObjectSchema = z.strictObject({
   Record<string, z.ZodType>);
 
 /**
- * One hop from an Entry's own field down into a Component item, which a
- * reference nested inside a dynamic field carries one of per level.
- */
-const componentPathSegmentSchema = z.strictObject({
-  fieldSlug: z.string(),
-  itemId: z.string(),
-  componentId: z.string(),
-} satisfies Record<keyof ReferenceComponentPathSegment, z.ZodType>);
-
-/**
  * One reference of the integrated tree whose target is gone.
  *
  * Typed against Core's own `DanglingReference` the same way, and read in full
@@ -143,26 +139,6 @@ const sharedKeyGroupSchema = z.strictObject({
   ids: z.array(z.string()),
 });
 
-/**
- * One reference a sync would have integrated whose target is gone.
- *
- * Deliberately narrower than Core's `DanglingReference`, which also carries
- * which carrier held the id, every hop of the chain down to the field and what
- * the missing target was. The dialog names the Entry to open and the field
- * inside it, so it reads those and the one hop that says where the field is
- * defined.
- */
-export interface SyncConflictReference {
-  collectionId: string;
-  entryId: string;
-  fieldSlug: string;
-  /**
-   * The Component whose own field definitions hold the field, or `null` where
-   * the field is one of the Collection's own.
-   */
-  componentId: string | null;
-}
-
 /** One Collection that holds one Entry only, and the Entries it ended up with. */
 export interface CrowdedSingleEntry {
   collectionId: string;
@@ -208,7 +184,7 @@ export interface SharedSlugGroup {
  */
 export type SyncConflict =
   | { kind: 'unreadable'; objects: ObjectType[] }
-  | { kind: 'dangling_references'; references: SyncConflictReference[] }
+  | { kind: 'dangling_references'; references: EntryFieldReference[] }
   | { kind: 'mapping_rows'; websiteIds: string[] }
   | { kind: 'crowded_single_entries'; collections: CrowdedSingleEntry[] }
   | { kind: 'unique_values'; collisions: SyncUniqueValueCollision[] }
@@ -216,21 +192,6 @@ export type SyncConflict =
   | { kind: 'component_rings'; rings: string[][] }
   | { kind: 'shared_slugs'; groups: SharedSlugGroup[] }
   | { kind: 'shared_names'; websiteIds: string[] };
-
-/**
- * Every element of the cause, parsed against one shape, or an empty list.
- *
- * Strict, so an array of another kind's items answers nothing at all rather
- * than the elements that happen to fit: a refusal carries one kind, and a kind
- * nothing here matches is answered by the sentence that holds whatever stopped
- * the sync.
- */
-function itemsOf<T extends z.ZodType>(error: unknown, schema: T): z.infer<T>[] {
-  const { cause } = parseIpcError(error);
-  const parsed = z.array(schema).min(1).safeParse(cause);
-
-  return parsed.success ? parsed.data : [];
-}
 
 /**
  * The kinds of file the sync would have integrated that Core cannot read, or an
@@ -271,8 +232,8 @@ function innermostComponentId(
  */
 export function syncConflictReferencesOf(
   error: unknown
-): SyncConflictReference[] {
-  const references: SyncConflictReference[] = [];
+): EntryFieldReference[] {
+  const references: EntryFieldReference[] = [];
   const seen = new Set<string>();
 
   for (const found of itemsOf(error, danglingReferenceSchema)) {
