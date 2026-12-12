@@ -1399,10 +1399,12 @@ subtly wrong and Core validates tightly:
   declares a plain, non-nullable string, such as a field definition's slug or a
   select option's value, pass `transform={rawTextFromInput}`.
 - **`TextareaControl`** is the same contract over several lines.
-- **`SwitchControl`** binds a `Switch` to a boolean. It is on where the Value is
-  `true` and off everywhere else, rather than passing the Value through: a form
-  filled from its query holds `undefined` there on its first render, which the
-  switch reads as having no state to follow at all. It would then keep drawing
+- **`SwitchControl`** binds a `Switch` to a boolean, and **`CheckboxControl`**
+  a `Checkbox` to one. Both take the same contract, `booleanControlOf`: on
+  where the Value is `true` and off everywhere else, rather than passing the
+  Value through, and no change while the form's own save runs. A form filled
+  from its query holds `undefined` there on its first render, which either
+  control reads as having no state to follow at all. It would then keep drawing
   the state it started in and ignore every later Value, so a stored `true`
   would read as off, announce itself off, and take a first click that changes
   nothing.

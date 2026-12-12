@@ -108,83 +108,87 @@ export function TextareaControl<TFieldValues extends FieldValues>({
   );
 }
 
-export interface SwitchControlProps<
-  TFieldValues extends FieldValues,
-> extends React.ComponentProps<typeof Switch> {
+/**
+ * What a switch and a checkbox are handed on top of the control's own props.
+ *
+ * Both are bound to one boolean Value and both answer a form that is saving
+ * the same way, so the two take one contract.
+ */
+interface BooleanControlProps<TFieldValues extends FieldValues> {
   field: ControllerRenderProps<TFieldValues>;
   /** Set while the form's own save runs, see `FieldControlProps`. */
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
 }
 
 /**
- * A switch bound to one boolean Value. It owns the one contract a switch has:
- * it is on where the Value is `true` and off everywhere else.
+ * What a switch and a checkbox pass their primitive: on where the Value is
+ * `true` and off everywhere else, and no change while the form saves.
  *
- * Reading the Value as it is would hand the switch `undefined` on the first
- * draw of a form whose Value has not arrived yet, which the switch takes as
- * having no state of its own to follow. It would then keep drawing the state
- * it started in and ignore the Value for good, so a stored `true` would read
- * as off, be announced off, and take a first click that changes nothing.
+ * Reading the Value as it is would hand the control `undefined` on the first
+ * draw of a form whose Value has not arrived yet, which it takes as having no
+ * state of its own to follow. It would then keep drawing the state it started
+ * in and ignore the Value for good, so a stored `true` would read as off, be
+ * announced off, and take a first click that changes nothing.
  *
- * A switch is no input, so it refuses the change itself while the form's own
+ * Neither is an input, so each refuses the change itself while the form's own
  * save runs rather than carrying `readonly`, which keeps its focus and its
- * look, see
- * contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
+ * look, see contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
  */
+function booleanControlOf<TFieldValues extends FieldValues>({
+  field,
+  readOnly,
+}: BooleanControlProps<TFieldValues>): {
+  checked: boolean;
+  'aria-readonly': true | undefined;
+  onCheckedChange: (checked: boolean) => void;
+} {
+  return {
+    checked: field.value === true,
+    'aria-readonly': readOnly === true ? true : undefined,
+    onCheckedChange: (checked) => {
+      if (readOnly === true) {
+        return;
+      }
+      field.onChange(checked);
+    },
+  };
+}
+
+export interface SwitchControlProps<TFieldValues extends FieldValues>
+  extends
+    Omit<React.ComponentProps<typeof Switch>, 'readOnly'>,
+    BooleanControlProps<TFieldValues> {}
+
+/** A switch bound to one boolean Value, see `booleanControlOf`. */
 export function SwitchControl<TFieldValues extends FieldValues>({
   field,
-  readOnly = false,
+  readOnly,
   ...props
 }: SwitchControlProps<TFieldValues>): React.ReactElement {
   return (
-    <Switch
-      {...field}
-      checked={field.value === true}
-      aria-readonly={readOnly || undefined}
-      onCheckedChange={(checked) => {
-        if (readOnly) {
-          return;
-        }
-        field.onChange(checked);
-      }}
-      {...props}
-    />
+    <Switch {...field} {...booleanControlOf({ field, readOnly })} {...props} />
   );
 }
 
-export interface CheckboxControlProps<
-  TFieldValues extends FieldValues,
-> extends React.ComponentProps<typeof Checkbox> {
-  field: ControllerRenderProps<TFieldValues>;
-  /** Set while the form's own save runs, see `FieldControlProps`. */
-  readOnly?: boolean;
-}
+export interface CheckboxControlProps<TFieldValues extends FieldValues>
+  extends
+    Omit<React.ComponentProps<typeof Checkbox>, 'readOnly'>,
+    BooleanControlProps<TFieldValues> {}
 
 /**
  * A checkbox bound to one boolean Value, which is how ci draws a field
- * definition's Required and Unique.
- *
- * It carries the same contract as the switch: checked where the Value is
- * `true` and unchecked everywhere else, so a Value that has not arrived yet
- * cannot leave the box drawing a state of its own, and it refuses the change
- * itself while the form saves, see `SwitchControl`.
+ * definition's Required and Unique. It carries the switch's contract, see
+ * `booleanControlOf`.
  */
 export function CheckboxControl<TFieldValues extends FieldValues>({
   field,
-  readOnly = false,
+  readOnly,
   ...props
 }: CheckboxControlProps<TFieldValues>): React.ReactElement {
   return (
     <Checkbox
       {...field}
-      checked={field.value === true}
-      aria-readonly={readOnly || undefined}
-      onCheckedChange={(checked) => {
-        if (readOnly) {
-          return;
-        }
-        field.onChange(checked);
-      }}
+      {...booleanControlOf({ field, readOnly })}
       {...props}
     />
   );
