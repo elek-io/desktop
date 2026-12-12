@@ -301,7 +301,7 @@ test.describe('A form while its own save runs', () => {
       for (let round = 0; round < 60; round++) {
         const hog: number[][] = [];
         for (let piece = 0; piece < 40; piece++) {
-          hog.push(new Array<number>(200000).fill(round));
+          hog.push(Array.from({ length: 200000 }, () => round));
         }
         pieces += hog.length;
       }

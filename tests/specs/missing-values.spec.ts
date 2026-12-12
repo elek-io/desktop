@@ -301,8 +301,8 @@ test.describe('A Value that holds nothing', () => {
     expect(
       [...types.map((type) => type.fieldType), fieldTypeSchema.enum.dynamic]
         .slice()
-        .sort()
-    ).toEqual(Object.values(fieldTypeSchema.enum).slice().sort());
+        .toSorted()
+    ).toEqual(Object.values(fieldTypeSchema.enum).toSorted());
 
     for (const type of types) {
       for (const content of type.nothing) {

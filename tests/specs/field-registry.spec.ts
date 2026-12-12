@@ -116,7 +116,7 @@ test.describe('The field registry', () => {
       // One per shape: the member on line 7, the optional chain on 10, the
       // computed key on 13, the destructured name on 17 and the switch on 20.
       expect(
-        flagged.map((message) => message.line).sort((a, b) => a - b)
+        flagged.map((message) => message.line).toSorted((a, b) => a - b)
       ).toEqual([7, 10, 13, 17, 20]);
       expect(flagged[0]?.message).toContain("field type's own folder");
 
@@ -167,7 +167,7 @@ test.describe('The field registry', () => {
       // One per shape: the string on line 6, the translated one on 7 and the
       // value on 8.
       expect(
-        flagged.map((message) => message.line).sort((a, b) => a - b)
+        flagged.map((message) => message.line).toSorted((a, b) => a - b)
       ).toEqual([6, 7, 8]);
       expect(flagged[0]?.message).toContain('placeholder text');
 
@@ -218,7 +218,7 @@ test.describe('The field registry', () => {
       // The raw hook's import on line 2, and the reset inside the effect on
       // line 7.
       expect(
-        flagged.map((message) => message.line).sort((a, b) => a - b)
+        flagged.map((message) => message.line).toSorted((a, b) => a - b)
       ).toEqual([2, 7]);
     } finally {
       await rm(probe);

@@ -142,7 +142,7 @@ export function MarkdownDefinitionEditor<
       set('features', {
         ...features,
         headings: allowed
-          ? [...features.headings, depth].sort((one, other) => one - other)
+          ? [...features.headings, depth].toSorted((one, other) => one - other)
           : features.headings.filter((enabled) => enabled !== depth),
       });
       return;

@@ -59,7 +59,7 @@ export function useFocusAfterDelete({
   useLayoutEffect(() => {
     const drawn = [...elements.current.entries()]
       .filter(([, element]) => element.isConnected)
-      .sort(([, one], [, other]) =>
+      .toSorted(([, one], [, other]) =>
         (one.compareDocumentPosition(other) &
           Node.DOCUMENT_POSITION_FOLLOWING) ===
         0

@@ -167,9 +167,11 @@ test.describe('The message catalog', () => {
       // through on a native element, and the placeholder by the rule against
       // placeholder text as well, see
       // contributing/renderer/forms.md#placeholder-text.
-      expect(flagged.map((message) => message.line).sort()).toEqual([
-        3, 3, 5, 5, 6, 7, 7, 8, 9,
-      ]);
+      expect(
+        flagged
+          .map((message) => message.line)
+          .toSorted((one, other) => one - other)
+      ).toEqual([3, 3, 5, 5, 6, 7, 7, 8, 9]);
     } finally {
       await rm(probe);
     }
@@ -235,7 +237,7 @@ test.describe('The message catalog', () => {
 
     // Every id the code uses is in the compiled catalog, filled from English,
     // rather than left out for the runtime to answer with the id.
-    expect(Object.keys(fallenBack).sort()).toEqual(ids.sort());
+    expect(Object.keys(fallenBack).toSorted()).toEqual(ids.toSorted());
 
     const { source: compiled } = createCompiledCatalog(
       'xx',

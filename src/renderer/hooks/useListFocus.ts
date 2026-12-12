@@ -101,7 +101,7 @@ export function useListFocus(): ListFocus {
     const mounted = (): HTMLElement[] =>
       [...rows.current]
         .filter((element) => element.isConnected)
-        .sort((one, other) =>
+        .toSorted((one, other) =>
           (one.compareDocumentPosition(other) &
             Node.DOCUMENT_POSITION_FOLLOWING) ===
           0

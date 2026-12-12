@@ -254,7 +254,7 @@ test.describe("A Project's sidebar", () => {
     // order ci draws.
     const rows = await navigationRows(mainWindow);
     expect(rows.slice(0, 3)).toEqual(['Dashboard', 'Assets', 'Components']);
-    expect(rows.slice(3, -3).sort()).toEqual(['Articles', 'Events']);
+    expect(rows.slice(3, -3).toSorted()).toEqual(['Articles', 'Events']);
     expect(rows.slice(-3)).toEqual(['History', 'Releases', 'Settings']);
 
     // One label, and it heads the Collections. Nothing heads the Project's own

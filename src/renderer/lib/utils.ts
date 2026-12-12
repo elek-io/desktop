@@ -249,7 +249,8 @@ export function fieldWidth(
  * Generates a translatable default object with all supported languages set to the given default value
  * e.g. { en: null, de: null, fr: null }
  *
- * @note This is used to initialize forms with the default value for every supported language
+ * A form is initialized with it, so every supported language opens on the
+ * given default value.
  */
 export function translatableDefault<T = null | string | number | boolean | []>({
   supportedLanguages,

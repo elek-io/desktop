@@ -30,7 +30,7 @@ export function restrictedHeadingInputRule(
   allowedDepths: readonly MarkdownHeadingDepth[]
 ): ReturnType<typeof $inputRule> {
   const pattern = [...allowedDepths]
-    .sort((a, b) => b - a)
+    .toSorted((a, b) => b - a)
     .map((depth) => `#{${String(depth)}}`)
     .join('|');
   const regex = new RegExp(`^(?<hashes>${pattern})\\s$`);

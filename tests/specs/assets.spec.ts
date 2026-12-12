@@ -473,7 +473,7 @@ test.describe('Assets', () => {
       projectId: project.id,
     });
     expect(
-      added.list.map((asset) => `${asset.name}/${asset.slug}`).sort()
+      added.list.map((asset) => `${asset.name}/${asset.slug}`).toSorted()
     ).toEqual(['Showroom at dusk/showroom-night', 'company-logo/company-logo']);
   });
 

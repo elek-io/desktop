@@ -490,12 +490,12 @@ test.describe('Components', () => {
     await stubCoreResolve(electronApp, 'core:components:list', {
       ...listed,
       list: [...listed.list]
-        .sort((one, other) =>
+        .toSorted((one, other) =>
           `${one.name.en ?? ''}|${one.slug}`.localeCompare(
             `${other.name.en ?? ''}|${other.slug}`
           )
         )
-        .reverse(),
+        .toReversed(),
     });
     await navigateToComponents(mainWindow, project.id);
 
