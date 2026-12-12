@@ -656,13 +656,41 @@ export async function createCollectionViaIpc(
 }
 
 /**
+ * The props `collections.update()` takes, read off a Collection, with what one
+ * change makes of them.
+ *
+ * Core refuses a key the call does not name, and a Collection carries four of
+ * those beside the keys the update takes, so a test that changes one thing
+ * about a stored Collection names the rest here rather than sending the whole
+ * object it read.
+ */
+export function collectionUpdateProps(
+  collection: Collection,
+  projectId: string,
+  changes: Partial<Omit<UpdateCollectionProps, 'id' | 'projectId'>> = {}
+): UpdateCollectionProps {
+  return {
+    projectId: projectId,
+    id: collection.id,
+    name: collection.name,
+    slug: collection.slug,
+    description: collection.description,
+    icon: collection.icon,
+    isSingleEntry: collection.isSingleEntry,
+    entryTitleFieldDefinitionId: collection.entryTitleFieldDefinitionId,
+    fieldDefinitions: collection.fieldDefinitions,
+    ...changes,
+  };
+}
+
+/**
  * Update a Collection directly over IPC, bypassing the UI.
  *
  * Use this to arrange a precondition a test depends on but does not itself
  * verify, for example adding a field definition to an existing Collection so a
  * later Entry-update back-fill can be observed. `props` is the full
- * `UpdateCollectionProps`, so pass the Collection plus `projectId` and `id`
- * with the fields adjusted. Returns the updated Collection.
+ * `UpdateCollectionProps`, which `collectionUpdateProps` above builds from the
+ * Collection that was read. Returns the updated Collection.
  */
 export async function updateCollectionViaIpc(
   page: Page,

@@ -39,6 +39,7 @@ import {
   dynamicFieldDefinition,
   emailFieldDefinition,
   ipv4FieldDefinition,
+  collectionUpdateProps,
   markdownFieldDefinition,
   navigateToCollection,
   numberFieldDefinition,
@@ -55,6 +56,7 @@ import {
   urlFieldDefinition,
 } from '../helpers/collection.js';
 import {
+  componentUpdateProps,
   createComponentViaIpc,
   updateComponentViaIpc,
 } from '../helpers/component.js';
@@ -1119,21 +1121,22 @@ test.describe('Entries', () => {
       values: { title: stringValue({ en: 'x' }) },
     });
 
-    // updateCollectionViaIpc takes the full UpdateCollectionProps, so spread the
-    // Collection plus projectId with B appended.
-    await updateCollectionViaIpc(mainWindow, {
-      ...collection,
-      projectId: project.id,
-      fieldDefinitions: [
-        ...collection.fieldDefinitions,
-        textFieldDefinition({
-          slug: 'subtitle',
-          label: { en: 'Subtitle' },
-          isRequired: false,
-          defaultValue: 'Default subtitle',
-        }),
-      ],
-    });
+    // The update takes the keys Core names, which `collectionUpdateProps`
+    // reads off the Collection, with B appended to its fields.
+    await updateCollectionViaIpc(
+      mainWindow,
+      collectionUpdateProps(collection, project.id, {
+        fieldDefinitions: [
+          ...collection.fieldDefinitions,
+          textFieldDefinition({
+            slug: 'subtitle',
+            label: { en: 'Subtitle' },
+            isRequired: false,
+            defaultValue: 'Default subtitle',
+          }),
+        ],
+      })
+    );
 
     await navigateToEntryUpdate(mainWindow, {
       projectId: project.id,
@@ -1310,7 +1313,7 @@ test.describe('Entries', () => {
     await expect(
       picker.getByRole('heading', { name: 'Choose Cover' })
     ).toBeVisible();
-    await picker.getByRole('radio', { name: /showroom/ }).click();
+    await picker.getByRole('radio', { name: /Showroom/ }).click();
     await picker.getByRole('button', { name: 'Choose', exact: true }).click();
     await expect(picker).toBeHidden();
 
@@ -1573,14 +1576,15 @@ test.describe('Entries', () => {
     // The Component's Asset field is narrowed to PNG, which the JPEG the
     // section holds is not. Core keeps the restriction off its schemas, since
     // a reference carries no type, so nothing refuses it until the next save.
-    await updateComponentViaIpc(mainWindow, {
-      ...hero,
-      projectId: project.id,
-      fieldDefinitions: [
-        headlineDefinition,
-        { ...coverDefinition, ofAssetMimeTypes: ['image/png'] },
-      ],
-    });
+    await updateComponentViaIpc(
+      mainWindow,
+      componentUpdateProps(hero, project.id, {
+        fieldDefinitions: [
+          headlineDefinition,
+          { ...coverDefinition, ofAssetMimeTypes: ['image/png'] },
+        ],
+      })
+    );
 
     await navigateToEntryUpdate(mainWindow, {
       projectId: project.id,
@@ -4056,7 +4060,11 @@ test.describe('A language switch of an Entry', () => {
     // editor is opened three ways with a switch and a switch back in each.
     test.slow();
     const ids = await anEntryOfEveryFieldType(mainWindow, testInfo);
-    const read = { ...ids, id: ids.entryId };
+    const read = {
+      projectId: ids.projectId,
+      collectionId: ids.collectionId,
+      id: ids.entryId,
+    };
     const stored = await readEntryViaIpc(mainWindow, read);
     // Watched before the editor opens, so every claim the window makes about
     // what is unsaved is on the record.
@@ -4146,7 +4154,11 @@ test.describe('A language switch of an Entry', () => {
     // Collections, two Components, two Assets and three Entries.
     test.slow();
     const ids = await anEntryOfEveryFieldType(mainWindow, testInfo);
-    const read = { ...ids, id: ids.entryId };
+    const read = {
+      projectId: ids.projectId,
+      collectionId: ids.collectionId,
+      id: ids.entryId,
+    };
     // Read before anything is typed, so the save can be held against every
     // Value the Entry came with.
     const stored = await readEntryViaIpc(mainWindow, read);

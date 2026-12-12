@@ -361,7 +361,7 @@ test.describe('Assets', () => {
     // One row per file, each headed and named by its own file's name, with the
     // file's name without its extension offered as the Name and a slug
     // suggested from it.
-    const rows = pane.getByRole('group');
+    const rows = pane.locator('[data-slot="asset-row"]');
     await expect(rows).toHaveCount(2);
     const logo = pane.getByRole('group', { name: 'company-logo.png' });
     const photo = pane.getByRole('group', { name: 'IMG_4031.jpg' });
@@ -474,7 +474,7 @@ test.describe('Assets', () => {
 
     // The refused row stays, with what was typed into it and the refusal below
     // its own Slug, and that Slug has the focus.
-    const left = assetPane(mainWindow).getByRole('group');
+    const left = assetPane(mainWindow).locator('[data-slot="asset-row"]');
     await expect(left).toHaveCount(1);
     const refused = assetPane(mainWindow).getByRole('group', {
       name: 'showroom.png',

@@ -20,6 +20,7 @@ import {
 } from '../helpers/asset.js';
 import {
   assetFieldDefinition,
+  collectionUpdateProps,
   createCollectionViaIpc,
   dateFieldDefinition,
   deleteCollectionViaIpc,
@@ -35,6 +36,7 @@ import {
 } from '../helpers/collection.js';
 import { contrastRatio, parseColor, toBytes } from '../helpers/color.js';
 import {
+  componentUpdateProps,
   createComponentViaIpc,
   updateComponentViaIpc,
 } from '../helpers/component.js';
@@ -1103,6 +1105,7 @@ test.describe('The History of a Project', () => {
     expect(await fieldsOf(mainWindow)).toEqual([
       { label: 'File', value: 'PNG, 70 Bytes', isChanged: false },
       { label: 'Name', value: 'showroom.png', isChanged: false },
+      { label: 'Slug', value: 'showroom', isChanged: false },
       {
         label: 'Description',
         value: 'The showroom from the street',
@@ -1110,10 +1113,11 @@ test.describe('The History of a Project', () => {
       },
     ]);
 
-    // An Asset somebody renamed and whose file was replaced marks both: the
-    // name word by word, and the file by the type and size that say what it
-    // is, since there is nothing inside a file to compare. Core writes the
-    // name it is given as a file name, which is where the dash comes from.
+    // An Asset somebody renamed and whose file was replaced marks all three:
+    // the name and the slug word by word, and the file by the type and size
+    // that say what it is, since there is nothing inside a file to compare.
+    // Core keeps the name as it was typed, and the slug follows it where a
+    // screen suggests one, which is where the dash comes from.
     await updateAssetViaIpc(mainWindow, {
       projectId: project.id,
       id: asset.id,
@@ -1136,7 +1140,8 @@ test.describe('The History of a Project', () => {
         value: 'PNG, 70 BytesJPG, 630 Bytes',
         isChanged: true,
       },
-      { label: 'Name', value: 'showroom-evening.pngjpg', isChanged: true },
+      { label: 'Name', value: 'showroom evening.pngjpg', isChanged: true },
+      { label: 'Slug', value: 'showroom-evening', isChanged: true },
       {
         label: 'Description',
         value: 'The showroom from the street',
@@ -1146,8 +1151,9 @@ test.describe('The History of a Project', () => {
     expect(await removedWords(mainWindow)).toEqual(['PNG, 70 Bytes', 'png']);
     expect(await addedWords(mainWindow)).toEqual([
       'JPG, 630 Bytes',
-      '-evening',
+      'evening',
       'jpg',
+      '-evening',
     ]);
 
     // One that deleted the Asset shows the state it was last in, and offers no
@@ -1166,7 +1172,8 @@ test.describe('The History of a Project', () => {
     await waitForFields(mainWindow);
     expect(await fieldsOf(mainWindow)).toEqual([
       { label: 'File', value: 'JPG, 630 Bytes', isChanged: false },
-      { label: 'Name', value: 'showroom-evening.jpg', isChanged: false },
+      { label: 'Name', value: 'showroom evening.jpg', isChanged: false },
+      { label: 'Slug', value: 'showroom-evening', isChanged: false },
       {
         label: 'Description',
         value: 'The showroom from the street',
@@ -1328,19 +1335,23 @@ test.describe('The History of a Project', () => {
     // One change that does everything the settings of a Collection can
     // change: its icon, its description, a field's rule, a field's type, a
     // field's label, a field taken out and a field added.
-    await updateCollectionViaIpc(mainWindow, {
-      ...collection,
-      projectId: project.id,
-      icon: 'layers',
-      description: { en: 'News from the showroom in Kassel' },
-      fieldDefinitions: [
-        title,
-        { ...teaser, max: 400 },
-        { ...body, fieldType: 'textarea' },
-        { ...published, label: { en: 'Published' } },
-        toggleFieldDefinition({ slug: 'featured', label: { en: 'Featured' } }),
-      ],
-    });
+    await updateCollectionViaIpc(
+      mainWindow,
+      collectionUpdateProps(collection, project.id, {
+        icon: 'layers',
+        description: { en: 'News from the showroom in Kassel' },
+        fieldDefinitions: [
+          title,
+          { ...teaser, max: 400 },
+          { ...body, fieldType: 'textarea' },
+          { ...published, label: { en: 'Published' } },
+          toggleFieldDefinition({
+            slug: 'featured',
+            label: { en: 'Featured' },
+          }),
+        ],
+      })
+    );
 
     await navigateToChange(
       mainWindow,
@@ -1500,11 +1511,12 @@ test.describe('The History of a Project', () => {
 
     // One change that moves the Entry title to the other field and touches
     // nothing else.
-    await updateCollectionViaIpc(mainWindow, {
-      ...collection,
-      projectId: project.id,
-      entryTitleFieldDefinitionId: name.id,
-    });
+    await updateCollectionViaIpc(
+      mainWindow,
+      collectionUpdateProps(collection, project.id, {
+        entryTitleFieldDefinitionId: name.id,
+      })
+    );
 
     await navigateToChange(
       mainWindow,
@@ -1547,11 +1559,12 @@ test.describe('The History of a Project', () => {
     // One change that renames the field the Collection is titled by and moves
     // the choice nowhere, which is what tells the two ids apart from the two
     // labels: the label the line reads changes on its own.
-    await updateCollectionViaIpc(mainWindow, {
-      ...collection,
-      projectId: project.id,
-      fieldDefinitions: [{ ...title, label: { en: 'Headline' } }],
-    });
+    await updateCollectionViaIpc(
+      mainWindow,
+      collectionUpdateProps(collection, project.id, {
+        fieldDefinitions: [{ ...title, label: { en: 'Headline' } }],
+      })
+    );
 
     await navigateToChange(
       mainWindow,
@@ -1587,12 +1600,13 @@ test.describe('The History of a Project', () => {
       fieldDefinitions: [title],
     });
     // One change that renames the Component and adds a field.
-    const renamed = await updateComponentViaIpc(mainWindow, {
-      ...component,
-      projectId: project.id,
-      name: { en: 'Page teaser' },
-      fieldDefinitions: [title, featured],
-    });
+    const renamed = await updateComponentViaIpc(
+      mainWindow,
+      componentUpdateProps(component, project.id, {
+        name: { en: 'Page teaser' },
+        fieldDefinitions: [title, featured],
+      })
+    );
 
     await navigateToChange(
       mainWindow,
@@ -1635,11 +1649,10 @@ test.describe('The History of a Project', () => {
 
     // And one that only took a field out says that instead, with the field
     // back in the place it stood in.
-    await updateComponentViaIpc(mainWindow, {
-      ...renamed,
-      projectId: project.id,
-      fieldDefinitions: [title],
-    });
+    await updateComponentViaIpc(
+      mainWindow,
+      componentUpdateProps(renamed, project.id, { fieldDefinitions: [title] })
+    );
     await navigateToChange(
       mainWindow,
       project.id,
@@ -1687,15 +1700,16 @@ test.describe('The History of a Project', () => {
     });
     // Inside the group: one field's rule changed, one went and one came,
     // while the group itself and the field beside it are untouched.
-    await updateCollectionViaIpc(mainWindow, {
-      ...collection,
-      projectId: project.id,
-      fieldDefinitions: [
-        title,
-        fieldGroup(groupId, [{ ...street, max: 40 }, zip]),
-        fieldGroup(emptyId, [], 'Contact'),
-      ],
-    });
+    await updateCollectionViaIpc(
+      mainWindow,
+      collectionUpdateProps(collection, project.id, {
+        fieldDefinitions: [
+          title,
+          fieldGroup(groupId, [{ ...street, max: 40 }, zip]),
+          fieldGroup(emptyId, [], 'Contact'),
+        ],
+      })
+    );
 
     await navigateToChange(
       mainWindow,
@@ -1857,12 +1871,13 @@ test.describe('The History of a Project', () => {
     });
     // Only the German description changes, so the change opens on German, and
     // one field changes as well, which is marked in every language.
-    await updateCollectionViaIpc(mainWindow, {
-      ...collection,
-      projectId: project.id,
-      description: { en: 'News', de: 'Neuigkeiten aus Kassel' },
-      fieldDefinitions: [{ ...title, max: 40 }],
-    });
+    await updateCollectionViaIpc(
+      mainWindow,
+      collectionUpdateProps(collection, project.id, {
+        description: { en: 'News', de: 'Neuigkeiten aus Kassel' },
+        fieldDefinitions: [{ ...title, max: 40 }],
+      })
+    );
 
     await navigateToChange(
       mainWindow,
@@ -1935,13 +1950,14 @@ test.describe('The History of a Project', () => {
     });
     // One field in the middle of the list, so the pane can put it at its top
     // rather than running out of content below it.
-    await updateCollectionViaIpc(mainWindow, {
-      ...collection,
-      projectId: project.id,
-      fieldDefinitions: fields.map((field) =>
-        field.id === changed.id ? { ...field, max: 40 } : field
-      ),
-    });
+    await updateCollectionViaIpc(
+      mainWindow,
+      collectionUpdateProps(collection, project.id, {
+        fieldDefinitions: fields.map((field) =>
+          field.id === changed.id ? { ...field, max: 40 } : field
+        ),
+      })
+    );
 
     await navigateToChange(
       mainWindow,
@@ -2102,27 +2118,31 @@ test.describe('The History of a Project', () => {
         isRequired: false,
         max: 200,
       });
-      await updateCollectionViaIpc(mainWindow, {
-        ...collection,
-        projectId: project.id,
-        description: { en: 'Everything the showroom announces, as it happens' },
-        fieldDefinitions: [
-          ...collection.fieldDefinitions,
-          { ...body, fieldType: 'textarea' },
-        ],
-      });
+      await updateCollectionViaIpc(
+        mainWindow,
+        collectionUpdateProps(collection, project.id, {
+          description: {
+            en: 'Everything the showroom announces, as it happens',
+          },
+          fieldDefinitions: [
+            ...collection.fieldDefinitions,
+            { ...body, fieldType: 'textarea' },
+          ],
+        })
+      );
       const withBody = await readCollectionViaIpc(mainWindow, {
         projectId: project.id,
         id: collection.id,
       });
-      await updateCollectionViaIpc(mainWindow, {
-        ...withBody,
-        projectId: project.id,
-        fieldDefinitions: [
-          ...collection.fieldDefinitions,
-          { ...body, max: 400 },
-        ],
-      });
+      await updateCollectionViaIpc(
+        mainWindow,
+        collectionUpdateProps(withBody, project.id, {
+          fieldDefinitions: [
+            ...collection.fieldDefinitions,
+            { ...body, max: 400 },
+          ],
+        })
+      );
       const collectionChange = await newestChange(mainWindow, project.id);
 
       /** Where the panel's panes stand at the smallest window. */

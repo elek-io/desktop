@@ -675,6 +675,7 @@ msgstr "Ein Eintrag wurde gelöscht"
 msgid "An unexpected error stopped this screen"
 msgstr "Ein unerwarteter Fehler hat diesen Bildschirm gestoppt"
 
+#: src/renderer/components/asset-pane.tsx
 #: src/renderer/hooks/useAddAssets.ts
 msgid "Another Asset in this Project already uses this slug. Choose another one."
 msgstr "Ein anderes Asset in diesem Projekt nutzt diesen Slug schon. Wähle einen anderen."

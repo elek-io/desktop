@@ -674,6 +674,7 @@ msgstr "An Entry was deleted"
 msgid "An unexpected error stopped this screen"
 msgstr "An unexpected error stopped this screen"
 
+#: src/renderer/components/asset-pane.tsx
 #: src/renderer/hooks/useAddAssets.ts
 msgid "Another Asset in this Project already uses this slug. Choose another one."
 msgstr "Another Asset in this Project already uses this slug. Choose another one."

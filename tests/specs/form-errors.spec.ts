@@ -261,14 +261,14 @@ test.describe('A save refused while the Project is on another version', () => {
 
     // An Asset.
     await navigateToAssets(mainWindow, project.id);
-    await openAsset(mainWindow, 'halle.png');
+    await openAsset(mainWindow, 'Halle.png');
     const assetName = mainWindow
       .locator('[data-slot="asset-pane"]')
       .getByLabel('Name', { exact: true });
     await assetName.fill('Halle von vorn');
     // The pane's Save names the file it saves, so a screen reader hears which
     // of the screen's two Saves it is.
-    await mainWindow.getByRole('button', { name: 'Save halle.png' }).click();
+    await mainWindow.getByRole('button', { name: 'Save Halle.png' }).click();
     await expect(refusal).toBeVisible();
     await expect(assetName).toHaveValue('Halle von vorn');
     await expect(errorScreenTitle(mainWindow)).toBeHidden();
@@ -571,7 +571,7 @@ test.describe('A save refused while the Project is on another version', () => {
     // The sentence stands above the button it was pressed on, the row stays
     // with what was typed, and nothing of it reached the error screen.
     await expect(pane.getByText(NOTHING_WAS_SAVED)).toBeVisible();
-    await expect(pane.getByRole('group')).toHaveCount(1);
+    await expect(pane.locator('[data-slot="asset-row"]')).toHaveCount(1);
     await expect(pane.getByLabel('Name', { exact: true })).toHaveValue('halle');
     await expect(pane.getByLabel('Description', { exact: true })).toHaveValue(
       'The hall from the front'

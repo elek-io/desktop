@@ -200,11 +200,22 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
     defaultValues: storedValues,
     values: storedValues,
   });
-  // A refusal about no field at all stands on the form.
+  // A slug another Asset already holds is said below that slug's own field, and
+  // a refusal about no field at all stands on the form.
   // See contributing/error-handling.md.
   const saveRefusals = useSaveRefusals(updateAssetForm);
   const { mutateAsync: updateAsset, handleError: handleSaveError } =
-    useAppMutation(queryOptions.assets.update, { handled: saveRefusals });
+    useAppMutation(queryOptions.assets.update, {
+      handled: {
+        ...saveRefusals,
+        Conflict: () => {
+          updateAssetForm.setError('slug', {
+            type: 'conflict',
+            message: t`Another Asset in this Project already uses this slug. Choose another one.`,
+          });
+        },
+      },
+    });
   const typed = updateAssetForm.watch();
   const blockedBy = emptyFieldsReason(
     countEmptyFields([typed.name, typed.slug, typed.description])

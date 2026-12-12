@@ -38,6 +38,31 @@ export async function createComponentViaIpc(
 }
 
 /**
+ * The props `components.update()` takes, read off a Component, with what one
+ * change makes of them.
+ *
+ * Core refuses a key the call does not name, and a Component carries four of
+ * those beside the keys the update takes, so a test that changes one thing
+ * about a stored Component names the rest here rather than sending the whole
+ * object it read.
+ */
+export function componentUpdateProps(
+  component: Component,
+  projectId: string,
+  changes: Partial<Omit<UpdateComponentProps, 'id' | 'projectId'>> = {}
+): UpdateComponentProps {
+  return {
+    projectId: projectId,
+    id: component.id,
+    name: component.name,
+    slug: component.slug,
+    description: component.description,
+    fieldDefinitions: component.fieldDefinitions,
+    ...changes,
+  };
+}
+
+/**
  * Update a Component directly over IPC, bypassing the UI.
  *
  * Used to arrange a change the form cannot make yet, such as renaming a field
