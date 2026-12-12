@@ -1,15 +1,8 @@
 import { i18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 import {
-  useEffect,
-  useMemo,
-  useRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
-import {
-  useWatch,
   type FieldPath,
   type FieldValues,
   type UseFormReturn,
@@ -46,11 +39,11 @@ import {
   FieldSchemaScopeContext,
   type FieldSchemaScopeValue,
 } from '@renderer/hooks/useFieldSchemaScope';
+import { useSlugFollowingName } from '@renderer/hooks/useSlugFollowingName';
 import { rawTextFromInput } from '@renderer/lib/fieldValues';
 
 import {
   fieldWidthSchema,
-  slug,
   type FieldDefinition,
   type FieldDefinitionOrGroup,
   type FieldType,
@@ -300,23 +293,15 @@ export function FieldDefinitionEditor<
   const requiredNote = module.requiredNote?.(fieldDefinition) ?? null;
   const labelPath = path(`label.${language}`);
   const slugPath = path('slug');
-  const labelText = useWatch({ control: form.control, name: labelPath }) as
-    string | null | undefined;
-  const derivedSlug = slug(labelText ?? '');
-  // The slug a label wrote last, or `null` for a field that came with one of
-  // its own. The slug follows the label while nobody has written one, which is
-  // how a new field gets a key without being asked for one, and stops for good
-  // once somebody writes their own.
-  const slugFromLabel = useRef<string | null>(
-    fieldDefinition.slug === '' ? '' : null
-  );
-
-  useEffect(() => {
-    if (form.getValues(slugPath) === slugFromLabel.current) {
-      slugFromLabel.current = derivedSlug;
-      form.setValue(slugPath, derivedSlug as never, { shouldDirty: true });
-    }
-  }, [form, slugPath, derivedSlug]);
+  // The slug follows the label while nobody has written one, which is how a new
+  // field gets a key without being asked for one, and stops for good once
+  // somebody writes their own. A field that came with a slug keeps it.
+  useSlugFollowingName({
+    form,
+    namePath: labelPath,
+    slugPath,
+    slugSoFar: fieldDefinition.slug === '' ? '' : null,
+  });
 
   const binding: DefinitionBinding<
     FieldType,
