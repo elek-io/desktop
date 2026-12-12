@@ -62,6 +62,7 @@ import {
 import { recordedLogs, recordLogsViaIpc } from '../helpers/log.js';
 import {
   goBack,
+  READ_GIVES_UP,
   mainPanel,
   navigate,
   projectCard,
@@ -825,6 +826,9 @@ test.describe('Components', () => {
     mainWindow,
     electronApp,
   }) => {
+    // Slow on purpose: a read of something that is gone is retried before it
+    // gives up, see `READ_GIVES_UP`.
+    test.slow();
     // Back after a delete reaches the address of something that is gone, which
     // says so rather than showing the Component as if it still existed.
     await recordLogsViaIpc(electronApp);
@@ -854,7 +858,7 @@ test.describe('Components', () => {
 
     await expect(
       mainWindow.getByText('This Component no longer exists.')
-    ).toBeVisible();
+    ).toBeVisible({ timeout: READ_GIVES_UP });
     const back = mainWindow.getByRole('link', {
       name: 'Back to Components',
     });

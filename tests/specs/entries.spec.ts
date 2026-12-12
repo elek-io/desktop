@@ -101,6 +101,7 @@ import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
   bootOnHash,
   goBack,
+  READ_GIVES_UP,
   mainPanel,
   projectSidebar,
   reloadWindow,
@@ -4473,6 +4474,9 @@ test.describe('Deleting an Entry', () => {
     mainWindow,
     electronApp,
   }) => {
+    // Slow on purpose: a read of something that is gone is retried before it
+    // gives up, see `READ_GIVES_UP`.
+    test.slow();
     // Back after a delete reaches the address of something that is gone, which
     // says so rather than showing the Entry as if it still existed.
     await recordLogsViaIpc(electronApp);
@@ -4513,7 +4517,7 @@ test.describe('Deleting an Entry', () => {
     // landed.
     await expect(
       mainWindow.getByText('This Entry no longer exists.')
-    ).toBeVisible();
+    ).toBeVisible({ timeout: READ_GIVES_UP });
     const back = mainWindow.getByRole('link', { name: 'Back to Blog posts' });
     await expect(back).toBeVisible();
 

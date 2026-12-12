@@ -19,6 +19,7 @@ import {
 import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
   goBack,
+  READ_GIVES_UP,
   navigate,
   projectSidebar,
   reloadWindow,
@@ -1051,6 +1052,9 @@ test.describe('Projects', () => {
     mainWindow,
     electronApp,
   }) => {
+    // Slow on purpose: a read of something that is gone is retried before it
+    // gives up, see `READ_GIVES_UP`.
+    test.slow();
     // Back after a removal reaches the address of a Project this computer no
     // longer holds, which says where it is gone from rather than that it no
     // longer exists: one with a Git repository is still in that repository.
@@ -1060,11 +1064,13 @@ test.describe('Projects', () => {
       name: 'Autohaus Ebersfelde',
     });
 
+    // A Project without a Git repository is deleted rather than removed from
+    // this computer, which is the same address afterwards either way.
     await navigate(mainWindow, `#/projects/${project.id}/settings/general`);
     await mainWindow
-      .getByRole('button', { name: 'Remove from this computer' })
+      .getByRole('button', { name: 'Delete Project', exact: true })
       .click();
-    await confirmDialog(mainWindow, 'Remove Project');
+    await confirmDialog(mainWindow, 'Delete Project');
     await expect(mainWindow).toHaveURL(/#\/projects$/);
 
     await goBack(mainWindow);
@@ -1075,7 +1081,7 @@ test.describe('Projects', () => {
       mainWindow.getByRole('heading', {
         name: 'This Project is no longer on this computer',
       })
-    ).toBeVisible();
+    ).toBeVisible({ timeout: READ_GIVES_UP });
     await expect(
       mainWindow.getByText(
         'If it has a Git repository, download it again to work on it here.'

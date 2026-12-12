@@ -328,7 +328,10 @@ test.describe('The markdown field', () => {
     const target = await createEntryViaIpc(mainWindow, {
       projectId: project.id,
       collectionId: collection.id,
-      values: { title: stringValue({ en: 'Spring opening hours' }) },
+      values: {
+        title: stringValue({ en: 'Spring opening hours' }),
+        body: markdownValue({ en: null }),
+      },
     });
     const withReferences: MdAstRoot = {
       type: 'root',

@@ -126,6 +126,15 @@ export async function navigate(page: Page, hash: string): Promise<void> {
 }
 
 /**
+ * How long a read of something that is gone takes to give up: TanStack Query
+ * retries it three times with a growing wait in between, so the screen that
+ * says the object no longer exists stands about seven seconds after the
+ * address was opened. A spec that waits for it allows for that, and a test
+ * that does takes `test.slow()`.
+ */
+export const READ_GIVES_UP = 20000;
+
+/**
  * Press the header's Back, which is how an address of something that is gone is
  * reached again after a delete.
  */
