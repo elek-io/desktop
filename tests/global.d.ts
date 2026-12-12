@@ -83,6 +83,15 @@ interface ProbedElement {
    * end, since the card fades a control in once its check has answered.
    */
   getAnimations(options?: { subtree?: boolean }): ArrayLike<ProbedAnimation>;
+  /**
+   * An image's own width in pixels, which is 0 until its bytes have arrived.
+   * One spec reads it to say a preview loaded over the local file protocol.
+   * It stands on this shape rather than an image shape of its own, because a
+   * spec asks an element for what it knows that element draws.
+   */
+  readonly naturalWidth: number;
+  /** The document the element is in, which one spec moves the caret through. */
+  readonly ownerDocument: ProbedDocument;
 }
 
 /**
@@ -169,9 +178,21 @@ interface ProbedRange {
   selectNodeContents(node: ProbedElement): void;
   /** One box per line the text takes. */
   getClientRects(): ArrayLike<unknown>;
+  /** Puts the range on one of its own ends, the last one with `false`. */
+  collapse(toStart?: boolean): void;
 }
 
-declare const document: {
+/**
+ * What is selected in the document, which one spec sets to put the caret at
+ * the end of a markdown surface before it types into it.
+ */
+interface ProbedSelection {
+  removeAllRanges(): void;
+  addRange(range: ProbedRange): void;
+}
+
+/** The document shape the specs read, named so an element can point at it. */
+interface ProbedDocument {
   body: { scrollWidth: number };
   createRange(): ProbedRange;
   getElementById(id: string): ProbedElement | null;
@@ -183,7 +204,16 @@ declare const document: {
   };
   querySelector(selectors: string): ProbedElement | null;
   querySelectorAll(selectors: string): ArrayLike<ProbedElement>;
-};
+  /** What the document selects now, which one spec waits for a change of. */
+  addEventListener(
+    type: 'selectionchange',
+    listener: () => void,
+    options?: { once?: boolean }
+  ): void;
+  getSelection(): ProbedSelection | null;
+}
+
+declare const document: ProbedDocument;
 
 /**
  * What a spec touches on `navigator`.
@@ -324,3 +354,16 @@ declare var fileDialogCalls: RecordedFileDialogCall[] | undefined;
  */
 // eslint-disable-next-line no-var
 declare var recordedCoreCallProps: unknown[] | undefined;
+
+/**
+ * The DOM names Playwright writes its callbacks in. `evaluate` hands the
+ * callback an `SVGElement | HTMLElement`, and `Element` and `Node` appear
+ * where a locator takes one, so each of them stands for the element shape
+ * above. Without them the DOM lib is missing, Playwright's own generic
+ * resolves to nothing, and every read inside a callback is untyped, which
+ * `pnpm lint` reports as unsafe rather than as the missing name it is.
+ */
+type Element = ProbedElement;
+type HTMLElement = ProbedElement;
+type SVGElement = ProbedElement;
+type Node = ProbedElement;
