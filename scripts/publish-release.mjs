@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+// Makes one version the release every installed app updates to and the website
+// offers: it writes the update feed and the address each file keeps from one
+// release to the next. It runs when a release is published as a full release,
+// never for a draft and never for a pre-release. See contributing/releasing.md.
+//
+//   node scripts/publish-release.mjs <version>
+//
+// What the environment names:
+//
+//   ELEK_IO_DOWNLOAD_URL       where the server answers, such as
+//                              https://download.elek.io/desktop
+//   ELEK_IO_DOWNLOAD_BUCKET    the bucket's name
+//   ELEK_IO_DOWNLOAD_ENDPOINT  where the bucket answers
+//   ELEK_IO_DOWNLOAD_REGION    the bucket's location
+//   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY   the upload key
+import { createWriteStream, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+
+import { bucketFromEnvironment } from './bucket.mjs';
+import {
+  assertVersion,
+  feedFiles,
+  installerFiles,
+  releaseFiles,
+  stableKey,
+  versionOfFeed,
+} from './release-files.mjs';
+
+/**
+ * Reads every file of the version from the download server itself, which is
+ * what a person downloads and what an app updates from, and only then writes
+ * the stable addresses and the feed.
+ *
+ * It throws without writing anything while one file does not answer whole, and
+ * names every one of them, so a publish of a version the upload did not finish
+ * changes nothing an app or the website reads.
+ */
+export async function publishRelease({
+  version,
+  baseUrl,
+  directory,
+  bucket,
+  fetchTo,
+}) {
+  assertVersion(version);
+
+  const refusals = [];
+  for (const file of releaseFiles) {
+    const url = `${baseUrl}/${version}/${file}`;
+    const answer = await fetchTo(url, join(directory, file));
+    if (answer.status !== 200) {
+      refusals.push(`${url} answered ${answer.status}`);
+    } else if (answer.expected != null && answer.bytes !== answer.expected) {
+      refusals.push(`${url} gave ${answer.bytes} of ${answer.expected} bytes`);
+    }
+  }
+  if (refusals.length > 0) {
+    throw new Error(
+      `the download server does not hold every file of ${version}: ${refusals.join('; ')}`
+    );
+  }
+
+  // A feed of another build would make every installed app update to a version
+  // this release is not.
+  for (const file of feedFiles) {
+    const held = versionOfFeed(readFileSync(join(directory, file), 'utf8'));
+    if (held !== version) {
+      throw new Error(
+        `${file} of ${version} was written for ${held}, so it is no feed of this release`
+      );
+    }
+  }
+
+  // The files the website links go first, so a chooser never reads a feed for
+  // a version whose download button still points at the one before it.
+  for (const file of installerFiles) {
+    await bucket.put(stableKey(file), join(directory, file));
+  }
+  for (const file of feedFiles) {
+    await bucket.put(stableKey(file), join(directory, file));
+  }
+
+  return version;
+}
+
+/** One file from the server onto disk, with what it answered and how much. */
+export async function fetchToFile(url, path) {
+  const response = await fetch(url, { redirect: 'error' });
+  if (response.status !== 200 || !response.body) {
+    return { status: response.status, bytes: 0, expected: null };
+  }
+  const length = response.headers.get('content-length');
+  let bytes = 0;
+  await pipeline(
+    Readable.fromWeb(response.body),
+    async function* (parts) {
+      for await (const part of parts) {
+        bytes += part.length;
+        yield part;
+      }
+    },
+    createWriteStream(path)
+  );
+  return {
+    status: response.status,
+    bytes,
+    expected: length == null ? null : Number(length),
+  };
+}
+
+async function main() {
+  const [version] = process.argv.slice(2);
+  const baseUrl = process.env['ELEK_IO_DOWNLOAD_URL'];
+  if (!version || !baseUrl) {
+    console.error(
+      'usage: ELEK_IO_DOWNLOAD_URL=https://download.elek.io/desktop publish-release.mjs <version>'
+    );
+    process.exit(2);
+  }
+  const directory = mkdtempSync(join(tmpdir(), 'elek-io-publish-'));
+  try {
+    await publishRelease({
+      version,
+      baseUrl: baseUrl.replace(/\/+$/, ''),
+      directory,
+      bucket: bucketFromEnvironment(),
+      fetchTo: fetchToFile,
+    });
+    console.log(
+      `Version ${version} of elek.io Desktop is now the release the download page offers and every installed app updates to.`
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await main();
+}

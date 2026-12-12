@@ -36,6 +36,7 @@
     "build:mac": "pnpm run build --mac",
     "build:linux": "pnpm run build --linux",
     "test": "pnpm run build:unpack && playwright test",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "test:debug": "pnpm run build:unpack && playwright test --debug",
     "test:ui": "pnpm run build:unpack && playwright test --ui",
     "test:report": "playwright show-report"
