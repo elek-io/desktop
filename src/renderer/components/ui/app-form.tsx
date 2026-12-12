@@ -892,41 +892,47 @@ export function FormActions<
         blockedById,
       }}
     >
-      {/* Only a form with something to say gains an element of its own, so the
-      row of buttons every other form renders here is laid out exactly as
-      before. */}
-      {blockedBy === undefined && refusal === undefined ? (
-        children
-      ) : (
-        <div className="flex flex-col items-end gap-1.5">
-          {refusal === undefined ? null : (
-            // A refusal of the whole save, in one line without a box above the
-            // button, as ci draws a submit that failed, in the same role every
-            // message of this layer takes. It stands here rather than in the
-            // form's own subtree, because Save is detached on every page and in
-            // every dialog, so this is the one place that is on screen wherever
-            // the save was pressed from. Focus stays on Save, which is pressed
-            // again once what stopped the save is gone, and `role="alert"` is
-            // what announces the line where it stands. The width is capped, so
-            // a head wide enough for both keeps its title beside the sentence
-            // rather than giving it the whole row. See
-            // contributing/renderer/forms.md#when-an-error-has-no-field-to-land-on.
-            <p
-              role="alert"
-              data-slot="form-refusal"
-              className="max-w-80 text-small text-error"
-            >
-              {refusal}
-            </p>
-          )}
-          {children}
-          {blockedBy === undefined ? null : (
-            <FieldWarning id={blockedById} data-slot="form-blocked-reason">
-              {blockedBy}
-            </FieldWarning>
-          )}
-        </div>
-      )}
+      {/* A form with nothing to say lays this area out exactly as before, by
+      a box that is no box: `display: contents` leaves the row of buttons every
+      other form renders here to the area around it. The box stands either way,
+      because a button that is taken out of the document and put back loses the
+      focus, and a dialog answers a focus lost inside it by taking it to
+      itself, which is what the refused Slug of a row would lose it to, see
+      hooks/useAddAssets.ts. */}
+      <div
+        className={
+          blockedBy === undefined && refusal === undefined
+            ? 'contents'
+            : 'flex flex-col items-end gap-1.5'
+        }
+      >
+        {refusal === undefined ? null : (
+          // A refusal of the whole save, in one line without a box above the
+          // button, as ci draws a submit that failed, in the same role every
+          // message of this layer takes. It stands here rather than in the
+          // form's own subtree, because Save is detached on every page and in
+          // every dialog, so this is the one place that is on screen wherever
+          // the save was pressed from. Focus stays on Save, which is pressed
+          // again once what stopped the save is gone, and `role="alert"` is
+          // what announces the line where it stands. The width is capped, so
+          // a head wide enough for both keeps its title beside the sentence
+          // rather than giving it the whole row. See
+          // contributing/renderer/forms.md#when-an-error-has-no-field-to-land-on.
+          <p
+            role="alert"
+            data-slot="form-refusal"
+            className="max-w-80 text-small text-error"
+          >
+            {refusal}
+          </p>
+        )}
+        {children}
+        {blockedBy === undefined ? null : (
+          <FieldWarning id={blockedById} data-slot="form-blocked-reason">
+            {blockedBy}
+          </FieldWarning>
+        )}
+      </div>
     </FormActionsContext>
   );
 }

@@ -874,6 +874,16 @@ once the Project is back, and `role="alert"` is what announces the line where it
 stands. One hook words it for every form, see
 [Handling submit errors by type](#handling-submit-errors-by-type).
 
+**The line stands in a box that is no box.** `FormActions` draws one box
+whatever it has to say, and that box carries `display: contents` while it says
+nothing, so the row of buttons every other form renders there is laid out by
+the area around it exactly as before. It stands either way because a button
+that is taken out of the document and put back loses the focus, and a dialog
+answers a focus lost inside it by taking it to itself: the rows that add
+Assets say how many were not added in this line and put the focus on the first
+refused Slug in the same press, see
+[Adding several Assets at once](#adding-several-assets-at-once).
+
 react-hook-form clears the root on the next submit on its own: `handleSubmit`
 replaces `formState.errors` with what the resolver reported, which never holds a
 `root`. So the line goes the moment the next submit runs, and the `onInvalid`

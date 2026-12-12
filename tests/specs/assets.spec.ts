@@ -685,6 +685,85 @@ test.describe('Assets', () => {
     ).toBeVisible();
   });
 
+  test('keeps a refused row in the picker’s dialog, with the focus on its Slug', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        assetFieldDefinition({ slug: 'cover', label: { en: 'Cover' }, max: 1 }),
+      ],
+    });
+    // Both slugs the rows will ask for are taken, so nothing is added at all,
+    // which is the press that leaves no row to take the place of a row that
+    // went. In the dialog rather than in the pane.
+    for (const name of ['company-logo', 'price-list']) {
+      await createAssetViaIpc(mainWindow, {
+        projectId: project.id,
+        filePath: makeTempFile(testInfo, `${name}-taken.png`, pngBytes),
+        name: name,
+      });
+    }
+    await stubFileDialog(electronApp, {
+      open: [
+        makeTempFile(testInfo, 'company-logo.png', pngBytes),
+        makeTempFile(testInfo, 'price-list.png', pngBytes),
+      ],
+    });
+
+    await navigateToEntryCreate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await mainWindow.getByRole('button', { name: /^Choose Cover/ }).click();
+    const picker = mainWindow.getByRole('dialog', { name: 'Choose Cover' });
+    await picker.getByRole('button', { name: 'Add Asset' }).click();
+    const addDialog = mainWindow.getByRole('dialog', { name: 'Add Asset' });
+    const logo = addDialog.getByRole('group', { name: 'company-logo.png' });
+    const list = addDialog.getByRole('group', { name: 'price-list.png' });
+    await logo.getByLabel('Description', { exact: true }).fill('The logo');
+    await list.getByLabel('Description', { exact: true }).fill('The prices');
+    await addDialog.getByRole('button', { name: 'Add 2 Assets' }).click();
+
+    // The dialog stays open with both rows Core refused, each keeping what was
+    // typed and saying it below its own Slug, how many were not added stands
+    // once above the button, and the first of those Slugs has the focus, as it
+    // does in the pane. Nothing was added, so no message says anything was.
+    await expect(addDialog).toBeVisible();
+    await expect(addDialog.locator('[data-slot="asset-row"]')).toHaveCount(2);
+    for (const row of [logo, list]) {
+      await expect(
+        row.getByText(
+          'Another Asset in this Project already uses this slug. Choose another one.'
+        )
+      ).toBeVisible();
+    }
+    await expect(
+      addDialog.getByText(
+        '2 files were not added. Each says why below its name.'
+      )
+    ).toBeVisible();
+    await expect(mainWindow.getByText('Assets added')).toBeHidden();
+    await expect(list.getByLabel('Description', { exact: true })).toHaveValue(
+      'The prices'
+    );
+    await expect(logo.getByLabel('Slug', { exact: true })).toBeFocused();
+
+    // Another slug each adds them too, and the dialog closes with none of them
+    // chosen.
+    await logo.getByLabel('Slug', { exact: true }).fill('company-logo-two');
+    await list.getByLabel('Slug', { exact: true }).fill('price-list-two');
+    await addDialog.getByRole('button', { name: 'Add 2 Assets' }).click();
+    await expect(addDialog).toBeHidden();
+    await expect(mainWindow.getByText('2 Assets added')).toBeVisible();
+    await expect(assetGrid(mainWindow)).toHaveCount(4);
+    await expect(picker.getByRole('radio', { checked: true })).toHaveCount(0);
+  });
+
   test('blocks Save with its reason, and asks before a change is lost', async ({
     mainWindow,
     electronApp,
