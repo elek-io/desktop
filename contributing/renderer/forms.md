@@ -964,9 +964,9 @@ still reaches the root error boundary. One sentence for every save is what makes
 an Entry, a Collection's and a Component's settings, an Asset and a Project's
 settings read the same way, see
 [A refusal about no field at all](#when-an-error-has-no-field-to-land-on). The
-rows that add Assets are the one form that does not spread it in: one press
-there is one create per picked file, so each row says the cause on itself and
-the root line counts them, see
+rows that add Assets do not spread it in: one press there is one create per
+picked file, so each row says the cause on itself and the line above the button
+counts them, see
 [Adding several Assets at once](#adding-several-assets-at-once).
 
 **A handler whose refusal names no place in this form throws the error on.** The
