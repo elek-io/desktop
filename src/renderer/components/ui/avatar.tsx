@@ -1,62 +1,23 @@
-import * as AvatarPrimitive from '@radix-ui/react-avatar';
+import { Avatar as AvatarPrimitive } from '@base-ui/react/avatar';
 import * as React from 'react';
 
-import { cn, initials } from '@renderer/lib/utils';
-
-interface AvatarProps extends React.ComponentProps<
-  typeof AvatarPrimitive.Root
-> {
-  name: string;
-  src?: string;
-}
+import { cn } from '@renderer/lib/utils';
 
 function Avatar({
-  src,
-  name,
   className,
+  size = 'default',
   ...props
-}: AvatarProps): React.JSX.Element {
+}: AvatarPrimitive.Root.Props & {
+  size?: 'default' | 'sm' | 'lg';
+}): React.JSX.Element {
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
+      data-size={size}
       className={cn(
-        'relative flex size-8 shrink-0 overflow-hidden rounded-full',
+        'group/avatar relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten',
         className
       )}
-      {...props}
-    >
-      {src !== undefined ? <AvatarImage src={src} /> : null}
-      <AvatarFallback>{initials(name)}</AvatarFallback>
-    </AvatarPrimitive.Root>
-  );
-}
-
-function AvatarSkeleton({
-  className,
-  ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Root>): React.JSX.Element {
-  return (
-    <AvatarPrimitive.Root
-      data-slot="avatar"
-      className={cn(
-        'relative flex size-8 shrink-0 overflow-hidden rounded-full',
-        className
-      )}
-      {...props}
-    >
-      <AvatarFallback />
-    </AvatarPrimitive.Root>
-  );
-}
-
-function AvatarImage({
-  className,
-  ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Image>): React.JSX.Element {
-  return (
-    <AvatarPrimitive.Image
-      data-slot="avatar-image"
-      className={cn('aspect-square size-full', className)}
       {...props}
     />
   );
@@ -65,12 +26,12 @@ function AvatarImage({
 function AvatarFallback({
   className,
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Fallback>): React.JSX.Element {
+}: AvatarPrimitive.Fallback.Props): React.JSX.Element {
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       className={cn(
-        'flex size-full items-center justify-center rounded-full bg-primary',
+        'flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs',
         className
       )}
       {...props}
@@ -78,4 +39,4 @@ function AvatarFallback({
   );
 }
 
-export { Avatar, AvatarImage, AvatarFallback, AvatarSkeleton };
+export { Avatar, AvatarFallback };

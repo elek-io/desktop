@@ -1,14 +1,61 @@
-import { queryOptions } from '@tanstack/react-query';
+import { t } from '@lingui/core/macro';
+import {
+  queryOptions,
+  type MutationFunctionContext,
+} from '@tanstack/react-query';
 
 import type {
   Collection,
+  DeleteCollectionProps,
   ListCollectionsProps,
-  PaginatedList,
   ReadCollectionProps,
 } from '@elek-io/core';
 
 import { queryClient } from '../client';
-import { customMutationOptions, mergeListWithObject } from '../util';
+import { translateContentFromCache } from '../translateContentFromCache';
+import { customMutationOptions, writeToCache } from '../util';
+
+/**
+ * A Collection's name in plural, which is what the app names a Collection by.
+ *
+ * The name is stored per language, so it is read through the same chain a
+ * screen reads it through, rather than in whichever language happens to be
+ * filled in. See contributing/renderer/internationalization.md.
+ */
+function collectionName(
+  collection: Collection,
+  projectId: string,
+  context: MutationFunctionContext
+): string {
+  return translateContentFromCache(context.client, projectId, {
+    key: 'collection.name.plural',
+    record: collection.name.plural,
+  });
+}
+
+/**
+ * The name a deleted Collection was last shown under, or `undefined` when the
+ * cache no longer holds it.
+ *
+ * A delete answers with nothing, so the Collection itself is only still
+ * reachable under its own read key. The toast is built before the mutation's own
+ * `onSuccess` writes to the cache, see `queries/util.ts`.
+ */
+function deletedCollectionName(
+  variables: DeleteCollectionProps,
+  context: MutationFunctionContext
+): string | undefined {
+  const collection = context.client.getQueryData(
+    collectionOptions.read({ projectId: variables.projectId, id: variables.id })
+      .queryKey
+  );
+
+  if (collection === undefined) {
+    return undefined;
+  }
+
+  return collectionName(collection, variables.projectId, context);
+}
 
 export const collectionOptions = {
   create: customMutationOptions({
@@ -17,24 +64,29 @@ export const collectionOptions = {
       method: 'create',
       objectType: 'collection',
     },
-    onSuccess: (createdCollection, variables, _result, context) => {
-      // Add Collection to cache individually
-      context.client.setQueryData(
-        [
-          'projects',
+    toasts: {
+      success: (createdCollection, variables, context) => {
+        const name = collectionName(
+          createdCollection,
           variables.projectId,
-          'current',
-          'collections',
-          createdCollection.id,
-          'current',
-        ],
-        createdCollection
-      );
-
-      // And update the Collections list cache too
-      context.client.setQueryData<PaginatedList<Collection>>(
-        ['projects', variables.projectId, 'current', 'collections', 'list'],
-        (oldList) => mergeListWithObject(oldList, createdCollection)
+          context
+        );
+        return t`Collection ${name} created`;
+      },
+      error: () => t`Could not create the Collection`,
+    },
+    onSuccess: (createdCollection, variables, _result, context) => {
+      writeToCache(
+        context.client,
+        {
+          read: collectionOptions.read({
+            projectId: variables.projectId,
+            id: createdCollection.id,
+          }).queryKey,
+          list: collectionOptions.list({ projectId: variables.projectId })
+            .queryKey,
+        },
+        { method: 'create', object: createdCollection }
       );
     },
   }),
@@ -51,7 +103,6 @@ export const collectionOptions = {
       queryFn: async () => {
         return await window.ipc.core.collections.read(props);
       },
-      throwOnError: true,
     }),
   update: customMutationOptions({
     mutationFn: window.ipc.core.collections.update,
@@ -59,24 +110,29 @@ export const collectionOptions = {
       method: 'update',
       objectType: 'collection',
     },
-    onSuccess: (updatedCollection, variables, _result, context) => {
-      // Update Collection in cache individually
-      context.client.setQueryData(
-        [
-          'projects',
+    toasts: {
+      success: (updatedCollection, variables, context) => {
+        const name = collectionName(
+          updatedCollection,
           variables.projectId,
-          'current',
-          'collections',
-          updatedCollection.id,
-          'current',
-        ],
-        updatedCollection
-      );
-
-      // And update the Collections list cache too
-      context.client.setQueryData<PaginatedList<Collection>>(
-        ['projects', variables.projectId, 'current', 'collections', 'list'],
-        (oldList) => mergeListWithObject(oldList, updatedCollection, 'update')
+          context
+        );
+        return t`Collection ${name} saved`;
+      },
+      error: () => t`Could not save the Collection`,
+    },
+    onSuccess: (updatedCollection, variables, _result, context) => {
+      writeToCache(
+        context.client,
+        {
+          read: collectionOptions.read({
+            projectId: variables.projectId,
+            id: updatedCollection.id,
+          }).queryKey,
+          list: collectionOptions.list({ projectId: variables.projectId })
+            .queryKey,
+        },
+        { method: 'update', object: updatedCollection }
       );
     },
   }),
@@ -86,29 +142,30 @@ export const collectionOptions = {
       method: 'delete',
       objectType: 'collection',
     },
-    onSuccess: (_deletedCollection, variables, _result, context) => {
-      // Remove Collection from cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          variables.id,
-          'current',
-        ],
-        undefined
-      );
+    toasts: {
+      success: (_deletedCollection, variables, context) => {
+        const name = deletedCollectionName(variables, context);
 
-      // And update the Collections list cache too
-      context.client.setQueryData<PaginatedList<Collection>>(
-        ['projects', variables.projectId, 'current', 'collections', 'list'],
-        (oldList) =>
-          mergeListWithObject(
-            oldList,
-            { id: variables.id } as Collection,
-            'delete'
-          )
+        if (name === undefined) {
+          return t`Collection deleted`;
+        }
+
+        return t`Collection ${name} deleted`;
+      },
+      error: () => t`Could not delete the Collection`,
+    },
+    onSuccess: (_deletedCollection, variables, _result, context) => {
+      writeToCache(
+        context.client,
+        {
+          read: collectionOptions.read({
+            projectId: variables.projectId,
+            id: variables.id,
+          }).queryKey,
+          list: collectionOptions.list({ projectId: variables.projectId })
+            .queryKey,
+        },
+        { method: 'delete', id: variables.id }
       );
     },
   }),
@@ -136,6 +193,5 @@ export const collectionOptions = {
 
         return collections;
       },
-      throwOnError: true,
     }),
 };

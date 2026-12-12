@@ -3,6 +3,7 @@ import { assetOptions } from './assetOptions';
 import { cloudOptions } from './cloudOptions';
 import { collectionOptions } from './collectionOptions';
 import { componentOptions } from './componentOptions';
+import { destinationOptions } from './destinationOptions';
 import { entryOptions } from './entryOptions';
 import { projectOptions } from './projectOptions';
 import { releaseOptions } from './releaseOptions';
@@ -16,6 +17,7 @@ export default {
   releases: releaseOptions,
   collections: collectionOptions,
   components: componentOptions,
+  destinations: destinationOptions,
   assets: assetOptions,
   entries: entryOptions,
   user: userOptions,
