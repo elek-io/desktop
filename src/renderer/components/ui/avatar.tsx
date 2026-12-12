@@ -23,22 +23,6 @@ function Avatar({
   );
 }
 
-function AvatarImage({
-  className,
-  ...props
-}: AvatarPrimitive.Image.Props): React.JSX.Element {
-  return (
-    <AvatarPrimitive.Image
-      data-slot="avatar-image"
-      className={cn(
-        'aspect-square size-full rounded-full object-cover',
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
 function AvatarFallback({
   className,
   ...props
@@ -55,4 +39,4 @@ function AvatarFallback({
   );
 }
 
-export { Avatar, AvatarImage, AvatarFallback };
+export { Avatar, AvatarFallback };
