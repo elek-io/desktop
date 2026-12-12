@@ -640,12 +640,14 @@ test.describe('Assets', () => {
           top: box.top,
           width: box.width,
           rules: (rules.textContent ?? '').trim(),
-          // How many lines the rules take, by their own box against the line
-          // height one line of them has.
-          rulesLines: Math.round(
-            rules.getBoundingClientRect().height /
-              parseFloat(getComputedStyle(rules).lineHeight)
-          ),
+          // How many lines the rules take, by the boxes their own text draws.
+          // The span itself is stretched by the row it stands in, so its box
+          // says nothing about the text inside it.
+          rulesLines: (() => {
+            const text = document.createRange();
+            text.selectNodeContents(rules);
+            return text.getClientRects().length;
+          })(),
           control: control.getBoundingClientRect().top,
         };
       };
@@ -1479,26 +1481,25 @@ test.describe('Assets', () => {
       const addDialog = mainWindow.getByRole('dialog', { name: 'Add Asset' });
       await expect(addDialog.locator('[data-slot="asset-row"]')).toHaveCount(2);
 
-      // The dialog and its button stay inside the window, and the rows are
-      // what scrolls, as they do in the pane.
-      const measured = await mainWindow.evaluate(() => {
-        const dialog = document.querySelector('[role="dialog"][data-slot]');
-        const add = document.querySelector('[role="dialog"] [type="submit"]');
-        if (dialog === null || add === null) {
-          throw new Error('The dialog draws no dialog or no button');
-        }
-
-        return {
-          window: { width: window.innerWidth, height: window.innerHeight },
-          dialog: dialog.getBoundingClientRect(),
-          add: add.getBoundingClientRect(),
-        };
-      });
-      expect(Math.round(measured.dialog.bottom)).toBeLessThanOrEqual(
-        measured.window.height
+      // The dialog and its button stay inside the window. Measured through
+      // the dialog's own locator, since the picker it was opened from is a
+      // dialog of its own and stands behind it.
+      const dialogBox = await addDialog.boundingBox();
+      const addBox = await addDialog
+        .getByRole('button', { name: 'Add 2 Assets' })
+        .boundingBox();
+      const windowSize = await mainWindow.evaluate(() => ({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      }));
+      if (dialogBox === null || addBox === null) {
+        throw new Error('The dialog or its button is not on screen');
+      }
+      expect(Math.round(dialogBox.y + dialogBox.height)).toBeLessThanOrEqual(
+        windowSize.height
       );
-      expect(Math.round(measured.add.bottom)).toBeLessThanOrEqual(
-        Math.round(measured.dialog.bottom)
+      expect(Math.round(addBox.y + addBox.height)).toBeLessThanOrEqual(
+        Math.round(dialogBox.y + dialogBox.height)
       );
       await expectNoAxeViolations(mainWindow);
     }

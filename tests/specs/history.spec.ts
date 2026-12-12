@@ -1217,6 +1217,55 @@ test.describe('The History of a Project', () => {
     ).toBeVisible();
   });
 
+  test('marks the File row alone where a replace changed nothing else', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const asset = await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      name: 'showroom',
+      description: 'The showroom from the street',
+      filePath: makeTempFile(testInfo, 'showroom.png', pngBytes),
+    });
+
+    // The file is replaced by one of another type, and the name, the slug and
+    // the description are saved as they were.
+    await updateAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      id: asset.id,
+      name: 'showroom',
+      description: 'The showroom from the street',
+      newFilePath: makeTempFile(testInfo, 'evening.jpg', jpegBytes),
+    });
+    await navigateToChange(
+      mainWindow,
+      project.id,
+      await newestChange(mainWindow, project.id)
+    );
+    await waitForFields(mainWindow);
+
+    // Only the File row changed. The extension stands at the end of the slug
+    // because that is what names the file where a site serves it, and nobody
+    // typed it, so it carries no mark and makes no row read Changed.
+    expect(await fieldsOf(mainWindow)).toEqual([
+      {
+        label: 'File',
+        value: 'PNG, 70 BytesJPG, 630 Bytes',
+        isChanged: true,
+      },
+      { label: 'Name', value: 'showroom', isChanged: false },
+      { label: 'Slug', value: 'showroom.jpg', isChanged: false },
+      {
+        label: 'Description',
+        value: 'The showroom from the street',
+        isChanged: false,
+      },
+    ]);
+    expect(await removedWords(mainWindow)).toEqual(['PNG, 70 Bytes']);
+    expect(await addedWords(mainWindow)).toEqual(['JPG, 630 Bytes']);
+  });
+
   test('names a change to a website and to what a website needs, and shows neither', async ({
     mainWindow,
   }, testInfo) => {

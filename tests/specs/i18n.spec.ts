@@ -819,7 +819,9 @@ test.describe('A count in German', () => {
     // How many Assets the Project holds is Core's own number, which the head
     // of the screen draws beside its title. Stubbed with the one Asset that
     // is really there, so the grid draws a card to read the size off.
-    const listed = { total: 1234, list: [asset] };
+    // The shape Core's own list answers with, which the screen reads whole:
+    // how many there are, the page it read, and what it could not read.
+    const listed = { total: 1234, list: [asset], unreadable: [] };
     await stubCoreResolve(electronApp, 'core:assets:list', listed);
     await navigate(mainWindow, `#/projects/${project.id}/assets`);
 

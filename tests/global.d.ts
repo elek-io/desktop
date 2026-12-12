@@ -159,8 +159,21 @@ declare const getComputedStyle: (
   pseudoElement?: string
 ) => ProbedStyle;
 
+/**
+ * The text of one element, which a spec reads to count the lines it draws.
+ *
+ * A box of its own says nothing about that where the element is stretched by
+ * the row it stands in, as the rules beside a field's label are.
+ */
+interface ProbedRange {
+  selectNodeContents(node: ProbedElement): void;
+  /** One box per line the text takes. */
+  getClientRects(): ArrayLike<unknown>;
+}
+
 declare const document: {
   body: { scrollWidth: number };
+  createRange(): ProbedRange;
   getElementById(id: string): ProbedElement | null;
   readonly activeElement: ProbedElement | null;
   readonly documentElement: ProbedElement;
