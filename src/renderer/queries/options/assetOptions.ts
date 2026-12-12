@@ -53,10 +53,10 @@ export const assetOptions = {
       objectType: 'asset',
     },
     toasts: {
-      success: (createdAsset) => {
-        const fileName = assetFileName(createdAsset);
-        return t`Asset ${fileName} added`;
-      },
+      // Said once for every file that was added rather than once per call,
+      // because Add Asset takes several files and creates one Asset per row,
+      // see components/forms/asset-rows.tsx.
+      success: null,
       error: () => t`Could not add the Asset`,
     },
     onSuccess: async (createdAsset, variables, _result, context) => {

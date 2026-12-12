@@ -95,10 +95,10 @@ function ProjectAssetsLayout(): ReactElement {
     })
   );
   const [filter, setFilter] = useState('');
-  // The file Add Asset picked, which the pane for a new Asset reads. It is kept
-  // here rather than in the address, because a path is no part of an address a
-  // person can come back to.
-  const [pickedFilePath, setPickedFilePath] = useState<string | null>(null);
+  // The files Add Asset picked, which the pane that adds Assets reads. They are
+  // kept here rather than in the address, because a path is no part of an
+  // address a person can come back to.
+  const [pickedFilePaths, setPickedFilePaths] = useState<string[]>([]);
   // Which card the focus goes back to once a delete has gone through: the one
   // that takes the place of the deleted card, by the index it stood at.
   const [deleted, setDeleted] = useState<{ id: string; index: number } | null>(
@@ -142,8 +142,8 @@ function ProjectAssetsLayout(): ReactElement {
     setDeleted(null);
   }, [deleted, shownAssets]);
 
-  function onFilePicked(filePath: string): void {
-    setPickedFilePath(filePath);
+  function onFilesPicked(filePaths: string[]): void {
+    setPickedFilePaths(filePaths);
     void router.navigate({
       to: '/projects/$projectId/assets/new',
       params: { projectId: projectId },
@@ -153,7 +153,7 @@ function ProjectAssetsLayout(): ReactElement {
   return (
     <AssetsScreenContext
       value={{
-        pickedFilePath: pickedFilePath,
+        pickedFilePaths: pickedFilePaths,
         onAssetDeleted: (id) => {
           setDeleted({
             id: id,
@@ -187,7 +187,7 @@ function ProjectAssetsLayout(): ReactElement {
                 <AddAssetButton
                   variant="default"
                   buttonRef={addAssetRef}
-                  onFilePicked={onFilePicked}
+                  onFilesPicked={onFilesPicked}
                 />
               </EmptyActions>
             </Empty>
@@ -212,7 +212,7 @@ function ProjectAssetsLayout(): ReactElement {
                         <AddAssetButton
                           variant="default"
                           buttonRef={addAssetRef}
-                          onFilePicked={onFilePicked}
+                          onFilesPicked={onFilesPicked}
                         />
                       </>
                     ),

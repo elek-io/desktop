@@ -12,8 +12,8 @@ export const Route = createFileRoute('/projects/$projectId/assets/new')({
 });
 
 /**
- * The pane that adds an Asset: the file is picked, and this is where Core's
- * name and description are asked for.
+ * The pane that adds Assets: the files are picked, and this is where the name,
+ * the slug and the description of each are asked for.
  *
  * Without a picked file there is nothing to add, which is what a window
  * reloaded on this address is, so it goes back to the grid.
@@ -22,10 +22,10 @@ function ProjectAssetNewPage(): ReactElement {
   const { t } = useLingui();
 
   const { projectId } = Route.useParams();
-  const { pickedFilePath } = useAssetsScreen();
+  const { pickedFilePaths } = useAssetsScreen();
   useBreadcrumb(Route, t`Add Asset`);
 
-  if (pickedFilePath === null) {
+  if (pickedFilePaths.length === 0) {
     return (
       <Navigate
         to="/projects/$projectId/assets"
@@ -36,8 +36,8 @@ function ProjectAssetNewPage(): ReactElement {
   }
 
   return (
-    <Pane width="list" name={t`the Asset being added`}>
-      <NewAssetPane filePath={pickedFilePath} />
+    <Pane width="list" name={t`the Assets being added`}>
+      <NewAssetPane filePaths={pickedFilePaths} />
     </Pane>
   );
 }

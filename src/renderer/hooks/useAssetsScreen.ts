@@ -6,10 +6,10 @@ import { createContext, useContext } from 'react';
 
 export interface AssetsScreenContextValue {
   /**
-   * The file Add Asset picked, which the pane for a new Asset is about, or
-   * `null` when nothing was picked in this window yet.
+   * The files Add Asset picked, which the pane that adds Assets is about, one
+   * row each. Empty while nothing was picked in this window yet.
    */
-  pickedFilePath: string | null;
+  pickedFilePaths: string[];
   /**
    * Says that an Asset was deleted, so the grid takes the focus back to the
    * card that stands where the deleted one stood.

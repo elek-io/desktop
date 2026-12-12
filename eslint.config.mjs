@@ -649,12 +649,14 @@ export default [
             '*.register',
             // A field definition's settings name a path on the page's form
             // through one helper, since react-hook-form's FieldPath cannot
-            // reduce it for an unresolved generic. `set` writes one of a
+            // reduce it for an unresolved generic. The rows that add Assets
+            // name one the same way, per row and key. `set` writes one of a
             // definition's own keys back through the same kind of helper, and
             // `at` reads a key out of what a form holds, so each of them takes
             // a key rather than words.
             'base',
             'definitionPath',
+            'rowPath',
             'path',
             'set',
             'at',

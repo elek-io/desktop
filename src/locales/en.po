@@ -6,6 +6,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: added.length
+#: src/renderer/hooks/useAddAssets.ts
+msgid "{0, plural, one {# Asset added} other {# Assets added}}"
+msgstr "{0, plural, one {# Asset added} other {# Assets added}}"
+
 #. placeholder {0}: neededEntries.length
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{0, plural, one {# Entry} other {# Entries}} need a Value before this can be saved."
@@ -15,6 +20,11 @@ msgstr "{0, plural, one {# Entry} other {# Entries}} need a Value before this ca
 #: src/renderer/components/fields/dynamic/index.tsx
 msgid "{0, plural, one {# section} other {# sections}}"
 msgstr "{0, plural, one {# section} other {# sections}}"
+
+#. placeholder {0}: fields.length
+#: src/renderer/hooks/useAddAssets.ts
+msgid "{0, plural, one {Add # Asset} other {Add # Assets}}"
+msgstr "{0, plural, one {Add # Asset} other {Add # Assets}}"
 
 #: src/renderer/components/history/settings-change.tsx
 msgid "{added, plural, one {# field added} other {# fields added}}"
@@ -412,6 +422,10 @@ msgstr "A Field was renamed to {slug}"
 msgid "A field with no label"
 msgstr "A field with no label"
 
+#: src/renderer/components/add-asset-button.tsx
+msgid "A file is added once it has a name, a slug and a description."
+msgstr "A file is added once it has a name, a slug and a description."
+
 #: src/renderer/lib/release.ts
 msgid "A language was added"
 msgstr "A language was added"
@@ -656,6 +670,10 @@ msgstr "An Entry was deleted"
 msgid "An unexpected error stopped this screen"
 msgstr "An unexpected error stopped this screen"
 
+#: src/renderer/hooks/useAddAssets.ts
+msgid "Another Asset in this Project already uses this slug. Choose another one."
+msgstr "Another Asset in this Project already uses this slug. Choose another one."
+
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 #: src/renderer/routes/projects/$projectId/collections/create.tsx
 msgid "Another Collection in this Project already uses this slug. Choose another one."
@@ -698,10 +716,6 @@ msgstr "Asset"
 #: src/renderer/components/asset-display.tsx
 msgid "Asset \"{assetName}\""
 msgstr "Asset \"{assetName}\""
-
-#: src/renderer/queries/options/assetOptions.ts
-msgid "Asset {fileName} added"
-msgstr "Asset {fileName} added"
 
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Asset {fileName} deleted"
@@ -955,10 +969,6 @@ msgstr "Choose a date."
 msgid "Choose a different port on your profile to start the local API."
 msgstr "Choose a different port on your profile to start the local API."
 
-#: src/renderer/components/add-asset-button.tsx
-msgid "Choose a file to add as an Asset"
-msgstr "Choose a file to add as an Asset"
-
 #: src/renderer/components/asset-pane.tsx
 msgid "Choose a file to replace {fileName}"
 msgstr "Choose a file to replace {fileName}"
@@ -970,6 +980,10 @@ msgstr "Choose a separator from the list."
 #: src/renderer/lib/refusedValueText.ts
 msgid "Choose a time."
 msgstr "Choose a time."
+
+#: src/renderer/components/add-asset-button.tsx
+msgid "Choose files to add as Assets"
+msgstr "Choose files to add as Assets"
 
 #: src/renderer/lib/settingsRefusals.ts
 msgid "Choose the Default Value from the options above."
@@ -3046,6 +3060,7 @@ msgstr "Shown below the name on the Projects page."
 msgid "Shown wherever this Collection appears."
 msgstr "Shown wherever this Collection appears."
 
+#: src/renderer/components/forms/asset-form.tsx
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Slug"
 msgstr "Slug"
@@ -3182,13 +3197,13 @@ msgstr "The {label} field group"
 msgid "The address this Project syncs with names no Project on elek.io Cloud. Ask whoever set up this Project to check it."
 msgstr "The address this Project syncs with names no Project on elek.io Cloud. Ask whoever set up this Project to check it."
 
-#: src/renderer/routes/projects/$projectId/assets/new.tsx
-msgid "the Asset being added"
-msgstr "the Asset being added"
-
 #: src/renderer/components/markdown/asset-reference-picker.tsx
 msgid "The Asset is inserted at the cursor position."
 msgstr "The Asset is inserted at the cursor position."
+
+#: src/renderer/routes/projects/$projectId/assets/new.tsx
+msgid "the Assets being added"
+msgstr "the Assets being added"
 
 #: src/renderer/routes/projects/$projectId/assets.tsx
 msgid "the Assets of this Project"
@@ -3326,14 +3341,13 @@ msgstr "The Field {slug} writes its Values differently"
 msgid "The field for the Entry title is gone. Choose another one."
 msgstr "The field for the Entry title is gone. Choose another one."
 
-#: src/renderer/components/add-asset-button.tsx
-#: src/renderer/components/asset-pane.tsx
-msgid "The file {fileName} is added once it has a name and a description."
-msgstr "The file {fileName} is added once it has a name and a description."
-
 #: src/renderer/components/asset-pane.tsx
 msgid "The file goes from this Project, and for everyone on it once you sync."
 msgstr "The file goes from this Project, and for everyone on it once you sync."
+
+#: src/renderer/components/forms/asset-form.tsx
+msgid "The file's address on your site follows it."
+msgstr "The file's address on your site follows it."
 
 #: src/renderer/lib/sync.ts
 msgid "The files below can't be read any more, because the same file was changed here and on another computer. Ask whoever set up this Project."

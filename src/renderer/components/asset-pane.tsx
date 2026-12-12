@@ -5,12 +5,13 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 import { useMutation } from '@tanstack/react-query';
 import { Link, useRouter } from '@tanstack/react-router';
-import { Download, Ellipsis, Replace, Trash2, X } from 'lucide-react';
+import { Download, Ellipsis, Plus, Replace, Trash2, X } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
 import { AssetDisplay } from '@renderer/components/asset-display';
 import { AssetForm } from '@renderer/components/forms/asset-form';
+import { AssetRows } from '@renderer/components/forms/asset-rows';
 import { PaneHead } from '@renderer/components/pane';
 import {
   AlertDialog,
@@ -21,7 +22,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@renderer/components/ui/alert-dialog';
-import { FormActions, SubmitButton } from '@renderer/components/ui/app-form';
+import {
+  AppForm,
+  FormActions,
+  SubmitButton,
+} from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
 import {
   Dialog,
@@ -41,16 +46,13 @@ import {
 } from '@renderer/components/ui/dropdown-menu';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
 import { Skeleton } from '@renderer/components/ui/skeleton';
+import { useAddAssets } from '@renderer/hooks/useAddAssets';
 import { useAppForm } from '@renderer/hooks/useAppForm';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
 import { useAssetsScreen } from '@renderer/hooks/useAssetsScreen';
 import { useProject } from '@renderer/hooks/useProject';
 import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
-import {
-  assetCopyFileName,
-  assetFileName,
-  assetNameFromFilePath,
-} from '@renderer/lib/assetFile';
+import { assetCopyFileName, assetFileName } from '@renderer/lib/assetFile';
 import { describeCoreError } from '@renderer/lib/coreErrorText';
 import { countEmptyFields, emptyFieldsReason } from '@renderer/lib/emptyFields';
 import { cn, formatBytes } from '@renderer/lib/utils';
@@ -58,12 +60,9 @@ import { buttonVariants } from '@renderer/lib/variants';
 import { queryOptions } from '@renderer/queries';
 
 import {
-  createAssetSchema,
-  slug,
   updateAssetSchema,
   type Asset,
   type CoreErrorType,
-  type CreateAssetProps,
   type UpdateAssetProps,
 } from '@elek-io/core';
 
@@ -500,89 +499,70 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
 }
 
 /**
- * The pane for an Asset that is being added: the file is picked, and Core asks
- * for a name and a description before it stores anything.
+ * The pane that adds Assets: one row per picked file, and the button that tries
+ * each of them in turn.
  *
- * It shows no preview, because the file is still outside the Project and the
- * window only loads what is inside one, see contributing/overview.md.
+ * The rows scroll between the pane's head and that button, as ci draws them, so
+ * the button stays in view however many files were picked. No row shows a
+ * preview, because its file is still outside the Project and the window only
+ * loads what is inside one, see contributing/overview.md.
  */
-export function NewAssetPane({ filePath }: { filePath: string }): ReactElement {
+export function NewAssetPane({
+  filePaths,
+}: {
+  filePaths: string[];
+}): ReactElement {
   const { t } = useLingui();
   const router = useRouter();
   const { projectId } = useProject();
-  const fileName = filePath.split(/[/\\]/).pop() ?? '';
-  const pickedName = assetNameFromFilePath(filePath);
-  const pickedValues: CreateAssetProps = {
-    // The file's own name is offered, so an Asset added from `logo.png` is
-    // called `logo` without anybody typing it again, and the slug Core asks
-    // for is suggested from that name.
-    name: pickedName,
-    slug: slug(pickedName),
-    description: '',
-    projectId: projectId,
-    filePath: filePath,
-  };
-  // Filled from the picked file rather than from a mount of its own, so Add
-  // Asset pressed again while this pane is open takes the new file and the
-  // name that comes with it, and keeps whatever was already typed over it.
-  const createAssetForm = useAppForm<CreateAssetProps>({
-    resolver: zodResolver(createAssetSchema),
-    defaultValues: pickedValues,
-    values: pickedValues,
-  });
-  // A refusal about no field at all stands on the form.
-  // See contributing/error-handling.md.
-  const saveRefusals = useSaveRefusals(createAssetForm);
-  const { mutateAsync: createAsset, handleError: handleSaveError } =
-    useAppMutation(queryOptions.assets.create, { handled: saveRefusals });
-  const typed = createAssetForm.watch();
-  const blockedBy = emptyFieldsReason(
-    countEmptyFields([typed.name, typed.slug, typed.description])
-  );
+  const addAssets = useAddAssets({
+    filePaths: filePaths,
+    onEveryRowAdded: async (addedAssets) => {
+      const first = addedAssets[0];
 
-  const onCreateAsset: SubmitHandler<CreateAssetProps> = async (values) => {
-    try {
-      const createdAsset = await createAsset(values);
-      // The new Asset's own pane takes this one's place, so what was just added
-      // is what is open. This pane takes that way out itself, so nothing asks
-      // about the form it leaves behind.
+      if (first === undefined) {
+        return;
+      }
+      // The first new Asset's own pane takes this one's place, so what was
+      // just added is what is open. This pane takes that way out itself, so
+      // nothing asks about the rows it leaves behind.
       await router.navigate({
         to: '/projects/$projectId/assets/$assetId',
-        params: { projectId: projectId, assetId: createdAsset.id },
+        params: { projectId: projectId, assetId: first.id },
         ignoreBlocker: true,
       });
-    } catch (error) {
-      handleSaveError(error);
-    }
-  };
+    },
+  });
 
   return (
     <AssetPaneShell label={t`Add Asset`}>
       <AssetPaneHead title={t`Add Asset`} closeLabel={t`Close Add Asset`} />
 
-      <AssetPaneBody>
-        <AssetForm
-          assetForm={createAssetForm}
-          schema={createAssetSchema}
-          nameField="name"
-          slugField="slug"
-          descriptionField="description"
-          blockedBy={blockedBy}
-          unsavedChangesTitle={t`Add Asset`}
-          className="gap-3"
-          onFormSubmit={onCreateAsset}
-        >
-          <span className="text-small text-muted-foreground">
-            {t`The file ${fileName} is added once it has a name and a description.`}
-          </span>
+      <AppForm
+        form={addAssets.form}
+        onSubmit={addAssets.onSubmit}
+        schema={addAssets.schema}
+        blockedBy={addAssets.blockedBy}
+        unsavedChangesTitle={t`Add Asset`}
+        className="flex min-h-0 flex-1 flex-col"
+        fieldsetClassName="flex min-h-0 flex-1 flex-col"
+      >
+        <ScrollArea className="flex-1">
+          <div className="px-(--pane-edge) pb-6">
+            <AssetRows addAssets={addAssets} />
+          </div>
+        </ScrollArea>
 
-          <FormActions form={createAssetForm} blockedBy={blockedBy}>
-            <SubmitButton variant="outline" className="w-full">
-              <Trans>Save</Trans>
+        {/* Ruled off the rows and pinned below them, as every footer that holds
+        a form's own button is drawn. */}
+        <div className="flex-none border-t px-(--pane-edge) py-3">
+          <FormActions form={addAssets.form} blockedBy={addAssets.blockedBy}>
+            <SubmitButton Icon={Plus} variant="outline" className="w-full">
+              {addAssets.submitLabel}
             </SubmitButton>
           </FormActions>
-        </AssetForm>
-      </AssetPaneBody>
+        </div>
+      </AppForm>
     </AssetPaneShell>
   );
 }

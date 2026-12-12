@@ -65,7 +65,8 @@ function mutationLogAttributes(
  * catalog when the toast shows, never built from the call, so no toast can read
  * as a method and an object. A mutation without it does not compile. A success
  * `null` is the one way out, for a change the person watches happen, which is
- * its own answer. A failure always has words.
+ * its own answer, and for one a caller runs several times over and says once
+ * itself. A failure always has words.
  *
  * It adds `throwOnError: true` to propagate errors to the nearest error boundary (__root.tsx).
  *
@@ -108,7 +109,9 @@ export function customMutationOptions<
      *
      * `null` where the change is its own answer, such as the app's words
      * changing language, so nothing says in a corner what somebody just
-     * watched happen. ci keeps a toast for an outcome nobody can see.
+     * watched happen, and where one screen runs the mutation several times
+     * over and says once what all of them did. ci keeps a toast for an outcome
+     * nobody can see, and one of them for one action.
      */
     success:
       | ((
