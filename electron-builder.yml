@@ -142,7 +142,9 @@ npmRebuild: false
 # that identifies the app that asked. The feed names each file as
 # <version>/<file>, which the upload writes, see contributing/releasing.md.
 # With two providers electron-builder writes the second one's metadata into
-# dist/<provider>/ instead of dist/, so dist/latest.yml is the server's.
+# dist/<provider>/ instead of dist/, so dist/latest.yml is the server's. That
+# is updateInfoBuilder.js in app-builder-lib 26.18.0, and the CI step that
+# asks for dist/latest.yml is what fails if it ever stops holding.
 #
 # useMultipleRangeRequest is off, because the bucket behind the server answers
 # a request for several ranges with the first range alone rather than with every
