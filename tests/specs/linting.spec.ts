@@ -16,6 +16,16 @@ const root = path.resolve(import.meta.dirname, '../..');
  * promise is, see contributing/testing.md and contributing/linting.md.
  */
 
+/** A list whose entries nothing is known about, which `Array.isArray` widens. */
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+/** An object of keys, which is what a value from another tool may be. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 test.describe('The lint rules', () => {
   test('a type cast, an unhandled promise and an unsafe any are each a lint error', async () => {
     const probe = path.join(root, 'src/renderer/lib/coreRulesProbe.ts');
@@ -59,12 +69,16 @@ test.describe('The lint rules', () => {
 
   test('eslint runs only the three rules oxlint cannot run', async () => {
     const eslint = new ESLint({ cwd: root });
-    const config = await eslint.calculateConfigForFile(
+    // eslint types its own answer as `any`, so the rules are read off it the
+    // way a value from a file is.
+    const config: unknown = await eslint.calculateConfigForFile(
       path.join(root, 'src/renderer/components/ui/app-form.tsx')
     );
-    const held = Object.entries(config.rules ?? {})
+    const rules =
+      isRecord(config) && isRecord(config['rules']) ? config['rules'] : {};
+    const held = Object.entries(rules)
       .filter(([, setting]) => {
-        const severity = Array.isArray(setting) ? setting[0] : setting;
+        const severity: unknown = isList(setting) ? setting[0] : setting;
 
         return severity !== 'off' && severity !== 0;
       })
