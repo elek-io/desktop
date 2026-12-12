@@ -3794,10 +3794,6 @@ msgstr "Ticket"
 msgid "Tilde (~)"
 msgstr "Tilde (~)"
 
-#: src/renderer/components/ui/sidebar.tsx
-msgid "Toggle Sidebar"
-msgstr "Seitenleiste umschalten"
-
 #: src/renderer/components/report-dialog.tsx
 msgid "Too many reports were sent from here recently. Your text is still here, so you can try again in a few minutes."
 msgstr "Von hier wurden zuletzt zu viele Berichte gesendet. Dein Text ist noch hier, du kannst es also in ein paar Minuten erneut versuchen."
