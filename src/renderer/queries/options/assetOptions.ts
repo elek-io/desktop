@@ -171,11 +171,9 @@ export const assetOptions = {
       success: () => t`Asset saved to your computer`,
       error: () => t`Could not save the Asset to your computer`,
     },
-    onSuccess: async (_data, variables, _result, context) => {
-      // Invalidate asset queries to refetch updated data
-      await context.client.invalidateQueries({
-        queryKey: ['projects', variables.projectId, 'current', 'assets'],
-      });
+    onSuccess: () => {
+      // A copy is written outside the Project, so nothing the app read of it
+      // changed and no query is invalidated.
     },
   }),
   list: (props: ListAssetsProps) =>
