@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import {
   createFileRoute,
@@ -22,6 +23,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@renderer/components/ui/empty';
+import { FieldWarning } from '@renderer/components/ui/field';
 import { FilterInput } from '@renderer/components/ui/filter-input';
 import { AssetsScreenContext } from '@renderer/hooks/useAssetsScreen';
 import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
@@ -245,7 +247,27 @@ function ProjectAssetsLayout(): ReactElement {
                       />
                     ))}
               </div>
-              {isListingAssets === false && shownAssets.length === 0 ? (
+              {/* What the grid counts and cannot draw: Core answers an Asset
+              it could not read beside the ones it read, and `total` counts it,
+              so the grid says how many are missing from it rather than
+              leaving the count and the cards to disagree. Every Project an
+              older elek.io Desktop wrote has them until its Assets carry a
+              slug, see the changeset of this release. */}
+              {isListingAssets === false && assets.unreadable.length > 0 ? (
+                <FieldWarning
+                  data-slot="unreadable-assets"
+                  className="py-4 text-small"
+                >
+                  {t`${plural(assets.unreadable.length, {
+                    one: "# Asset of this Project can't be read, so it is not shown here. Ask whoever set up this Project.",
+                    other:
+                      "# Assets of this Project can't be read, so they are not shown here. Ask whoever set up this Project.",
+                  })}`}
+                </FieldWarning>
+              ) : null}
+              {isListingAssets === false &&
+              shownAssets.length === 0 &&
+              needle !== '' ? (
                 <p className="py-4 text-muted-foreground">
                   <Trans>No Asset matches the filter.</Trans>
                 </p>
