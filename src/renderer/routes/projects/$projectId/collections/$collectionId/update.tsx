@@ -5,7 +5,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { Check, Ellipsis, Trash2 } from 'lucide-react';
-import { useCallback, useRef, useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
 import { DeleteDialog } from '@renderer/components/delete-dialog';
@@ -230,7 +230,7 @@ function ProjectCollectionUpdate(): ReactElement {
   const languages = isReadingProject ? undefined : project.settings.language;
   const missingByLanguage = useMissingTranslations({
     form: updateCollectionForm,
-    textsOf: useCallback(collectionTranslatableTexts, []),
+    textsOf: collectionTranslatableTexts,
     languages: isReadingCollection ? undefined : languages,
   });
   const [missingLanguage, missingTexts] = [...missingByLanguage.entries()].find(

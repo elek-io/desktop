@@ -13,6 +13,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -147,17 +148,38 @@ function PaneBoundary({
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
-        <PaneContext.Provider value={{ name, resetQueries: reset }}>
+        <PaneScope name={name} resetQueries={reset}>
           <CatchBoundary
             getResetKey={() => location}
             errorComponent={PaneReadFailed}
           >
             {children}
           </CatchBoundary>
-        </PaneContext.Provider>
+        </PaneScope>
       )}
     </QueryErrorResetBoundary>
   );
+}
+
+/**
+ * What the pane hands everything inside it.
+ *
+ * A component of its own, because the reset comes from the boundary's own
+ * render callback, and only a component has a render the value can be held
+ * across. One value per render would re-render every part that reads the pane.
+ */
+function PaneScope({
+  name,
+  resetQueries,
+  children,
+}: {
+  name: string;
+  resetQueries: () => void;
+  children: ReactNode;
+}): ReactElement {
+  const value = useMemo(() => ({ name, resetQueries }), [name, resetQueries]);
+
+  return <PaneContext.Provider value={value}>{children}</PaneContext.Provider>;
 }
 
 /**

@@ -56,10 +56,13 @@ export function BreadcrumbProvider({
     });
   }, []);
 
+  const value = useMemo(
+    () => ({ breadcrumbs, setBreadcrumb, clearBreadcrumb }),
+    [breadcrumbs, setBreadcrumb, clearBreadcrumb]
+  );
+
   return (
-    <BreadcrumbContext.Provider
-      value={{ breadcrumbs, setBreadcrumb, clearBreadcrumb }}
-    >
+    <BreadcrumbContext.Provider value={value}>
       {children}
     </BreadcrumbContext.Provider>
   );

@@ -92,6 +92,9 @@ interface CollectionFormProps {
   unsavedChangesTitle?: string | undefined;
 }
 
+/** What a form does on submit when its page passes no handler of its own. */
+const submitsNothing = (): void => {};
+
 export function CollectionForm({
   collectionForm,
   project,
@@ -104,7 +107,7 @@ export function CollectionForm({
   onLanguageChange,
   missingByLanguage,
   blockedBy,
-  onFormSubmit = () => {},
+  onFormSubmit = submitsNothing,
   unsavedChangesTitle,
 }: CollectionFormProps): ReactElement {
   const { t } = useLingui();

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ThemeProviderContext, type Theme } from '@renderer/hooks/useTheme';
 
@@ -53,13 +53,18 @@ export function ThemeProvider({
     };
   }, [theme]);
 
-  const value = {
-    theme,
-    setTheme: (next: Theme) => {
-      localStorage.setItem(STORAGE_KEY, next);
-      setTheme(next);
-    },
-  };
+  // One value per render would re-render every part that reads the theme.
+  // `setTheme` from `useState` is stable, so the theme is the only dependency.
+  const value = useMemo(
+    () => ({
+      theme,
+      setTheme: (next: Theme) => {
+        localStorage.setItem(STORAGE_KEY, next);
+        setTheme(next);
+      },
+    }),
+    [theme]
+  );
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>

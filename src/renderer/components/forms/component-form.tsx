@@ -74,6 +74,9 @@ interface ComponentFormProps {
   unsavedChangesTitle?: string | undefined;
 }
 
+/** What a form does on submit when its page passes no handler of its own. */
+const submitsNothing = (): void => {};
+
 export function ComponentForm({
   componentForm,
   project,
@@ -86,7 +89,7 @@ export function ComponentForm({
   onLanguageChange,
   missingByLanguage,
   blockedBy,
-  onFormSubmit = () => {},
+  onFormSubmit = submitsNothing,
   unsavedChangesTitle,
 }: ComponentFormProps): ReactElement {
   const { t } = useLingui();

@@ -49,19 +49,30 @@ export function ProjectProvider({
     [userQuery, projectQuery]
   );
 
+  // One value per render would re-render every screen inside the Project,
+  // since each of them reads this context.
+  const value = React.useMemo(
+    () => ({
+      projectId,
+      userQuery,
+      projectQuery,
+      formatDatetime,
+      formatInUserLocale,
+      formatRelativeShort,
+      translateContent,
+    }),
+    [
+      projectId,
+      userQuery,
+      projectQuery,
+      formatDatetime,
+      formatInUserLocale,
+      formatRelativeShort,
+      translateContent,
+    ]
+  );
+
   return (
-    <ProjectContext.Provider
-      value={{
-        projectId,
-        userQuery,
-        projectQuery,
-        formatDatetime,
-        formatInUserLocale,
-        formatRelativeShort,
-        translateContent,
-      }}
-    >
-      {children}
-    </ProjectContext.Provider>
+    <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>
   );
 }

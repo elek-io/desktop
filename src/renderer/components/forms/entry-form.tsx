@@ -53,6 +53,9 @@ interface EntryFormProps<
   unsavedChangesTitle?: string | undefined;
 }
 
+/** What a form does on submit when its page passes no handler of its own. */
+const submitsNothing = (): void => {};
+
 export function EntryForm<
   TFieldValues extends EntryFormValues,
   TTransformedValues extends FieldValues,
@@ -62,7 +65,7 @@ export function EntryForm<
   project,
   language,
   children,
-  onFormSubmit = () => {},
+  onFormSubmit = submitsNothing,
   id,
   blockedBy,
   unsavedChangesTitle,

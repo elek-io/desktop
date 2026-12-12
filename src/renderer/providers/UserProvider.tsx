@@ -160,16 +160,17 @@ export function UserProvider({
     [language]
   );
 
-  return (
-    <UserContext.Provider
-      value={{
-        userQuery,
-        formatDatetime,
-        formatInUserLocale,
-        formatRelativeShort,
-      }}
-    >
-      {children}
-    </UserContext.Provider>
+  // One value per render would re-render every screen that reads the User,
+  // since each of them reads this context.
+  const value = React.useMemo(
+    () => ({
+      userQuery,
+      formatDatetime,
+      formatInUserLocale,
+      formatRelativeShort,
+    }),
+    [userQuery, formatDatetime, formatInUserLocale, formatRelativeShort]
   );
+
+  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 }

@@ -468,6 +468,16 @@ function SortableFieldArray({
     drag === null || landing === null || intoAnEmptyGroup
       ? items
       : rowsWithMove(items, drag.id, landing);
+  // One value per render would re-render every row the list draws, since each
+  // of them reads this scope.
+  const dragScope = React.useMemo(
+    () => ({
+      entersGroups: drag === null || canEnterGroup(drag.id),
+      entering,
+      rows: items,
+    }),
+    [drag, canEnterGroup, entering, items]
+  );
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
     useSensor(TouchSensor, {}),
@@ -806,13 +816,7 @@ function SortableFieldArray({
       }}
       sensors={sensors}
     >
-      <DragScope
-        value={{
-          entersGroups: drag === null || canEnterGroup(drag.id),
-          entering,
-          rows: items,
-        }}
-      >
+      <DragScope value={dragScope}>
         <SortableContext
           items={drawn}
           strategy={drawn === items ? verticalListSortingStrategy : stays}
