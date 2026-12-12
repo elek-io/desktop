@@ -59,8 +59,6 @@ const ipc: ContextBridgeApi = {
       stop: async (...args) => ipcRenderer.invoke('core:api:stop', ...args),
     },
     logger: {
-      debug: async (...args) =>
-        ipcRenderer.invoke('core:logger:debug', ...args),
       info: async (...args) => ipcRenderer.invoke('core:logger:info', ...args),
       warn: async (...args) => ipcRenderer.invoke('core:logger:warn', ...args),
       error: async (...args) =>
@@ -78,8 +76,6 @@ const ipc: ContextBridgeApi = {
       },
     },
     projects: {
-      count: async (...args) =>
-        ipcRenderer.invoke('core:projects:count', ...args),
       create: async (...args) =>
         ipcRenderer.invoke('core:projects:create', ...args),
       list: async (...args) =>
@@ -145,12 +141,6 @@ const ipc: ContextBridgeApi = {
         ipcRenderer.invoke('core:components:create', ...args),
       read: async (...args) =>
         ipcRenderer.invoke('core:components:read', ...args),
-      readBySlug: async (...args) =>
-        ipcRenderer.invoke('core:components:readBySlug', ...args),
-      history: async (...args) =>
-        ipcRenderer.invoke('core:components:history', ...args),
-      resolveComponentId: async (...args) =>
-        ipcRenderer.invoke('core:components:resolveComponentId', ...args),
       update: async (...args) =>
         ipcRenderer.invoke('core:components:update', ...args),
       delete: async (...args) =>

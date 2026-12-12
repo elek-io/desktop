@@ -151,6 +151,45 @@ test.describe('IPC guards', () => {
     }
   });
 
+  test('the renderer cannot reach a Core call no screen makes', async ({
+    electronApp,
+  }) => {
+    // Each of these channels was registered once and called by nothing, so the
+    // renderer could reach a Core call no screen makes. Electron refuses a
+    // second handler for a channel that has one, which is what tells the two
+    // apart: registering one from here goes through only where the app
+    // registered none.
+    const gone = [
+      'core:projects:count',
+      'core:components:readBySlug',
+      'core:components:history',
+      'core:components:resolveComponentId',
+      'core:logger:debug',
+    ];
+    // One channel beside them that is registered, so a probe that could never
+    // find a handler at all would fail here.
+    const registered = 'core:projects:list';
+
+    const answers = await electronApp.evaluate(
+      ({ ipcMain }, channels) =>
+        channels.map((channel) => {
+          try {
+            ipcMain.handle(channel, () => undefined);
+            ipcMain.removeHandler(channel);
+            return { channel, hasAHandler: false };
+          } catch {
+            return { channel, hasAHandler: true };
+          }
+        }),
+      [...gone, registered]
+    );
+
+    expect(answers).toEqual([
+      ...gone.map((channel) => ({ channel, hasAHandler: false })),
+      { channel: registered, hasAHandler: true },
+    ]);
+  });
+
   test('project create is rejected when no user is set', async ({
     mainWindow,
   }) => {

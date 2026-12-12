@@ -818,7 +818,6 @@ class Main {
       'core:api:start': core.api.start.bind(core.api),
       'core:api:isRunning': core.api.isRunning.bind(core.api),
       'core:api:stop': core.api.stop.bind(core.api),
-      'core:logger:debug': core.logger.debug.bind(core.logger),
       'core:logger:info': core.logger.info.bind(core.logger),
       'core:logger:warn': core.logger.warn.bind(core.logger),
       'core:logger:error': core.logger.error.bind(core.logger),
@@ -827,7 +826,6 @@ class Main {
       'core:cloud:reports:create': core.cloud.reports.create.bind(
         core.cloud.reports
       ),
-      'core:projects:count': core.projects.count.bind(core.projects),
       'core:projects:create': core.projects.create.bind(core.projects),
       'core:projects:list': core.projects.list.bind(core.projects),
       'core:projects:read': core.projects.read.bind(core.projects),
@@ -862,12 +860,6 @@ class Main {
       'core:components:count': core.components.count.bind(core.components),
       'core:components:create': core.components.create.bind(core.components),
       'core:components:read': core.components.read.bind(core.components),
-      'core:components:readBySlug': core.components.readBySlug.bind(
-        core.components
-      ),
-      'core:components:history': core.components.history.bind(core.components),
-      'core:components:resolveComponentId':
-        core.components.resolveComponentId.bind(core.components),
       'core:components:update': core.components.update.bind(core.components),
       'core:components:delete': core.components.delete.bind(core.components),
       'core:destinations:list': core.destinations.list.bind(core.destinations),

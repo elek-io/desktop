@@ -58,7 +58,6 @@ declare global {
         stop: ElekIoCore['api']['stop'];
       };
       logger: {
-        debug: ElekIoCore['logger']['debug'];
         info: ElekIoCore['logger']['info'];
         warn: ElekIoCore['logger']['warn'];
         error: ElekIoCore['logger']['error'];
@@ -80,7 +79,6 @@ declare global {
       };
       projects: {
         create: ElekIoCore['projects']['create'];
-        count: ElekIoCore['projects']['count'];
         list: ElekIoCore['projects']['list'];
         read: ElekIoCore['projects']['read'];
         history: ElekIoCore['projects']['history'];
@@ -118,9 +116,6 @@ declare global {
         count: ElekIoCore['components']['count'];
         create: ElekIoCore['components']['create'];
         read: ElekIoCore['components']['read'];
-        readBySlug: ElekIoCore['components']['readBySlug'];
-        history: ElekIoCore['components']['history'];
-        resolveComponentId: ElekIoCore['components']['resolveComponentId'];
         update: ElekIoCore['components']['update'];
         delete: ElekIoCore['components']['delete'];
       };
