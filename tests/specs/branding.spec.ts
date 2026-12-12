@@ -6,6 +6,7 @@ import path from 'node:path';
 import { colors } from '@elek-io/branding';
 
 import { test } from '../fixtures/electronApp.js';
+import { readAppSource } from '../helpers/checks.js';
 import { contrastRatio, over, parseColor, toBytes } from '../helpers/color.js';
 import { navigate, waitForProjectCard } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
@@ -94,15 +95,10 @@ test.describe('Branding', () => {
         continue;
       }
       const file = path.join(entry.parentPath, entry.name);
-      // A file that is gone by the time it is read is one a spec beside this
-      // one wrote and took away again, which the type-check probes do, so it
-      // is skipped rather than failing a walk of the app's own sources.
-      const source = await readFile(file, 'utf8').catch((error: unknown) => {
-        if ((error as { code?: string }).code === 'ENOENT') {
-          return '';
-        }
-        throw error;
-      });
+      // Only a probe file a spec beside this one took away again is read as
+      // empty. Any other file that cannot be read fails this walk, see
+      // tests/helpers/checks.ts.
+      const source = await readAppSource(file);
       if (source.includes('@radix-ui/')) {
         importingRadix.push(file);
       }

@@ -6,6 +6,7 @@ import { colors } from '@elek-io/branding';
 
 import { test } from '../fixtures/electronApp.js';
 import { makeTempFile, pngBytes } from '../helpers/asset.js';
+import { readAppSource } from '../helpers/checks.js';
 import { contrastRatio, parseColor, toBytes } from '../helpers/color.js';
 import { navigate } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
@@ -210,17 +211,10 @@ test.describe('The window', () => {
         if (entry.name.endsWith('.tsx') === false) {
           continue;
         }
-        // A file that is gone by the time it is read is one a spec beside this
-        // one wrote and took away again, which the type-check probes do, so it
-        // is skipped rather than failing a walk of the app's own sources.
-        const source = await readFile(inside, 'utf8').catch(
-          (error: unknown) => {
-            if ((error as { code?: string }).code === 'ENOENT') {
-              return '';
-            }
-            throw error;
-          }
-        );
+        // Only a probe file a spec beside this one took away again is read as
+        // empty. Any other file that cannot be read fails this walk, see
+        // tests/helpers/checks.ts.
+        const source = await readAppSource(inside);
         const written = source.split(/<(?:Alert)?DialogContent/u).length;
         for (let which = 1; which < written; which++) {
           drawn.push(
