@@ -899,7 +899,9 @@ class Main {
 
     type Channel = keyof typeof channelToHandlerMap;
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.keys answers plain strings, and the map is a const whose keys Channel names.
     (Object.keys(channelToHandlerMap) as Channel[]).forEach((channel) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Every handler takes what its own channel declares, which the arguments crossing IPC are not typed as.
       const handler = channelToHandlerMap[channel] as (
         ...args: unknown[]
       ) => unknown;

@@ -76,10 +76,16 @@ export const assetReferenceSchema = $nodeSchema('asset_reference', () => ({
   toMarkdown: {
     match: (node) => node.type.name === 'asset_reference',
     runner: (state, node) => {
+      // Each attribute is read the way the parse above reads it off the
+      // mdast node, because ProseMirror types an attribute as `any`.
       state.addNode('assetReference', undefined, undefined, {
-        assetId: node.attrs['assetId'] as string,
-        alt: node.attrs['alt'] as string,
-        title: node.attrs['title'] as string | null,
+        assetId:
+          typeof node.attrs['assetId'] === 'string'
+            ? node.attrs['assetId']
+            : '',
+        alt: typeof node.attrs['alt'] === 'string' ? node.attrs['alt'] : '',
+        title:
+          typeof node.attrs['title'] === 'string' ? node.attrs['title'] : null,
       });
     },
   },

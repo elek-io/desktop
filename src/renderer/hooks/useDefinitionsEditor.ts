@@ -154,6 +154,7 @@ export function definitionPath<TFieldValues extends FieldValues>(
   prefix: string,
   key: DefinitionKey<FieldType>
 ): FieldPath<TFieldValues> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's path on a form typed over its caller's values.
   return `${prefix}.${key}` as FieldPath<TFieldValues>;
 }
 
@@ -386,6 +387,7 @@ export function useDefinitionsEditor<
     if (module.requiredNote?.(next) == null) {
       form.setValue(
         definitionPath<TFieldValues>(chosenPrefix, 'isRequired'),
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- This definition's own value, which react-hook-form cannot reduce from a path on an unresolved generic form.
         chosen.isRequired as never,
         { shouldDirty: true }
       );
@@ -393,6 +395,7 @@ export function useDefinitionsEditor<
     if (owner === 'collection' && module.uniquenessNote?.(next) == null) {
       form.setValue(
         definitionPath<TFieldValues>(chosenPrefix, 'isUnique'),
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- This definition's own value, which react-hook-form cannot reduce from a path on an unresolved generic form.
         chosen.isUnique as never,
         { shouldDirty: true }
       );

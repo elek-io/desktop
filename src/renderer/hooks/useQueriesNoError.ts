@@ -48,5 +48,6 @@ export function useQueriesNoError<
     }
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Every error was thrown above, which react-query's own result type cannot say.
   return queries as Array<UseQueryResultNoError<TQueryFnData, TError, TData>>;
 }

@@ -103,6 +103,7 @@ function OptionRow<
   useEffect(() => {
     if (derivesValue && form.getValues(valueName) === valueFromLabel.current) {
       valueFromLabel.current = derived;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- This form's own value, which react-hook-form cannot reduce from a path on an unresolved generic form.
       form.setValue(valueName, derived as never, { shouldDirty: true });
     }
   }, [form, valueName, derived, derivesValue]);

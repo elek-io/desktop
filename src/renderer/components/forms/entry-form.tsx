@@ -86,6 +86,7 @@ export function EntryForm<
   const valuePath = (slug: string): FieldPath<TFieldValues> =>
     // A form field's path, which react-hook-form reads.
     // eslint-disable-next-line lingui/no-unlocalized-strings
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's path on a form typed over its caller's values.
     `values.${slug}.content` as FieldPath<TFieldValues>;
 
   return (
