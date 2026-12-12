@@ -440,7 +440,7 @@ It holds two independent forms behind one dialog. A bug report and a suggestion 
 
 The log switch is the one field that sends data the user did not type, so its description says plainly what a tail holds: the ids of Projects, Collections and Entries, the files they live in and the actions taken, but never the content written or the names given. Keep that in step with [Core's own account of a tail](/node_modules/@elek-io/core/docs/reporting.md), since it is what the consent rests on.
 
-**Failure handling, and the one exception to the rule above.** This mutation handles **every** `CoreError` type in place, through an exhaustive `Record<CoreErrorType, ...>` so a new type in Core is a compile error rather than a silent escalation. That is deliberate, and it is the only mutation in the app allowed to do it:
+**Failure handling, and the first exception to the rule above.** This mutation handles **every** `CoreError` type in place, through an exhaustive `Record<CoreErrorType, ...>` so a new type in Core is a compile error rather than a silent escalation. That is deliberate, and one of the two mutations in the app allowed to do it, the other being the rows that add Assets below:
 
 - The in-place surface is not built for one specific reason. It is a generic "could not send this report" alert driven by `describeCoreError`, which has copy for every type, so an unexpected type still reads sensibly. Showing an unexpected failure through a dialog meant for one reason is what the rule exists to prevent, and that does not apply here.
 - **The boundary is not a valid destination for it.** One of the two mount points is inside the root error boundary's own fallback. React cannot catch an error thrown there with the same boundary, so it escapes to TanStack Router's global catch boundary, which replaces the crash screen with its bare fallback and takes the report the user just wrote with it. A mutation that can be mounted inside a boundary's fallback must not depend on that boundary.
@@ -453,6 +453,15 @@ Handling a type suppresses the wrapper's toast and log, and here that would mean
 
 > [!NOTE]
 > The E2E fixture points `ELEK_IO_CLOUD_URL` at a closed loopback port, so a spec can press Send and assert the `PreconditionFailed` path without a report ever leaving the machine. A spec that needs Cloud to answer, or to refuse, uses the local stub in `tests/fixtures/cloudStub.ts`. See [testing.md](./testing.md).
+
+## The second exception: one press, one create per picked file
+
+Add Asset takes several files and creates one Asset per row, in a loop over one mutation, see [forms.md](./renderer/forms.md#adding-several-assets-at-once). [`useAddAssets`](/src/renderer/hooks/useAddAssets.ts) therefore handles **every** `CoreError` type in place too, through an exhaustive `Record<CoreErrorType, ...>`, and the reason is the loop rather than the surface:
+
+- **The boundary cannot tell the rows apart.** One `useMutation` runs every call, so `throwOnError` reads the error of the last one. An `Internal` on the third of four rows was followed by a handled `Conflict` and reached nothing, while the same `Internal` on the last row replaced the pane with the error screen and took every row still typed with it. Where a row stands decided whether its failure was swallowed or took the window.
+- **Only the loop knows which row Core refused**, and where that row stands once the added ones have left the list, so only the loop can answer a failure on the row it belongs to. The handlers in the map do nothing for that reason: what the map is for is the predicate and the suppressed toast that come with it.
+
+So every row's failure is caught in the loop and the decision what the screen says is made once after it: the row says the cause below itself, the line above the button says how many rows were not added, and nothing of it reaches a toast or the boundary. Handling a type suppresses the wrapper's log as well, so each failure that is not a slug another Asset holds is logged explicitly, with `errorLogAttributes` as every record is. A slug another Asset holds is not logged, as no refusal answered in place is. An error carrying no type at all still reaches the boundary, as it does everywhere.
 
 ## Testing implications
 
@@ -470,6 +479,7 @@ The E2E fixture asserts zero console errors or warnings on a passing test (see [
 | Unexpected mutation error                 | Root error boundary                                                                      | Wrapper error log, boundary error log, `onCaughtError` log, one toast |
 | Handled `CoreError` `type` (in place)     | Dialog, field error or toast on the same page                                            | None by default                                                       |
 | A save refused off the `draft` branch     | One line above Save, with what was typed kept                                            | None by default                                                       |
+| A row of Add Asset Core refused           | The cause below that row, and how many rows were not added above the button              | One record per row, except a slug another Asset holds                 |
 | Handled `type` whose cause names no field | Root error boundary                                                                      | Boundary error log plus the `onCaughtError` log                       |
 | Unhandled `type` on an in-place mutation  | Root error boundary                                                                      | Wrapper error log, boundary error log, `onCaughtError` log, one toast |
 | Report send fails (unreachable, rejected) | Alert inside the dialog                                                                  | One error log from `useSendReport`, without what the user wrote       |

@@ -702,14 +702,31 @@ ask for the same three things in the same words.
   would land on a file nobody typed it for, and a shorter pick would leave a
   row behind with no file at all. Nothing but a pick fills these rows, so there
   is no refetch to lose anything to.
-- **Each row is created in turn**, one commit each, so a slug another Asset
-  holds stops that row alone. The rows Core took are Assets and leave the list,
-  the refused one keeps what was typed, the refusal stands below its own Slug,
-  and the first such Slug takes the focus. Nothing else removes a row, so this
-  list answers the focus itself rather than through `useListFocus`.
+- **Each row is created in turn**, one commit each, so what Core refuses stops
+  that row alone. The rows Core took are Assets and leave the list, a refused
+  one keeps what was typed, and the first Slug of a slug another Asset holds
+  takes the focus. Nothing else removes a row, so this list answers the focus
+  itself rather than through `useListFocus`.
+- **Every row that was not added says why below itself.** A slug another Asset
+  holds is the one refusal a field of the row is wrong about, so it stands
+  below that row's own Slug. Everything else is about the file, so it stands on
+  the row's `filePath`, which `AssetRowRefusal` draws below the file's own name:
+  a file that left the disk between the pick and the add, a Project sitting off
+  the branch Core writes to, an Asset of the Project that does not read, and a
+  kind of file Core does not know. Each one is worded through `refusalMessage`,
+  so the row says the cause Core named rather than every cause its type could
+  stand for, see [error-handling.md](../error-handling.md).
+- **Every `CoreError` type is answered in the loop**, rather than by the
+  mutation, which is the second deliberate departure from the recipe in
+  [error-handling.md](../error-handling.md#user-initiated-reports) and is
+  documented there. One mutation runs every row, so its error state is the last
+  call's: a type left to the boundary reached it only where the last row raised
+  it, and the same unreadable file was swallowed in the middle of the rows.
 - **One toast says how many were added**, which is why
   [`assetOptions.create`](../../src/renderer/queries/options/assetOptions.ts)
-  raises none of its own.
+  raises none of its own, and no row's failure reaches a toast either. How many
+  rows were not added stands once above the button, in the same line a refusal
+  about no field at all stands in, and it goes with the next press.
 - **The button says what it will do**, such as Add 3 Assets, and the rows scroll
   between the head and it: the pane pins it below its own scroll area and the
   dialog puts it in its footer, through the detached submit above.
@@ -936,7 +953,11 @@ root and throws every other cause on, so a read-only Core or a provisioned copy
 still reaches the root error boundary. One sentence for every save is what makes
 an Entry, a Collection's and a Component's settings, an Asset and a Project's
 settings read the same way, see
-[A refusal about no field at all](#when-an-error-has-no-field-to-land-on).
+[A refusal about no field at all](#when-an-error-has-no-field-to-land-on). The
+rows that add Assets are the one form that does not spread it in: one press
+there is one create per picked file, so each row says the cause on itself and
+the root line counts them, see
+[Adding several Assets at once](#adding-several-assets-at-once).
 
 **A handler whose refusal names no place in this form throws the error on.** The
 same `Conflict` Core raises for a taken Value also stands for refusals that name
