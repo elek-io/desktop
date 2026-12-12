@@ -243,6 +243,10 @@ export async function openAsset(page: Page, fileName: string): Promise<void> {
 /**
  * Delete the Asset whose pane is open, through its More menu and the confirm
  * ci rules for deleting.
+ *
+ * The confirm is read before it is answered: its question names the file, and
+ * its one sentence says what goes and who it reaches, as the Collection's and
+ * the Component's own specs read theirs.
  */
 export async function deleteOpenAsset(
   page: Page,
@@ -250,6 +254,14 @@ export async function deleteOpenAsset(
 ): Promise<void> {
   await page.getByRole('button', { name: `More for ${fileName}` }).click();
   await page.getByRole('menuitem', { name: 'Delete Asset' }).click();
-  await expect(page.getByText(`Delete ${fileName}?`)).toBeVisible();
-  await page.getByRole('button', { name: 'Delete Asset' }).click();
+  const confirm = page.getByRole('alertdialog', {
+    name: `Delete ${fileName}?`,
+  });
+  await expect(confirm).toBeVisible();
+  await expect(
+    confirm.getByText(
+      'The file goes from this Project, and for everyone on it once you sync.'
+    )
+  ).toBeVisible();
+  await confirm.getByRole('button', { name: 'Delete Asset' }).click();
 }
