@@ -224,7 +224,12 @@ test.describe('The window', () => {
       }
     };
     await walk(renderer);
-    expect(drawn.length).toBeGreaterThan(20);
+    // A floor, so a walk that read nothing fails rather than passing on an
+    // empty list. Well below what the app draws, since one dialog can stand
+    // for several screens: the two of every delete are written once and the
+    // Entry, the Asset, the Collection and the Component all pass through
+    // them.
+    expect(drawn.length).toBeGreaterThan(15);
 
     // Every dialog the app draws stands in the list, and nothing stands in it
     // that the app no longer draws.

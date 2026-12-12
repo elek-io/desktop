@@ -1412,13 +1412,18 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
  * unwalked cannot read the router's tree the way the routes are read. It reads
  * the places `DialogContent` and `AlertDialogContent` are written instead, and
  * a dialog added to the app fails a test until it stands here with a stop.
+ *
+ * `delete-dialog.tsx` is the two dialogs of every delete, so it stands here
+ * once for the confirm and once for the refusal, with the Entry's stops. The
+ * Asset's, the Collection's and the Component's stops open the same two
+ * dialogs and are walked beside them.
  */
 export const DIALOGS_THE_APP_DRAWS: Record<string, string> = {
   'src/renderer/components/add-asset-button.tsx#1':
     'Add Asset, inside the Asset picker',
-  'src/renderer/components/asset-pane.tsx#1': 'Delete Asset',
-  'src/renderer/components/asset-pane.tsx#2':
-    'an Asset that could not be deleted',
+  'src/renderer/components/delete-dialog.tsx#1': 'Delete Entry',
+  'src/renderer/components/delete-dialog.tsx#2':
+    'an Entry that could not be deleted',
   'src/renderer/components/discard-changes-dialog.tsx#1':
     'the question before changes nobody saved are lost',
   'src/renderer/components/forms/project-form.tsx#1':
@@ -1436,15 +1441,7 @@ export const DIALOGS_THE_APP_DRAWS: Record<string, string> = {
   'src/renderer/components/release-dialog.tsx#1': 'the Release dialog',
   'src/renderer/components/report-dialog.tsx#1': 'Report an issue',
   'src/renderer/components/sync-dialog.tsx#1': 'a sync that failed',
-  'src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx#1':
-    'Delete Collection',
-  'src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx#2':
-    'a Collection that could not be deleted',
   'src/renderer/routes/projects/$projectId/components/$componentId.tsx#1':
-    'Delete Component',
-  'src/renderer/routes/projects/$projectId/components/$componentId.tsx#2':
-    'a Component that could not be deleted',
-  'src/renderer/routes/projects/$projectId/components/$componentId.tsx#3':
     'a Component that could not be saved',
   'src/renderer/routes/projects/$projectId/components/create.tsx#1':
     'a Component that could not be created',
