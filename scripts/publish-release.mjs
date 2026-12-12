@@ -22,7 +22,7 @@ import { pipeline } from 'node:stream/promises';
 
 import { bucketFromEnvironment } from './bucket.mjs';
 import {
-  assertVersion,
+  assertReleaseVersion,
   feedFiles,
   installerFiles,
   releaseFiles,
@@ -46,7 +46,7 @@ export async function publishRelease({
   bucket,
   fetchTo,
 }) {
-  assertVersion(version);
+  assertReleaseVersion(version);
 
   const refusals = [];
   for (const file of releaseFiles) {

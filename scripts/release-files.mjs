@@ -44,13 +44,30 @@ export function stableKey(file) {
 }
 
 /**
- * Refuses a version that is not a plain semver release, so `latest` can never
- * be a version folder and a pre-release can never take a stable address.
+ * Refuses a version that is no semver version, so `latest` can never be a
+ * version folder and nothing but a version becomes a path on the server. A
+ * pre-release is a version: its files sit in their folder, and nothing points
+ * at them.
  */
 export function assertVersion(version) {
-  if (!/^\d+\.\d+\.\d+$/.test(version)) {
+  if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/.test(version)) {
     throw new Error(
-      `${version} is no release version such as 1.2.3, so it gets no folder on the download server`
+      `${version} is no version such as 1.2.3 or 1.2.3-beta.1, so it gets no folder on the download server`
+    );
+  }
+  return version;
+}
+
+/**
+ * Refuses a version that may not become the release every installed app
+ * updates to and the download page offers. A pre-release reaches one tester
+ * through its own addresses and never the stable ones.
+ */
+export function assertReleaseVersion(version) {
+  assertVersion(version);
+  if (version.includes('-')) {
+    throw new Error(
+      `${version} is a pre-release, so it takes no stable address and reaches no installed app`
     );
   }
   return version;

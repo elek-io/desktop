@@ -61,6 +61,11 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Run checks
         run: pnpm run check
+      # The scripts that write a version and a release onto the download
+      # server. They run under plain Node on the runner, so they are checked on
+      # every platform the build runs on, where a path behaves differently.
+      - name: Run the release script tests
+        run: pnpm run test:scripts
       # electron-builder's pacman target builds through fpm, which shells out to
       # bsdtar to write the package .MTREE. The Ubuntu runner does not ship it,
       # so install it here. bsdtar comes from libarchive-tools.

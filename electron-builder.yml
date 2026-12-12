@@ -29,9 +29,12 @@ asarUnpack:
 win:
   executableName: 'elek.io Desktop'
 nsis:
-  # No version in the name so github.com/.../releases/latest/download/<file> stays
-  # a stable link. Trade-off: Windows differential updates fall back to a full
-  # download, since electron-updater derives the old blockmap URL by version.
+  # No version in the name, so the stable link of each release keeps the same
+  # file name. Windows differential updates still work, because the version is
+  # in the path instead: electron-updater derives the previous version's
+  # blockmap URL by replacing the new version with the old one in the whole
+  # path of the installer, which the update feed points at
+  # <version>/<file>, see contributing/releasing.md.
   artifactName: elek-io-desktop-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
@@ -127,11 +130,28 @@ pacman:
     - libnotify
     - alsa-lib
 npmRebuild: false
-# Nothing here publishes. Every build runs with --publish never, and one job of
-# the CD workflow uploads the files that passed their install check into the
-# draft GitHub Release. The provider stays, because electron-builder writes the
-# update metadata (latest*.yml) and bakes app-update.yml into the app from it,
-# which electron-updater needs. Mac overrides this with a per-arch channel.
+# Nothing here publishes. Every build runs with --publish never, and the CD
+# workflow uploads the files that passed their install check, into the draft
+# GitHub Release and onto elek.io's own download server. The providers stay,
+# because electron-builder writes the update metadata (latest*.yml) from them
+# and bakes app-update.yml into the app from the first one, which
+# electron-updater needs.
+#
+# So the first entry is where an installed app looks for an update: elek.io's
+# own server, which no outage at GitHub can take down and which keeps nothing
+# that identifies the app that asked. The feed names each file as
+# <version>/<file>, which the upload writes, see contributing/releasing.md.
+# With two providers electron-builder writes the second one's metadata into
+# dist/<provider>/ instead of dist/, so dist/latest.yml is the server's.
+#
+# useMultipleRangeRequest is off, because the bucket behind the server answers
+# a request for several ranges with the first range alone rather than with every
+# one of them, and electron-updater then gives up on the differential download.
+# One range per request is what it falls back to, and what the bucket answers.
+# Mac overrides this block with a per-arch GitHub channel until it is signed.
 publish:
-  provider: github
-  releaseType: draft
+  - provider: generic
+    url: https://download.elek.io/desktop
+    useMultipleRangeRequest: false
+  - provider: github
+    releaseType: draft

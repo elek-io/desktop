@@ -134,7 +134,7 @@ jobs:
       contents: read
 
   upload:
-    name: Upload the checked files into the draft release
+    name: Upload the checked files into the draft release and onto the download server
     needs: [prepare-release, build-and-check]
     # Asks the checks for their result instead of asking the whole call to have
     # passed, because a macOS build gives a release no file and so may not hold
@@ -143,13 +143,31 @@ jobs:
     # this job out, and the draft keeps its notes and gets no file at all. There
     # is then nothing to publish.
     if: ${{ !cancelled() && needs.prepare-release.outputs.should_release == 'true' && needs.build-and-check.outputs.checked-files == 'true' }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     runs-on: ubuntu-24.04
+    # The environment holds the key that may write to the download server, and
+    # only main and the release tags can use it, so no branch and no fork
+    # reaches it.
+    environment: download
     # The only job of this workflow that can put a file into a release. It
-    # checks out nothing, installs no dependency and runs nothing but gh.
+    # installs no dependency and runs nothing but gh, Node and the AWS CLI the
+    # runner carries, so nothing a dependency ships can reach the release or
+    # the key.
     permissions:
       contents: write
     steps:
+      - name: Check out the release scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          sparse-checkout: scripts
+          # Checkout writes the job's token into .git/config by default, and
+          # this job's token may write releases. Keep it off disk.
+          persist-credentials: false
+      - name: Setup Node.js environment
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.node-version'
       - name: Download the checked files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -163,3 +181,17 @@ jobs:
         # ones the first run uploaded
         run: |
           gh release upload "$TAG" release-files/* --clobber --repo "$GITHUB_REPOSITORY"
+      # Writes the same files under their version on elek.io's own server, which
+      # is where an installed app and the download page read them. Nothing an
+      # app or the website reads changes here: the update feed and the stable
+      # addresses are written only when the repository owner publishes the
+      # draft, see contributing/releasing.md.
+      - name: Write the version onto the download server
+        env:
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+          ELEK_IO_DOWNLOAD_BUCKET: ${{ vars.ELEK_IO_DOWNLOAD_BUCKET }}
+          ELEK_IO_DOWNLOAD_ENDPOINT: ${{ vars.ELEK_IO_DOWNLOAD_ENDPOINT }}
+          ELEK_IO_DOWNLOAD_REGION: ${{ vars.ELEK_IO_DOWNLOAD_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.ELEK_IO_DOWNLOAD_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.ELEK_IO_DOWNLOAD_SECRET_KEY }}
+        run: node scripts/upload-release.mjs release-files "${TAG#v}"

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  assertReleaseVersion,
   assertVersion,
   feedFiles,
   installerFiles,
@@ -61,19 +62,29 @@ test('a feed keeps its place beside the version folders and a file goes under la
   );
 });
 
-test('only a plain release version gets a folder', () => {
+test('only a version gets a folder, a pre-release among them', () => {
   assert.equal(assertVersion('0.6.0'), '0.6.0');
   assert.equal(assertVersion('10.20.30'), '10.20.30');
+  assert.equal(assertVersion('0.6.0-beta.1'), '0.6.0-beta.1');
   for (const refused of [
     'latest',
-    '0.6.0-beta.1',
     '0.6',
     'v0.6.0',
     '0.6.0/../../etc',
+    '0.6.0-',
+    '0.6.0-..',
+    '0.6.0-beta/1',
     '',
   ]) {
-    assert.throws(() => assertVersion(refused), /no release version/);
+    assert.throws(() => assertVersion(refused), /no version/);
   }
+});
+
+test('only a full release takes a stable address', () => {
+  assert.equal(assertReleaseVersion('0.6.0'), '0.6.0');
+  assert.throws(() => assertReleaseVersion('0.6.0-beta.1'), /is a pre-release/);
+  assert.throws(() => assertReleaseVersion('0.6.0-rc.1'), /is a pre-release/);
+  assert.throws(() => assertReleaseVersion('latest'), /no version/);
 });
 
 test('a missing file of a release is named, and a full set is not', () => {
@@ -119,7 +130,11 @@ test('a feed naming no file at all is refused', () => {
 });
 
 test('a feed is never pointed at a version that gets no folder', () => {
-  assert.throws(() => rewriteFeed(windowsFeed, 'latest'), /no release version/);
+  assert.throws(() => rewriteFeed(windowsFeed, 'latest'), /no version/);
+  assert.match(
+    rewriteFeed(windowsFeed, '0.6.0-beta.1'),
+    /url: 0\.6\.0-beta\.1\//
+  );
 });
 
 test('the version a feed was written for is read from the feed', () => {

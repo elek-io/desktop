@@ -167,7 +167,7 @@ test('a feed written for another version changes nothing', async () => {
   assert.deepEqual(bucket.written, []);
 });
 
-test('a version that gets no folder is never published', async () => {
+test('a pre-release is never published, and the server is not even asked', async () => {
   const bucket = recordingBucket();
   const held = server();
   await assert.rejects(
@@ -178,7 +178,24 @@ test('a version that gets no folder is never published', async () => {
       bucket,
       fetchTo: held.fetchTo,
     }),
-    /no release version/
+    /is a pre-release/
+  );
+  assert.deepEqual(held.asked, []);
+  assert.deepEqual(bucket.written, []);
+});
+
+test('a version that gets no folder is never published', async () => {
+  const bucket = recordingBucket();
+  const held = server();
+  await assert.rejects(
+    publishRelease({
+      version: 'latest',
+      baseUrl,
+      directory,
+      bucket,
+      fetchTo: held.fetchTo,
+    }),
+    /no version/
   );
   assert.deepEqual(held.asked, []);
   assert.deepEqual(bucket.written, []);

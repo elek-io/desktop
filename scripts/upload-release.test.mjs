@@ -109,8 +109,20 @@ test('a version that gets no folder writes nothing', async () => {
   build();
   const bucket = recordingBucket();
   await assert.rejects(
-    uploadRelease({ version: '0.6.0-beta.1', directory, work, bucket }),
-    /no release version/
+    uploadRelease({ version: 'latest', directory, work, bucket }),
+    /no version/
   );
   assert.deepEqual(bucket.written, []);
+});
+
+test('a pre-release reaches its own version folder', async () => {
+  build();
+  const bucket = recordingBucket();
+  await uploadRelease({ version: '0.6.0-beta.1', directory, work, bucket });
+  assert.ok(
+    bucket.written.every((write) =>
+      write.key.startsWith('desktop/0.6.0-beta.1/')
+    ),
+    'every file of a pre-release sits under its own version'
+  );
 });
