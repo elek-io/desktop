@@ -277,6 +277,16 @@ function UpdateEntryPage(): ReactElement {
       },
     });
 
+  // Another Entry is open, so the refusal of the one that was left behind is
+  // dropped rather than held hidden: coming back to that Entry would otherwise
+  // open a dialog nobody pressed. It is dropped while this render runs, which
+  // React answers by rendering again before anything is drawn, so the Entry
+  // that is open now never draws it.
+  if (refusedEntry !== null && refusedEntry !== entryId) {
+    setRefusedEntry(null);
+    setIsDeleteErrorDialogOpen(false);
+  }
+
   // The Collection's own name for one Entry, which the red button and the menu
   // name what goes by, as ci draws it with "Delete Blog post".
   const entryName = isReadingCollection

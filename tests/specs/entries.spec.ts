@@ -4637,6 +4637,18 @@ test.describe('Deleting an Entry', () => {
     await expect(
       mainWindow.getByRole('heading', { name: 'Opening hours, in short' })
     ).toBeVisible();
+
+    // And it is gone for good rather than waiting behind the Entry it was
+    // about: opening that Entry again from the list draws no dialog, because
+    // nobody pressed its Delete a second time.
+    await entryRow(mainWindow, 'Spring opening hours').click();
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Spring opening hours' })
+    ).toBeVisible();
+    await expect(refusal).toBeHidden();
+    await expect(
+      mainWindow.getByText('Could not delete this Entry')
+    ).toHaveCount(0);
   });
 
   test('says which Entry of a refused delete cannot be read, and names the rest', async ({
