@@ -84,6 +84,11 @@ function children(node: MarkdownNode | LooseNode): LooseNode[] {
   return node.children ?? [];
 }
 
+/** A list whose entries nothing is known about, which `Array.isArray` widens. */
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function text(node: LooseNode, key: string): string {
   const value = node[key];
   return typeof value === 'string' ? value : '';
@@ -117,8 +122,8 @@ function headingDepth(node: LooseNode): MdAstHeading['depth'] {
 }
 
 function tableAlign(node: LooseNode): MdAstTable['align'] {
-  const align = node['align'];
-  if (!Array.isArray(align)) {
+  const align: unknown = node['align'];
+  if (isList(align) === false) {
     return [];
   }
   return align.map((entry) =>

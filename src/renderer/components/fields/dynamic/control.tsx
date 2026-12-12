@@ -191,6 +191,7 @@ export function DynamicControl<TFieldValues extends FieldValues>({
    */
   function sections(): ComponentItemDraft[] {
     const value: unknown = form.getValues(field.name);
+    // oxlint-disable-next-line typescript/no-unsafe-return -- The form holds this field's own sections, which `getValues` answers untyped for a path on an unresolved generic form.
     return Array.isArray(value) ? value : [];
   }
 

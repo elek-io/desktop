@@ -103,16 +103,45 @@ function dynamicFieldOf(
   return found;
 }
 
+/** One section of an Entry, as these helpers read it: its Values by slug. */
+interface ReadSection {
+  values: Record<string, { content?: unknown } | undefined>;
+}
+
+/** A list whose entries nothing is known about, which `Array.isArray` widens. */
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+/** Whether a value is a section whose Component holds the field of that slug. */
+function isSectionWith(value: unknown, slug: string): value is ReadSection {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'values' in value &&
+    typeof value.values === 'object' &&
+    value.values !== null &&
+    slug in value.values
+  );
+}
+
+/** The content of one field of a section, where that section holds it. */
+function valueOf(section: unknown, slug: string): unknown {
+  return isSectionWith(section, slug)
+    ? section.values[slug]?.content
+    : undefined;
+}
+
 /**
  * The content of one field of each section an Entry holds at its top level, in
  * the order it holds them, and `undefined` for a section whose Component has no
  * such field.
  */
 function sectionValues(entry: Entry | undefined, slug: string): unknown[] {
-  const sections = entry?.values['sections']?.content;
+  const sections: unknown = entry?.values['sections']?.content;
 
-  return Array.isArray(sections)
-    ? sections.map((item) => item.values[slug]?.content)
+  return isList(sections)
+    ? sections.map((section) => valueOf(section, slug))
     : [];
 }
 
@@ -121,15 +150,15 @@ function nestedSectionValues(
   entry: Entry | undefined,
   slug: string
 ): unknown[] {
-  const sections = entry?.values['sections']?.content;
-  const grid = Array.isArray(sections)
-    ? sections.find((item) => 'cards' in item.values)
+  const sections: unknown = entry?.values['sections']?.content;
+  const cards = isList(sections)
+    ? valueOf(
+        sections.find((section) => isSectionWith(section, 'cards')),
+        'cards'
+      )
     : undefined;
-  const cards = grid?.values['cards']?.content;
 
-  return Array.isArray(cards)
-    ? cards.map((item) => item.values[slug]?.content)
-    : [];
+  return isList(cards) ? cards.map((card) => valueOf(card, slug)) : [];
 }
 
 /**
