@@ -18,6 +18,7 @@ import {
 } from '../helpers/ipc.js';
 import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
+  goBack,
   navigate,
   projectSidebar,
   reloadWindow,
@@ -1044,6 +1045,63 @@ test.describe('Projects', () => {
     await expect(
       mainWindow.getByText('Create your first Project')
     ).toBeVisible();
+  });
+
+  test('says at a removed Project’s address that it is no longer on this computer', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    // Back after a removal reaches the address of a Project this computer no
+    // longer holds, which says where it is gone from rather than that it no
+    // longer exists: one with a Git repository is still in that repository.
+    await recordLogsViaIpc(electronApp);
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      name: 'Autohaus Ebersfelde',
+    });
+
+    await navigate(mainWindow, `#/projects/${project.id}/settings/general`);
+    await mainWindow
+      .getByRole('button', { name: 'Remove from this computer' })
+      .click();
+    await confirmDialog(mainWindow, 'Remove Project');
+    await expect(mainWindow).toHaveURL(/#\/projects$/);
+
+    await goBack(mainWindow);
+
+    // A Project has no sidebar to stand beside, so it takes a screen of its
+    // own with Back to Projects as its one button.
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'This Project is no longer on this computer',
+      })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByText(
+        'If it has a Git repository, download it again to work on it here.'
+      )
+    ).toBeVisible();
+    const back = mainWindow.getByRole('link', { name: 'Back to Projects' });
+    await expect(back).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Reload' })
+    ).toHaveCount(0);
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+    // An address that is gone is no failure of the app, so nothing is written
+    // down for it.
+    const records = await recordedLogs(electronApp);
+    expect(
+      records.filter((record) =>
+        record.message.includes('Uncaught route error')
+      )
+    ).toEqual([]);
+    expect(
+      records.filter((record) => record.message.includes('Uncaught pane error'))
+    ).toEqual([]);
+
+    await back.click();
+    await expect(mainWindow).toHaveURL(/#\/projects$/);
   });
 
   test('blocks removing the default language and persists the supported set', async ({

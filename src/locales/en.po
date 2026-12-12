@@ -195,6 +195,14 @@ msgstr "{images, plural, one {# image} other {# images}} and {otherFiles, plural
 msgid "{incoming, plural, one {# incoming change} other {# incoming changes}}"
 msgstr "{incoming, plural, one {# incoming change} other {# incoming changes}}"
 
+#: src/renderer/components/no-longer-exists.tsx
+msgid "{kind, select, entry {Back to {listName}} asset {Back to Assets} collection {Back to Collections} other {Back to Components}}"
+msgstr "{kind, select, entry {Back to {listName}} asset {Back to Assets} collection {Back to Collections} other {Back to Components}}"
+
+#: src/renderer/components/no-longer-exists.tsx
+msgid "{kind, select, entry {This Entry no longer exists.} asset {This Asset no longer exists.} collection {This Collection no longer exists.} other {This Component no longer exists.}}"
+msgstr "{kind, select, entry {This Entry no longer exists.} asset {This Asset no longer exists.} collection {This Collection no longer exists.} other {This Component no longer exists.}}"
+
 #: src/renderer/components/entry-list.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
@@ -791,6 +799,7 @@ msgstr "Audio only."
 msgid "Award"
 msgstr "Award"
 
+#: src/renderer/components/no-longer-exists.tsx
 #: src/renderer/routes/__root.tsx
 msgid "Back to Projects"
 msgstr "Back to Projects"
@@ -1927,6 +1936,10 @@ msgstr "Hyphen (-)"
 #: src/renderer/components/history/settings-change.tsx
 msgid "Icon"
 msgstr "Icon"
+
+#: src/renderer/components/no-longer-exists.tsx
+msgid "If it has a Git repository, download it again to work on it here."
+msgstr "If it has a Git repository, download it again to work on it here."
 
 #: src/main/index.ts
 msgid "If this keeps happening, please open an issue at {issuesUrl}"
@@ -3564,6 +3577,7 @@ msgstr "this Collection"
 msgid "This Collection could not be deleted. Please try again."
 msgstr "This Collection could not be deleted. Please try again."
 
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 #: src/renderer/routes/projects/$projectId/components/index.tsx
 msgid "this Component"
 msgstr "this Component"
@@ -3598,6 +3612,7 @@ msgstr "This computer only"
 msgid "This Default Value holds something the field doesn't allow."
 msgstr "This Default Value holds something the field doesn't allow."
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "this Entry"
 msgstr "this Entry"
@@ -3730,6 +3745,10 @@ msgstr "This Project is a copy made for building a site, so it cannot sync. Remo
 #: src/renderer/hooks/useAddAssets.ts
 msgid "This Project is a copy made for building a site, so nothing can be added to it. Remove it and download the Project again to work on it."
 msgstr "This Project is a copy made for building a site, so nothing can be added to it. Remove it and download the Project again to work on it."
+
+#: src/renderer/components/no-longer-exists.tsx
+msgid "This Project is no longer on this computer"
+msgstr "This Project is no longer on this computer"
 
 #: src/renderer/components/sync-dialog.tsx
 msgid "This Project's own settings"
@@ -3947,6 +3966,7 @@ msgstr "What this group of fields holds, for your team."
 msgid "What this group of fields is, in singular, such as \"Teaser\"."
 msgstr "What this group of fields is, in singular, such as \"Teaser\"."
 
+#: src/renderer/components/no-longer-exists.tsx
 #: src/renderer/routes/__root.tsx
 #: src/renderer/routes/projects/$projectId.tsx
 #: src/renderer/routes/projects/create.tsx

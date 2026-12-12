@@ -61,6 +61,7 @@ import {
 } from '../helpers/ipc.js';
 import { recordedLogs, recordLogsViaIpc } from '../helpers/log.js';
 import {
+  goBack,
   mainPanel,
   navigate,
   projectCard,
@@ -818,6 +819,70 @@ test.describe('Components', () => {
         name: /^Components\s*0$/,
       })
     ).toBeVisible();
+  });
+
+  test('says at a deleted Component’s address that it no longer exists', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    // Back after a delete reaches the address of something that is gone, which
+    // says so rather than showing the Component as if it still existed.
+    await recordLogsViaIpc(electronApp);
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const component = await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    // A second Component, so the list beside the pane still holds a row.
+    await createComponentViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { en: 'Gallery' },
+      slug: 'gallery',
+    });
+
+    await navigateToComponent(mainWindow, {
+      projectId: project.id,
+      componentId: component.id,
+    });
+    const confirm = await openDeleteComponent(mainWindow, 'Teaser');
+    await confirm
+      .getByRole('button', { name: 'Delete Component', exact: true })
+      .click();
+    await expect(mainWindow).toHaveURL(/#\/projects\/[^/]+\/components$/);
+
+    await goBack(mainWindow);
+
+    await expect(
+      mainWindow.getByText('This Component no longer exists.')
+    ).toBeVisible();
+    const back = mainWindow.getByRole('link', {
+      name: 'Back to Components',
+    });
+    await expect(back).toBeVisible();
+
+    // The list beside it stays, and nothing offers a retry that cannot work.
+    await expect(
+      mainWindow.getByRole('link', { name: /^Gallery/ })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Try again' })
+    ).toHaveCount(0);
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+    // An address that is gone is no failure of the app, so nothing is written
+    // down for it.
+    const records = await recordedLogs(electronApp);
+    expect(
+      records.filter((record) => record.message.includes('Uncaught pane error'))
+    ).toEqual([]);
+    expect(
+      records.filter((record) =>
+        record.message.includes('Uncaught route error')
+      )
+    ).toEqual([]);
+
+    await back.click();
+    await expect(mainWindow).toHaveURL(/#\/projects\/[^/]+\/components$/);
   });
 
   test('refuses deleting a Component a Collection still uses, in place', async ({

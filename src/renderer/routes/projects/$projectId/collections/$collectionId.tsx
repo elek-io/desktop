@@ -1,8 +1,14 @@
 import { useLingui } from '@lingui/react/macro';
-import { Outlet, createFileRoute, useMatches } from '@tanstack/react-router';
+import {
+  Outlet,
+  createFileRoute,
+  useMatches,
+  type ErrorComponentProps,
+} from '@tanstack/react-router';
 import { useState, type ReactElement } from 'react';
 
 import { EntryListPane } from '@renderer/components/entry-list';
+import { NoLongerExists } from '@renderer/components/no-longer-exists';
 import { Pane, Panes } from '@renderer/components/pane';
 import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
 import { CollectionScreenContext } from '@renderer/hooks/useCollectionScreen';
@@ -14,7 +20,27 @@ export const Route = createFileRoute(
   '/projects/$projectId/collections/$collectionId'
 )({
   component: ProjectCollectionLayout,
+  errorComponent: CollectionNoLongerExists,
 });
+
+/**
+ * An address kept from a deleted Collection, which fills the panel: a
+ * Collection has no list beside it, since every one of them is a row of the
+ * Project's own sidebar.
+ */
+function CollectionNoLongerExists({
+  error,
+}: ErrorComponentProps): ReactElement {
+  const { projectId } = Route.useParams();
+
+  return (
+    <NoLongerExists
+      error={error}
+      kind="collection"
+      backTo={{ to: '/projects/$projectId/collections', params: { projectId } }}
+    />
+  );
+}
 
 /**
  * The settings of a Collection, which ci draws as one page rather than beside

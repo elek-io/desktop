@@ -19,7 +19,7 @@ export async function recordLogsViaIpc(
   await electronApp.evaluate(({ ipcMain }) => {
     globalThis.recordedLogs = [];
 
-    for (const level of ['debug', 'info', 'warn', 'error']) {
+    for (const level of ['info', 'warn', 'error']) {
       const channel = `core:logger:${level}`;
       ipcMain.removeHandler(channel);
       // What the app sends over these channels, which is Core's own

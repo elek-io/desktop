@@ -124,3 +124,11 @@ export async function bootOnHash(
 export async function navigate(page: Page, hash: string): Promise<void> {
   await bootOnHash(page, hash);
 }
+
+/**
+ * Press the header's Back, which is how an address of something that is gone is
+ * reached again after a delete.
+ */
+export async function goBack(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Go back' }).click();
+}

@@ -196,6 +196,14 @@ msgstr "{images, plural, one {# Bild} other {# Bilder}} und {otherFiles, plural,
 msgid "{incoming, plural, one {# incoming change} other {# incoming changes}}"
 msgstr "{incoming, plural, one {# eingehende Änderung} other {# eingehende Änderungen}}"
 
+#: src/renderer/components/no-longer-exists.tsx
+msgid "{kind, select, entry {Back to {listName}} asset {Back to Assets} collection {Back to Collections} other {Back to Components}}"
+msgstr "{kind, select, entry {Zurück zur Sammlung {listName}} asset {Zurück zu den Assets} collection {Zurück zu den Sammlungen} other {Zurück zu den Komponenten}}"
+
+#: src/renderer/components/no-longer-exists.tsx
+msgid "{kind, select, entry {This Entry no longer exists.} asset {This Asset no longer exists.} collection {This Collection no longer exists.} other {This Component no longer exists.}}"
+msgstr "{kind, select, entry {Diesen Eintrag gibt es nicht mehr.} asset {Dieses Asset gibt es nicht mehr.} collection {Diese Sammlung gibt es nicht mehr.} other {Diese Komponente gibt es nicht mehr.}}"
+
 #: src/renderer/components/entry-list.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
@@ -792,6 +800,7 @@ msgstr "Nur Audio."
 msgid "Award"
 msgstr "Medaille"
 
+#: src/renderer/components/no-longer-exists.tsx
 #: src/renderer/routes/__root.tsx
 msgid "Back to Projects"
 msgstr "Zurück zu den Projekten"
@@ -1928,6 +1937,10 @@ msgstr "Bindestrich (-)"
 #: src/renderer/components/history/settings-change.tsx
 msgid "Icon"
 msgstr "Symbol"
+
+#: src/renderer/components/no-longer-exists.tsx
+msgid "If it has a Git repository, download it again to work on it here."
+msgstr "Wenn es ein Git-Repository hat, lade es erneut herunter, um hier daran zu arbeiten."
 
 #: src/main/index.ts
 msgid "If this keeps happening, please open an issue at {issuesUrl}"
@@ -3565,6 +3578,7 @@ msgstr "diese Sammlung"
 msgid "This Collection could not be deleted. Please try again."
 msgstr "Diese Sammlung konnte nicht gelöscht werden. Bitte versuche es erneut."
 
+#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 #: src/renderer/routes/projects/$projectId/components/index.tsx
 msgid "this Component"
 msgstr "diese Komponente"
@@ -3599,6 +3613,7 @@ msgstr "Nur dieser Computer"
 msgid "This Default Value holds something the field doesn't allow."
 msgstr "Dieser Standardwert hält etwas, das das Feld nicht erlaubt."
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "this Entry"
 msgstr "diesen Eintrag"
@@ -3731,6 +3746,10 @@ msgstr "Dieses Projekt ist eine Kopie, die zum Bauen einer Website gemacht wurde
 #: src/renderer/hooks/useAddAssets.ts
 msgid "This Project is a copy made for building a site, so nothing can be added to it. Remove it and download the Project again to work on it."
 msgstr "Dieses Projekt ist eine Kopie, die zum Bauen einer Website gemacht wurde, deshalb kann ihm nichts hinzugefügt werden. Entferne es und lade das Projekt erneut herunter, um daran zu arbeiten."
+
+#: src/renderer/components/no-longer-exists.tsx
+msgid "This Project is no longer on this computer"
+msgstr "Dieses Projekt ist nicht mehr auf diesem Computer"
 
 #: src/renderer/components/sync-dialog.tsx
 msgid "This Project's own settings"
@@ -3948,6 +3967,7 @@ msgstr "Was diese Feldgruppe hält, für dein Team."
 msgid "What this group of fields is, in singular, such as \"Teaser\"."
 msgstr "Was diese Gruppe von Feldern ist, im Singular, etwa „Teaser“."
 
+#: src/renderer/components/no-longer-exists.tsx
 #: src/renderer/routes/__root.tsx
 #: src/renderer/routes/projects/$projectId.tsx
 #: src/renderer/routes/projects/create.tsx

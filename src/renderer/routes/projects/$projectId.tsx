@@ -1,6 +1,7 @@
 import { useLingui } from '@lingui/react/macro';
 import { Outlet, createFileRoute } from '@tanstack/react-router';
 
+import { NoLongerExists } from '@renderer/components/no-longer-exists';
 import { Pane, Panel } from '@renderer/components/pane';
 import { ProjectSidebar } from '@renderer/components/project-sidebar';
 import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
@@ -9,6 +10,13 @@ import { ProjectProvider } from '@renderer/providers/ProjectProvider';
 
 export const Route = createFileRoute('/projects/$projectId')({
   component: ProjectLayout,
+  // An address kept from a Project this computer no longer holds, which is
+  // where Back after removing one lands. It sits on this route, so it is
+  // caught before the Project's own panes and before the root error screen,
+  // see contributing/error-handling.md.
+  errorComponent: ({ error }) => (
+    <NoLongerExists error={error} kind="project" />
+  ),
 });
 
 function ProjectLayoutContent(): React.JSX.Element {

@@ -51,6 +51,8 @@ import {
   stubCoreRecord,
   stubCoreReject,
 } from '../helpers/ipc.js';
+import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
+import { goBack } from '../helpers/navigation.js';
 import { createProjectViaIpc, navigateToAssets } from '../helpers/project.js';
 import { setTheme } from '../helpers/theme.js';
 import { setUserViaIpc } from '../helpers/user.js';
@@ -901,6 +903,63 @@ test.describe('Assets', () => {
     await expect(
       mainWindow.getByRole('button', { name: 'Add Asset' })
     ).toBeFocused();
+  });
+
+  test('says at a deleted Asset’s address that it no longer exists', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    // Back after a delete reaches the address of something that is gone, which
+    // says so rather than showing the Asset as if it still existed.
+    await recordLogsViaIpc(electronApp);
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      name: 'showroom',
+      filePath: makeTempFile(testInfo, 'showroom.png', pngBytes),
+    });
+    // A second Asset, so the grid beside the pane still holds a card.
+    await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      name: 'evening',
+      filePath: makeTempFile(testInfo, 'evening.jpg', jpegBytes),
+    });
+
+    await navigateToAssets(mainWindow, project.id);
+    await openAsset(mainWindow, 'showroom.png');
+    await deleteOpenAsset(mainWindow, 'showroom.png');
+    await expect(assetCard(mainWindow, 'showroom.png')).toHaveCount(0);
+
+    await goBack(mainWindow);
+
+    await expect(
+      mainWindow.getByText('This Asset no longer exists.')
+    ).toBeVisible();
+    const back = mainWindow.getByRole('link', { name: 'Back to Assets' });
+    await expect(back).toBeVisible();
+
+    // The grid beside it stays, and nothing offers a retry that cannot work.
+    await expect(assetCard(mainWindow, 'evening.jpg')).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Try again' })
+    ).toHaveCount(0);
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+    // An address that is gone is no failure of the app, so nothing is written
+    // down for it.
+    const records = await recordedLogs(electronApp);
+    expect(
+      records.filter((record) => record.message.includes('Uncaught pane error'))
+    ).toEqual([]);
+    expect(
+      records.filter((record) =>
+        record.message.includes('Uncaught route error')
+      )
+    ).toEqual([]);
+
+    await back.click();
+    await expect(mainWindow).toHaveURL(/#\/projects\/[^/]+\/assets$/);
   });
 
   test('keeps an Asset an Entry still uses, and says why it cannot go', async ({

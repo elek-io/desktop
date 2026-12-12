@@ -3,13 +3,18 @@ import { type MessageDescriptor } from '@lingui/core';
 import { msg, plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
-import { createFileRoute } from '@tanstack/react-router';
+import {
+  createFileRoute,
+  type ErrorComponentProps,
+} from '@tanstack/react-router';
 import { Check, Ellipsis, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
 import { DeleteDialog } from '@renderer/components/delete-dialog';
 import { ComponentForm } from '@renderer/components/forms/component-form';
+import { NoLongerExists } from '@renderer/components/no-longer-exists';
+import { Pane } from '@renderer/components/pane';
 import {
   RefusedChangeDialog,
   type RefusedChangeAnswer,
@@ -76,7 +81,30 @@ export const Route = createFileRoute(
 )({
   component: ProjectComponentUpdate,
   validateSearch: entryLanguageSearchSchema,
+  errorComponent: ComponentNoLongerExists,
 });
+
+/**
+ * An address kept from a deleted Component, in the pane its settings would
+ * stand in, so the list beside it stays.
+ */
+function ComponentNoLongerExists({ error }: ErrorComponentProps): ReactElement {
+  const { t } = useLingui();
+  const { projectId } = Route.useParams();
+
+  return (
+    <Pane name={t`this Component`}>
+      <NoLongerExists
+        error={error}
+        kind="component"
+        backTo={{
+          to: '/projects/$projectId/components',
+          params: { projectId },
+        }}
+      />
+    </Pane>
+  );
+}
 
 // Copy for a blocked delete, keyed by CoreError type.
 const deleteErrorDescriptions: Partial<

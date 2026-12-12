@@ -100,6 +100,7 @@ import {
 import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
   bootOnHash,
+  goBack,
   mainPanel,
   projectSidebar,
   reloadWindow,
@@ -4466,6 +4467,85 @@ test.describe('Deleting an Entry', () => {
       mainWindow.getByText("Desktop can't read this Entry.")
     ).toHaveCount(0);
     await expect(errorScreenTitle(mainWindow)).toBeHidden();
+  });
+
+  test('says at a deleted Entry’s address that it no longer exists', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    // Back after a delete reaches the address of something that is gone, which
+    // says so rather than showing the Entry as if it still existed.
+    await recordLogsViaIpc(electronApp);
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: { singular: { en: 'Blog post' }, plural: { en: 'Blog posts' } },
+      slug: { singular: 'blog-post', plural: 'blog-posts' },
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
+    // A second Entry, so the list beside the pane still holds a row.
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Winter opening hours' }) },
+    });
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    await deleteOpenEntry(mainWindow, {
+      title: 'Spring opening hours',
+      entryName: 'Blog post',
+    });
+    await expect(mainWindow.getByText('No Entry chosen')).toBeVisible();
+
+    await goBack(mainWindow);
+
+    // The address says the Entry is gone, and the way on is its Collection,
+    // named by what somebody called it, which is where the delete already
+    // landed.
+    await expect(
+      mainWindow.getByText('This Entry no longer exists.')
+    ).toBeVisible();
+    const back = mainWindow.getByRole('link', { name: 'Back to Blog posts' });
+    await expect(back).toBeVisible();
+
+    // The list of Entries beside it stays, so the Entry that is left is one
+    // click away, and nothing offers a retry that cannot work.
+    await expect(entryRow(mainWindow, 'Winter opening hours')).toBeVisible();
+    await expect(entryRow(mainWindow, 'Spring opening hours')).toHaveCount(0);
+    await expect(
+      mainWindow.getByRole('button', { name: 'Try again' })
+    ).toHaveCount(0);
+    await expect(
+      mainWindow.getByText("Desktop can't read this Entry.")
+    ).toHaveCount(0);
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+    // An address that is gone is no failure of the app, so nothing is written
+    // down for it.
+    const records = await recordedLogs(electronApp);
+    expect(
+      records.filter((record) => record.message.includes('Uncaught pane error'))
+    ).toEqual([]);
+    expect(
+      records.filter((record) =>
+        record.message.includes('Uncaught route error')
+      )
+    ).toEqual([]);
+
+    // And the way back leads where deleting it already landed.
+    await back.click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
   });
 
   test('asks before it deletes, and Cancel reaches Core with nothing', async ({

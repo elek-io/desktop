@@ -55,7 +55,9 @@ import {
 } from '../helpers/entry.js';
 import { errorScreenTitle } from '../helpers/error.js';
 import { stubCoreReject } from '../helpers/ipc.js';
+import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
+  goBack,
   mainPanel,
   projectCard,
   projectSidebar,
@@ -743,6 +745,65 @@ test.describe('Collections', () => {
         .getByRole('complementary')
         .getByRole('link', { name: /^Articles/ })
     ).toHaveCount(0);
+  });
+
+  test('says at a deleted Collection’s address that it no longer exists', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    // Back after a delete reaches the address of something that is gone, which
+    // says so rather than showing the Collection as if it still existed.
+    await recordLogsViaIpc(electronApp);
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await mainWindow.getByRole('button', { name: 'More for Articles' }).click();
+    await mainWindow
+      .getByRole('menuitem', { name: 'Delete Collection' })
+      .click();
+    await mainWindow
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete Collection' })
+      .click();
+    await expect(mainWindow).toHaveURL(/#\/projects\/[^/]+\/collections$/);
+
+    await goBack(mainWindow);
+
+    // A Collection has no list beside it, since every one of them is a row of
+    // the Project's own sidebar, so the answer fills the panel.
+    await expect(
+      mainWindow.getByText('This Collection no longer exists.')
+    ).toBeVisible();
+    const back = mainWindow.getByRole('link', {
+      name: 'Back to Collections',
+    });
+    await expect(back).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Try again' })
+    ).toHaveCount(0);
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+    // An address that is gone is no failure of the app, so nothing is written
+    // down for it.
+    const records = await recordedLogs(electronApp);
+    expect(
+      records.filter((record) => record.message.includes('Uncaught pane error'))
+    ).toEqual([]);
+    expect(
+      records.filter((record) =>
+        record.message.includes('Uncaught route error')
+      )
+    ).toEqual([]);
+
+    await back.click();
+    await expect(mainWindow).toHaveURL(/#\/projects\/[^/]+\/collections$/);
   });
 
   test('says why a Collection other Entries point into cannot be deleted', async ({

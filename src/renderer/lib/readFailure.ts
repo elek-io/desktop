@@ -1,3 +1,5 @@
+import { parseIpcError } from '@root/src/shared/ipcError';
+
 /**
  * Marks a read that failed, so a pane can answer it in its own place while
  * everything else stays fatal to the view.
@@ -35,6 +37,19 @@ export function markReadFailure<TError>(error: TError): TError {
   }
 
   return error;
+}
+
+/**
+ * Whether `error` is a read of an object Core no longer holds.
+ *
+ * It is what an address kept from a deleted object asks for, which is a screen
+ * of its own rather than a pane that cannot read what it holds: the object is
+ * gone, so no retry brings it back. A `NotFound` a write raised is not this,
+ * which is why the read's own mark is asked first, see `components/pane.tsx`
+ * and contributing/error-handling.md.
+ */
+export function isNotFoundRead(error: unknown): boolean {
+  return isReadFailure(error) && parseIpcError(error).type === 'NotFound';
 }
 
 /**
