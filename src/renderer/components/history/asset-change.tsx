@@ -94,9 +94,12 @@ export function AssetChange({
   // deleted it.
   const shown = after ?? before;
   const sizeWords = (type: string, size: string): string => t`${type}, ${size}`;
+  // The name as it is stored, which is what the pane's Name field holds: the
+  // extension is Core's and stands at the end of the slug instead, so a
+  // replaced file never reads as a changed name.
   const name = textReading({
-    before: before === undefined ? '' : assetFileName(before),
-    after: after === undefined ? '' : assetFileName(after),
+    before: before?.name ?? '',
+    after: after?.name ?? '',
     isMarked,
   });
   // Read beside the name, as the Asset's own pane asks for it, because a
@@ -181,8 +184,14 @@ export function AssetChange({
             className="col-span-12"
           >
             {/* In the mono font, as every Value that reads as a key is, and
-            as the Slug field of the Asset's own pane draws it. */}
-            <ReadValue marks={slug.marks} className="font-mono" />
+            as the Slug field of the Asset's own pane draws it, with the
+            extension of the state this change left muted at its end, which is
+            what names the file where a site serves it. */}
+            <ReadValue
+              marks={slug.marks}
+              addon={`.${shown.extension}`}
+              className="font-mono"
+            />
           </ReadField>
           <ReadField
             label={<Trans>Description</Trans>}

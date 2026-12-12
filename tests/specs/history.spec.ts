@@ -1104,8 +1104,10 @@ test.describe('The History of a Project', () => {
     await waitForFields(mainWindow);
     expect(await fieldsOf(mainWindow)).toEqual([
       { label: 'File', value: 'PNG, 70 Bytes', isChanged: false },
-      { label: 'Name', value: 'showroom.png', isChanged: false },
-      { label: 'Slug', value: 'showroom', isChanged: false },
+      // The name as it is stored, and the extension at the end of the slug,
+      // which is where the Asset's own pane shows it.
+      { label: 'Name', value: 'showroom', isChanged: false },
+      { label: 'Slug', value: 'showroom.png', isChanged: false },
       {
         label: 'Description',
         value: 'The showroom from the street',
@@ -1140,19 +1142,21 @@ test.describe('The History of a Project', () => {
         value: 'PNG, 70 BytesJPG, 630 Bytes',
         isChanged: true,
       },
-      { label: 'Name', value: 'showroom evening.pngjpg', isChanged: true },
-      { label: 'Slug', value: 'showroom-evening', isChanged: true },
+      { label: 'Name', value: 'showroom evening', isChanged: true },
+      { label: 'Slug', value: 'showroom-evening.jpg', isChanged: true },
       {
         label: 'Description',
         value: 'The showroom from the street',
         isChanged: false,
       },
     ]);
-    expect(await removedWords(mainWindow)).toEqual(['PNG, 70 Bytes', 'png']);
+    // The extension of the file this change left stands muted at the end of
+    // the slug and carries no mark, so a replaced file is read in the File row
+    // alone and neither the name nor the slug claims the extension changed.
+    expect(await removedWords(mainWindow)).toEqual(['PNG, 70 Bytes']);
     expect(await addedWords(mainWindow)).toEqual([
       'JPG, 630 Bytes',
       'evening',
-      'jpg',
       '-evening',
     ]);
 
@@ -1172,8 +1176,8 @@ test.describe('The History of a Project', () => {
     await waitForFields(mainWindow);
     expect(await fieldsOf(mainWindow)).toEqual([
       { label: 'File', value: 'JPG, 630 Bytes', isChanged: false },
-      { label: 'Name', value: 'showroom evening.jpg', isChanged: false },
-      { label: 'Slug', value: 'showroom-evening', isChanged: false },
+      { label: 'Name', value: 'showroom evening', isChanged: false },
+      { label: 'Slug', value: 'showroom-evening.jpg', isChanged: false },
       {
         label: 'Description',
         value: 'The showroom from the street',

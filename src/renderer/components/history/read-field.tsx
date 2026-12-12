@@ -20,6 +20,13 @@ import { type ValueMark } from '@renderer/lib/valueMarks';
 export interface ReadValueProps {
   /** The Value's runs, in the order they are read. */
   marks: ValueMark[];
+  /**
+   * What stands at the end of the Value without being part of it, in the muted
+   * foreground, as the field's own control draws an addon: an Asset's file
+   * extension at the end of its slug is the one there is. It carries no mark
+   * and says nothing about whether the field changed, because nobody typed it.
+   */
+  addon?: string;
   className?: string;
 }
 
@@ -31,7 +38,11 @@ export interface ReadValueProps {
  * still reads as a field. The text wraps as it was written, which is what
  * keeps the lines of a markdown Value.
  */
-export function ReadValue({ marks, className }: ReadValueProps): ReactElement {
+export function ReadValue({
+  marks,
+  addon,
+  className,
+}: ReadValueProps): ReactElement {
   return (
     <div
       data-slot="read-value"
@@ -40,11 +51,16 @@ export function ReadValue({ marks, className }: ReadValueProps): ReactElement {
         className
       )}
     >
-      {marks.length === 0 ? (
+      {marks.length === 0 && addon === undefined ? (
         // A non-breaking space, so an empty Value keeps the height of one.
         '\u00a0'
       ) : (
         <Marks marks={marks} />
+      )}
+      {addon === undefined ? null : (
+        <span data-slot="read-value-addon" className="text-muted-foreground">
+          {addon}
+        </span>
       )}
     </div>
   );
