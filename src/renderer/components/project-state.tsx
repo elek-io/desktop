@@ -92,22 +92,6 @@ export function StateIcon({
 }
 
 /**
- * The 7 px square ci marks a state with: hollow for a change that is not
- * synced, filled for one that is, the brand color for a Release and the border
- * color where there is no Release yet.
- *
- * `release` is the brand color, which the open Project's card gives its
- * Release, and `release-muted` the gray marker the Projects page gives it,
- * because a list has one highlight at most, see ci's docs/color.md.
- *
- * A hollow marker is filled with the surface it stands on rather than with the
- * card's, so it still reads as hollow on the muted surface of a chosen row,
- * which is how ci fills it.
- *
- * It is hidden from a screen reader, because the words of its line already say
- * which state it marks.
- */
-/**
  * The marker of one change, in the History and above the change it opens.
  *
  * A Release takes the brand marker, the one highlight of the list, and it
@@ -135,6 +119,22 @@ export function ChangeMarker({
   );
 }
 
+/**
+ * The 7 px square ci marks a state with: hollow for a change that is not
+ * synced, filled for one that is, the brand color for a Release and the border
+ * color where there is no Release yet.
+ *
+ * `release` is the brand color, which the open Project's card gives its
+ * Release, and `release-muted` the gray marker the Projects page gives it,
+ * because a list has one highlight at most, see ci's docs/color.md.
+ *
+ * A hollow marker is filled with the surface it stands on rather than with the
+ * card's, so it still reads as hollow on the muted surface of a chosen row,
+ * which is how ci fills it.
+ *
+ * It is hidden from a screen reader, because the words of its line already say
+ * which state it marks.
+ */
 export function StateMarker({
   variant,
   arrives = false,
