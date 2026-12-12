@@ -1,0 +1,104 @@
+// The two files outside this folder that decide where an installed app looks
+// for an update and what may run beside the upload key. Both are plain
+// configuration, so nothing else holds them: electron-builder.yml is read by a
+// build and the workflows by GitHub, and a wrong line in either shows first on
+// the runner that writes a release. See contributing/releasing.md.
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const workflows = join(root, '.github', 'workflows');
+
+/**
+ * The entries of electron-builder.yml's top level `publish` list, each as its
+ * own lines. Read as text rather than parsed, because the release scripts and
+ * their tests install no dependency, so there is no YAML parser here.
+ */
+function publishEntries() {
+  const lines = readFileSync(join(root, 'electron-builder.yml'), 'utf8').split(
+    '\n'
+  );
+  const start = lines.indexOf('publish:');
+  assert.notEqual(start, -1, 'electron-builder.yml holds a publish list');
+  const entries = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line.startsWith('  ')) break;
+    if (line.startsWith('  - ')) entries.push([]);
+    entries.at(-1)?.push(line.replace(/^ {2}(?:- )?/, '').trim());
+  }
+  return entries;
+}
+
+/** Every job of a workflow file, as the lines under its own name. */
+function jobsOf(text) {
+  const lines = text.split('\n');
+  const start = lines.indexOf('jobs:');
+  assert.notEqual(start, -1, 'a workflow holds jobs');
+  const jobs = [];
+  for (const line of lines.slice(start + 1)) {
+    if (line !== '' && !line.startsWith(' ')) break;
+    const named = /^ {2}([A-Za-z0-9_-]+):/.exec(line);
+    if (named) jobs.push({ name: named[1], lines: [] });
+    else jobs.at(-1)?.lines.push(line);
+  }
+  return jobs;
+}
+
+// Nothing of these runs code a dependency wrote: the first two are GitHub's
+// own and the third unpacks an artifact of this same run.
+const allowedActions = new Set([
+  'actions/checkout',
+  'actions/setup-node',
+  'actions/download-artifact',
+]);
+
+test('an installed app asks elek.io own server for an update, because the build bakes the first entry in', () => {
+  const [server, gitHub] = publishEntries();
+  assert.deepEqual(
+    server,
+    [
+      'provider: generic',
+      'url: https://download.elek.io/desktop',
+      'useMultipleRangeRequest: false',
+    ],
+    'the generic provider is first, so app-update.yml names elek.io own server'
+  );
+  assert.deepEqual(
+    gitHub,
+    ['provider: github', 'releaseType: draft'],
+    'the GitHub draft stays a second target for the notes and the files'
+  );
+});
+
+test('a job that holds the upload key installs no dependency', () => {
+  const holders = [];
+  for (const file of readdirSync(workflows).sort()) {
+    if (!file.endsWith('.yml')) continue;
+    for (const job of jobsOf(readFileSync(join(workflows, file), 'utf8'))) {
+      if (!job.lines.some((line) => /^\s*environment: download$/.test(line))) {
+        continue;
+      }
+      holders.push(`${file} ${job.name}`);
+      for (const line of job.lines) {
+        const uses = /^\s*(?:- )?uses: ([^@\s]+)@/.exec(line);
+        assert.ok(
+          uses === null || allowedActions.has(uses[1]),
+          `${file} ${job.name} uses ${uses?.[1]}, whose own code would run beside the upload key`
+        );
+        assert.doesNotMatch(
+          line,
+          /\b(?:pnpm|npm|yarn|bun) (?:install|ci|add|dlx|exec)\b|\bnpx\b/,
+          `${file} ${job.name} installs a dependency beside the upload key: ${line.trim()}`
+        );
+      }
+    }
+  }
+  assert.deepEqual(
+    holders,
+    ['cd.yml upload', 'publish-release.yml publish'],
+    'both jobs that write to the download server are checked here'
+  );
+});
