@@ -7,7 +7,7 @@ What `pnpm lint` reads, which rules Desktop adds on top of Core's rule set, whic
 `pnpm lint` runs `oxlint && eslint`.
 
 - **oxlint** carries the whole rule set. It reads every file of both processes and the tests.
-- **eslint** runs after it, and only for the rules oxlint has no answer for: `no-restricted-syntax`, lingui's own set and `react/jsx-no-leaked-render`. Its rules and oxlint's do not overlap, so a run that stops at oxlint has shown every error oxlint owns.
+- **eslint** runs after it, and only for the rules oxlint has no answer for: `no-restricted-syntax`, lingui's own set and `react/jsx-no-leaked-render`. [`linting.spec.ts`](../tests/specs/linting.spec.ts) reads the configuration back and fails on a rule added there that oxlint has. Its rules and oxlint's do not overlap, so a run that stops at oxlint has shown every error oxlint owns.
 
 ## The rule set is Core's
 
@@ -34,7 +34,7 @@ Type-aware rules are on through `options.typeAware`, which runs them through `ox
 
 ### Rules of the whole app
 
-Each of these is a rule Core's set does not carry, and each ran in Desktop before oxlint did:
+Each of these is a rule Core's set does not carry, and each ran in Desktop before oxlint did. Two of them read more now than they did: `no-new-func` reads both processes rather than the main one, and `typescript/strict-boolean-expressions` fails rather than warns, as `typescript/no-explicit-any` does through Core's own set.
 
 | Rule                                     | Why                                                                                                                |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -104,11 +104,11 @@ A single line that needs an exception carries an `oxlint-disable-next-line` with
 
 oxlint has none of these, so eslint keeps them and nothing else:
 
-| Rule                                                                     | Why oxlint cannot run it                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-restricted-syntax`                                                   | oxlint has no rule that takes a selector. It carries every form guardrail, the i18n selectors and the ban on branching on a field type, see [`renderer/forms.md`](./renderer/forms.md) and [`renderer/internationalization.md`](./renderer/internationalization.md) |
-| `lingui/no-unlocalized-strings` and the rest of lingui's recommended set | oxlint has no lingui plugin. Its own JavaScript plugins are marked alpha and hand a plugin no type information, which this rule reads each prop's type from                                                                                                         |
-| `react/jsx-no-leaked-render`                                             | oxlint has no rule of that name                                                                                                                                                                                                                                     |
+| Rule                                                                              | Why oxlint cannot run it                                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-restricted-syntax`                                                            | oxlint has no rule that takes a selector. It carries every form guardrail, the i18n selectors and the ban on branching on a field type, see [`renderer/forms.md`](./renderer/forms.md) and [`renderer/internationalization.md`](./renderer/internationalization.md) |
+| `lingui/no-unlocalized-strings` and the rules beside it that keep a message whole | oxlint has no lingui plugin. Its own JavaScript plugins are marked alpha and hand a plugin no type information, which this rule reads each prop's type from                                                                                                         |
+| `react/jsx-no-leaked-render`                                                      | oxlint has no rule of that name                                                                                                                                                                                                                                     |
 
 eslint's configuration brings no rule set with it. It names typescript-eslint's parser and `projectService`, which is the type information the catalog guard reads, and then the rules in the table above.
 
