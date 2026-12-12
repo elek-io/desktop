@@ -144,6 +144,22 @@ export async function updateAssetViaIpc(
 }
 
 /**
+ * List a Project's Assets directly over IPC, bypassing the UI.
+ *
+ * Use it to say what a screen stored, such as the name and slug of each Asset
+ * one add left behind, rather than reading them off the grid.
+ */
+export async function listAssetsViaIpc(
+  page: Page,
+  props: { projectId: string }
+): Promise<{ list: Asset[]; total: number }> {
+  return page.evaluate(
+    async (p) => window.ipc.core.assets.list({ projectId: p.projectId }),
+    props
+  );
+}
+
+/**
  * Read an Asset directly over IPC, bypassing the UI.
  *
  * Use it to say what a save did to the stored Asset, such as a rename that

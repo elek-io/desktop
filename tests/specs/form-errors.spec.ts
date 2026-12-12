@@ -543,7 +543,7 @@ test.describe('A save refused while the Project is on another version', () => {
     await expect(errorScreenTitle(mainWindow)).toBeHidden();
   });
 
-  test('says it in the pane that adds an Asset, which stays open', async ({
+  test('says it in the pane that adds Assets, which stays open', async ({
     mainWindow,
     electronApp,
   }, testInfo) => {
@@ -566,9 +566,12 @@ test.describe('A save refused while the Project is on another version', () => {
     await pane
       .getByLabel('Description', { exact: true })
       .fill('The hall from the front');
-    await pane.getByRole('button', { name: 'Save', exact: true }).click();
+    await pane.getByRole('button', { name: 'Add 1 Asset' }).click();
 
+    // The sentence stands above the button it was pressed on, the row stays
+    // with what was typed, and nothing of it reached the error screen.
     await expect(pane.getByText(NOTHING_WAS_SAVED)).toBeVisible();
+    await expect(pane.getByRole('group')).toHaveCount(1);
     await expect(pane.getByLabel('Name', { exact: true })).toHaveValue('halle');
     await expect(pane.getByLabel('Description', { exact: true })).toHaveValue(
       'The hall from the front'
@@ -576,7 +579,7 @@ test.describe('A save refused while the Project is on another version', () => {
     await expect(errorScreenTitle(mainWindow)).toBeHidden();
   });
 
-  test('says it in the dialog that adds an Asset, which stays open', async ({
+  test('says it in the dialog that adds Assets, which stays open', async ({
     mainWindow,
     electronApp,
   }, testInfo) => {
@@ -617,11 +620,11 @@ test.describe('A save refused while the Project is on another version', () => {
     await addDialog
       .getByLabel('Description', { exact: true })
       .fill('The hall from the front');
-    await addDialog.getByRole('button', { name: 'Add Asset' }).click();
+    await addDialog.getByRole('button', { name: 'Add 1 Asset' }).click();
 
     // The sentence stands in the dialog the save was pressed in, and the
-    // dialog keeps what was typed, so the same Add Asset works once the
-    // Project is back.
+    // dialog keeps what was typed, so the same button works once the Project
+    // is back.
     await expect(addDialog.getByText(NOTHING_WAS_SAVED)).toBeVisible();
     await expect(addDialog.getByLabel('Name', { exact: true })).toHaveValue(
       'halle'

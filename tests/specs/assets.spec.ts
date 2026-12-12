@@ -10,6 +10,7 @@ import {
   createAssetViaIpc,
   deleteOpenAsset,
   jpegBytes,
+  listAssetsViaIpc,
   makeTempFile,
   openAsset,
   pngBytes,
@@ -22,6 +23,7 @@ import {
 } from '../helpers/collection.js';
 import {
   dismissDialog,
+  lastOpenDialogOptions,
   lastSaveDialogOptions,
   stubFileDialog,
 } from '../helpers/dialog.js';
@@ -151,7 +153,7 @@ test.describe('Assets', () => {
     await expect(card).not.toHaveAttribute('aria-current', 'page');
   });
 
-  test('saves a new name and description without replacing the file', async ({
+  test('saves a new name, slug and description without replacing the file', async ({
     mainWindow,
     electronApp,
   }, testInfo) => {
@@ -171,38 +173,54 @@ test.describe('Assets', () => {
     await recordCoreCallProps(electronApp, 'core:assets:update');
 
     const pane = assetPane(mainWindow);
+    const name = pane.getByLabel('Name', { exact: true });
+    const slug = pane.getByLabel('Slug', { exact: true });
+
+    // The slug stands below the name, with the file's extension muted at its
+    // end, and says what it is for.
+    await expect(slug).toHaveValue('showroom');
+    await expect(pane.getByText('.png', { exact: true })).toBeVisible();
+    await expect(
+      pane.getByText("The file's address on your site follows it.")
+    ).toBeVisible();
+
     // A name as somebody types it, with a capital and a space in it, which
-    // Core slugifies on the way in, so what the screen shows afterwards is
-    // what an editor really gets.
-    await pane.getByLabel('Name', { exact: true }).fill('Showroom Evening');
+    // Core keeps as it was typed. The slug of a stored Asset does not follow
+    // it: its file's address only moves where the editor says so.
+    await name.fill('Showroom Evening');
+    await expect(slug).toHaveValue('showroom');
+    await slug.fill('showroom-evening');
     await pane
       .getByLabel('Description', { exact: true })
       .fill('The showroom in the evening');
     await pane.getByRole('button', { name: 'Save showroom.png' }).click();
 
     // The grid shows the new name at once, the pane's head is about the same
-    // Asset under it, and the Name field holds what Core stored rather than
-    // what was typed.
-    await expect(assetCard(mainWindow, 'showroom-evening.png')).toBeVisible();
+    // Asset under it, and both fields hold what Core stored.
+    await expect(assetCard(mainWindow, 'Showroom Evening.png')).toBeVisible();
     await expect(
-      assetPane(mainWindow).getByText('showroom-evening.png', { exact: true })
+      assetPane(mainWindow).getByText('Showroom Evening.png', { exact: true })
     ).toBeVisible();
     await expect(
       assetPane(mainWindow).getByRole('button', {
-        name: 'More for showroom-evening.png',
+        name: 'More for Showroom Evening.png',
       })
     ).toBeVisible();
     await expect(
       assetPane(mainWindow).getByLabel('Name', { exact: true })
+    ).toHaveValue('Showroom Evening');
+    await expect(
+      assetPane(mainWindow).getByLabel('Slug', { exact: true })
     ).toHaveValue('showroom-evening');
 
-    // The save asked Core to change the two fields and nothing else: no file
+    // The save asked Core to change the three fields and nothing else: no file
     // went with it, which is what keeps the stored one.
     expect(await recordedCoreCallProps(electronApp)).toEqual([
       {
         id: asset.id,
         projectId: project.id,
         name: 'Showroom Evening',
+        slug: 'showroom-evening',
         description: 'The showroom in the evening',
         newFilePath: undefined,
       },
@@ -214,12 +232,53 @@ test.describe('Assets', () => {
       projectId: project.id,
       id: asset.id,
     });
-    expect(saved.name).toBe('showroom-evening');
+    expect(saved.name).toBe('Showroom Evening');
+    expect(saved.slug).toBe('showroom-evening');
     expect(saved.description).toBe('The showroom in the evening');
     expect(saved.extension).toBe(asset.extension);
     expect(saved.mimeType).toBe(asset.mimeType);
     expect(saved.size).toBe(asset.size);
     expect(saved.absolutePath).toBe(asset.absolutePath);
+  });
+
+  test('refuses a slug another Asset holds, below that Asset’s own Slug', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'price-list.png', pngBytes),
+      name: 'price-list',
+    });
+    const asset = await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'showroom.png', pngBytes),
+      name: 'showroom',
+    });
+
+    await navigateToAssets(mainWindow, project.id);
+    await openAsset(mainWindow, 'showroom.png');
+
+    const pane = assetPane(mainWindow);
+    await pane.getByLabel('Slug', { exact: true }).fill('price-list');
+    await pane.getByRole('button', { name: 'Save showroom.png' }).click();
+
+    // Said below the Slug it is about, in the editor's own words, and nothing
+    // was stored.
+    await expect(
+      pane.getByText(
+        'Another Asset in this Project already uses this slug. Choose another one.'
+      )
+    ).toBeVisible();
+    expect(
+      (
+        await readAssetViaIpc(mainWindow, {
+          projectId: project.id,
+          id: asset.id,
+        })
+      ).slug
+    ).toBe('showroom');
   });
 
   test('replaces the file only once the pane is saved', async ({
@@ -270,65 +329,189 @@ test.describe('Assets', () => {
     ).toBeHidden();
   });
 
-  test('adds an Asset from a file through the pane for it', async ({
+  test('adds every picked file through a row of its own in the pane', async ({
     mainWindow,
     electronApp,
   }, testInfo) => {
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);
     await stubFileDialog(electronApp, {
-      open: [makeTempFile(testInfo, 'company-logo.png', pngBytes)],
+      open: [
+        makeTempFile(testInfo, 'company-logo.png', pngBytes),
+        makeTempFile(testInfo, 'IMG_4031.jpg', jpegBytes),
+      ],
     });
 
     await navigateToAssets(mainWindow, project.id);
     await expect(mainWindow.getByText('No Assets yet')).toBeVisible();
 
-    // Add Asset opens the system's file dialog, and then the pane for the
-    // picked file, with its name filled in.
+    // Add Asset opens the system's file dialog, which takes several files, and
+    // then the pane with one row per file.
     await mainWindow.getByRole('button', { name: 'Add Asset' }).click();
     const pane = assetPane(mainWindow);
     await expect(pane.getByText('Add Asset', { exact: true })).toBeVisible();
-    await expect(pane.getByLabel('Name', { exact: true })).toHaveValue(
+
+    // The dialog was asked for several files, which is what no test can drive
+    // itself, see contributing/testing.md.
+    expect((await lastOpenDialogOptions(electronApp))?.properties).toEqual([
+      'openFile',
+      'multiSelections',
+    ]);
+
+    // One row per file, each headed and named by its own file's name, with the
+    // file's name without its extension offered as the Name and a slug
+    // suggested from it.
+    const rows = pane.getByRole('group');
+    await expect(rows).toHaveCount(2);
+    const logo = pane.getByRole('group', { name: 'company-logo.png' });
+    const photo = pane.getByRole('group', { name: 'IMG_4031.jpg' });
+    await expect(logo.getByLabel('Name', { exact: true })).toHaveValue(
       'company-logo'
     );
-    await expect(
-      pane.getByText(
-        'The file company-logo.png is added once it has a name and a description.'
-      )
-    ).toBeVisible();
-
-    // Core requires a description, so Save says why it cannot save yet.
-    const save = pane.getByRole('button', { name: 'Save', exact: true });
-    await expect(save).toHaveAttribute('aria-disabled', 'true');
-    await expect(pane.getByText('1 field is still empty')).toBeVisible();
-
-    // Another file picked while this pane is open is what it is about from
-    // then on, and the name follows that file rather than the first one.
-    await stubFileDialog(electronApp, {
-      open: [makeTempFile(testInfo, 'price-list.png', pngBytes)],
-    });
-    await mainWindow.getByRole('button', { name: 'Add Asset' }).click();
-    await expect(pane.getByLabel('Name', { exact: true })).toHaveValue(
-      'price-list'
+    await expect(logo.getByLabel('Slug', { exact: true })).toHaveValue(
+      'company-logo'
+    );
+    await expect(photo.getByLabel('Name', { exact: true })).toHaveValue(
+      'IMG_4031'
+    );
+    await expect(photo.getByLabel('Slug', { exact: true })).toHaveValue(
+      'img-4031'
     );
 
-    await pane
-      .getByLabel('Description', { exact: true })
-      .fill('The price list');
-    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
-    await save.click();
+    // Core requires a description of each, so the button says what is still
+    // missing and nothing can be added yet.
+    const add = pane.getByRole('button', { name: 'Add 2 Assets' });
+    await expect(add).toHaveAttribute('aria-disabled', 'true');
+    await expect(pane.getByText('2 fields are still empty')).toBeVisible();
 
-    // The Asset is in the grid, and its own pane took the place of the one
-    // that added it.
-    await expect(assetCard(mainWindow, 'price-list.png')).toBeVisible();
+    // The slug follows the name while nobody has written one of their own, and
+    // stops for good once somebody does.
+    await photo.getByLabel('Name', { exact: true }).fill('Showroom at night');
+    await expect(photo.getByLabel('Slug', { exact: true })).toHaveValue(
+      'showroom-at-night'
+    );
+    await photo.getByLabel('Slug', { exact: true }).fill('showroom-night');
+    await photo.getByLabel('Name', { exact: true }).fill('Showroom at dusk');
+    await expect(photo.getByLabel('Slug', { exact: true })).toHaveValue(
+      'showroom-night'
+    );
+
+    await logo
+      .getByLabel('Description', { exact: true })
+      .fill('The company logo');
+    await photo
+      .getByLabel('Description', { exact: true })
+      .fill('The showroom at night');
+    await expect(add).not.toHaveAttribute('aria-disabled', 'true');
+    await add.click();
+
+    // Both are in the grid, under the names and slugs that were typed, one
+    // toast says how many were added, and the pane of the first one opened.
+    await expect(mainWindow.getByText('2 Assets added')).toBeVisible();
+    await expect(assetCard(mainWindow, 'company-logo.png')).toBeVisible();
+    await expect(assetCard(mainWindow, 'Showroom at dusk.jpg')).toBeVisible();
     await expect(
       assetPane(mainWindow).getByRole('button', {
-        name: 'More for price-list.png',
+        name: 'More for company-logo.png',
+      })
+    ).toBeVisible();
+    await expect(
+      assetPane(mainWindow).getByLabel('Slug', { exact: true })
+    ).toHaveValue('company-logo');
+
+    const added = await listAssetsViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    expect(
+      added.list.map((asset) => `${asset.name}/${asset.slug}`).sort()
+    ).toEqual(['Showroom at dusk/showroom-night', 'company-logo/company-logo']);
+  });
+
+  test('keeps a row whose slug another Asset holds and adds the rest', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // The slug the second row will suggest is already taken, so that row is
+    // the one Core refuses.
+    await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'taken.png', pngBytes),
+      name: 'showroom',
+    });
+    await stubFileDialog(electronApp, {
+      open: [
+        makeTempFile(testInfo, 'company-logo.png', pngBytes),
+        makeTempFile(testInfo, 'showroom.png', pngBytes),
+        makeTempFile(testInfo, 'price-list.png', pngBytes),
+      ],
+    });
+
+    await navigateToAssets(mainWindow, project.id);
+    await mainWindow.getByRole('button', { name: 'Add Asset' }).click();
+
+    const pane = assetPane(mainWindow);
+    const descriptions = ['The company logo', 'The showroom', 'The price list'];
+    for (const [at, fileName] of [
+      'company-logo.png',
+      'showroom.png',
+      'price-list.png',
+    ].entries()) {
+      await pane
+        .getByRole('group', { name: fileName })
+        .getByLabel('Description', { exact: true })
+        .fill(descriptions[at] ?? '');
+    }
+
+    await pane.getByRole('button', { name: 'Add 3 Assets' }).click();
+
+    // The two rows Core took are Assets now and have left the list, and the
+    // toast says how many were added rather than how many were tried.
+    await expect(mainWindow.getByText('2 Assets added')).toBeVisible();
+    await expect(assetCard(mainWindow, 'company-logo.png')).toBeVisible();
+    await expect(assetCard(mainWindow, 'price-list.png')).toBeVisible();
+
+    // The refused row stays, with what was typed into it and the refusal below
+    // its own Slug, and that Slug has the focus.
+    const left = assetPane(mainWindow).getByRole('group');
+    await expect(left).toHaveCount(1);
+    const refused = assetPane(mainWindow).getByRole('group', {
+      name: 'showroom.png',
+    });
+    await expect(
+      refused.getByLabel('Description', { exact: true })
+    ).toHaveValue('The showroom');
+    await expect(
+      refused.getByText(
+        'Another Asset in this Project already uses this slug. Choose another one.'
+      )
+    ).toBeVisible();
+    await expect(refused.getByLabel('Slug', { exact: true })).toBeFocused();
+
+    // Nothing was stored for it, and the button now reads for the one row that
+    // is left.
+    const stored = await listAssetsViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    expect(stored.total).toBe(3);
+    const add = assetPane(mainWindow).getByRole('button', {
+      name: 'Add 1 Asset',
+    });
+    await expect(add).toBeVisible();
+
+    // Another slug gets it added, and the pane of the new Asset opens.
+    await refused.getByLabel('Slug', { exact: true }).fill('showroom-two');
+    await add.click();
+    await expect(mainWindow.getByText('1 Asset added')).toBeVisible();
+    await expect(
+      assetPane(mainWindow).getByRole('button', {
+        name: 'More for showroom.png',
       })
     ).toBeVisible();
   });
 
-  test('adds an Asset inside the Asset picker, where it can be chosen', async ({
+  test('adds several Assets inside the Asset picker, where they can be chosen', async ({
     mainWindow,
     electronApp,
   }, testInfo) => {
@@ -342,7 +525,10 @@ test.describe('Assets', () => {
       ],
     });
     await stubFileDialog(electronApp, {
-      open: [makeTempFile(testInfo, 'company-logo.png', pngBytes)],
+      open: [
+        makeTempFile(testInfo, 'company-logo.png', pngBytes),
+        makeTempFile(testInfo, 'price-list.png', pngBytes),
+      ],
     });
 
     await navigateToEntryCreate(mainWindow, {
@@ -356,26 +542,34 @@ test.describe('Assets', () => {
       picker.getByText('No Assets yet. Add one on the Assets screen first.')
     ).toBeVisible();
 
-    // The picker has no pane of its own, so Add Asset asks for the name and
-    // the description in a dialog instead.
+    // The picker has no pane of its own, so Add Asset asks for the same rows
+    // in a dialog instead.
     await picker.getByRole('button', { name: 'Add Asset' }).click();
     const addDialog = mainWindow.getByRole('dialog', { name: 'Add Asset' });
     await expect(addDialog).toBeVisible();
-    await expect(addDialog.getByLabel('Name', { exact: true })).toHaveValue(
+    const logo = addDialog.getByRole('group', { name: 'company-logo.png' });
+    const list = addDialog.getByRole('group', { name: 'price-list.png' });
+    await expect(logo.getByLabel('Name', { exact: true })).toHaveValue(
       'company-logo'
     );
-    await addDialog
-      .getByLabel('Description', { exact: true })
-      .fill('The company logo');
-    await addDialog.getByRole('button', { name: 'Add Asset' }).click();
-    await expect(addDialog).toBeHidden();
+    await expect(list.getByLabel('Slug', { exact: true })).toHaveValue(
+      'price-list'
+    );
+    await logo.getByLabel('Description', { exact: true }).fill('The logo');
+    await list.getByLabel('Description', { exact: true }).fill('The prices');
+    await addDialog.getByRole('button', { name: 'Add 2 Assets' }).click();
 
-    // It stands in the picker's grid, drawn as the same card the Assets screen
-    // draws, and is chosen from there.
-    await expect(assetGrid(mainWindow)).toHaveCount(1);
+    // The dialog closes with none of them chosen, and both stand in the
+    // picker's grid, drawn as the same card the Assets screen draws.
+    await expect(addDialog).toBeHidden();
+    await expect(mainWindow.getByText('2 Assets added')).toBeVisible();
+    await expect(assetGrid(mainWindow)).toHaveCount(2);
     await expect(
       picker.getByRole('radio', { name: /^company-logo\.png PNG, / })
     ).toBeVisible();
+    await expect(picker.getByRole('radio', { checked: true })).toHaveCount(0);
+
+    // And one of them is chosen from there.
     await picker.getByRole('radio', { name: /^company-logo\.png/ }).check();
     await picker.getByRole('button', { name: 'Choose' }).click();
     await expect(picker).toBeHidden();
@@ -407,17 +601,19 @@ test.describe('Assets', () => {
     const pane = assetPane(mainWindow);
     const save = pane.getByRole('button', { name: 'Save showroom.png' });
     const name = pane.getByLabel('Name', { exact: true });
+    const slug = pane.getByLabel('Slug', { exact: true });
     const description = pane.getByLabel('Description', { exact: true });
 
     // Nothing may reach Core, however the submit is raised. The channel in
     // front of it is the seam this records.
     await stubCoreRecord(electronApp, 'core:assets:update');
 
-    // Core requires both, so either one empty is a reason, and each of them
-    // blocks Save the same way. One step per field, so a half that stops
+    // Core requires all three, so any one of them empty is a reason, and each
+    // blocks Save the same way. One step per field, so a field that stops
     // blocking says which one it was.
     for (const [label, field] of [
       ['Description', description],
+      ['Slug', slug],
       ['Name', name],
     ] as const) {
       await test.step(`an empty ${label} blocks Save`, async () => {

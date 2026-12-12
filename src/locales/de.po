@@ -3071,6 +3071,7 @@ msgstr "Steht überall, wo diese Sammlung auftaucht."
 
 #: src/renderer/components/forms/asset-form.tsx
 #: src/renderer/components/forms/field-definition-editor.tsx
+#: src/renderer/components/history/asset-change.tsx
 msgid "Slug"
 msgstr "Slug"
 
