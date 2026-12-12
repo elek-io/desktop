@@ -67,6 +67,7 @@ import {
   chooseLanguage,
   componentValue,
   createEntryViaIpc,
+  deleteOpenEntry,
   entryReferencesValuePerLanguage,
   entryRow,
   fillEntryForm,
@@ -88,16 +89,24 @@ import {
 } from '../helpers/entry.js';
 import { errorScreenTitle } from '../helpers/error.js';
 import {
+  recordCoreCallProps,
+  recordedCoreCallProps,
   recordedCoreCalls,
   stubCoreReject,
   stubCoreRejectWithType,
   stubCoreRecord,
 } from '../helpers/ipc.js';
-import { bootOnHash, mainPanel, reloadWindow } from '../helpers/navigation.js';
+import {
+  bootOnHash,
+  mainPanel,
+  projectSidebar,
+  reloadWindow,
+} from '../helpers/navigation.js';
 import {
   addProjectLanguageViaIpc,
   addProjectLanguagesViaIpc,
   createProjectViaIpc,
+  setRemoteOriginUrlViaIpc,
 } from '../helpers/project.js';
 import { createReleaseViaIpc } from '../helpers/release.js';
 import { setTheme } from '../helpers/theme.js';
@@ -4282,5 +4291,407 @@ test.describe('A language switch of an Entry', () => {
       nodeStyle.getByRole('radio', { name: 'Primary' })
     ).toHaveAttribute('aria-checked', 'true');
     await expect(pageTone).toHaveText('Tone 1');
+  });
+});
+
+test.describe('Deleting an Entry', () => {
+  /**
+   * The titles of the rows the list draws, in the order they stand in.
+   *
+   * Core answers a Collection's Entries in directory read order rather than any
+   * sort, so where a row stands is read rather than assumed.
+   */
+  async function entryListOrder(page: Page): Promise<string[]> {
+    const read = async (): Promise<string[]> =>
+      page
+        .locator('[data-slot="entry-row"]')
+        .evaluateAll((rows) =>
+          rows.map(
+            (row) =>
+              row.querySelector('.truncate.font-medium')?.textContent?.trim() ??
+              ''
+          )
+        );
+
+    // Polled, because the rows are drawn once the Collection and its Entries
+    // have been read, and a row without its title is one that is still being
+    // drawn.
+    await expect
+      .poll(read, { message: 'Every row of the list shows its title' })
+      .not.toContain('');
+
+    return read();
+  }
+
+  test('deletes an Entry from its More menu and leaves the focus in the list', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    const created: Record<string, string> = {};
+    for (const title of ['First', 'Second', 'Third']) {
+      const entry = await createEntryViaIpc(mainWindow, {
+        projectId: project.id,
+        collectionId: collection.id,
+        values: { title: stringValue({ en: title }) },
+      });
+      created[title] = entry.id;
+    }
+
+    await navigateToCollection(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const [, middle = '', after = ''] = await entryListOrder(mainWindow);
+    await entryRow(mainWindow, middle).click();
+
+    // The menu is named after the Entry it belongs to, and holds Delete named
+    // after what one Entry of this Collection is called.
+    await mainWindow
+      .getByRole('button', { name: `More for ${middle}` })
+      .click();
+    await expect(
+      mainWindow.getByRole('menuitem', { name: 'Delete Article' })
+    ).toBeVisible();
+    await mainWindow.keyboard.press('Escape');
+
+    // Typed into and not saved, so what follows also says that the delete asks
+    // nothing about the changes it leaves behind.
+    await fillEntryForm(mainWindow, { Title: `${middle}, edited` });
+    await deleteOpenEntry(mainWindow, {
+      title: middle,
+      entryName: 'Article',
+    });
+
+    // The editor is gone without a question about what was typed, which a
+    // question would have held the navigation back from.
+    await expect(mainWindow).toHaveURL(
+      (url) =>
+        url.hash === `#/projects/${project.id}/collections/${collection.id}`
+    );
+    await expect(
+      mainWindow.locator('[data-slot="discard-changes-dialog"]')
+    ).toHaveCount(0);
+    await expect(mainWindow.getByText('No Entry chosen')).toBeVisible();
+
+    // The Entry is gone from the list, from the number beside its name and
+    // from the Collection's own count in the sidebar.
+    await expect(entryRow(mainWindow, middle)).toBeHidden();
+    await expect(mainWindow.locator('[data-slot="entry-row"]')).toHaveCount(2);
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Articles 2' })
+    ).toBeVisible();
+    await expect(
+      projectSidebar(mainWindow).getByRole('link', {
+        name: /^Articles\s*2 Entries$/,
+      })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByText(`${String(created[middle])}`)
+    ).toHaveCount(0);
+
+    // The list keeps the focus: the row that took the deleted one's place has
+    // it. Asserted on that row rather than on whatever has the focus, since
+    // the document body answers for a focus that landed nowhere.
+    await expect(entryRow(mainWindow, after)).toBeFocused();
+
+    // Deleting the rest leaves no row, so the way to a new Entry takes the
+    // focus, which is the last thing left inside the list.
+    for (const title of await entryListOrder(mainWindow)) {
+      await entryRow(mainWindow, title).click();
+      await deleteOpenEntry(mainWindow, { title, entryName: 'Article' });
+    }
+    await expect(mainWindow.locator('[data-slot="entry-row"]')).toHaveCount(0);
+    await expect(
+      mainWindow.getByRole('link', { name: 'Create Article' })
+    ).toBeFocused();
+  });
+
+  test('reads the deleted Entry no more, and leaves no failed read behind', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Spring opening hours' })
+    ).toBeVisible();
+
+    // Every read Core takes from here on, so what the delete leaves in the
+    // cache is read off what the app asked for rather than guessed at.
+    await recordCoreCallProps(electronApp, 'core:entries:read');
+    await deleteOpenEntry(mainWindow, {
+      title: 'Spring opening hours',
+      entryName: 'Article',
+    });
+    await expect(mainWindow.getByText('No Entry chosen')).toBeVisible();
+
+    // The Entry that is gone is never read again: a read of it would answer
+    // that its file is not there, which is a failed read of a screen the editor
+    // has already left.
+    const reads = await recordedCoreCallProps(electronApp);
+    expect(
+      reads.filter((props) => (props as { id?: string }).id === entry.id)
+    ).toEqual([]);
+    await expect(
+      mainWindow.getByText("Desktop can't read this Entry.")
+    ).toHaveCount(0);
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+  });
+
+  test('asks before it deletes, and Cancel reaches Core with nothing', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
+    // A second language, added after the Entry was written, and a Git
+    // repository, so the dialog names both languages and the sync.
+    await addProjectLanguageViaIpc(mainWindow, project, 'de');
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: 'https://example.invalid/autohaus.git',
+    });
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    await mainWindow
+      .getByRole('button', { name: 'More for Spring opening hours' })
+      .click();
+    await mainWindow.getByRole('menuitem', { name: 'Delete Article' }).click();
+
+    // The question names the Entry, and its one sentence the languages it goes
+    // in and who it reaches.
+    const confirm = mainWindow.getByRole('alertdialog');
+    await expect(
+      confirm.getByText('Delete Spring opening hours?')
+    ).toBeVisible();
+    await expect(
+      confirm.getByText(
+        'It goes in English and German, and for everyone on this Project once you sync.'
+      )
+    ).toBeVisible();
+
+    // Cancel changes nothing, and reaches neither Core nor the channel in
+    // front of it.
+    await stubCoreRecord(electronApp, 'core:entries:delete');
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirm).toBeHidden();
+    expect(await recordedCoreCalls(electronApp)).toEqual([]);
+    await expect(entryRow(mainWindow, 'Spring opening hours')).toBeVisible();
+    await expect(mainWindow).toHaveURL(
+      (url) =>
+        url.hash ===
+        `#/projects/${project.id}/collections/${collection.id}/${entry.id}/update`
+    );
+  });
+
+  test('says the delete reaches this computer alone without a Git repository', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
+    await addProjectLanguageViaIpc(mainWindow, project, 'de');
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    await mainWindow
+      .getByRole('button', { name: 'More for Spring opening hours' })
+      .click();
+    await mainWindow.getByRole('menuitem', { name: 'Delete Article' }).click();
+
+    // Nobody else has this Project, so the sentence says where the Entry goes
+    // from rather than naming a sync that cannot happen.
+    const confirm = mainWindow.getByRole('alertdialog');
+    await expect(
+      confirm.getByText(
+        'It goes in English and German, and from this Project on this computer.'
+      )
+    ).toBeVisible();
+    await expect(confirm.getByText('once you sync')).toHaveCount(0);
+  });
+
+  test('keeps an Entry another Entry points at, and names each of them', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition(), referenceFieldDefinition()],
+    });
+    const target = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Spring opening hours' }),
+        related: referenceValue(),
+      },
+    });
+    const referrer = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Opening hours, in short' }),
+        related: referenceValue(target.id, collection.id),
+      },
+    });
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: target.id,
+    });
+    await deleteOpenEntry(mainWindow, {
+      title: 'Spring opening hours',
+      entryName: 'Article',
+    });
+
+    // The refusal takes the confirm's place rather than standing behind it,
+    // and names each Entry that still points at this one by its own title.
+    const refusal = mainWindow.getByRole('dialog');
+    await expect(
+      refusal.getByText('Could not delete this Entry')
+    ).toBeVisible();
+    await expect(
+      refusal.getByText('Other Entries still point at this Entry')
+    ).toBeVisible();
+    await expect(refusal.getByRole('listitem')).toHaveCount(1);
+    await expect(
+      refusal.getByRole('link', { name: 'Opening hours, in short' })
+    ).toBeVisible();
+    // The row names the Entry alone, and no id of anything.
+    await expect(refusal.getByText('Related')).toHaveCount(0);
+    await expect(refusal.getByText(referrer.id)).toHaveCount(0);
+    await expect(refusal.getByText(target.id)).toHaveCount(0);
+
+    // Nothing was deleted, and the Entry is still in its Collection's list.
+    await expect(entryRow(mainWindow, 'Spring opening hours')).toBeVisible();
+    expect(
+      await readEntryViaIpc(mainWindow, {
+        projectId: project.id,
+        collectionId: collection.id,
+        id: target.id,
+      })
+    ).toMatchObject({ id: target.id });
+
+    // The row's link opens the Entry to take the reference out of.
+    await refusal
+      .getByRole('link', { name: 'Opening hours, in short' })
+      .click();
+    await expect(mainWindow).toHaveURL(
+      (url) =>
+        url.hash ===
+        `#/projects/${project.id}/collections/${collection.id}/${referrer.id}/update`
+    );
+  });
+
+  test('says which Entry of a refused delete cannot be read, and names the rest', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [textFieldDefinition(), referenceFieldDefinition()],
+    });
+    const target = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Spring opening hours' }),
+        related: referenceValue(),
+      },
+    });
+    const referrer = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Opening hours, in short' }),
+        related: referenceValue(target.id, collection.id),
+      },
+    });
+    // One Entry the Project holds and one it does not, which is what a refusal
+    // naming an Entry deleted on another computer leaves.
+    const referencing = (entryId: string): Record<string, unknown> => ({
+      collectionId: collection.id,
+      entryId,
+      fieldSlug: 'related',
+      via: 'reference',
+      componentPath: [],
+    });
+    await stubCoreRejectWithType(
+      electronApp,
+      'core:entries:delete',
+      'Conflict',
+      { cause: [referencing(referrer.id), referencing(uuid())] }
+    );
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: target.id,
+    });
+    await deleteOpenEntry(mainWindow, {
+      title: 'Spring opening hours',
+      entryName: 'Article',
+    });
+
+    // The row that cannot be read says so in its own place, the row beside it
+    // still names its Entry, and neither takes the whole screen.
+    const rows = mainWindow.getByRole('dialog').getByRole('listitem');
+    await expect(
+      rows.filter({ hasText: "An Entry that can't be read" })
+    ).toHaveCount(1);
+    await expect(
+      rows.filter({ hasText: 'Opening hours, in short' })
+    ).toHaveCount(1);
+    await expect(rows).toHaveCount(2);
+    await expect(rows.filter({ hasText: /^Reading this/ })).toHaveCount(0);
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+    // Nothing to open for what cannot be read.
+    await expect(
+      rows.filter({ hasText: "An Entry that can't be read" }).getByRole('link')
+    ).toHaveCount(0);
   });
 });

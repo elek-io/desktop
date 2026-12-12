@@ -2,7 +2,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { PlusIcon, SettingsIcon, TriangleAlertIcon } from 'lucide-react';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, useRef, useState, type ReactElement } from 'react';
 
 import { entryTitle } from '@renderer/components/fields/entry-title';
 import { missingRequiredValues } from '@renderer/components/fields/missing-values';
@@ -12,6 +12,7 @@ import { FilterInput } from '@renderer/components/ui/filter-input';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
 import { SkeletonRows } from '@renderer/components/ui/skeleton';
 import { useComponentResolver } from '@renderer/hooks/useComponentResolver';
+import { useFocusAfterDelete } from '@renderer/hooks/useFocusAfterDelete';
 import { useProject } from '@renderer/hooks/useProject';
 import { languageName } from '@renderer/lib/utils';
 import { buttonVariants } from '@renderer/lib/variants';
@@ -47,12 +48,15 @@ function EntryRow({
   collection,
   project,
   missing,
+  onMounted,
 }: {
   entry: Entry;
   collection: Collection;
   project: Project;
   /** How many required Values each language is missing, or null while unknown. */
   missing: Map<SupportedLanguage, number> | null;
+  /** Hands the row over, so the list can take the focus back to it. */
+  onMounted: (id: string, row: HTMLAnchorElement | null) => void;
 }): ReactElement {
   const { t } = useLingui();
   const {
@@ -90,6 +94,9 @@ function EntryRow({
         entryId: entry.id,
       }}
       activeProps={{ 'data-active': true }}
+      ref={(row) => {
+        onMounted(entry.id, row);
+      }}
       className="flex items-start gap-2.5 border-b px-(--pane-edge) py-2.5 no-underline hover:bg-muted/50 focus-visible:-outline-offset-4 data-active:bg-muted data-active:shadow-[inset_2px_0_0_var(--color-foreground)]"
     >
       <span className="flex min-w-0 flex-1 flex-col">
@@ -121,6 +128,14 @@ export interface EntryListPaneProps {
   collection: Collection | undefined;
   /** The Collection's Entries, or `undefined` while they are still being read. */
   entries: Entry[] | undefined;
+  /**
+   * The Entry a delete took, or `null` while none was deleted. The list takes
+   * the focus back to the row that stands where it stood, since the editor it
+   * was deleted from is gone by then.
+   */
+  deletedEntry: string | null;
+  /** Says the focus was taken back, which ends that one delete. */
+  onDeletedEntryLeft: () => void;
 }
 
 /**
@@ -135,6 +150,8 @@ export function EntryListPane({
   project,
   collection,
   entries,
+  deletedEntry,
+  onDeletedEntryLeft,
 }: EntryListPaneProps): ReactElement {
   const { t, i18n } = useLingui();
   const {
@@ -142,6 +159,15 @@ export function EntryListPane({
     userQuery: { data: user },
   } = useProject();
   const [filter, setFilter] = useState('');
+  // Where the focus goes once an Entry was deleted: the row that took its
+  // place, else the one before it, else the way to a new Entry, which is the
+  // last thing left inside the list.
+  const createEntryRef = useRef<HTMLAnchorElement>(null);
+  const focus = useFocusAfterDelete({
+    deleted: deletedEntry,
+    onPlaced: onDeletedEntryLeft,
+    fallback: createEntryRef,
+  });
   const collectionName =
     collection === undefined
       ? ''
@@ -254,6 +280,7 @@ export function EntryListPane({
               <SettingsIcon />
             </Link>
             <Link
+              ref={createEntryRef}
               to="/projects/$projectId/collections/$collectionId/create"
               params={{ projectId: project.id, collectionId: collection.id }}
               aria-label={t`Create ${entryName}`}
@@ -296,6 +323,7 @@ export function EntryListPane({
                   collection={collection}
                   project={project}
                   missing={missingByEntry.get(entry.id) ?? null}
+                  onMounted={focus.register}
                 />
               ))}
             </div>

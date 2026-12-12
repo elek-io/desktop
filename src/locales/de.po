@@ -1200,6 +1200,10 @@ msgstr "Diese Sammlung konnte nicht gelöscht werden"
 msgid "Could not delete this Component"
 msgstr "Diese Komponente konnte nicht gelöscht werden"
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Could not delete this Entry"
+msgstr "Dieser Eintrag konnte nicht gelöscht werden"
+
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Could not save the Asset"
 msgstr "Das Asset konnte nicht gespeichert werden"
@@ -1367,6 +1371,10 @@ msgstr "{0, plural, one {# Wert} other {# Werte}} aus {1, plural, one {# Eintrag
 msgid "Delete {collectionName}?"
 msgstr "{collectionName} löschen?"
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Delete {entryName}"
+msgstr "{entryName} löschen"
+
 #: src/renderer/components/asset-pane.tsx
 msgid "Delete {fileName}?"
 msgstr "{fileName} löschen?"
@@ -1375,6 +1383,10 @@ msgstr "{fileName} löschen?"
 #: src/renderer/routes/projects/$projectId/settings/general.tsx
 msgid "Delete {name}?"
 msgstr "{name} löschen?"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Delete {title}?"
+msgstr "{title} löschen?"
 
 #: src/renderer/components/asset-pane.tsx
 msgid "Delete Asset"
@@ -1991,6 +2003,14 @@ msgstr "Innerhalb einer Zeile"
 msgid "It goes for everyone on this Project once you sync, in every language."
 msgstr "Es verschwindet für alle in diesem Projekt, sobald du synchronisierst, in allen Sprachen."
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "It goes in {languagesItGoesIn}, and for everyone on this Project once you sync."
+msgstr "Der Eintrag verschwindet auf {languagesItGoesIn} und für alle in diesem Projekt, sobald du synchronisierst."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "It goes in {languagesItGoesIn}, and from this Project on this computer."
+msgstr "Der Eintrag verschwindet auf {languagesItGoesIn} und aus diesem Projekt auf diesem Computer."
+
 #: src/renderer/components/fields/markdown/definition.tsx
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Italic"
@@ -2199,6 +2219,10 @@ msgstr "Mehr für {label}"
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "More for {name}"
 msgstr "Mehr für {name}"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "More for {title}"
+msgstr "Mehr für {title}"
 
 #: src/renderer/components/ui/pagination.tsx
 msgid "More pages"
@@ -2564,6 +2588,10 @@ msgstr "Optionen"
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Ordered list"
 msgstr "Nummerierte Liste"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Other Entries still point at this Entry, so it can't be deleted. Take those references out first, then try again."
+msgstr "Andere Einträge zeigen noch auf diesen Eintrag, deshalb kann er nicht gelöscht werden. Nimm diese Referenzen zuerst heraus, und versuche es dann erneut."
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Package"
@@ -3625,6 +3653,10 @@ msgstr "Dieser Standardwert hält etwas, das das Feld nicht erlaubt."
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "this Entry"
 msgstr "diesen Eintrag"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "This Entry could not be deleted. Please try again."
+msgstr "Dieser Eintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
 
 #: src/renderer/components/entry-history.tsx
 msgid "This Entry has not changed since it was created."

@@ -7,7 +7,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 import { Images } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useMemo, useRef, useState, type ReactElement } from 'react';
 
 import { AddAssetButton } from '@renderer/components/add-asset-button';
 import {
@@ -27,6 +27,7 @@ import { FieldWarning } from '@renderer/components/ui/field';
 import { FilterInput } from '@renderer/components/ui/filter-input';
 import { AssetsScreenContext } from '@renderer/hooks/useAssetsScreen';
 import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
+import { useFocusAfterDelete } from '@renderer/hooks/useFocusAfterDelete';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { assetFileName } from '@renderer/lib/assetFile';
 import { cn } from '@renderer/lib/utils';
@@ -101,13 +102,15 @@ function ProjectAssetsLayout(): ReactElement {
   // kept here rather than in the address, because a path is no part of an
   // address a person can come back to.
   const [pickedFilePaths, setPickedFilePaths] = useState<string[]>([]);
-  // Which card the focus goes back to once a delete has gone through: the one
-  // that takes the place of the deleted card, by the index it stood at.
-  const [deleted, setDeleted] = useState<{ id: string; index: number } | null>(
-    null
-  );
-  const cards = useRef(new Map<string, HTMLAnchorElement>());
+  // Which card the focus goes back to once a delete has gone through, which the
+  // pane beside the grid says once Core has answered.
+  const [deleted, setDeleted] = useState<string | null>(null);
   const addAssetRef = useRef<HTMLButtonElement>(null);
+  const focus = useFocusAfterDelete({
+    deleted,
+    onPlaced: () => setDeleted(null),
+    fallback: addAssetRef,
+  });
 
   const needle = filter.trim().toLowerCase();
   const listedAssets = isListingAssets ? null : assets.list;
@@ -125,25 +128,6 @@ function ProjectAssetsLayout(): ReactElement {
     [listedAssets, needle]
   );
 
-  useEffect(() => {
-    if (deleted === null) {
-      return;
-    }
-
-    // Waits until the grid has lost the deleted Asset, so the focus never
-    // lands on the card that is about to go.
-    if (shownAssets.some((asset) => asset.id === deleted.id)) {
-      return;
-    }
-
-    const next = shownAssets[Math.min(deleted.index, shownAssets.length - 1)];
-    const card = next === undefined ? undefined : cards.current.get(next.id);
-    // With no card left there is no grid either, so Add Asset takes the focus,
-    // which is the one thing the empty state offers.
-    (card ?? addAssetRef.current)?.focus();
-    setDeleted(null);
-  }, [deleted, shownAssets]);
-
   function onFilesPicked(filePaths: string[]): void {
     setPickedFilePaths(filePaths);
     void router.navigate({
@@ -156,12 +140,7 @@ function ProjectAssetsLayout(): ReactElement {
     <AssetsScreenContext
       value={{
         pickedFilePaths: pickedFilePaths,
-        onAssetDeleted: (id) => {
-          setDeleted({
-            id: id,
-            index: shownAssets.findIndex((asset) => asset.id === id),
-          });
-        },
+        onAssetDeleted: setDeleted,
       }}
     >
       <Panes>
@@ -237,13 +216,7 @@ function ProjectAssetsLayout(): ReactElement {
                         key={asset.id}
                         asset={asset}
                         projectId={projectId}
-                        onMounted={(id, card) => {
-                          if (card === null) {
-                            cards.current.delete(id);
-                            return;
-                          }
-                          cards.current.set(id, card);
-                        }}
+                        onMounted={focus.register}
                       />
                     ))}
               </div>

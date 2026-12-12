@@ -1,10 +1,11 @@
 import { useLingui } from '@lingui/react/macro';
 import { Outlet, createFileRoute, useMatches } from '@tanstack/react-router';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 
 import { EntryListPane } from '@renderer/components/entry-list';
 import { Pane, Panes } from '@renderer/components/pane';
 import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
+import { CollectionScreenContext } from '@renderer/hooks/useCollectionScreen';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { queryOptions } from '@renderer/queries';
@@ -57,6 +58,10 @@ function ProjectCollectionLayout(): ReactElement {
           record: collection.name.plural,
         })
   );
+  // The Entry a delete took, which the list beside the editor reads to take
+  // the focus back to the row that stands where it stood. It is kept here
+  // rather than in the editor, because the editor is gone by then.
+  const [deletedEntry, setDeletedEntry] = useState<string | null>(null);
   // The settings take the whole panel, so the list of Entries stands beside
   // the screens it belongs to and nothing else.
   const isSettingsOpen = useMatches({
@@ -69,17 +74,21 @@ function ProjectCollectionLayout(): ReactElement {
   }
 
   return (
-    <Panes>
-      <Pane width="list" name={t`the Entries of this Collection`}>
-        {isReadingProject ? null : (
-          <EntryListPane
-            project={project}
-            collection={isReadingCollection ? undefined : collection}
-            entries={isListingEntries ? undefined : entries.list}
-          />
-        )}
-      </Pane>
-      <Outlet />
-    </Panes>
+    <CollectionScreenContext value={{ onEntryDeleted: setDeletedEntry }}>
+      <Panes>
+        <Pane width="list" name={t`the Entries of this Collection`}>
+          {isReadingProject ? null : (
+            <EntryListPane
+              project={project}
+              collection={isReadingCollection ? undefined : collection}
+              entries={isListingEntries ? undefined : entries.list}
+              deletedEntry={deletedEntry}
+              onDeletedEntryLeft={() => setDeletedEntry(null)}
+            />
+          )}
+        </Pane>
+        <Outlet />
+      </Panes>
+    </CollectionScreenContext>
   );
 }

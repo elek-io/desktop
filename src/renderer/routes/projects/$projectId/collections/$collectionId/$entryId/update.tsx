@@ -1,28 +1,42 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { plural } from '@lingui/core/macro';
+import { type MessageDescriptor } from '@lingui/core';
+import { msg, plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { parseIpcError } from '@root/src/shared/ipcError';
 import { createFileRoute } from '@tanstack/react-router';
-import { Check, History } from 'lucide-react';
+import { Check, Ellipsis, History, Trash2 } from 'lucide-react';
 import { useId, useMemo, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
+import { DeleteDialog } from '@renderer/components/delete-dialog';
 import { EntryHistoryPane } from '@renderer/components/entry-history';
 import { defaultEntryValues } from '@renderer/components/fields';
 import { entryTitle } from '@renderer/components/fields/entry-title';
 import { EntryForm } from '@renderer/components/forms/entry-form';
 import { LanguageSwitch } from '@renderer/components/language-switch';
 import { Pane, PaneHead } from '@renderer/components/pane';
+import { ReferencingEntryList } from '@renderer/components/referencing-entry-list';
 import { FormActions, SubmitButton } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+} from '@renderer/components/ui/dropdown-menu';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
 import { useAppForm } from '@renderer/hooks/useAppForm';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
+import { useCollectionScreen } from '@renderer/hooks/useCollectionScreen';
 import { useComponentResolver } from '@renderer/hooks/useComponentResolver';
 import { useEntryRefusals } from '@renderer/hooks/useEntryRefusals';
 import { useMissingValues } from '@renderer/hooks/useMissingValues';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
+import { describeCoreError } from '@renderer/lib/coreErrorText';
+import { referencingEntriesOf } from '@renderer/lib/deleteRefusals';
 import {
   entryLanguage,
   entryLanguageSearchSchema,
@@ -35,6 +49,7 @@ import { queryOptions } from '@renderer/queries';
 import {
   flattenFieldDefinitions,
   getUpdateEntrySchemaFromFieldDefinitions,
+  type CoreErrorType,
   type SupportedLanguage,
   type UpdateEntryProps,
 } from '@elek-io/core';
@@ -46,13 +61,24 @@ export const Route = createFileRoute(
   validateSearch: entryLanguageSearchSchema,
 });
 
+// Copy for a refused delete, keyed by CoreError type. The Entries that still
+// point at this one stand below the sentence, each by its own title.
+const deleteErrorDescriptions: Partial<
+  Record<CoreErrorType, MessageDescriptor>
+> = {
+  Conflict: msg`Other Entries still point at this Entry, so it can't be deleted. Take those references out first, then try again.`,
+};
+
+const deleteErrorFallback = msg`This Entry could not be deleted. Please try again.`;
+
 function UpdateEntryPage(): ReactElement {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
 
   const { projectId, collectionId, entryId } = Route.useParams();
   const {
     projectQuery: { data: project, isPending: isReadingProject },
     userQuery: { data: user },
+    translateContent,
   } = useProject();
   const { data: collection, isPending: isReadingCollection } = useQueryNoError(
     queryOptions.collections.read({
@@ -229,6 +255,77 @@ function UpdateEntryPage(): ReactElement {
   // because it says nothing about which Entry is open.
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
 
+  // The Entry deleted from the More menu. An Entry another Entry still points
+  // at is refused by Core and answered in place, in the dialog that takes the
+  // confirm's place, see contributing/error-handling.md.
+  const { onEntryDeleted } = useCollectionScreen();
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isDeleteErrorDialogOpen, setIsDeleteErrorDialogOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
+  const { mutateAsync: deleteEntry, handleError: handleDeleteError } =
+    useAppMutation(queryOptions.entries.delete, {
+      handled: {
+        Conflict: (error) => {
+          setDeleteError(error);
+          setIsDeleteErrorDialogOpen(true);
+        },
+      },
+    });
+
+  // The Collection's own name for one Entry, which the red button and the menu
+  // name what goes by, as ci draws it with "Delete Blog post".
+  const entryName = isReadingCollection
+    ? ''
+    : translateContent({
+        key: 'currentCollection.name.singular',
+        record: collection.name.singular,
+      });
+  // The languages the Entry goes in, joined the way the language the app is
+  // read in joins a list. Each name comes from the system's own language data,
+  // which is why it is a placeholder in the sentence that words it.
+  const languagesItGoesIn = new Intl.ListFormat(i18n.locale, {
+    // Intl's own option names, which nobody reads.
+    // eslint-disable-next-line lingui/no-unlocalized-strings
+    style: 'long',
+    type: 'conjunction',
+  }).format(supportedLanguages.map((language) => languageName(language)));
+  // Who the delete reaches. A Project with a Git repository reaches everyone on
+  // it with the next sync, and one without is kept on this computer alone, so
+  // the delete reaches nobody else.
+  const hasGitRepository = isReadingProject
+    ? false
+    : project.remoteOriginUrl !== null;
+  // The Entries Core refused the delete over, each a row of the refusal. It
+  // reads the refusal that is held rather than the one that is open, so the
+  // rows stand while the dialog plays its own close.
+  const referencingEntries = useMemo(
+    () => referencingEntriesOf(deleteError),
+    [deleteError]
+  );
+  const { type: deleteErrorType } = parseIpcError(deleteError);
+
+  const onDelete = async (): Promise<void> => {
+    try {
+      await deleteEntry({ projectId, collectionId, id: entryId });
+      setIsDeleteConfirmOpen(false);
+      // The screen takes this way out itself, so leaving it asks nothing: the
+      // Entry and everything typed into it are gone. It lands on the
+      // Collection, which is the list this Entry was opened from.
+      await navigate({
+        to: '/projects/$projectId/collections/$collectionId',
+        params: { projectId, collectionId },
+        ignoreBlocker: true,
+      });
+      // Once the list is what is left, it takes the focus back to the row that
+      // stands where this Entry stood.
+      onEntryDeleted(entryId);
+    } catch (error) {
+      // The dialog closes either way, so a refusal is not answered behind it.
+      setIsDeleteConfirmOpen(false);
+      handleDeleteError(error);
+    }
+  };
+
   if (isReadingProject || isReadingCollection || isReadingComponents) {
     return <></>;
   }
@@ -249,6 +346,34 @@ function UpdateEntryPage(): ReactElement {
                 aria-label={t`Show the History of this Entry`}
                 onClick={() => setIsHistoryOpen(true)}
               />
+            )}
+            {/* The way to Delete, between the History and Save, as ci draws
+            the Entry's head. It stands once the Entry is read, since what it
+            deletes is named after it, as the list's own two ways on do. */}
+            {title === '' ? null : (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      Icon={Ellipsis}
+                      aria-label={t`More for ${title}`}
+                    />
+                  }
+                />
+                <DropdownMenuPortal>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => setIsDeleteConfirmOpen(true)}
+                    >
+                      <Trash2 />
+                      {t`Delete ${entryName}`}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenuPortal>
+              </DropdownMenu>
             )}
             <FormActions
               form={updateEntryForm}
@@ -302,6 +427,50 @@ function UpdateEntryPage(): ReactElement {
           />
         </Pane>
       ) : null}
+
+      <DeleteDialog
+        open={isDeleteConfirmOpen}
+        onOpenChange={setIsDeleteConfirmOpen}
+        question={t`Delete ${title}?`}
+        reach={
+          hasGitRepository ? (
+            <Trans>
+              It goes in {languagesItGoesIn}, and for everyone on this Project
+              once you sync.
+            </Trans>
+          ) : (
+            <Trans>
+              It goes in {languagesItGoesIn}, and from this Project on this
+              computer.
+            </Trans>
+          )
+        }
+        confirm={t`Delete ${entryName}`}
+        onConfirm={() => void onDelete()}
+        refusal={{
+          open: isDeleteErrorDialogOpen,
+          onOpenChange: setIsDeleteErrorDialogOpen,
+          title: t`Could not delete this Entry`,
+          says: describeCoreError(
+            deleteErrorType,
+            deleteErrorDescriptions,
+            deleteErrorFallback
+          ),
+          // Each Entry that still points at this one, by its own title and as a
+          // link that opens it. A refusal Core named none for stands as its
+          // sentence alone.
+          ...(referencingEntries.length === 0
+            ? {}
+            : {
+                names: (
+                  <ReferencingEntryList
+                    references={referencingEntries}
+                    loggedAs="Delete dialog"
+                  />
+                ),
+              }),
+        }}
+      />
     </>
   );
 }

@@ -1199,6 +1199,10 @@ msgstr "Could not delete this Collection"
 msgid "Could not delete this Component"
 msgstr "Could not delete this Component"
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Could not delete this Entry"
+msgstr "Could not delete this Entry"
+
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Could not save the Asset"
 msgstr "Could not save the Asset"
@@ -1366,6 +1370,10 @@ msgstr "Delete {0, plural, one {# Value} other {# Values}} from {1, plural, one 
 msgid "Delete {collectionName}?"
 msgstr "Delete {collectionName}?"
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Delete {entryName}"
+msgstr "Delete {entryName}"
+
 #: src/renderer/components/asset-pane.tsx
 msgid "Delete {fileName}?"
 msgstr "Delete {fileName}?"
@@ -1374,6 +1382,10 @@ msgstr "Delete {fileName}?"
 #: src/renderer/routes/projects/$projectId/settings/general.tsx
 msgid "Delete {name}?"
 msgstr "Delete {name}?"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Delete {title}?"
+msgstr "Delete {title}?"
 
 #: src/renderer/components/asset-pane.tsx
 msgid "Delete Asset"
@@ -1990,6 +2002,14 @@ msgstr "Inside a line"
 msgid "It goes for everyone on this Project once you sync, in every language."
 msgstr "It goes for everyone on this Project once you sync, in every language."
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "It goes in {languagesItGoesIn}, and for everyone on this Project once you sync."
+msgstr "It goes in {languagesItGoesIn}, and for everyone on this Project once you sync."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "It goes in {languagesItGoesIn}, and from this Project on this computer."
+msgstr "It goes in {languagesItGoesIn}, and from this Project on this computer."
+
 #: src/renderer/components/fields/markdown/definition.tsx
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Italic"
@@ -2198,6 +2218,10 @@ msgstr "More for {label}"
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "More for {name}"
 msgstr "More for {name}"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "More for {title}"
+msgstr "More for {title}"
 
 #: src/renderer/components/ui/pagination.tsx
 msgid "More pages"
@@ -2563,6 +2587,10 @@ msgstr "Options"
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Ordered list"
 msgstr "Ordered list"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "Other Entries still point at this Entry, so it can't be deleted. Take those references out first, then try again."
+msgstr "Other Entries still point at this Entry, so it can't be deleted. Take those references out first, then try again."
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Package"
@@ -3624,6 +3652,10 @@ msgstr "This Default Value holds something the field doesn't allow."
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "this Entry"
 msgstr "this Entry"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+msgid "This Entry could not be deleted. Please try again."
+msgstr "This Entry could not be deleted. Please try again."
 
 #: src/renderer/components/entry-history.tsx
 msgid "This Entry has not changed since it was created."

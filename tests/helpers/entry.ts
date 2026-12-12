@@ -312,10 +312,11 @@ export async function readEntryViaIpc(
 /**
  * Delete an Entry directly over IPC, bypassing the UI.
  *
- * There is no UI control to delete an Entry (the `EntryTable` actions column is
- * commented out), so this is the only way to reach `entries.delete`. Used to
- * observe the delete guard as a bare throw / no-throw: a delete rejects while
- * another Entry references the target and resolves once the referrer is gone.
+ * Use this to arrange a precondition a test depends on but does not itself
+ * verify, such as a Project whose History holds a deleted Entry. It is also how
+ * the delete guard is observed as a bare throw / no-throw: a delete rejects
+ * while another Entry references the target and resolves once the referrer is
+ * gone. To exercise the delete through the UI, use `deleteOpenEntry`.
  */
 export async function deleteEntryViaIpc(
   page: Page,
@@ -340,6 +341,29 @@ export async function listEntriesViaIpc(
     props
   );
   return list.list;
+}
+
+/**
+ * Delete the open Entry through its More menu, and confirm it.
+ *
+ * `title` is the Entry by the name every screen gives it, and `entryName` the
+ * Collection's own word for one Entry, which the menu item and the red button
+ * are named after. It returns once the confirm was pressed, so what the delete
+ * answered is what the spec asserts.
+ */
+export async function deleteOpenEntry(
+  page: Page,
+  options: { title: string; entryName: string }
+): Promise<void> {
+  await page.getByRole('button', { name: `More for ${options.title}` }).click();
+  await page
+    .getByRole('menuitem', { name: `Delete ${options.entryName}` })
+    .click();
+  await expect(page.getByText(`Delete ${options.title}?`)).toBeVisible();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: `Delete ${options.entryName}` })
+    .click();
 }
 
 /**
