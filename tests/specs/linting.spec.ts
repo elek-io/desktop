@@ -3,6 +3,7 @@ import { ESLint } from 'eslint';
 import { rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { isList, isRecord } from '../../src/shared/narrow.js';
 import { lint } from '../helpers/checks.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -15,16 +16,6 @@ const root = path.resolve(import.meta.dirname, '../..');
  * show, so it is driven with a probe file, the way the field registry's
  * promise is, see contributing/testing.md and contributing/linting.md.
  */
-
-/** A list whose entries nothing is known about, which `Array.isArray` widens. */
-function isList(value: unknown): value is unknown[] {
-  return Array.isArray(value);
-}
-
-/** An object of keys, which is what a value from another tool may be. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
 
 test.describe('The lint rules', () => {
   test('a type cast, an unhandled promise and an unsafe any are each a lint error', async () => {

@@ -13,6 +13,7 @@ import {
   type Project,
 } from '@elek-io/core';
 
+import { isList } from '../../src/shared/narrow.js';
 import { test, testDataDirs } from '../fixtures/electronApp.js';
 import {
   addFieldDefinition,
@@ -106,11 +107,6 @@ function dynamicFieldOf(
 /** One section of an Entry, as these helpers read it: its Values by slug. */
 interface ReadSection {
   values: Record<string, { content?: unknown } | undefined>;
-}
-
-/** A list whose entries nothing is known about, which `Array.isArray` widens. */
-function isList(value: unknown): value is unknown[] {
-  return Array.isArray(value);
 }
 
 /** Whether a value is a section whose Component holds the field of that slug. */

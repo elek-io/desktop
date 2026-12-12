@@ -1,3 +1,5 @@
+import { isRecord } from '../../shared/narrow.js';
+
 // Helpers for reading react-hook-form's error tree by path. Used by AppForm to
 // find a validation error that no mounted message covers, and by the primitives
 // that render such an error. See contributing/renderer/forms.md.
@@ -12,10 +14,6 @@ export interface FieldErrorMessage {
    * resolver writes does.
    */
   type?: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function collect(

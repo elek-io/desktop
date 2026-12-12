@@ -1,3 +1,5 @@
+import { isRecord } from '@root/src/shared/narrow';
+
 import { translatableDefault } from '@renderer/lib/utils';
 import type { ValueMark } from '@renderer/lib/valueMarks';
 
@@ -15,11 +17,6 @@ import type { ValueStateAt } from './module';
  * One language's content out of a per-language record, or `undefined` where the
  * record holds nothing for it.
  */
-/** An object of keys, which a value from a form or a file may be. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
 export function contentInLanguage(
   content: unknown,
   language: SupportedLanguage

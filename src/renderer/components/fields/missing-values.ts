@@ -1,3 +1,5 @@
+import { isRecord } from '@root/src/shared/narrow';
+
 import { fieldModule } from '@renderer/components/fields';
 import { isSectionItem } from '@renderer/components/fields/dynamic/sections';
 import { contentInLanguage } from '@renderer/components/fields/value-contracts';
@@ -40,11 +42,6 @@ function sectionsOf(
     return [];
   }
   return content.filter(isSectionItem);
-}
-
-/** An object of keys, which a value from a form or a file may be. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 /** The Values of one object, keyed by their field's slug. */

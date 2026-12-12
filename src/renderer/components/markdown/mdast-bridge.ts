@@ -6,6 +6,7 @@ import {
   SerializerState,
   type MarkdownNode,
 } from '@milkdown/kit/transformer';
+import { isList } from '@root/src/shared/narrow';
 
 import {
   isEmptyParagraphOnly,
@@ -82,11 +83,6 @@ interface LooseNode {
 
 function children(node: MarkdownNode | LooseNode): LooseNode[] {
   return node.children ?? [];
-}
-
-/** A list whose entries nothing is known about, which `Array.isArray` widens. */
-function isList(value: unknown): value is unknown[] {
-  return Array.isArray(value);
 }
 
 function text(node: LooseNode, key: string): string {

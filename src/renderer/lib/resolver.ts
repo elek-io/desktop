@@ -1,3 +1,4 @@
+import { isRecord } from '@root/src/shared/narrow';
 import type { FieldValues, Resolver } from 'react-hook-form';
 
 /**
@@ -68,11 +69,6 @@ function holdsNoText(record: unknown): boolean {
  * of which Core reads the same way, so one walk answers both levels. Core lets
  * no group hold a group, so that is as deep as it goes.
  */
-/** An object of keys, which a value from a form or a file may be. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
 function withoutBlankDescription(definition: unknown): unknown {
   if (isRecord(definition) === false) {
     return definition;

@@ -1,3 +1,5 @@
+import { isRecord } from '@root/src/shared/narrow';
+
 import type { SupportedLanguage } from '@elek-io/core';
 
 // How many of a Collection's or a Component's texts each language is still
@@ -21,11 +23,6 @@ export interface TranslatableText {
    * partly filled one is.
    */
   optional: boolean;
-}
-
-/** An object of keys, which a value from a form or a file may be. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 /** Whether one language of a text holds something Core would take. */
