@@ -1,10 +1,11 @@
-// The two files outside this folder that decide where an installed app looks
-// for an update and what may run beside the upload key. Both are plain
-// configuration, so nothing else holds them: electron-builder.yml is read by a
-// build and the workflows by GitHub, and a wrong line in either shows first on
-// the runner that writes a release. See contributing/releasing.md.
+// The configuration outside this folder that decides where an installed app
+// looks for an update, what may run beside the upload key and which license
+// every Linux package of a release names. All of it is plain configuration, so
+// nothing else holds it: electron-builder.yml and package.json are read by a
+// build and the workflows by GitHub, and a wrong line in any of them shows
+// first on the runner that writes a release. See contributing/releasing.md.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +46,20 @@ function jobsOf(text) {
     else jobs.at(-1)?.lines.push(line);
   }
   return jobs;
+}
+
+/**
+ * The license id `LICENSE` names, which is the first line under its
+ * Abbreviation heading. Read as text like the YAML above, and found by that
+ * heading rather than by line number, so the license can be reformatted.
+ */
+function licenseIdOfFile() {
+  const lines = readFileSync(join(root, 'LICENSE'), 'utf8').split('\n');
+  const heading = lines.indexOf('## Abbreviation');
+  assert.notEqual(heading, -1, 'LICENSE names the abbreviation of its license');
+  const id = lines.slice(heading + 1).find((line) => line.trim() !== '');
+  assert.ok(id, 'LICENSE holds an abbreviation under that heading');
+  return id.trim();
 }
 
 // Nothing of these runs code a dependency wrote: the first two are GitHub's
@@ -100,5 +115,17 @@ test('a job that holds the upload key installs no dependency', () => {
     holders,
     ['cd.yml upload', 'publish-release.yml publish'],
     'both jobs that write to the download server are checked here'
+  );
+});
+
+test('every Linux package of a release names the license the repository carries, because the build takes it from package.json', () => {
+  assert.ok(
+    existsSync(join(root, 'LICENSE')),
+    'the repository carries LICENSE at its root, which GitHub reads and the packaged app ships'
+  );
+  assert.equal(
+    JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).license,
+    licenseIdOfFile(),
+    'package.json names the id LICENSE names, which a build passes to fpm as --license for the .deb, the .rpm and the .pacman'
   );
 });
