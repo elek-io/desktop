@@ -83,11 +83,14 @@ export function EntryForm<
   // FieldPath cannot reduce that for an unresolved generic, so assert it once
   // here. It stops at `content`: whether the Value is per-language is the render
   // registry's to know, so FieldFromDefinition appends the language itself.
-  const valuePath = (slug: string): FieldPath<TFieldValues> =>
-    // A form field's path, which react-hook-form reads.
+  const valuePath = (slug: string): FieldPath<TFieldValues> => {
+    // A form field's path, which react-hook-form reads, which is why the
+    // catalog guard exempts a string under `path`.
+    const path = `values.${slug}.content`;
+
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's path on a form typed over its caller's values.
-    // eslint-disable-next-line lingui/no-unlocalized-strings
-    `values.${slug}.content` as FieldPath<TFieldValues>;
+    return path as FieldPath<TFieldValues>;
+  };
 
   return (
     <FormLanguageContext value={formLanguage}>

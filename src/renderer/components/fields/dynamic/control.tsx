@@ -50,10 +50,12 @@ function sectionValuePath<TFieldValues extends FieldValues>(
 ): FieldPath<TFieldValues> {
   // Provably a key of the item's `values` record, but FieldPath cannot reduce
   // that for an unresolved generic, so it is asserted once here. A form field's
-  // path, which react-hook-form reads, rather than words.
+  // path, which react-hook-form reads, rather than words, which is why the
+  // catalog guard exempts a string under `path`.
+  const path = `${baseName}.${String(index)}.values.${fieldDefinition.slug}.content`;
+
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's path on a form typed over its caller's values.
-  // eslint-disable-next-line lingui/no-unlocalized-strings
-  return `${baseName}.${String(index)}.values.${fieldDefinition.slug}.content` as FieldPath<TFieldValues>;
+  return path as FieldPath<TFieldValues>;
 }
 
 /**
