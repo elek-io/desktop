@@ -6,6 +6,21 @@ How a new version of the client is built and published.
 
 Changes that should end up in a release need a changeset. Run `pnpm changeset` and describe the change. The CD workflow collects pending changesets on every push to `main` and creates or updates a release pull request named `WIP: Release x.x.x`. Merging that pull request bumps the version and removes the consumed changesets.
 
+## Where a release is served from
+
+elek.io Desktop's installers and its update feed come from elek.io's own server in Germany, `https://download.elek.io/desktop`, and from nowhere else. No outage at GitHub stops a download or an update, and no address of a person reaches a provider outside the EU.
+
+| Address                                            | Holds                                                                             | Written by                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `/desktop/<version>/<file>`                        | Every file of one built version                                                   | The `upload` job of CD, before the release is published                  |
+| `/desktop/latest.yml`, `/desktop/latest-linux.yml` | The update feed electron-updater reads                                            | The publish workflow, when the repository owner publishes a full release |
+| `/desktop/latest/<file>`                           | The address each file keeps from one release to the next, which the website links | The same                                                                 |
+
+- **The update address is baked into the app.** `publish` in [electron-builder.yml](../electron-builder.yml) names the generic provider first, so electron-builder writes that one into `app-update.yml`, and an installed app asks that server and nobody else. The GitHub draft stays a second target for the notes and the files.
+- **The feed names each file as `<version>/<file>`.** It is served one level above the version folders, so the upload points every name in it at the folder its files are in.
+- **That is also what makes a Windows differential update work** without a version in the file name: electron-updater derives the previous version's blockmap by replacing the new version with the old one in the whole path, so it asks for `/desktop/<previous version>/elek-io-desktop-setup.exe.blockmap`, which that release's upload wrote.
+- **macOS still names GitHub**, because `mac.publish` keeps its own per-architecture channel until the app is signed, see [macOS update metadata](#macos-update-metadata).
+
 ## What CD does
 
 The [CD workflow](../.github/workflows/cd.yml) runs on every push to `main` in four jobs:
@@ -13,11 +28,26 @@ The [CD workflow](../.github/workflows/cd.yml) runs on every push to `main` in f
 1. `changesets` runs the same checks as CI on a single Linux runner. It then creates or updates the release pull request. Only one runner does this to avoid conflicting pushes.
 2. `prepare-release` runs when there are no pending changesets left. That is the push from merging the release pull request, but also any other changeset-free push to main. On a single runner it reads the version from package.json and, if that version is not already published, creates one draft GitHub Release named `vx.x.x` with its body set to that version's section from [CHANGELOG.md](../CHANGELOG.md). If the version is already published it skips the build, so an ordinary push to main does not re-release. It runs before the builds so there is exactly one draft to upload into.
 3. `build-and-check` runs only when `prepare-release` produced a fresh draft. It calls the [shared build and check workflow](../.github/workflows/build-and-check-installers.yml), the same definition every pull request runs, so a release is built and checked the way the pull request already proved. It builds on every supported platform, installs and starts each file the release offers on a clean system of its kind, and collects the checked files into one `release-files` artifact. See [CI](./testing.md#ci) for what runs where.
-4. `upload` puts that artifact into the draft with `gh release upload`. It checks out nothing and installs no dependency, and it is the only job of the workflow that puts a file into a release, so no dependency's code can put one there.
+4. `upload` puts that artifact into the draft with `gh release upload`, and then writes the same files under their version onto the download server with [scripts/upload-release.mjs](../scripts/upload-release.mjs). It installs no dependency and runs nothing but `gh`, Node and the AWS CLI the runner carries, so no dependency's code can reach a release or the upload key.
 
 A file that does not install or does not start fails its check, and then `upload` never runs: the draft keeps its notes, gets no file at all, and there is nothing to publish. The failing step names the file and the system it failed on.
 
-The draft release is not public. Review the attached files and publish it manually on GitHub to complete the release. Publishing creates the `vx.x.x` git tag.
+The draft release is not public, and nothing an installed app or the website reads has changed yet. Review the attached files and publish it manually on GitHub to complete the release. Publishing creates the `vx.x.x` git tag.
+
+### What publishing the draft does
+
+The [publish workflow](../.github/workflows/publish-release.yml) runs on the `released` event, which GitHub fires when a release is published as a full release. It runs [scripts/publish-release.mjs](../scripts/publish-release.mjs), which:
+
+1. Refuses a version that is not a plain `x.y.z`, so a pre-release takes no stable address.
+2. Reads every file of that version from the download server itself, the way a person downloads it.
+3. Writes nothing and names every file that does not answer whole, so a publish of a version the upload did not finish changes nothing an app or the website reads.
+4. Writes each file to its stable address, and the two feeds last, so the download page never offers a version the feed does not name yet.
+
+A pre-release fires `prereleased` rather than `released` ([release events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)), so it reaches no installed app and no download button. Its files sit in their version folder, which nothing links, and one tester gets them from the pre-release itself.
+
+Only `main` and the release tags can use the `download` environment that holds the upload key, so no branch and no fork writes to the server. A `v*` tag is therefore the repository owner's to create.
+
+Both scripts read the server, the bucket and the key from the environment, so the repository owner can run either by hand with the key when a workflow run has to be repeated.
 
 Pre-creating one draft up front solves an earlier problem. The platform runners used to create the release themselves, and running concurrently each one raced to create a draft, so a single version produced several, all of them empty, because electron-builder does not write release notes and changesets only creates releases when publishing to npm, which this app never does.
 
@@ -84,6 +114,8 @@ Dependabot is told to propose no `@elek-io/core` update in [dependabot.yml](../.
 ## macOS update metadata
 
 No release carries a macOS file yet, see [What a release offers](#what-a-release-offers), so nothing in this section is uploaded anywhere today. It stays because the macOS build stays, and because the two files below have to be separate per architecture the moment a release does carry them.
+
+`mac.publish` is also the one place a build still names GitHub as its update source. It replaces the top level `publish` list rather than adding to it, so a macOS build bakes GitHub into its `app-update.yml` while Windows and Linux bake elek.io's own server, see [where a release is served from](#where-a-release-is-served-from). It moves to that server with the signature.
 
 macOS builds on two runners, Intel and Apple Silicon. Both the artifact names and the update metadata must stay separate per architecture, otherwise the second upload overwrites the first. The artifact names already include the architecture. For the metadata, electron-builder only adds an architecture suffix to `latest-*.yml` on Linux, so on macOS both runners would otherwise write the same `latest-mac.yml` and break auto-updates for one architecture.
 

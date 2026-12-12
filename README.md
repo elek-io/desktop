@@ -29,13 +29,13 @@ elek.io Desktop solves these problems by being an offline-first desktop applicat
 
 Download the latest release for your platform:
 
-- **Windows**: [Installer](https://github.com/elek-io/desktop/releases/latest/download/elek-io-desktop-setup.exe)
-- **Linux**: [DEB](https://github.com/elek-io/desktop/releases/latest/download/elek-io-desktop.deb) · [RPM](https://github.com/elek-io/desktop/releases/latest/download/elek-io-desktop.rpm) · [pacman](https://github.com/elek-io/desktop/releases/latest/download/elek-io-desktop.pacman)
+- **Windows**: [Installer](https://download.elek.io/desktop/latest/elek-io-desktop-setup.exe)
+- **Linux**: [DEB](https://download.elek.io/desktop/latest/elek-io-desktop.deb) · [RPM](https://download.elek.io/desktop/latest/elek-io-desktop.rpm) · [pacman](https://download.elek.io/desktop/latest/elek-io-desktop.pacman)
 - **macOS**: not available yet, because elek.io Desktop is not signed for macOS yet
 
 Every file a release offers was installed and started on a clean system of its kind before the release went out, which is why there is no AppImage, see [releasing.md](contributing/releasing.md#what-a-release-offers).
 
-Each link resolves to the newest published release. For older versions and checksums, see the [releases page](https://github.com/elek-io/desktop/releases).
+Each link resolves to the newest published release, and comes from elek.io's own server in Germany rather than from GitHub, see [releasing.md](contributing/releasing.md#where-a-release-is-served-from). An installed app updates itself from the same server. For older versions and checksums, see the [releases page](https://github.com/elek-io/desktop/releases).
 
 ## For Developers
 

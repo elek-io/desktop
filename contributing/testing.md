@@ -2,7 +2,7 @@
 
 The client is tested end to end with [Playwright](https://playwright.dev/docs/api/class-electron) driving the packaged Electron app. Playwright labels its Electron support experimental, but it is the best fit for this project. It runs over the Chrome DevTools Protocol, Microsoft tests VS Code through the same path, and breakages with new Electron versions have historically been fixed within days. The main alternative, [WebdriverIO's electron service](https://webdriver.io/docs/desktop-testing/electron), is listed first in [Electron's testing docs](https://www.electronjs.org/docs/latest/tutorial/automated-testing) and would be the fallback if Playwright's Electron support ever goes away. Only the small launch surface in the fixture is Playwright-Electron specific, so the specs themselves would port.
 
-There is no unit test setup yet. Everything below is about E2E tests.
+The app has no unit test setup. Everything below is about E2E tests, except [the release scripts](#the-release-scripts).
 
 The suite covers each object type end to end (Projects, Collections, Components, Entries, Assets, User) plus the cross-cutting surfaces: navigation and breadcrumbs, empty states, history and diffs, git sync, Releases, persistence across a reload, the root error boundary and not-found route, the main process security policy, the IPC guards, the local API and accessibility. `tests/specs` is the map, and each spec's name says what it pins.
 
@@ -23,6 +23,12 @@ When iterating on test code only, skip the rebuild by invoking the runner direct
 
 ```sh
 pnpm exec playwright test
+```
+
+The release scripts have a runner of their own, which needs neither a build nor the app:
+
+```sh
+pnpm test:scripts     # Node's own test runner over scripts/
 ```
 
 CI does the same, since its build step already produced the packaged app. Note that reruns inside UI or debug mode also do not rebuild, only the initial invocation does.
@@ -65,6 +71,16 @@ The hatch was added for the root error-boundary spec (P2-09b), but that spec tur
 
 Per-route assertions now opt in ahead of that fixture-wide check via `expectNoAxeViolations(page)`, in `accessibility.spec.ts`. Two routes are enforced: the Projects list (`#/projects`) and a Project's empty Releases page, which brings the Project sidebar and a Project's breadcrumb under the scan too. Each entry carries an `arrange` that seeds what the route needs and returns the hash, so a route inside a Project can be enforced. Both enforce every rule except the app-wide `color-contrast` issue, so a nameless button or missing label there fails a test. The same helper also scans an open dialog, which is how the Release dialog's controls are held to having accessible names. More routes join as they are cleaned, and once every route is clean the `@todo` fixture-wide assertion replaces the opt-in list.
 
+## The release scripts
+
+[`scripts/`](../scripts/) writes a built version and a published release to elek.io's own download server, see [releasing.md](./releasing.md#where-a-release-is-served-from). Those scripts run in the jobs that hold the upload key, which install no dependency, so they are plain ESM JavaScript on Node's built-ins and the AWS CLI, and they are tested with Node's own runner rather than Playwright.
+
+Each one takes what it reaches as an argument: a `bucket` with a `put`, and for the publish a `fetchTo` that reads one file from the server onto disk. So a test drives the whole decision without a network, without the AWS CLI and without a bucket, and `main()` is the only place the real ones are built.
+
+What the tests pin is what a release must never get wrong: the key each file takes, that a feed points at the version folder its files are in, that a build missing a file writes nothing and names every missing one, that a pre-release reaches no stable address, and that a version which is no version reaches no folder at all.
+
+The shared workflow runs `pnpm test:scripts` on every platform it builds on, next to `pnpm run check`, because a path behaves differently on Windows.
+
 ## What a desktop test verifies
 
 All business logic, validation, file IO and git live in `@elek-io/core`, a separate library with its own test suite. Core validates tightly, so a corrupt file should never be written. The desktop suite does not re-verify Core's output, and the same assertion should not be written on both sides of the Core and desktop seam.
@@ -100,6 +116,8 @@ The translatable-field dialog triggers in [`form.tsx`](../src/renderer/component
 ## CI
 
 [One shared workflow](../.github/workflows/build-and-check-installers.yml) builds and checks. [CI](../.github/workflows/ci.yml) calls it on every pull request with the E2E suite on, and [CD](../.github/workflows/cd.yml) calls it before it uploads anything into a release draft, with the E2E suite off and `MAIN_VITE_IS_RELEASE` on. Nothing is built twice inside one run, and a release is checked by the definition the pull request already proved.
+
+Each job runs `pnpm run check` and `pnpm test:scripts` before it builds, so a release script that is wrong fails on the pull request rather than on the runner that writes a release.
 
 It builds and then runs the tests on the same four platforms as Core (Linux, Windows, macOS on Intel and ARM). Linux has no display server on the runners, so the tests run under `xvfb-run`. The Playwright HTML report is uploaded as an artifact for every run that ran the suite. When a test fails the raw `test-results` folder is uploaded too, which holds each failed test's Core data directory plus a runner-level trace on the retry (the step timeline, stdio and attachments). Playwright does not record screenshots or videos for Electron windows, nor DOM or network in the trace, since those come from its built-in browser fixtures, which these tests do not use.
 
