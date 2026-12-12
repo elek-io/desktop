@@ -36,7 +36,7 @@ export const ThemeProviderContext =
 export const useTheme = (): ThemeProviderState => {
   const context = useContext(ThemeProviderContext);
 
-  // oxlint-disable-next-line typescript/no-unnecessary-condition
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- The context is typed as its own state, so only a hook called outside the provider reaches this.
   if (context === undefined)
     throw new Error('useTheme must be used within a ThemeProvider');
 

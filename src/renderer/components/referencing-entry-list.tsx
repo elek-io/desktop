@@ -19,10 +19,6 @@ import {
   type Component,
 } from '@elek-io/core';
 
-/* oxlint-disable react/only-export-components -- the rows, what a row
-   reads and the list of them are one module, which both dialogs of a refusal
-   import. */
-
 // The rows a dialog names what Core refused with, and the one list of Entries
 // two refusals both show: a sync whose references lost their targets, and a
 // delete another Entry still links to.
@@ -104,6 +100,7 @@ export function WithoutAName({
  * retry makes readable and whose three retries would leave the row saying it is
  * still being read for seconds. See contributing/error-handling.md.
  */
+// oxlint-disable-next-line react/only-export-components -- the rows, what a row reads and the list of them are one module, which both dialogs of a refusal import.
 export const ANSWERED_IN_ITS_ROW = {
   throwOnError: false,
   retry: false,
@@ -137,6 +134,7 @@ export type RowRead<T> =
  * that can be read. `undefined` is the read of a row whose query is not there
  * at all, which nothing produces and which reads as still pending.
  */
+// oxlint-disable-next-line react/only-export-components -- the rows, what a row reads and the list of them are one module, which both dialogs of a refusal import.
 export function rowRead<T>(
   query: { isPending: boolean; data: T | undefined } | undefined
 ): RowRead<T> {
@@ -155,6 +153,7 @@ export function rowRead<T>(
  * What tells two rows apart is added only where it is needed, so a list whose
  * names already differ reads as the names alone.
  */
+// oxlint-disable-next-line react/only-export-components -- the rows, what a row reads and the list of them are one module, which both dialogs of a refusal import.
 export function namesSharedIn(names: (string | undefined)[]): Set<string> {
   const seen = new Set<string>();
   const shared = new Set<string>();
@@ -184,6 +183,7 @@ export function namesSharedIn(names: (string | undefined)[]): Set<string> {
  * slug is the same by definition, so a moment without seconds would leave them
  * reading exactly alike.
  */
+// oxlint-disable-next-line react/only-export-components -- the rows, what a row reads and the list of them are one module, which both dialogs of a refusal import.
 export function addedWhen({
   created,
   isNameShared,

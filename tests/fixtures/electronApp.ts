@@ -233,7 +233,7 @@ export const test = base.extend<{
 }>({
   allowedConsoleErrors: [{ patterns: [] }, { option: true }],
 
-  // oxlint-disable-next-line no-empty-pattern
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads a fixture it takes nothing from off the empty pattern.
   cloudUrl: async ({}, use) => {
     await use(UNREACHABLE_CLOUD_URL);
   },

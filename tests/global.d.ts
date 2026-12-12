@@ -254,7 +254,7 @@ interface RecordedLog {
   meta: Record<string, unknown>;
 }
 
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var recordedLogs: RecordedLog[] | undefined;
 
 /**
@@ -269,7 +269,7 @@ interface RecordedTitleBarOverlay {
   height?: number;
 }
 
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var titleBarOverlayCalls: RecordedTitleBarOverlay[] | undefined;
 
 /**
@@ -277,7 +277,7 @@ declare var titleBarOverlayCalls: RecordedTitleBarOverlay[] | undefined;
  * main process the same way. The held handler reads it on every turn, and a
  * spec flips it to let them through. See tests/helpers/ipc.ts.
  */
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var heldCoreCalls: boolean | undefined;
 
 /**
@@ -286,21 +286,21 @@ declare var heldCoreCalls: boolean | undefined;
  * call hangs off that promise alone, and a collected reply answers the call.
  * See tests/helpers/ipc.ts.
  */
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var hangingCoreCalls: Promise<unknown>[] | undefined;
 
 /**
  * Every address the app asked the system to open, kept in the main process the
  * same way. See tests/helpers/external.ts.
  */
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var openedExternally: string[] | undefined;
 
 /**
  * Every call a recorded Core channel took, by its channel name, kept in the
  * main process the same way. See tests/helpers/ipc.ts.
  */
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var recordedCoreCalls: string[] | undefined;
 
 /**
@@ -308,7 +308,7 @@ declare var recordedCoreCalls: string[] | undefined;
  * process took them, kept in the main process the same way. A spec waits on it
  * before it drives a close. See tests/helpers/window.ts.
  */
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var unsavedChangesClaims: unknown[] | undefined;
 
 /**
@@ -317,7 +317,7 @@ declare var unsavedChangesClaims: unknown[] | undefined;
  * a load the hold has from one that never reached it. See
  * tests/specs/app-initialization.spec.ts.
  */
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var heldFileRequests: string[] | undefined;
 
 /**
@@ -331,7 +331,7 @@ interface RecordedErrorBox {
   content: string;
 }
 
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var shownErrorBoxes: RecordedErrorBox[] | undefined;
 
 /**
@@ -344,7 +344,7 @@ interface RecordedFileDialogCall {
   options: unknown;
 }
 
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var fileDialogCalls: RecordedFileDialogCall[] | undefined;
 
 /**
@@ -352,7 +352,7 @@ declare var fileDialogCalls: RecordedFileDialogCall[] | undefined;
  * process the same way. A spec reads it to say what the app asked Core for,
  * such as a save that carried no new file. See tests/helpers/ipc.ts.
  */
-// oxlint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var recordedCoreCallProps: unknown[] | undefined;
 
 /**

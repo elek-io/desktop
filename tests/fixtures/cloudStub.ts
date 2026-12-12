@@ -99,7 +99,7 @@ async function startCloudStub(): Promise<
  * specs that need a send to be answered.
  */
 export const test = base.extend<{ cloudStub: CloudStub }>({
-  // oxlint-disable-next-line no-empty-pattern
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads a fixture it takes nothing from off the empty pattern.
   cloudStub: async ({}, use) => {
     const stub = await startCloudStub();
     await use(stub);

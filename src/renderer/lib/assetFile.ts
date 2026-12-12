@@ -21,7 +21,7 @@ export interface AssetFileParts {
  * A control character in the class is what `no-control-regex` warns about, and
  * here it is the point: a name carrying one cannot be written to disk.
  */
-// oxlint-disable-next-line no-control-regex
+// oxlint-disable-next-line no-control-regex -- A control character in the class is the point, see above.
 const refusedInAFileName = /[<>:"/\\|?*\u0000-\u001f]/g;
 
 /**

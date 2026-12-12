@@ -220,7 +220,7 @@ class Main {
    * it is here, since this only runs from the `ready` handler.
    */
   private async onAppReadyFailed(error: unknown): Promise<void> {
-    // oxlint-disable-next-line no-console
+    // oxlint-disable-next-line no-console -- Core may be what failed, and a packaged app has no console anybody reads, see contributing/error-handling.md.
     console.error('Failed to initialize the app', error);
 
     activateAppLocale(app.getLocale());
@@ -585,7 +585,7 @@ class Main {
     protocol.handle(this.customFileProtocol, async (request) => {
       if (!this.core) {
         // Not using Core's logger here, since Core is what is missing
-        // oxlint-disable-next-line no-console
+        // oxlint-disable-next-line no-console -- Core's logger is what is missing here, see contributing/error-handling.md.
         console.error(
           'Trying to handle custom file protocol but Core is not initialized.'
         );
