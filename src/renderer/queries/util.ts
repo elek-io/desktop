@@ -16,34 +16,35 @@ import {
   type CacheWrite,
 } from '@renderer/queries/listMerge';
 
-import {
-  objectTypeSchema,
-  z,
-  type BaseFile,
-  type PaginatedList,
-} from '@elek-io/core';
+import type { BaseFile, ObjectType, PaginatedList } from '@elek-io/core';
 
-const logableMutationMetaSchema = z.object({
-  method: z.enum([
+/**
+ * What a mutation is, for the record it writes.
+ *
+ * Every mutation declares it in its own options, where it is typed, so it is
+ * read from there rather than parsed back out of `context.meta` at run time.
+ * A mutation without it does not compile, which is what the parse used to
+ * answer at run time.
+ */
+type LogableMutationMeta = {
+  method:
     // CRUD
-    'create',
-    'update',
-    'delete',
-    'clone',
+    | 'create'
+    | 'update'
+    | 'delete'
+    | 'clone'
     // User and Assets
-    'set',
-    'save',
+    | 'set'
+    | 'save'
     // Git remote
-    'synchronize',
+    | 'synchronize'
     // Releases
-    'release',
+    | 'release'
     // API Lifecycle
-    'start',
-    'stop',
-  ]),
-  objectType: z.enum([...objectTypeSchema.options, 'api', 'user', 'report']),
-});
-type LogableMutationMeta = z.infer<typeof logableMutationMetaSchema>;
+    | 'start'
+    | 'stop';
+  objectType: ObjectType | 'api' | 'user' | 'report';
+};
 
 /**
  * Which mutation a record is about, under the names Core declares for exactly
@@ -65,8 +66,9 @@ function mutationLogAttributes(
  *
  * This should be used for all mutations instead of the default `mutationOptions`.
  *
- * The display of a notification depends on the availability of the meta object with
- * method and objectType keys, which is enforced here too.
+ * `meta` says which mutation a record is about. It is required and typed, so
+ * every record is named from the options themselves rather than from what a
+ * parse of `context.meta` finds at run time.
  *
  * `toasts` is required, and it is what the two notifications say. Each sentence
  * is written for the person in front of the app and read from the message
@@ -136,6 +138,7 @@ export function customMutationOptions<
   'mutationKey'
 > {
   const {
+    meta,
     onSuccess: originalOnSuccess,
     toasts,
     ...mutationOnlyOptions
@@ -143,31 +146,20 @@ export function customMutationOptions<
 
   return mutationOptions({
     ...mutationOnlyOptions,
+    meta,
     throwOnError: true,
     onSuccess: async (data, variables, result, context) => {
-      const logableMutationMeta = logableMutationMetaSchema.safeParse(
-        context.meta
-      );
-
-      if (logableMutationMeta.success === false) {
-        await window.ipc.core.logger.error({
-          source: 'desktop',
-          message: 'Detected mutation without meta',
-          meta: errorLogAttributes(logableMutationMeta.error),
-        });
-      } else {
-        // Before `originalOnSuccess` below, so a delete's sentence reads the
-        // object it removed out of the cache as that handler found it.
-        if (toasts.success !== null) {
-          toast.success(toasts.success(data, variables, context));
-        }
-
-        await window.ipc.core.logger.info({
-          source: 'desktop',
-          message: `Successfully ran ${logableMutationMeta.data.method} on ${logableMutationMeta.data.objectType}`,
-          meta: mutationLogAttributes(logableMutationMeta.data),
-        });
+      // Before `originalOnSuccess` below, so a delete's sentence reads the
+      // object it removed out of the cache as that handler found it.
+      if (toasts.success !== null) {
+        toast.success(toasts.success(data, variables, context));
       }
+
+      await window.ipc.core.logger.info({
+        source: 'desktop',
+        message: `Successfully ran ${meta.method} on ${meta.objectType}`,
+        meta: mutationLogAttributes(meta),
+      });
 
       // Awaited, so a mutation resolves only once its own onSuccess is done.
       // A caller that awaits `mutateAsync` and then navigates or closes a
@@ -175,29 +167,17 @@ export function customMutationOptions<
       // reaches the mutation instead of becoming an unhandled rejection.
       await originalOnSuccess(data, variables, result, context);
     },
-    onError: async (error, variables, _result, context) => {
-      const logableMutationMeta = logableMutationMetaSchema.safeParse(
-        context.meta
-      );
+    onError: async (error, variables) => {
+      toast.error(toasts.error(variables));
 
-      if (logableMutationMeta.success === false) {
-        await window.ipc.core.logger.error({
-          source: 'desktop',
-          message: 'Detected mutation without meta',
-          meta: errorLogAttributes(error),
-        });
-      } else {
-        toast.error(toasts.error(variables));
-
-        await window.ipc.core.logger.error({
-          source: 'desktop',
-          message: `Failed to run ${logableMutationMeta.data.method} on ${logableMutationMeta.data.objectType}`,
-          meta: {
-            ...mutationLogAttributes(logableMutationMeta.data),
-            ...errorLogAttributes(error),
-          },
-        });
-      }
+      await window.ipc.core.logger.error({
+        source: 'desktop',
+        message: `Failed to run ${meta.method} on ${meta.objectType}`,
+        meta: {
+          ...mutationLogAttributes(meta),
+          ...errorLogAttributes(error),
+        },
+      });
     },
   });
 }
