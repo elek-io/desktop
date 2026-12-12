@@ -36,16 +36,16 @@ Type-aware rules are on through `options.typeAware`, which runs them through `ox
 
 Each of these is a rule Core's set does not carry, and each ran in Desktop before oxlint did. Two of them read more now than they did: `no-new-func` reads both processes rather than the main one, and `typescript/strict-boolean-expressions` fails rather than warns, as `typescript/no-explicit-any` does through Core's own set.
 
-| Rule                                     | Why                                                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `eqeqeq` with `{ null: 'ignore' }`       | A loose comparison hides a type confusion, while `== null` is the one shape that reads both `null` and `undefined` |
-| `no-duplicate-imports`                   | Two imports of one module hide which one a reader has to follow                                                    |
-| `no-new-func`                            | `new Function` is `eval` under another name, which a renderer must never reach                                     |
-| `typescript/consistent-type-exports`     | A type exported as a value keeps the module in the bundle                                                          |
-| `typescript/no-unnecessary-condition`    | A check that cannot be false says the types and the code disagree                                                  |
-| `typescript/promise-function-async`      | A function that answers a promise says so in its signature, so a caller cannot forget to await it                  |
-| `typescript/strict-boolean-expressions`  | An empty string and a zero are not nothing, and a Value may be either                                              |
-| `typescript/switch-exhaustiveness-check` | A new member of one of Core's unions is a failure rather than a case nothing answers                               |
+| Rule                                     | Why                                                                                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `eqeqeq` with `{ null: 'ignore' }`       | A loose comparison hides a type confusion, while `== null` is the one shape that reads both `null` and `undefined`            |
+| `no-duplicate-imports`                   | Two imports of one module hide which one a reader has to follow                                                               |
+| `no-new-func`                            | `new Function` is `eval` under another name, which a renderer must never reach                                                |
+| `typescript/consistent-type-exports`     | A type exported as a value keeps the module in the bundle                                                                     |
+| `typescript/no-unnecessary-condition`    | A check that cannot be false says the types and the code disagree                                                             |
+| `typescript/promise-function-async`      | A function that answers a promise says so in its signature, so a caller cannot forget to await it                             |
+| `typescript/strict-boolean-expressions`  | A value that may be `null` or `undefined` is compared, not tested for truth. A plain string and a plain number are left alone |
+| `typescript/switch-exhaustiveness-check` | A new member of one of Core's unions is a failure rather than a case nothing answers                                          |
 
 ### The renderer's own rules
 
