@@ -697,11 +697,11 @@ ask for the same three things in the same words.
   schema, once per row. So each row's rules and each refusal of one come off the
   schema of the call that row becomes, and the row is the props of that call.
 - **The rows are filled from the picked files through `values`**, as every form
-  is filled, and this is the one form that turns `keepDirtyValues` off. A second pick is another set of
-  files, so a name typed for the third of three would land on a file nobody
-  typed it for, and a shorter pick would leave a row behind with no file at
-  all. Nothing but a pick fills these rows, so there is no refetch to lose
-  anything to.
+  is filled, and this is the one form that turns `keepDirtyValues` off. A
+  second pick is another set of files, so a name typed for the third of three
+  would land on a file nobody typed it for, and a shorter pick would leave a
+  row behind with no file at all. Nothing but a pick fills these rows, so there
+  is no refetch to lose anything to.
 - **Each row is created in turn**, one commit each, so a slug another Asset
   holds stops that row alone. The rows Core took are Assets and leave the list,
   the refused one keeps what was typed, the refusal stands below its own Slug,
