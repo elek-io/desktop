@@ -18,7 +18,7 @@ Every file a release offers comes from elek.io's own server in Germany, `https:/
 
 - **The update address is baked into the app.** `publish` in [electron-builder.yml](../electron-builder.yml) names the generic provider first, so electron-builder writes that one into `app-update.yml`, and an installed app asks that server and nobody else. The GitHub draft stays a second target for the notes and the files.
 - **The feed names each file as `<version>/<file>`.** It is served one level above the version folders, so the upload points every name in it at the folder its files are in.
-- **That is also what makes a Windows differential update work** without a version in the file name: electron-updater derives the previous version's blockmap by replacing the new version with the old one in the whole path, so it asks for `/desktop/<previous version>/elek-io-desktop-setup.exe.blockmap`, which that release's upload wrote.
+- **That is also what makes a Windows differential update possible** without a version in the file name: electron-updater derives the previous version's blockmap by replacing the new version with the old one in the whole path, so it asks for `/desktop/<previous version>/elek-io-desktop-setup.exe.blockmap`, which that release's upload wrote. With a bare file name in the feed both addresses come out the same, which is why the trade-off this comment once named is gone. It still needs the installer of the version a person has in the updater's cache, so the first update after a fresh install downloads the whole file.
 - **macOS still names GitHub**, because `mac.publish` keeps its own per-architecture channel until the app is signed, see [macOS update metadata](#macos-update-metadata).
 
 ## What CD does
