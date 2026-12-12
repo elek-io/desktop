@@ -332,11 +332,22 @@ user their place, which the redesign rules out.
 
 [`useListFocus`](../../src/renderer/hooks/useListFocus.ts) holds that one
 answer, and every list in a form takes it, so no form moves the focus its own
-way. The Assets grid in
+way.
+
+A row that goes only once Core has deleted what it stood for takes
+[`useFocusAfterDelete`](../../src/renderer/hooks/useFocusAfterDelete.ts)
+instead, which holds the same order: the Assets grid in
 [`routes/projects/$projectId/assets.tsx`](../../src/renderer/routes/projects/$projectId/assets.tsx)
-answers the same order for itself, because a card goes only once Core has
-deleted the Asset, so where the focus lands has to wait for the grid the delete
-brings back rather than being placed as the row is written.
+and the list of Entries in
+[`components/entry-list.tsx`](../../src/renderer/components/entry-list.tsx).
+`useListFocus` cannot answer for either, because it is told how long the list
+was while it still holds the row and then waits for it to be drawn shorter,
+where a delete comes back a whole navigation later, by which time the row may
+already be gone. So that hook keeps where each row last stood, is told which
+one went, and places the focus once the list is drawn without it. The screen
+that deleted the object says which one it was, through the context its screen
+shares with its list, since the pane the delete was pressed in is gone by
+then.
 
 A list registers what the focus can land on and says when a row went:
 

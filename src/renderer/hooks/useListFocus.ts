@@ -5,8 +5,9 @@ import * as React from 'react';
 // where that could take the focus, else the list itself.
 //
 // Every list in a form uses this, so no form moves the focus its own way and a
-// focus that falls to the body cannot creep back in. The Assets grid answers
-// the same order for itself, since a card goes only once the delete came back.
+// focus that falls to the body cannot creep back in. A list whose row goes only
+// once Core has deleted what it stood for takes `useFocusAfterDelete`, which
+// holds the same order for a removal that is confirmed a navigation later.
 // See contributing/renderer/forms.md#keeping-focus-after-a-row-is-removed.
 
 /** Whether a control can take the focus, which a disabled one cannot. */
