@@ -1,16 +1,19 @@
 import { type z } from 'zod';
 
 import {
+  type Asset,
   type Collection,
   type Component,
   type Entry,
+  type UpdateAssetProps,
   type getCreateCollectionSchemaFromLanguages,
   type getCreateComponentSchemaFromLanguages,
   type getUpdateEntrySchemaFromFieldDefinitions,
 } from '@elek-io/core';
 
-// What an Entry's form, a Collection's settings and a Component's settings
-// start from, picked key by key out of the object that was read.
+// What an Entry's form, an Asset's pane, a Collection's settings and a
+// Component's settings start from, picked key by key out of the object that was
+// read.
 //
 // Core answers a read with more about an object than the call that saves it
 // takes, such as `objectType`, `created` and `updated`. A form that went in as
@@ -126,5 +129,29 @@ export function componentSettingsValuesOf({
     description: component.description,
     // Kept by id for the same reason a Collection's are.
     fieldDefinitions: component.fieldDefinitions,
+  };
+}
+
+/**
+ * What an Asset's pane holds for an Asset that already exists: the three fields
+ * Core takes, and the Asset's own id beside them.
+ *
+ * `newFilePath` is left undefined, because the pane edits what the Asset is
+ * called and nothing about its file. Replace file sends a path of its own.
+ */
+export function assetFormValuesOf({
+  asset,
+  projectId,
+}: {
+  asset: Asset;
+  projectId: string;
+}): UpdateAssetProps {
+  return {
+    id: asset.id,
+    projectId,
+    name: asset.name,
+    slug: asset.slug,
+    description: asset.description,
+    newFilePath: undefined,
   };
 }

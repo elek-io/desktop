@@ -4,7 +4,7 @@ import { type ReactElement, type ReactNode } from 'react';
 
 import { LanguageSwitch } from '@renderer/components/language-switch';
 import { Page } from '@renderer/components/page';
-import { StateMarker } from '@renderer/components/project-state';
+import { ChangeMarker } from '@renderer/components/project-state';
 import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
 import { useProject } from '@renderer/hooks/useProject';
 import { changeAuthorSentence } from '@renderer/lib/changeSentence';
@@ -74,16 +74,7 @@ function WhoChangedIt({
 
   return (
     <span data-slot="change-who" className="flex items-center gap-2">
-      <StateMarker
-        variant={
-          commit.message.method === 'release'
-            ? 'release'
-            : syncState === 'unknown'
-              ? 'none'
-              : syncState
-        }
-        arrives={commit.message.method === 'release'}
-      />
+      <ChangeMarker commit={commit} syncState={syncState} />
       <span>
         {whatItIs}. {changeAuthorSentence(commit, byYou, when)}
         {syncWord === null ? null : <>, {syncWord}</>}

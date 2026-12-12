@@ -50,7 +50,10 @@ import {
   type DefinitionsEditorState,
   type RowPlace,
 } from '@renderer/hooks/useDefinitionsEditor';
-import { useFieldGroupLabel } from '@renderer/hooks/useFieldGroupLabel';
+import {
+  useFieldGroupLabel,
+  useFieldLabel,
+} from '@renderer/hooks/useFieldGroupLabel';
 import { useProject } from '@renderer/hooks/useProject';
 
 import {
@@ -153,24 +156,14 @@ export function FieldDefinitionsList<
   // nothing is changed that the state the save brings back would drop, see
   // contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
   const isSaving = useAppFormIsSaving();
-  const { t } = useLingui();
-  const { translateContent } = useProject();
   const groupLabel = useFieldGroupLabel();
+  const fieldLabel = useFieldLabel();
   const headingId = useId();
   // What the drag calls each row, which is the label somebody gave it. A row
   // nobody has named yet reads as what it is, since a sentence about nothing
   // tells a screen reader nothing.
-  const rowLabel = (row: FieldDefinitionOrGroup): string => {
-    if ('isGroup' in row) {
-      return groupLabel(row);
-    }
-    const named = translateContent({
-      key: 'fieldDefinition.label',
-      record: row.label,
-    });
-
-    return named === '' ? t`A field with no label` : named;
-  };
+  const rowLabel = (row: FieldDefinitionOrGroup): string =>
+    'isGroup' in row ? groupLabel(row) : fieldLabel(row);
   // Every row by its id, which is how a row the drag draws somewhere else is
   // found again: the drag knows ids and labels, the list draws definitions.
   const definitionOf = new Map<string, FieldDefinitionOrGroup>(

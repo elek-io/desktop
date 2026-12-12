@@ -4,13 +4,16 @@ import { type z } from 'zod';
 import {
   createCollectionSchema,
   createComponentSchema,
+  updateAssetSchema,
   updateEntrySchema,
+  type Asset,
   type Collection,
   type Component,
   type Entry,
 } from '@elek-io/core';
 
 import {
+  assetFormValuesOf,
   collectionSettingsValuesOf,
   componentSettingsValuesOf,
   entryFormValuesOf,
@@ -86,6 +89,21 @@ const storedComponent = {
   fieldDefinitions: [],
 } satisfies Component;
 
+const storedAsset = {
+  objectType: 'asset',
+  id: 'c3d2e1f0-4a5b-4c6d-8e9f-0a1b2c3d4e5f',
+  coreVersion: '0.30.0',
+  created: '2026-12-01T09:00:00.000Z',
+  updated: null,
+  name: 'showroom',
+  slug: 'showroom',
+  description: 'The showroom in the evening',
+  extension: 'jpg',
+  mimeType: 'image/jpeg',
+  size: 204800,
+  absolutePath: '/home/mara/projects/site/assets/showroom.jpg',
+} satisfies Asset;
+
 test.describe('What a form holds for something that already exists', () => {
   test("an Entry's form holds the keys its update takes, and no more", () => {
     // The Entry that was read carries keys the update does not take, so what
@@ -112,6 +130,32 @@ test.describe('What a form holds for something that already exists', () => {
     );
     expect(values.id).toBe(storedEntry.id);
     expect(values.values).toBe(storedEntry.values);
+  });
+
+  test("an Asset's pane holds the keys its update takes, and no more", () => {
+    // The Asset that was read carries what the file is, which the update does
+    // not take and no field of the pane offers.
+    expect(keysOutside(storedAsset, updateAssetSchema)).toEqual([
+      'objectType',
+      'coreVersion',
+      'created',
+      'updated',
+      'extension',
+      'mimeType',
+      'size',
+      'absolutePath',
+    ]);
+
+    const values = assetFormValuesOf({ asset: storedAsset, projectId });
+
+    expect(keysOutside(values, updateAssetSchema)).toEqual([]);
+    expect(Object.keys(values).sort()).toEqual(
+      Object.keys(updateAssetSchema.shape).sort()
+    );
+    // The pane edits what the Asset is called and nothing about its file, so
+    // no new file goes with the save.
+    expect(values.newFilePath).toBeUndefined();
+    expect(values.id).toBe(storedAsset.id);
   });
 
   test("a Collection's settings hold the keys their save takes, and no more", () => {

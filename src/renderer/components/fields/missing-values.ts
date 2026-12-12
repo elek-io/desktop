@@ -1,4 +1,5 @@
 import { fieldModule } from '@renderer/components/fields';
+import { isSectionItem } from '@renderer/components/fields/dynamic/sections';
 import { contentInLanguage } from '@renderer/components/fields/value-contracts';
 
 import type { FieldDefinition, SupportedLanguage } from '@elek-io/core';
@@ -26,8 +27,11 @@ function contentOf(value: unknown): unknown {
 }
 
 /**
- * One section of a dynamic field as the form holds it: which Component it is
- * built from, and that Component's own Values.
+ * The sections of a dynamic field as the form holds them: which Component each
+ * is built from, and that Component's own Values.
+ *
+ * What a section is, is the dynamic field's own answer, so this asks its
+ * folder rather than reading the shape again.
  */
 function sectionsOf(
   content: unknown
@@ -35,16 +39,7 @@ function sectionsOf(
   if (Array.isArray(content) === false) {
     return [];
   }
-  return content.flatMap((item: unknown) => {
-    if (item === null || typeof item !== 'object') {
-      return [];
-    }
-    const { componentId, values } = item as {
-      componentId?: unknown;
-      values?: unknown;
-    };
-    return typeof componentId === 'string' ? [{ componentId, values }] : [];
-  });
+  return content.filter(isSectionItem);
 }
 
 /** The Values of one object, keyed by their field's slug. */

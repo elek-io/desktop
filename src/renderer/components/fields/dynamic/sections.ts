@@ -21,7 +21,15 @@ interface SectionsValue {
   }[];
 }
 
-function isSectionItem(
+/**
+ * Whether one item of a dynamic field's Value is a section: which Component it
+ * is built from, its own id and the Values it holds.
+ *
+ * Exported because the answer to which required Values an Entry is missing
+ * walks the same sections, and the shape is this field type's own to know, see
+ * contributing/renderer/dynamic-form-field-generation.md.
+ */
+export function isSectionItem(
   item: unknown
 ): item is SectionsValue['content'][number] {
   return (

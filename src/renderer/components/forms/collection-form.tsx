@@ -32,7 +32,7 @@ import {
   SelectValue,
 } from '@renderer/components/ui/select';
 import { type DefinitionsEditorState } from '@renderer/hooks/useDefinitionsEditor';
-import { useProject } from '@renderer/hooks/useProject';
+import { useFieldLabel } from '@renderer/hooks/useFieldGroupLabel';
 import { alwaysFilledFieldRules, uniqueNote } from '@renderer/lib/fieldRules';
 import { type CollectionSettingsValues } from '@renderer/lib/formValues';
 import {
@@ -44,7 +44,6 @@ import {
   entryTitleFieldTypeSchema,
   flattenFieldDefinitions,
   type CreateCollectionProps,
-  type FieldDefinition,
   type Project,
   type SupportedLanguage,
 } from '@elek-io/core';
@@ -109,7 +108,6 @@ export function CollectionForm({
   unsavedChangesTitle,
 }: CollectionFormProps): ReactElement {
   const { t } = useLingui();
-  const { translateContent } = useProject();
   const supportedLanguages = project.settings.language.supported;
   // A slug has to be unique within the Project, which Core enforces where it
   // saves rather than in the schema, so the field says it beside what the
@@ -126,16 +124,8 @@ export function CollectionForm({
       entryTitleFieldTypeSchema.safeParse(fieldDefinition.fieldType).success
   );
   // A field by the label somebody gave it, the way every other part of this
-  // screen names one. A field nobody has named yet reads as what it is, since
-  // an option with no words is nothing to choose.
-  const fieldLabel = (fieldDefinition: FieldDefinition): string => {
-    const label = translateContent({
-      key: 'fieldDefinition.label',
-      record: fieldDefinition.label,
-    });
-
-    return label === '' ? t`A field with no label` : label;
-  };
+  // screen names one.
+  const fieldLabel = useFieldLabel();
   const chosenTitleFieldId: unknown = useWatch({
     control: collectionForm.control,
     name: 'entryTitleFieldDefinitionId',

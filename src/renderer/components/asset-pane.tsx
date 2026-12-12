@@ -38,6 +38,7 @@ import { useSaveRefusals } from '@renderer/hooks/useSaveRefusals';
 import { assetCopyFileName, assetFileName } from '@renderer/lib/assetFile';
 import { describeCoreError } from '@renderer/lib/coreErrorText';
 import { countEmptyFields, emptyFieldsReason } from '@renderer/lib/emptyFields';
+import { assetFormValuesOf } from '@renderer/lib/formValues';
 import { cn, formatBytes } from '@renderer/lib/utils';
 import { buttonVariants } from '@renderer/lib/variants';
 import { queryOptions } from '@renderer/queries';
@@ -167,14 +168,7 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
   const fileName = assetFileName(asset);
   const type = asset.extension.toUpperCase();
   const size = formatBytes(asset.size);
-  const storedValues: UpdateAssetProps = {
-    id: asset.id,
-    name: asset.name,
-    slug: asset.slug,
-    description: asset.description,
-    projectId: projectId,
-    newFilePath: undefined,
-  };
+  const storedValues = assetFormValuesOf({ asset, projectId });
   // Filled from the Asset the route read, so a refetch never overwrites what is
   // being typed and the form needs no reset of its own, see
   // contributing/renderer/loading-and-updating-data.md.

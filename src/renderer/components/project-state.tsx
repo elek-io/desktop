@@ -13,11 +13,12 @@ import { GitHostLogo } from '@renderer/components/git-host-logo';
 import { Skeleton } from '@renderer/components/ui/skeleton';
 import { type ProjectState } from '@renderer/hooks/useProjectState';
 import { useUser } from '@renderer/hooks/useUser';
+import { type ChangeSyncState } from '@renderer/lib/changeSyncState';
 import { gitHostOf } from '@renderer/lib/gitHost';
 import { checkRefusal } from '@renderer/lib/sync';
 import { cn } from '@renderer/lib/utils';
 
-import { type ReleaseListItem } from '@elek-io/core';
+import { type GitCommit, type ReleaseListItem } from '@elek-io/core';
 
 // What state a Project is in, in the lines ci draws it as: where it syncs, what
 // is not synced, what is coming in, what stopped the check, and its last
@@ -106,6 +107,34 @@ export function StateIcon({
  * It is hidden from a screen reader, because the words of its line already say
  * which state it marks.
  */
+/**
+ * The marker of one change, in the History and above the change it opens.
+ *
+ * A Release takes the brand marker, the one highlight of the list, and it
+ * arrives the way the mark's period does. Every other change takes the marker
+ * of its sync state, and the one that claims nothing where the check cannot
+ * tell. What the change is stands in its own words, so the color carries
+ * nothing of its own, see ci's docs/color.md.
+ */
+export function ChangeMarker({
+  commit,
+  syncState,
+}: {
+  commit: GitCommit;
+  syncState: ChangeSyncState;
+}): React.JSX.Element {
+  const isRelease = commit.message.method === 'release';
+
+  return (
+    <StateMarker
+      variant={
+        isRelease ? 'release' : syncState === 'unknown' ? 'none' : syncState
+      }
+      arrives={isRelease}
+    />
+  );
+}
+
 export function StateMarker({
   variant,
   arrives = false,

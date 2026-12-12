@@ -428,8 +428,7 @@ msgstr "Ein Feld, das es nicht mehr gibt"
 msgid "A Field was renamed to {slug}"
 msgstr "Ein Feld wurde zu {slug} umbenannt"
 
-#: src/renderer/components/forms/collection-form.tsx
-#: src/renderer/components/forms/field-definitions-editor.tsx
+#: src/renderer/hooks/useFieldGroupLabel.ts
 msgid "A field with no label"
 msgstr "Ein Feld ohne Anzeigenamen"
 

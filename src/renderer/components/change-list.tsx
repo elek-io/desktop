@@ -4,7 +4,7 @@ import { type ReactElement } from 'react';
 
 import { entryTitle } from '@renderer/components/fields/entry-title';
 import { changeBefore } from '@renderer/components/history/change-before';
-import { StateMarker } from '@renderer/components/project-state';
+import { ChangeMarker } from '@renderer/components/project-state';
 import { Skeleton } from '@renderer/components/ui/skeleton';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
@@ -303,22 +303,7 @@ export function ChangeRow({
         markers.
       */}
       <span className="relative mt-[7px] flex rounded-[1.5px] shadow-[0_0_0_3px_var(--color-card)] in-data-active:shadow-[0_0_0_3px_var(--color-muted)]">
-        {/*
-          A Release takes the brand marker, the one highlight of the list, as
-          ci marks it, and it arrives the way the mark's period does. What it
-          is stands in the row's own words, so the color carries nothing of its
-          own, see ci's docs/color.md.
-        */}
-        <StateMarker
-          variant={
-            commit.message.method === 'release'
-              ? 'release'
-              : syncState === 'unknown'
-                ? 'none'
-                : syncState
-          }
-          arrives={commit.message.method === 'release'}
-        />
+        <ChangeMarker commit={commit} syncState={syncState} />
       </span>
       {/*
         Both lines wrap rather than being cut off, as ci's own row does: the
