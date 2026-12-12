@@ -1216,6 +1216,67 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
       },
     },
     {
+      name: 'Delete Entry',
+      route: '/projects/$projectId/collections/$collectionId/$entryId/update',
+      reach: async (walk) => {
+        await navigate(walk.page, at.entry);
+        await waitForTheSidebar(walk);
+        await walk.page
+          .getByRole('button', {
+            name: walk.say('More for {title}', { title: WALKED.entry }),
+          })
+          .click();
+        await walk.page
+          .getByRole('menuitem', {
+            name: walk.say('Delete {entryName}', {
+              entryName: WALKED.collection.singular,
+            }),
+          })
+          .click();
+        await openedDialog(walk.page, 'alertdialog');
+      },
+    },
+    {
+      name: 'an Entry that could not be deleted',
+      route: '/projects/$projectId/collections/$collectionId/$entryId/update',
+      reach: async (walk) => {
+        // Core refuses to delete an Entry another Entry still points at, and
+        // names each of those Entries, which the dialog lists.
+        await stubCoreRejectWithType(
+          walk.app,
+          'core:entries:delete',
+          'Conflict',
+          {
+            cause: [
+              {
+                collectionId: walk.seed.collection.id,
+                entryId: walk.seed.entry.id,
+                fieldSlug: 'fahrzeug',
+                via: 'reference',
+                componentPath: [],
+              },
+            ],
+          }
+        );
+        await navigate(walk.page, at.entry);
+        await waitForTheSidebar(walk);
+        await walk.page
+          .getByRole('button', {
+            name: walk.say('More for {title}', { title: WALKED.entry }),
+          })
+          .click();
+        const deleteEntry = walk.say('Delete {entryName}', {
+          entryName: WALKED.collection.singular,
+        });
+        await walk.page.getByRole('menuitem', { name: deleteEntry }).click();
+        await walk.page
+          .getByRole('alertdialog')
+          .getByRole('button', { name: deleteEntry })
+          .click();
+        await openedDialog(walk.page);
+      },
+    },
+    {
       name: 'the Release dialog',
       route: '/projects/$projectId/releases/',
       reach: async (walk) => {

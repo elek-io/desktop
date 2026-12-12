@@ -21,19 +21,22 @@ import { createProjectViaIpc } from '../helpers/project.js';
 import { setUserViaIpc } from '../helpers/user.js';
 
 /**
- * These guards have no UI path, so the doctrine sanctions observing them as a
- * bare IPC throw / no-throw (see testing.md). Each `ViaIpc` helper awaits its
- * `window.ipc` call inside `page.evaluate`, so a rejected call rejects the
- * helper's promise (observed with `expectRejects`) without surfacing on the
- * renderer console. Core owns the error's type, cause and on-disk result, so
- * only throw / no-throw is asserted here.
+ * These guards are observed as a bare IPC throw / no-throw, which the doctrine
+ * sanctions for a guard with no UI path of its own (see testing.md). Each
+ * `ViaIpc` helper awaits its `window.ipc` call inside `page.evaluate`, so a
+ * rejected call rejects the helper's promise (observed with `expectRejects`)
+ * without surfacing on the renderer console. Core owns the error's type, cause
+ * and on-disk result, so only throw / no-throw is asserted here. What an editor
+ * sees of the one guard a screen does reach, the Entry delete, is driven in
+ * `entries.spec.ts`.
  */
 test.describe('IPC guards', () => {
   test('entry delete is blocked while another entry references it, then succeeds', async ({
     mainWindow,
   }) => {
-    // P1-09: no UI control deletes an Entry (the EntryTable actions column is
-    // commented out), so this reference guard is only reachable over IPC.
+    // The Entry's More menu reaches this guard too, and what it says about it
+    // is driven in `entries.spec.ts`. Here it is the guard itself: that Core
+    // refuses the delete at all, and resolves once the referrer is gone.
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);
     const collection = await createCollectionViaIpc(mainWindow, {

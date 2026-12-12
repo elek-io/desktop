@@ -60,6 +60,7 @@ import {
   createComponentViaIpc,
   updateComponentViaIpc,
 } from '../helpers/component.js';
+import { dismissDialog } from '../helpers/dialog.js';
 import {
   assetReferenceValue,
   assetReferencesValuePerLanguage,
@@ -96,6 +97,7 @@ import {
   stubCoreRejectWithType,
   stubCoreRecord,
 } from '../helpers/ipc.js';
+import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
   bootOnHash,
   mainPanel,
@@ -4398,12 +4400,18 @@ test.describe('Deleting an Entry', () => {
     // the document body answers for a focus that landed nowhere.
     await expect(entryRow(mainWindow, after)).toBeFocused();
 
-    // Deleting the rest leaves no row, so the way to a new Entry takes the
-    // focus, which is the last thing left inside the list.
-    for (const title of await entryListOrder(mainWindow)) {
-      await entryRow(mainWindow, title).click();
-      await deleteOpenEntry(mainWindow, { title, entryName: 'Article' });
-    }
+    // The last row of the list has no row after it, so the one before it takes
+    // the focus.
+    const [first = '', last = ''] = await entryListOrder(mainWindow);
+    await entryRow(mainWindow, last).click();
+    await deleteOpenEntry(mainWindow, { title: last, entryName: 'Article' });
+    await expect(mainWindow.locator('[data-slot="entry-row"]')).toHaveCount(1);
+    await expect(entryRow(mainWindow, first)).toBeFocused();
+
+    // With the last Entry gone there is no row left, so the way to a new Entry
+    // takes the focus, which is the last thing inside the list.
+    await entryRow(mainWindow, first).click();
+    await deleteOpenEntry(mainWindow, { title: first, entryName: 'Article' });
     await expect(mainWindow.locator('[data-slot="entry-row"]')).toHaveCount(0);
     await expect(
       mainWindow.getByRole('link', { name: 'Create Article' })
@@ -4651,6 +4659,7 @@ test.describe('Deleting an Entry', () => {
         related: referenceValue(target.id, collection.id),
       },
     });
+    await recordLogsViaIpc(electronApp);
     // One Entry the Project holds and one it does not, which is what a refusal
     // naming an Entry deleted on another computer leaves.
     const referencing = (entryId: string): Record<string, unknown> => ({
@@ -4679,7 +4688,8 @@ test.describe('Deleting an Entry', () => {
 
     // The row that cannot be read says so in its own place, the row beside it
     // still names its Entry, and neither takes the whole screen.
-    const rows = mainWindow.getByRole('dialog').getByRole('listitem');
+    const refusal = mainWindow.getByRole('dialog');
+    const rows = refusal.getByRole('listitem');
     await expect(
       rows.filter({ hasText: "An Entry that can't be read" })
     ).toHaveCount(1);
@@ -4693,5 +4703,44 @@ test.describe('Deleting an Entry', () => {
     await expect(
       rows.filter({ hasText: "An Entry that can't be read" }).getByRole('link')
     ).toHaveCount(0);
+
+    // And the read it could not make is in the log file, named after the dialog
+    // it was made for, the way a pane's boundary writes one.
+    const logged = (await recordedLogs(electronApp)).filter(
+      (record) =>
+        record.level === 'error' &&
+        record.message.startsWith('Delete dialog read error')
+    );
+    expect(logged.length).toBeGreaterThan(0);
+    expect(logged[0]?.source).toBe('desktop');
+    expect(logged[0]?.meta['error.type']).toBe('NotFound');
+
+    // A cause of another shape is read as no Entry at all, rather than as the
+    // ones that happen to fit: a refused sync names the same fields plus the
+    // target that is gone, and a kind a later Core adds names others again.
+    await dismissDialog(mainWindow);
+    for (const cause of [
+      [{ ...referencing(referrer.id), targetKind: 'entry', targetId: uuid() }],
+      [{ aShapeFromANewerCore: true }],
+    ]) {
+      await stubCoreRejectWithType(
+        electronApp,
+        'core:entries:delete',
+        'Conflict',
+        { cause }
+      );
+      await deleteOpenEntry(mainWindow, {
+        title: 'Spring opening hours',
+        entryName: 'Article',
+      });
+
+      // The sentence of the refusal stands, with no row below it.
+      await expect(
+        refusal.getByText('Other Entries still point at this Entry')
+      ).toBeVisible();
+      await expect(rows).toHaveCount(0);
+      await expect(errorScreenTitle(mainWindow)).toBeHidden();
+      await dismissDialog(mainWindow);
+    }
   });
 });
