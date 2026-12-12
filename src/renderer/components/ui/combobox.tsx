@@ -13,12 +13,6 @@ import { cn } from '@renderer/lib/utils';
 
 const Combobox = ComboboxPrimitive.Root;
 
-function ComboboxValue({
-  ...props
-}: ComboboxPrimitive.Value.Props): React.JSX.Element {
-  return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />;
-}
-
 function ComboboxTrigger({
   className,
   children,
@@ -230,22 +224,8 @@ function ComboboxEmpty({
   );
 }
 
-function ComboboxSeparator({
-  className,
-  ...props
-}: ComboboxPrimitive.Separator.Props): React.JSX.Element {
-  return (
-    <ComboboxPrimitive.Separator
-      data-slot="combobox-separator"
-      className={cn('-mx-1 my-1 h-px bg-border', className)}
-      {...props}
-    />
-  );
-}
-
 export {
   Combobox,
-  ComboboxClear,
   ComboboxCollection,
   ComboboxContent,
   ComboboxEmpty,
@@ -254,7 +234,5 @@ export {
   ComboboxItem,
   ComboboxLabel,
   ComboboxList,
-  ComboboxSeparator,
   ComboboxTrigger,
-  ComboboxValue,
 };

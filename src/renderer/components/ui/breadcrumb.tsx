@@ -1,7 +1,7 @@
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
-import { Trans, useLingui } from '@lingui/react/macro';
-import { ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react';
+import { useLingui } from '@lingui/react/macro';
+import { ChevronRightIcon } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '@renderer/lib/utils';
@@ -108,29 +108,6 @@ function BreadcrumbSeparator({
   );
 }
 
-function BreadcrumbEllipsis({
-  className,
-  ...props
-}: React.ComponentProps<'span'>): React.JSX.Element {
-  return (
-    <span
-      data-slot="breadcrumb-ellipsis"
-      role="presentation"
-      aria-hidden="true"
-      className={cn(
-        'flex size-5 items-center justify-center [&>svg]:size-4',
-        className
-      )}
-      {...props}
-    >
-      <MoreHorizontalIcon />
-      <span className="sr-only">
-        <Trans>More</Trans>
-      </span>
-    </span>
-  );
-}
-
 export {
   Breadcrumb,
   BreadcrumbList,
@@ -138,5 +115,4 @@ export {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
-  BreadcrumbEllipsis,
 };

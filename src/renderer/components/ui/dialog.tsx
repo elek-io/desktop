@@ -1,8 +1,6 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
-import { Trans } from '@lingui/react/macro';
 import * as React from 'react';
 
-import { Button } from '@renderer/components/ui/button';
 import { ScrollArea } from '@renderer/components/ui/scroll-area';
 import { cn } from '@renderer/lib/utils';
 
@@ -123,12 +121,8 @@ function DialogBody({
 
 function DialogFooter({
   className,
-  showCloseButton = false,
-  children,
   ...props
-}: React.ComponentProps<'div'> & {
-  showCloseButton?: boolean;
-}): React.JSX.Element {
+}: React.ComponentProps<'div'>): React.JSX.Element {
   return (
     <div
       data-slot="dialog-footer"
@@ -137,14 +131,7 @@ function DialogFooter({
         className
       )}
       {...props}
-    >
-      {children}
-      {showCloseButton ? (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
-          <Trans>Close</Trans>
-        </DialogPrimitive.Close>
-      ) : null}
-    </div>
+    />
   );
 }
 
@@ -185,8 +172,6 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
-  DialogPortal,
   DialogTitle,
   DialogTrigger,
 };

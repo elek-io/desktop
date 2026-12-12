@@ -1011,8 +1011,6 @@ msgstr "Uhr"
 #: src/renderer/components/delete-dialog.tsx
 #: src/renderer/components/release-dialog.tsx
 #: src/renderer/components/sync-dialog.tsx
-#: src/renderer/components/ui/dialog.tsx
-#: src/renderer/components/ui/sheet.tsx
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 #: src/renderer/routes/projects/$projectId/components/create.tsx
 msgid "Close"
@@ -1890,14 +1888,6 @@ msgstr "Zurück"
 msgid "Go forward"
 msgstr "Vorwärts"
 
-#: src/renderer/components/ui/pagination.tsx
-msgid "Go to next page"
-msgstr "Zur nächsten Seite"
-
-#: src/renderer/components/ui/pagination.tsx
-msgid "Go to previous page"
-msgstr "Zur vorherigen Seite"
-
 #: src/renderer/lib/collectionIcons.ts
 msgid "Graduation cap"
 msgstr "Doktorhut"
@@ -2204,10 +2194,6 @@ msgstr "Fehlt auf {shownLanguageName}"
 msgid "Missing, so the changes can't be saved yet"
 msgstr "Fehlt, deshalb können die Änderungen noch nicht gespeichert werden"
 
-#: src/renderer/components/ui/breadcrumb.tsx
-msgid "More"
-msgstr "Mehr"
-
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 msgid "More for {collectionName}"
 msgstr "Mehr für {collectionName}"
@@ -2227,10 +2213,6 @@ msgstr "Mehr für {name}"
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "More for {title}"
 msgstr "Mehr für {title}"
-
-#: src/renderer/components/ui/pagination.tsx
-msgid "More pages"
-msgstr "Weitere Seiten"
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "Move down"
@@ -2292,10 +2274,6 @@ msgstr "Neue Datei: {newFileName}"
 #: src/renderer/lib/collectionIcons.ts
 msgid "Newspaper"
 msgstr "Zeitung"
-
-#: src/renderer/components/ui/pagination.tsx
-msgid "Next"
-msgstr "Weiter"
 
 #: src/renderer/components/fields/asset/control.tsx
 #: src/renderer/components/fields/asset/read-rows.tsx
@@ -2609,10 +2587,6 @@ msgstr "Seite"
 msgid "Pages and posts"
 msgstr "Seiten und Beiträge"
 
-#: src/renderer/components/ui/pagination.tsx
-msgid "pagination"
-msgstr "Seitennavigation"
-
 #: src/renderer/lib/collectionIcons.ts
 msgid "Paint roller"
 msgstr "Farbroller"
@@ -2693,10 +2667,6 @@ msgstr "Vorschau"
 #: src/renderer/routes/projects/$projectId/releases/$tagId.tsx
 msgid "Preview {version}"
 msgstr "Vorschau {version}"
-
-#: src/renderer/components/ui/pagination.tsx
-msgid "Previous"
-msgstr "Zurück"
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Products and prices"
