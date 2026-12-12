@@ -21,6 +21,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { bucketFromEnvironment } from './bucket.mjs';
 import {
@@ -90,6 +91,12 @@ async function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run as a command rather than imported by a test. The path is turned into a
+// URL rather than pasted into one, because a checkout path holding a space
+// reaches import.meta.url escaped and the comparison would never hold.
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   await main();
 }
