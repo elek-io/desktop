@@ -500,8 +500,16 @@ test.describe('Assets', () => {
     });
     await expect(add).toBeVisible();
 
-    // Another slug gets it added, and the pane of the new Asset opens.
+    // Another slug gets it added, and the pane of the new Asset opens. The
+    // toast of the first add is waited out first, since it sits in the corner
+    // the pane's own button stands in and would take the click. The pointer is
+    // moved off it, because Sonner holds a toast as long as it is hovered and
+    // the pointer is left where the button was pressed.
     await refused.getByLabel('Slug', { exact: true }).fill('showroom-two');
+    await mainWindow.mouse.move(0, 0);
+    await expect(mainWindow.getByText('2 Assets added')).toBeHidden({
+      timeout: 15000,
+    });
     await add.click();
     await expect(mainWindow.getByText('1 Asset added')).toBeVisible();
     await expect(

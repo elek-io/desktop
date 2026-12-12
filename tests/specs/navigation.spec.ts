@@ -539,8 +539,8 @@ test.describe("A Project's sidebar", () => {
       sidebar.getByRole('link', { name: /^Releases\s*0$/ })
     ).toBeVisible();
 
-    await openAsset(mainWindow, 'test-asset.png');
-    await deleteOpenAsset(mainWindow, 'test-asset.png');
+    await openAsset(mainWindow, 'Test Asset.png');
+    await deleteOpenAsset(mainWindow, 'Test Asset.png');
     await expect(
       sidebar.getByRole('link', { name: /^Assets\s*0$/ })
     ).toBeVisible();
