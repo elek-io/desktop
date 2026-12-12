@@ -2,7 +2,7 @@
 
 > A modern, offline-first content management system (CMS) and digital asset manager (DAM).
 
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/elek-io/desktop)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20to%20follow-lightgrey.svg)](https://elek.io/en/desktop)
 
 > [!IMPORTANT]  
 > elek.io Desktop is under active development and not yet ready for production usage! Feel free to check it out and make suggestions.
@@ -16,7 +16,7 @@ elek.io Desktop solves these problems by being an offline-first desktop applicat
 ### What Makes It Special
 
 - **Offline-first**: Works entirely locally with optional remote synchronization
-- **Cross-Platform**: Desktop apps for Windows, macOS, and Linux
+- **Cross-Platform**: Desktop apps for Windows and Linux, with macOS to follow once the app is signed for it
 - **Version Control**: Every Project is a Git repository with full version history
 - **Easy backups & collaboration (optional)**: Synchronize to any Git hosting service (GitHub, GitLab, Bitbucket etc.) to work together with others and have a backup if needed
 - **Multi-Language**: Built-in support for 24 languages
@@ -27,15 +27,15 @@ elek.io Desktop solves these problems by being an offline-first desktop applicat
 
 ### Download
 
-Download the latest release for your platform:
+Download elek.io Desktop from [its page on elek.io](https://elek.io/en/desktop), which carries a download for every system a release supports:
 
-- **Windows**: [Installer](https://download.elek.io/desktop/latest/elek-io-desktop-setup.exe)
-- **Linux**: [DEB](https://download.elek.io/desktop/latest/elek-io-desktop.deb) · [RPM](https://download.elek.io/desktop/latest/elek-io-desktop.rpm) · [pacman](https://download.elek.io/desktop/latest/elek-io-desktop.pacman)
-- **macOS**: not available yet, because elek.io Desktop is not signed for macOS yet
+- **Windows**: an installer
+- **Linux**: a DEB, an RPM or a pacman package, x64
+- **macOS**: not available yet, because elek.io Desktop is not signed for macOS yet. It follows once the app is signed for it.
 
 Every file a release offers was installed and started on a clean system of its kind before the release went out, which is why there is no AppImage, see [releasing.md](contributing/releasing.md#what-a-release-offers).
 
-Each link resolves to the newest published release, and comes from elek.io's own server in Germany rather than from GitHub, see [releasing.md](contributing/releasing.md#where-a-release-is-served-from). An installed app updates itself from the same server. For older versions and checksums, see the [releases page](https://github.com/elek-io/desktop/releases).
+Every download comes from elek.io's own server in Germany rather than from GitHub, see [releasing.md](contributing/releasing.md#where-a-release-is-served-from). An installed app updates itself from the same server. For older versions and checksums, see the [releases page](https://github.com/elek-io/desktop/releases).
 
 ## For Developers
 

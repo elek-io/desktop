@@ -2,7 +2,7 @@
   "name": "@elek-io/desktop",
   "productName": "elek.io Desktop",
   "desktopName": "io.elek.desktop.desktop",
-  "description": "The elek.io Desktop is a desktop application for Windows, macOS and Linux that allows you to manage content.",
+  "description": "elek.io Desktop is a desktop application that manages the content of your websites and apps on your own computer. It is available for Windows and Linux, and macOS follows once the app is signed for it.",
   "version": "0.5.0",
   "type": "module",
   "main": "./out/main/index.js",
