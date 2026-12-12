@@ -2009,11 +2009,11 @@ msgstr "Es verschwindet für alle in diesem Projekt, sobald du synchronisierst, 
 
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "It goes in {languagesItGoesIn}, and for everyone on this Project once you sync."
-msgstr "Der Eintrag verschwindet auf {languagesItGoesIn} und für alle in diesem Projekt, sobald du synchronisierst."
+msgstr "Auf {languagesItGoesIn} verschwindet der Eintrag für alle in diesem Projekt, sobald du synchronisierst."
 
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "It goes in {languagesItGoesIn}, and from this Project on this computer."
-msgstr "Der Eintrag verschwindet auf {languagesItGoesIn} und aus diesem Projekt auf diesem Computer."
+msgstr "Auf {languagesItGoesIn} verschwindet der Eintrag aus diesem Projekt auf diesem Computer."
 
 #: src/renderer/components/fields/markdown/definition.tsx
 #: src/renderer/components/markdown/markdown-toolbar.tsx
