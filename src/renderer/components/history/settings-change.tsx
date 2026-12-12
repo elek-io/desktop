@@ -15,7 +15,10 @@ import {
   FieldDefinitionPreview,
 } from '@renderer/components/fields/field-from-definition';
 import { changeBefore } from '@renderer/components/history/change-before';
-import { ChangePage } from '@renderer/components/history/change-page';
+import {
+  ChangeLanguageRow,
+  ChangePage,
+} from '@renderer/components/history/change-page';
 import {
   ReadField,
   ReadFields,
@@ -23,7 +26,6 @@ import {
   ReadValue,
 } from '@renderer/components/history/read-field';
 import { textReading } from '@renderer/components/history/value-reading';
-import { LanguageSwitch } from '@renderer/components/language-switch';
 import { Button } from '@renderer/components/ui/button';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
@@ -34,6 +36,7 @@ import {
   type MarkedDefinition,
 } from '@renderer/lib/definitionMarks';
 import {
+  defaultLanguageFirst,
   entryLanguage,
   type EntryLanguageSearch,
 } from '@renderer/lib/entryLanguage';
@@ -255,38 +258,17 @@ function SettingsChange({
             belowHead: (
               /* The switch stands below the head and above the settings, where
               ci draws it, with what changed in the fields beside it, and it
-              stays there while the settings scroll. A Project of one language
-              has nothing to switch between, so it shows the count alone.
-
-              The row takes the room it needs rather than the pane's width, so
-              the sentence beside the switch stands 12 px after it the way ci
-              draws it, as an Entry's change does, and no more than that width,
-              so the sentence wraps inside the pane rather than reaching past
-              it. */
-              <div className="flex w-fit max-w-full items-center gap-3 pb-2">
-                {supportedLanguages.length > 1 ? (
-                  <LanguageSwitch
-                    languages={supportedLanguages.map((candidate) => ({
-                      language: candidate,
-                      missing: 0,
-                      hasError: false,
-                    }))}
-                    language={language}
-                    onLanguageChange={onLanguageChange}
-                  />
-                ) : null}
-                {changedFields === null ? null : (
-                  /* It gives way where the switch needs the room for ci's
-                  segments, so it wraps instead of the switch collapsing to a
-                  dropdown. */
-                  <span
-                    data-slot="changed-fields"
-                    className="min-w-0 text-small text-muted-foreground"
-                  >
-                    {changedFields}
-                  </span>
-                )}
-              </div>
+              stays there while the settings scroll. It takes no more than the
+              pane's width here, so the sentence wraps inside the pane rather
+              than reaching past it. */
+              <ChangeLanguageRow
+                supportedLanguages={supportedLanguages}
+                language={language}
+                onLanguageChange={onLanguageChange}
+                saysSlot="changed-fields"
+                says={changedFields}
+                className="max-w-full"
+              />
             ),
           }
         : {})}
@@ -341,12 +323,10 @@ function languageThatChanged({
   }
   const defaultLanguage = project.settings.language.default;
 
-  return [
+  return defaultLanguageFirst({
+    supportedLanguages: project.settings.language.supported,
     defaultLanguage,
-    ...project.settings.language.supported.filter(
-      (language) => language !== defaultLanguage
-    ),
-  ].find((language) =>
+  }).find((language) =>
     textsIn(language).some((text) => text.before !== text.after)
   );
 }

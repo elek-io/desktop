@@ -578,6 +578,10 @@ export default [
             'storageKey',
             'displayName',
             { regex: { pattern: '^data-' } },
+            // The slot a part is marked with, which a spec reads it by and
+            // nobody reads as words, whether it is written as `data-slot` or
+            // handed to a part that writes it.
+            { regex: { pattern: 'Slot$' } },
             // An element's or a field's own id, which React and ARIA pair up.
             { regex: { pattern: 'Id$' } },
             // Where something points, which is never translated.

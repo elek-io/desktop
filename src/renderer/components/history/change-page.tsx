@@ -2,14 +2,16 @@ import { useLingui } from '@lingui/react/macro';
 import { getRouteApi } from '@tanstack/react-router';
 import { type ReactElement, type ReactNode } from 'react';
 
+import { LanguageSwitch } from '@renderer/components/language-switch';
 import { Page } from '@renderer/components/page';
 import { StateMarker } from '@renderer/components/project-state';
 import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
 import { useProject } from '@renderer/hooks/useProject';
 import { changeAuthorSentence } from '@renderer/lib/changeSentence';
 import { type ChangeSyncState } from '@renderer/lib/changeSyncState';
+import { cn } from '@renderer/lib/utils';
 
-import { type GitCommit } from '@elek-io/core';
+import { type GitCommit, type SupportedLanguage } from '@elek-io/core';
 
 // The one page every chosen change of the History is shown on: the name of
 // what changed, the way into it, and one line saying what it is, who changed
@@ -144,5 +146,65 @@ export function ChangePage({
     >
       {children}
     </Page>
+  );
+}
+
+/**
+ * The row below a change's head: the language switch, with what the change
+ * touched in that language beside it.
+ *
+ * One row for an Entry's change and for the settings of a Collection, a
+ * Component and the Project, because ci draws it the same above all of them.
+ * The row takes the room it needs rather than the pane's width, so the sentence
+ * stands 12 px after the switch the way ci draws it rather than at the pane's
+ * right edge, and the sentence gives way where the switch needs the room for
+ * ci's segments, so it wraps instead of the switch collapsing to a dropdown.
+ *
+ * A Project of one language has nothing to switch between, so the row shows
+ * the sentence alone, and nothing at all where there is neither.
+ */
+export function ChangeLanguageRow({
+  supportedLanguages,
+  language,
+  onLanguageChange,
+  says,
+  saysSlot,
+  className,
+}: {
+  supportedLanguages: SupportedLanguage[];
+  language: SupportedLanguage;
+  onLanguageChange: (language: SupportedLanguage) => void;
+  /** What the change touched, or `null` where it marks nothing. */
+  says: ReactNode | null;
+  /** The slot the sentence carries, which each screen's own spec reads it by. */
+  saysSlot: string;
+  className?: string;
+}): ReactElement | null {
+  if (supportedLanguages.length < 2 && says === null) {
+    return null;
+  }
+
+  return (
+    <div className={cn('flex w-fit items-center gap-3 pb-2', className)}>
+      {supportedLanguages.length > 1 ? (
+        <LanguageSwitch
+          languages={supportedLanguages.map((candidate) => ({
+            language: candidate,
+            missing: 0,
+            hasError: false,
+          }))}
+          language={language}
+          onLanguageChange={onLanguageChange}
+        />
+      ) : null}
+      {says === null ? null : (
+        <span
+          data-slot={saysSlot}
+          className="min-w-0 text-small text-muted-foreground"
+        >
+          {says}
+        </span>
+      )}
+    </div>
   );
 }

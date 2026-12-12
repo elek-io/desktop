@@ -7,7 +7,10 @@ import { fieldModule } from '@renderer/components/fields';
 import { entryTitle } from '@renderer/components/fields/entry-title';
 import { FieldDefinitionGroup } from '@renderer/components/fields/field-from-definition';
 import { changeBefore } from '@renderer/components/history/change-before';
-import { ChangePage } from '@renderer/components/history/change-page';
+import {
+  ChangeLanguageRow,
+  ChangePage,
+} from '@renderer/components/history/change-page';
 import {
   ReadField,
   ReadFields,
@@ -18,12 +21,12 @@ import {
   isValueChanged,
   valueReading,
 } from '@renderer/components/history/value-reading';
-import { LanguageSwitch } from '@renderer/components/language-switch';
 import { Button } from '@renderer/components/ui/button';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { type ChangeSyncState } from '@renderer/lib/changeSyncState';
 import {
+  defaultLanguageFirst,
   entryLanguage,
   type EntryLanguageSearch,
 } from '@renderer/lib/entryLanguage';
@@ -298,12 +301,11 @@ export function EntryChange({
   const supportedLanguages = project.settings.language.supported;
   const defaultLanguage = project.settings.language.default;
   // How many Values changed in each language, which says in which language the
-  // change opens: the default language first, since that is where most work
-  // starts, then the others in the Project's own order.
-  const languages = [
+  // change opens.
+  const languages = defaultLanguageFirst({
+    supportedLanguages,
     defaultLanguage,
-    ...supportedLanguages.filter((language) => language !== defaultLanguage),
-  ];
+  });
   const changedIn = new Map(
     languages.map((language) => [
       language,
@@ -377,45 +379,21 @@ export function EntryChange({
       ) : (
         <>
           {/* The switch stands below the head and above the fields, where ci
-          draws it, with what changed in the language beside it. A Project of
-          one language has nothing to switch between, so it shows the count
-          alone. */}
-          {isMarked || supportedLanguages.length > 1 ? (
-            /* The row takes the room it needs rather than the pane's width, so
-            the sentence beside the switch stands 12 px after it the way ci
-            draws it, rather than at the pane's right edge. The switch measures
-            the room it is given to decide between ci's segments and one
-            dropdown, which is why it is the row that is sized and not the
-            switch. */
-            <div className="flex w-fit items-center gap-3 pb-2">
-              {supportedLanguages.length > 1 ? (
-                <LanguageSwitch
-                  languages={supportedLanguages.map((candidate) => ({
-                    language: candidate,
-                    missing: 0,
-                    hasError: false,
-                  }))}
-                  language={language}
-                  onLanguageChange={onLanguageChange}
-                />
-              ) : null}
-              {isMarked ? (
-                /* It gives way where the switch needs the room for ci's
-                segments, so it wraps instead of the switch collapsing to a
-                dropdown, which is how a Collection's settings answers the same
-                row. */
-                <span
-                  data-slot="changed-values"
-                  className="min-w-0 text-small text-muted-foreground"
-                >
-                  {t`${plural(changedHere, {
+          draws it, with what changed in the language beside it. */}
+          <ChangeLanguageRow
+            supportedLanguages={supportedLanguages}
+            language={language}
+            onLanguageChange={onLanguageChange}
+            saysSlot="changed-values"
+            says={
+              isMarked
+                ? t`${plural(changedHere, {
                     one: '# Value changed',
                     other: '# Values changed',
-                  })} in ${shownLanguage}`}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
+                  })} in ${shownLanguage}`
+                : null
+            }
+          />
           <EntryFields
             fieldDefinitions={collection.fieldDefinitions}
             before={before}

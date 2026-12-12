@@ -48,3 +48,24 @@ export function entryLanguage({
   // without, so the fallback only stands while the Project is being read.
   return defaultLanguage ?? supportedLanguages[0] ?? 'en';
 }
+
+/**
+ * The Project's languages with its default first, then the others in the
+ * Project's own order.
+ *
+ * It is the order a change is read in: the default language is where most work
+ * starts, so a change that touched several languages opens on it rather than
+ * on whichever the Project lists first.
+ */
+export function defaultLanguageFirst({
+  supportedLanguages,
+  defaultLanguage,
+}: {
+  supportedLanguages: SupportedLanguage[];
+  defaultLanguage: SupportedLanguage;
+}): SupportedLanguage[] {
+  return [
+    defaultLanguage,
+    ...supportedLanguages.filter((language) => language !== defaultLanguage),
+  ];
+}
