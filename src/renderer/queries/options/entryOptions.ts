@@ -9,15 +9,13 @@ import { entryTitle } from '@renderer/components/fields/entry-title';
 import type {
   CountEntriesProps,
   DeleteEntryProps,
-  Entry,
   EntryHistoryProps,
   ListEntriesProps,
-  PaginatedList,
   ReadEntryProps,
 } from '@elek-io/core';
 
 import { queryClient } from '../client';
-import { customMutationOptions, mergeListWithObject } from '../util';
+import { customMutationOptions, writeToCache } from '../util';
 import { collectionOptions } from './collectionOptions';
 import { userOptions } from './userOptions';
 
@@ -74,35 +72,20 @@ export const entryOptions = {
       error: () => t`Could not create the Entry`,
     },
     onSuccess: async (createdEntry, variables, _result, context) => {
-      // Add Entry to cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          variables.collectionId,
-          'current',
-          'entries',
-          createdEntry.id,
-          'current',
-        ],
-        createdEntry
-      );
-
-      // And update the Entries list cache too
-      context.client.setQueryData<PaginatedList<Entry>>(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          variables.collectionId,
-          'current',
-          'entries',
-          'list',
-        ],
-        (oldList) => mergeListWithObject(oldList, createdEntry)
+      writeToCache(
+        context.client,
+        {
+          read: entryOptions.read({
+            projectId: variables.projectId,
+            collectionId: variables.collectionId,
+            id: createdEntry.id,
+          }).queryKey,
+          list: entryOptions.list({
+            projectId: variables.projectId,
+            collectionId: variables.collectionId,
+          }).queryKey,
+        },
+        { method: 'create', object: createdEntry }
       );
 
       // The count behind the Collection's row in the sidebar is Core's number
@@ -172,35 +155,20 @@ export const entryOptions = {
       error: () => t`Could not save the Entry`,
     },
     onSuccess: async (updatedEntry, variables, _result, context) => {
-      // Update Entry in cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          variables.collectionId,
-          'current',
-          'entries',
-          updatedEntry.id,
-          'current',
-        ],
-        updatedEntry
-      );
-
-      // And update the Entries list cache too
-      context.client.setQueryData<PaginatedList<Entry>>(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          variables.collectionId,
-          'current',
-          'entries',
-          'list',
-        ],
-        (oldList) => mergeListWithObject(oldList, updatedEntry, 'update')
+      writeToCache(
+        context.client,
+        {
+          read: entryOptions.read({
+            projectId: variables.projectId,
+            collectionId: variables.collectionId,
+            id: updatedEntry.id,
+          }).queryKey,
+          list: entryOptions.list({
+            projectId: variables.projectId,
+            collectionId: variables.collectionId,
+          }).queryKey,
+        },
+        { method: 'update', object: updatedEntry }
       );
 
       // The save is one more change of this Entry, and which commits its
@@ -234,36 +202,20 @@ export const entryOptions = {
       error: () => t`Could not delete the Entry`,
     },
     onSuccess: async (_deletedEntry, variables, _result, context) => {
-      // Remove Entry from cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          variables.collectionId,
-          'current',
-          'entries',
-          variables.id,
-          'current',
-        ],
-        undefined
-      );
-
-      // And update the Entries list cache too
-      context.client.setQueryData<PaginatedList<Entry>>(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          variables.collectionId,
-          'current',
-          'entries',
-          'list',
-        ],
-        (oldList) =>
-          mergeListWithObject(oldList, { id: variables.id } as Entry, 'delete')
+      writeToCache(
+        context.client,
+        {
+          read: entryOptions.read({
+            projectId: variables.projectId,
+            collectionId: variables.collectionId,
+            id: variables.id,
+          }).queryKey,
+          list: entryOptions.list({
+            projectId: variables.projectId,
+            collectionId: variables.collectionId,
+          }).queryKey,
+        },
+        { method: 'delete', id: variables.id }
       );
 
       await context.client.invalidateQueries({

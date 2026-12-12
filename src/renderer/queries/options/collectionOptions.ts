@@ -8,13 +8,12 @@ import type {
   Collection,
   DeleteCollectionProps,
   ListCollectionsProps,
-  PaginatedList,
   ReadCollectionProps,
 } from '@elek-io/core';
 
 import { queryClient } from '../client';
 import { translateContentFromCache } from '../translateContentFromCache';
-import { customMutationOptions, mergeListWithObject } from '../util';
+import { customMutationOptions, writeToCache } from '../util';
 
 /**
  * A Collection's name in plural, which is what the app names a Collection by.
@@ -77,23 +76,17 @@ export const collectionOptions = {
       error: () => t`Could not create the Collection`,
     },
     onSuccess: (createdCollection, variables, _result, context) => {
-      // Add Collection to cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          createdCollection.id,
-          'current',
-        ],
-        createdCollection
-      );
-
-      // And update the Collections list cache too
-      context.client.setQueryData<PaginatedList<Collection>>(
-        ['projects', variables.projectId, 'current', 'collections', 'list'],
-        (oldList) => mergeListWithObject(oldList, createdCollection)
+      writeToCache(
+        context.client,
+        {
+          read: collectionOptions.read({
+            projectId: variables.projectId,
+            id: createdCollection.id,
+          }).queryKey,
+          list: collectionOptions.list({ projectId: variables.projectId })
+            .queryKey,
+        },
+        { method: 'create', object: createdCollection }
       );
     },
   }),
@@ -130,23 +123,17 @@ export const collectionOptions = {
       error: () => t`Could not save the Collection`,
     },
     onSuccess: (updatedCollection, variables, _result, context) => {
-      // Update Collection in cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          updatedCollection.id,
-          'current',
-        ],
-        updatedCollection
-      );
-
-      // And update the Collections list cache too
-      context.client.setQueryData<PaginatedList<Collection>>(
-        ['projects', variables.projectId, 'current', 'collections', 'list'],
-        (oldList) => mergeListWithObject(oldList, updatedCollection, 'update')
+      writeToCache(
+        context.client,
+        {
+          read: collectionOptions.read({
+            projectId: variables.projectId,
+            id: updatedCollection.id,
+          }).queryKey,
+          list: collectionOptions.list({ projectId: variables.projectId })
+            .queryKey,
+        },
+        { method: 'update', object: updatedCollection }
       );
     },
   }),
@@ -169,28 +156,17 @@ export const collectionOptions = {
       error: () => t`Could not delete the Collection`,
     },
     onSuccess: (_deletedCollection, variables, _result, context) => {
-      // Remove Collection from cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'collections',
-          variables.id,
-          'current',
-        ],
-        undefined
-      );
-
-      // And update the Collections list cache too
-      context.client.setQueryData<PaginatedList<Collection>>(
-        ['projects', variables.projectId, 'current', 'collections', 'list'],
-        (oldList) =>
-          mergeListWithObject(
-            oldList,
-            { id: variables.id } as Collection,
-            'delete'
-          )
+      writeToCache(
+        context.client,
+        {
+          read: collectionOptions.read({
+            projectId: variables.projectId,
+            id: variables.id,
+          }).queryKey,
+          list: collectionOptions.list({ projectId: variables.projectId })
+            .queryKey,
+        },
+        { method: 'delete', id: variables.id }
       );
     },
   }),

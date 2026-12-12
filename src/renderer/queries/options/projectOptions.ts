@@ -7,14 +7,13 @@ import {
 import type {
   DeleteProjectProps,
   ListProjectsProps,
-  PaginatedList,
   Project,
   ProjectHistoryProps,
   ReadProjectProps,
 } from '@elek-io/core';
 
 import { queryClient } from '../client';
-import { customMutationOptions, mergeListWithObject } from '../util';
+import { customMutationOptions, writeToCache } from '../util';
 
 /** The commits a Project's branch is ahead of and behind its remote. Core declares no name for it. */
 export type ProjectChanges = Awaited<
@@ -67,16 +66,13 @@ export const projectOptions = {
       error: () => t`Could not create the Project`,
     },
     onSuccess: (createdProject, _variables, _result, context) => {
-      // Add Project to cache individually
-      context.client.setQueryData(
-        ['projects', createdProject.id, 'current'],
-        createdProject
-      );
-
-      // And update the Projects list cache too
-      context.client.setQueryData<PaginatedList<Project>>(
-        ['projects', 'list'],
-        (oldList) => mergeListWithObject(oldList, createdProject)
+      writeToCache(
+        context.client,
+        {
+          read: projectOptions.read({ id: createdProject.id }).queryKey,
+          list: projectOptions.list().queryKey,
+        },
+        { method: 'create', object: createdProject }
       );
     },
   }),
@@ -114,16 +110,13 @@ export const projectOptions = {
       error: () => t`Could not save the Project`,
     },
     onSuccess: (updatedProject, _variables, _result, context) => {
-      // Update Project in cache individually
-      context.client.setQueryData(
-        ['projects', updatedProject.id, 'current'],
-        updatedProject
-      );
-
-      // And update the Projects list cache too
-      context.client.setQueryData<PaginatedList<Project>>(
-        ['projects', 'list'],
-        (oldList) => mergeListWithObject(oldList, updatedProject, 'update')
+      writeToCache(
+        context.client,
+        {
+          read: projectOptions.read({ id: updatedProject.id }).queryKey,
+          list: projectOptions.list().queryKey,
+        },
+        { method: 'update', object: updatedProject }
       );
     },
   }),
@@ -146,21 +139,13 @@ export const projectOptions = {
       error: () => t`Could not delete the Project`,
     },
     onSuccess: (_deletedProject, variables, _result, context) => {
-      // Remove Project from cache individually
-      context.client.setQueryData(
-        ['projects', variables.id, 'current'],
-        undefined
-      );
-
-      // And update the Projects list cache too
-      context.client.setQueryData<PaginatedList<Project>>(
-        ['projects', 'list'],
-        (oldList) =>
-          mergeListWithObject(
-            oldList,
-            { id: variables.id } as Project,
-            'delete'
-          )
+      writeToCache(
+        context.client,
+        {
+          read: projectOptions.read({ id: variables.id }).queryKey,
+          list: projectOptions.list().queryKey,
+        },
+        { method: 'delete', id: variables.id }
       );
     },
   }),
@@ -197,16 +182,14 @@ export const projectOptions = {
       error: () => t`Could not clone the Project`,
     },
     onSuccess: (clonedProject, _variables, _result, context) => {
-      // Add Project to cache individually
-      context.client.setQueryData(
-        ['projects', clonedProject.id, 'current'],
-        clonedProject
-      );
-
-      // And update the Projects list cache too
-      context.client.setQueryData<PaginatedList<Project>>(
-        ['projects', 'list'],
-        (oldList) => mergeListWithObject(oldList, clonedProject)
+      // A clone adds a Project, so the cache takes it the way a create does.
+      writeToCache(
+        context.client,
+        {
+          read: projectOptions.read({ id: clonedProject.id }).queryKey,
+          list: projectOptions.list().queryKey,
+        },
+        { method: 'create', object: clonedProject }
       );
     },
   }),

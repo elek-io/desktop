@@ -9,12 +9,11 @@ import type {
   CountAssetsProps,
   DeleteAssetProps,
   ListAssetsProps,
-  PaginatedList,
   ReadAssetProps,
 } from '@elek-io/core';
 
 import { queryClient } from '../client';
-import { customMutationOptions, mergeListWithObject } from '../util';
+import { customMutationOptions, writeToCache } from '../util';
 
 /** What the Assets grid calls an Asset, so a toast names it the same way. */
 function assetFileName(asset: Asset): string {
@@ -64,23 +63,16 @@ export const assetOptions = {
       error: () => t`Could not add the Asset`,
     },
     onSuccess: async (createdAsset, variables, _result, context) => {
-      // Add Asset to cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'assets',
-          createdAsset.id,
-          'current',
-        ],
-        createdAsset
-      );
-
-      // And update the Assets list cache too
-      context.client.setQueryData<PaginatedList<Asset>>(
-        ['projects', variables.projectId, 'current', 'assets', 'list'],
-        (oldList) => mergeListWithObject(oldList, createdAsset)
+      writeToCache(
+        context.client,
+        {
+          read: assetOptions.read({
+            projectId: variables.projectId,
+            id: createdAsset.id,
+          }).queryKey,
+          list: assetOptions.list({ projectId: variables.projectId }).queryKey,
+        },
+        { method: 'create', object: createdAsset }
       );
 
       // The count behind the sidebar's Assets row is Core's number rather than
@@ -120,23 +112,16 @@ export const assetOptions = {
       error: () => t`Could not save the Asset`,
     },
     onSuccess: (updatedAsset, variables, _result, context) => {
-      // Update Asset in cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'assets',
-          updatedAsset.id,
-          'current',
-        ],
-        updatedAsset
-      );
-
-      // And update the Assets list cache too
-      context.client.setQueryData<PaginatedList<Asset>>(
-        ['projects', variables.projectId, 'current', 'assets', 'list'],
-        (oldList) => mergeListWithObject(oldList, updatedAsset, 'update')
+      writeToCache(
+        context.client,
+        {
+          read: assetOptions.read({
+            projectId: variables.projectId,
+            id: updatedAsset.id,
+          }).queryKey,
+          list: assetOptions.list({ projectId: variables.projectId }).queryKey,
+        },
+        { method: 'update', object: updatedAsset }
       );
     },
   }),
@@ -159,24 +144,16 @@ export const assetOptions = {
       error: () => t`Could not delete the Asset`,
     },
     onSuccess: async (_deletedAsset, variables, _result, context) => {
-      // Remove Asset from cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'assets',
-          variables.id,
-          'current',
-        ],
-        undefined
-      );
-
-      // And update the Assets list cache too
-      context.client.setQueryData<PaginatedList<Asset>>(
-        ['projects', variables.projectId, 'current', 'assets', 'list'],
-        (oldList) =>
-          mergeListWithObject(oldList, { id: variables.id } as Asset, 'delete')
+      writeToCache(
+        context.client,
+        {
+          read: assetOptions.read({
+            projectId: variables.projectId,
+            id: variables.id,
+          }).queryKey,
+          list: assetOptions.list({ projectId: variables.projectId }).queryKey,
+        },
+        { method: 'delete', id: variables.id }
       );
 
       await context.client.invalidateQueries({

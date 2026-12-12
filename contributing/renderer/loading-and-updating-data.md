@@ -252,7 +252,7 @@ return (
 
 This ensures the page structure renders immediately, with placeholders that are replaced by real data as it loads.
 
-**Lists load fully and filter client side.** List queries pass `limit: 0`, so Core returns the whole list into a single cached `'list'` query (kept fresh by `staleTime: Infinity` and updated in place by `mergeListWithObject`, not refetched). Any filtering a list view offers is therefore applied client side over that already-loaded list, not by refetching a page from Core. The Entries of a Collection are the current example: the list beside the editor holds a row per Entry and scrolls, as ci's list of 296 px does, and its filter narrows the rows by the title each Entry is named by. Filter Projects is the same shape: it narrows the loaded list by the name and the description. A filter with no matches says so in plain text in the list's place rather than in an empty state, because the page itself is not empty.
+**Lists load fully and filter client side.** List queries pass `limit: 0`, so Core returns the whole list into a single cached `'list'` query (kept fresh by `staleTime: Infinity` and updated in place by `writeToCache`, not refetched). Any filtering a list view offers is therefore applied client side over that already-loaded list, not by refetching a page from Core. The Entries of a Collection are the current example: the list beside the editor holds a row per Entry and scrolls, as ci's list of 296 px does, and its filter narrows the rows by the title each Entry is named by. Filter Projects is the same shape: it narrows the loaded list by the name and the description. A filter with no matches says so in plain text in the list's place rather than in an empty state, because the page itself is not empty.
 
 **A read beside what a screen shows runs beside it, never before it.** The
 History of an Entry is the case: it is a query of its own in the editor's route,
@@ -555,62 +555,62 @@ All mutations in the [`options/`](../../src/renderer/queries/options/) directory
 
 A query that fetches something another query owns writes its answer there too. `releases.prepare` has to fetch `origin` before it diffs, which `prepare()` itself never does, so it calls `fetchProjectChanges` from [`projectOptions.ts`](../../src/renderer/queries/options/projectOptions.ts) and puts the result into the `['projects', projectId, 'current', 'changes']` cache from its `queryFn`'s `client`. That is the count behind the Project card's Sync, which otherwise refreshes only every three minutes and would stay disabled right after the dialog told the editor to synchronize. It is written only when the call succeeded, and the fetch itself stays outside the shared query. A failure belongs to the dialog, which answers it in place, while running the fetch as the shared query retries it three times first and leaves the dialog on its skeleton for the whole schedule.
 
-### The `mergeListWithObject` Helper
+### The `writeToCache` Helper
 
-Located in [`util.ts`](../../src/renderer/queries/util.ts), this helper function merges individual objects into paginated list caches:
+Located in [`util.ts`](../../src/renderer/queries/util.ts), this helper writes what one mutation did into the cache: the object's own read, and the list it belongs to.
 
 ```typescript
-function mergeListWithObject<T extends BaseFile>(
-  oldList: PaginatedList<T> | undefined,
-  object: T,
-  method?: 'update' | 'delete'
-): PaginatedList<T>;
+function writeToCache<T extends BaseFile>(
+  client: QueryClient,
+  keys: {
+    read: DataTag<QueryKey, T, unknown>;
+    list: DataTag<QueryKey, PaginatedList<T>, unknown>;
+  },
+  write: CacheWrite<T>
+): void;
+
+type CacheWrite<T extends BaseFile> =
+  { method: 'create' | 'update'; object: T } | { method: 'delete'; id: string };
 ```
 
 **Behavior:**
 
-- **No list exists:** Creates new list with the object
-- **Object doesn't exist in list:** Adds it to the end
-- **Object exists + method='update':** Replaces the object
-- **Object exists + method='delete':** Removes the object
+- **A create, an update or a clone:** writes the object into its own read, and into the list in place where the list already holds it, else at the end with the total one up.
+- **A delete:** removes the object's own read with `removeQueries`, and filters the list with the total one down. Writing `undefined` over a read does nothing, because TanStack Query's `setQueryData` ignores it, which left the deleted object in the cache for its own address to show again. A read of the same object at a commit hash is a key of its own and stays, since the History still reads it.
+- **A delete of an object the list does not hold:** leaves the list as it is, rather than adding a row of only an id and counting one up.
+- **A list nobody read:** stays unwritten. A list of the one object a write touched is not what Core holds, and the screen that mounts the list next would read it as the whole one.
+
+The keys are the query options' own `queryKey`, which TanStack Query tags with the type of what the query holds, so no caller shapes a key or casts an object.
 
 **Usage in Mutations:**
 
 ```typescript
-// Create mutation - add to list
+// Create mutation - add to the list
 onSuccess: (createdProject, _variables, _result, context) => {
-  context.client.setQueryData(
-    ['projects', createdProject.id, 'current'],
-    createdProject
-  );
-  context.client.setQueryData<PaginatedList<Project>>(
-    ['projects', 'list'],
-    (oldList) => mergeListWithObject(oldList, createdProject) // Adds to list
-  );
-};
-
-// Update mutation - update in list
-onSuccess: (updatedProject, _variables, _result, context) => {
-  context.client.setQueryData(
-    ['projects', updatedProject.id, 'current'],
-    updatedProject
-  );
-  context.client.setQueryData<PaginatedList<Project>>(
-    ['projects', 'list'],
-    (oldList) => mergeListWithObject(oldList, updatedProject, 'update') // Updates in list
+  writeToCache(
+    context.client,
+    {
+      read: projectOptions.read({ id: createdProject.id }).queryKey,
+      list: projectOptions.list().queryKey,
+    },
+    { method: 'create', object: createdProject }
   );
 };
 
-// Delete mutation - remove from list
+// Delete mutation - drop the read and filter the list
 onSuccess: (_deletedProject, variables, _result, context) => {
-  context.client.setQueryData(['projects', variables.id, 'current'], undefined);
-  context.client.setQueryData<PaginatedList<Project>>(
-    ['projects', 'list'],
-    (oldList) =>
-      mergeListWithObject(oldList, { id: variables.id } as Project, 'delete') // Removes from list
+  writeToCache(
+    context.client,
+    {
+      read: projectOptions.read({ id: variables.id }).queryKey,
+      list: projectOptions.list().queryKey,
+    },
+    { method: 'delete', id: variables.id }
   );
 };
 ```
+
+The list the write leaves behind comes from `mergeListWithObject` in [`listMerge.ts`](../../src/renderer/queries/listMerge.ts). It is a module of its own because it imports nothing at run time, so a Node spec drives it without a window, see [Testing](../testing.md).
 
 ### Individual Cache Population from Lists
 
@@ -645,14 +645,17 @@ list: (props?: ListProjectsProps) =>
 
 #### 1. Direct Cache Updates (Preferred for CRUD)
 
-Use `setQueryData` with `mergeListWithObject` for operations where you know exactly what changed:
+Use `writeToCache` for operations where you know exactly what changed:
 
 ```typescript
 onSuccess: (updatedItem, variables, _result, context) => {
-  // Update both individual and list caches
-  context.client.setQueryData(['items', updatedItem.id], updatedItem);
-  context.client.setQueryData(['items', 'list'], (oldList) =>
-    mergeListWithObject(oldList, updatedItem, 'update')
+  writeToCache(
+    context.client,
+    {
+      read: itemOptions.read({ id: updatedItem.id }).queryKey,
+      list: itemOptions.list().queryKey,
+    },
+    { method: 'update', object: updatedItem }
   );
 };
 ```

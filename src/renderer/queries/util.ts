@@ -1,12 +1,20 @@
 import { errorLogAttributes } from '@root/src/shared/logError';
 import {
   mutationOptions,
+  type DataTag,
   type DefaultError,
   type MutationFunction,
   type MutationFunctionContext,
+  type QueryClient,
+  type QueryKey,
   type UseMutationOptions,
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
+
+import {
+  mergeListWithObject,
+  type CacheWrite,
+} from '@renderer/queries/listMerge';
 
 import {
   objectTypeSchema,
@@ -195,66 +203,40 @@ export function customMutationOptions<
 }
 
 /**
- * Helper function to merge an object into a paginated list.
+ * Writes what a mutation did into the cache: the object's own read, and the
+ * list it belongs to.
  *
- * Used in mutation onSuccess handlers to update list caches when
- * an individual object is created or updated.
+ * Every create, update, delete and clone calls this from its `onSuccess`, so
+ * one place decides what a write does to the cache. The keys are the query
+ * options' own, which carry the type of what they hold, so no caller shapes a
+ * key or an object by hand.
+ *
+ * A delete removes the object's read rather than writing `undefined` over it,
+ * which TanStack Query ignores, so the deleted object stayed in the cache and
+ * its own address showed it again. A read of the same object at a commit hash
+ * is a key of its own and stays, since the History still reads it.
+ *
+ * A list nobody read stays unwritten. A list of the one object a write touched
+ * is not what Core holds, and the screen that mounts the list next would read
+ * it as the whole one.
  */
-export function mergeListWithObject<T extends BaseFile>(
-  oldList: PaginatedList<T> | undefined,
-  object: T,
-  method?: 'update' | 'delete'
-): PaginatedList<T> {
-  if (!oldList) {
-    // No list exists yet, create a new one with just the object. Nothing was
-    // read, so nothing could fail to read either.
-    return {
-      total: 1,
-      limit: 0,
-      offset: 0,
-      list: [object],
-      unreadable: [],
-    };
-  }
-
-  if (oldList.list.find((oldObject) => oldObject.id === object.id)) {
-    if (method === undefined) {
-      throw new Error(
-        'mergeListWithObject: method must be provided when object exists in the list'
-      );
-    }
-
-    if (method === 'update') {
-      // Object exists in the list, update it
-      return {
-        ...oldList,
-        list: oldList.list.map((oldObject) => {
-          if (oldObject.id === object.id) {
-            return object;
-          }
-          return oldObject;
-        }),
-      };
-    } else {
-      // Object exists in the list, remove it. What the list could not read
-      // is carried over, because a write to one object says nothing about the
-      // files Core failed to read.
-      return {
-        total: oldList.total - 1,
-        limit: oldList.limit,
-        offset: oldList.offset,
-        list: oldList.list.filter((oldObject) => oldObject.id !== object.id),
-        unreadable: oldList.unreadable,
-      };
-    }
+export function writeToCache<T extends BaseFile>(
+  client: QueryClient,
+  keys: {
+    read: DataTag<QueryKey, T, unknown>;
+    list: DataTag<QueryKey, PaginatedList<T>, unknown>;
+  },
+  write: CacheWrite<T>
+): void {
+  if (write.method === 'delete') {
+    client.removeQueries({ queryKey: keys.read, exact: true });
   } else {
-    // Object does not exist in the list, add it
-    return {
-      total: oldList.total + 1,
-      limit: oldList.limit,
-      offset: oldList.offset,
-      list: [...oldList.list, object],
-      unreadable: oldList.unreadable,
-    };
+    client.setQueryData(keys.read, write.object);
   }
+
+  // An updater that answers `undefined` leaves the query alone, which is
+  // TanStack Query's own way of writing nothing.
+  client.setQueryData(keys.list, (list) =>
+    list === undefined ? undefined : mergeListWithObject(list, write)
+  );
 }

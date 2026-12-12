@@ -9,13 +9,12 @@ import type {
   CountComponentsProps,
   DeleteComponentProps,
   ListComponentsProps,
-  PaginatedList,
   ReadComponentProps,
 } from '@elek-io/core';
 
 import { queryClient } from '../client';
 import { translateContentFromCache } from '../translateContentFromCache';
-import { customMutationOptions, mergeListWithObject } from '../util';
+import { customMutationOptions, writeToCache } from '../util';
 
 /**
  * A Component's name, which is what the app names a Component by.
@@ -78,23 +77,17 @@ export const componentOptions = {
       error: () => t`Could not create the Component`,
     },
     onSuccess: async (createdComponent, variables, _result, context) => {
-      // Add Component to cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'components',
-          createdComponent.id,
-          'current',
-        ],
-        createdComponent
-      );
-
-      // And update the Components list cache too
-      context.client.setQueryData<PaginatedList<Component>>(
-        ['projects', variables.projectId, 'current', 'components', 'list'],
-        (oldList) => mergeListWithObject(oldList, createdComponent)
+      writeToCache(
+        context.client,
+        {
+          read: componentOptions.read({
+            projectId: variables.projectId,
+            id: createdComponent.id,
+          }).queryKey,
+          list: componentOptions.list({ projectId: variables.projectId })
+            .queryKey,
+        },
+        { method: 'create', object: createdComponent }
       );
 
       // The count behind the sidebar's Components row is Core's number rather
@@ -138,23 +131,17 @@ export const componentOptions = {
       error: () => t`Could not save the Component`,
     },
     onSuccess: async (updatedComponent, variables, _result, context) => {
-      // Update Component in cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'components',
-          updatedComponent.id,
-          'current',
-        ],
-        updatedComponent
-      );
-
-      // And update the Components list cache too
-      context.client.setQueryData<PaginatedList<Component>>(
-        ['projects', variables.projectId, 'current', 'components', 'list'],
-        (oldList) => mergeListWithObject(oldList, updatedComponent, 'update')
+      writeToCache(
+        context.client,
+        {
+          read: componentOptions.read({
+            projectId: variables.projectId,
+            id: updatedComponent.id,
+          }).queryKey,
+          list: componentOptions.list({ projectId: variables.projectId })
+            .queryKey,
+        },
+        { method: 'update', object: updatedComponent }
       );
 
       // A Component update cascades into every Entry that holds it, in the same
@@ -186,28 +173,17 @@ export const componentOptions = {
       error: () => t`Could not delete the Component`,
     },
     onSuccess: async (_deletedComponent, variables, _result, context) => {
-      // Remove Component from cache individually
-      context.client.setQueryData(
-        [
-          'projects',
-          variables.projectId,
-          'current',
-          'components',
-          variables.id,
-          'current',
-        ],
-        undefined
-      );
-
-      // And update the Components list cache too
-      context.client.setQueryData<PaginatedList<Component>>(
-        ['projects', variables.projectId, 'current', 'components', 'list'],
-        (oldList) =>
-          mergeListWithObject(
-            oldList,
-            { id: variables.id } as Component,
-            'delete'
-          )
+      writeToCache(
+        context.client,
+        {
+          read: componentOptions.read({
+            projectId: variables.projectId,
+            id: variables.id,
+          }).queryKey,
+          list: componentOptions.list({ projectId: variables.projectId })
+            .queryKey,
+        },
+        { method: 'delete', id: variables.id }
       );
 
       await context.client.invalidateQueries({
