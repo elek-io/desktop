@@ -2,7 +2,7 @@
 
 > A modern, offline-first content management system (CMS) and digital asset manager (DAM).
 
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20to%20follow-lightgrey.svg)](https://elek.io/en/desktop)
+[![elek.io Desktop for Windows and Linux, with macOS to follow](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20to%20follow-lightgrey.svg)](https://elek.io/en/desktop)
 
 > [!IMPORTANT]  
 > elek.io Desktop is under active development and not yet ready for production usage! Feel free to check it out and make suggestions.
@@ -53,4 +53,4 @@ What that allows your agency to do for a client:
 
 What it does not allow is a Competing Use: making elek.io Desktop available to others in a commercial product or service that substitutes for it, or for another product elek.io offered with it on the day that release came out, or that offers the same or substantially similar functionality. A hosted editor built on it is the example to think of, and the license itself is what decides.
 
-elek.io Desktop is built on elek.io Core and ships a copy of it. That copy keeps [Core's own license](https://github.com/elek-io/core), which this license does not replace.
+elek.io Desktop is built on elek.io Core and ships a copy of it. That copy keeps the [elek.io Core license](https://github.com/elek-io/core), which this license does not replace.
