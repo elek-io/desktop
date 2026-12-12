@@ -65,6 +65,7 @@ import {
   type FieldErrorMessage,
 } from '@renderer/lib/formErrors';
 import { isLeavingThePage } from '@renderer/lib/leaveGuard';
+import { logToCore } from '@renderer/lib/logToCore';
 import { shownRefusalText } from '@renderer/lib/refusedValueText';
 import { cn } from '@renderer/lib/utils';
 import { type ValueMark } from '@renderer/lib/valueMarks';
@@ -659,11 +660,11 @@ export function AppForm<
     setUnsurfacedErrors(unsurfaced);
 
     if (unsurfaced.length > 0) {
-      void window.ipc.core.logger.error({
-        source: 'desktop',
-        message: 'Form submit blocked by a validation error with no message',
-        meta: { formId, errors: unsurfaced },
-      });
+      void logToCore(
+        'error',
+        'Form submit blocked by a validation error with no message',
+        { formId, errors: unsurfaced }
+      );
     }
   };
 

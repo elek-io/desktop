@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import { logToCore } from '@renderer/lib/logToCore';
 import {
   mergeListWithObject,
   type CacheWrite,
@@ -155,11 +156,11 @@ export function customMutationOptions<
         toast.success(toasts.success(data, variables, context));
       }
 
-      await window.ipc.core.logger.info({
-        source: 'desktop',
-        message: `Successfully ran ${meta.method} on ${meta.objectType}`,
-        meta: mutationLogAttributes(meta),
-      });
+      await logToCore(
+        'info',
+        `Successfully ran ${meta.method} on ${meta.objectType}`,
+        mutationLogAttributes(meta)
+      );
 
       // Awaited, so a mutation resolves only once its own onSuccess is done.
       // A caller that awaits `mutateAsync` and then navigates or closes a
@@ -170,14 +171,14 @@ export function customMutationOptions<
     onError: async (error, variables) => {
       toast.error(toasts.error(variables));
 
-      await window.ipc.core.logger.error({
-        source: 'desktop',
-        message: `Failed to run ${meta.method} on ${meta.objectType}`,
-        meta: {
+      await logToCore(
+        'error',
+        `Failed to run ${meta.method} on ${meta.objectType}`,
+        {
           ...mutationLogAttributes(meta),
           ...errorLogAttributes(error),
-        },
-      });
+        }
+      );
     },
   });
 }

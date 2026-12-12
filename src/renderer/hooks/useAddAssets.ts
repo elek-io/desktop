@@ -20,6 +20,7 @@ import { useProject } from '@renderer/hooks/useProject';
 import { assetNameFromFilePath } from '@renderer/lib/assetFile';
 import { refusalMessage } from '@renderer/lib/coreErrorText';
 import { countEmptyFields, emptyFieldsReason } from '@renderer/lib/emptyFields';
+import { logToCore } from '@renderer/lib/logToCore';
 import { SYNC_REFUSAL_CAUSES } from '@renderer/lib/sync';
 import { queryOptions } from '@renderer/queries';
 
@@ -304,13 +305,11 @@ export function useAddAssets({
         // is: it is the editor's own to fix and the row says how.
         if (parseIpcError(error).type !== 'Conflict') {
           const { message } = parseIpcError(error);
-          void window.ipc.core.logger
-            .error({
-              source: 'desktop',
-              message: `Failed to add an Asset: ${message}`,
-              meta: errorLogAttributes(error),
-            })
-            .catch(() => undefined);
+          void logToCore(
+            'error',
+            `Failed to add an Asset: ${message}`,
+            errorLogAttributes(error)
+          );
         }
       }
     }

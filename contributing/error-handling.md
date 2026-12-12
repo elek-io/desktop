@@ -355,6 +355,8 @@ Core names a cause for both, so each can get a sentence beside the one above rat
 
 There is one sink. `window.ipc.core.logger.*` sends over the `core:logger:*` IPC channels to Core's own logger, which writes to the console and to Core's log files. It is local diagnostics, always on, including under test, and nothing it writes leaves the machine.
 
+The renderer reaches it through `logToCore(level, message, meta?)` in [`lib/logToCore.ts`](/src/renderer/lib/logToCore.ts), the one place the source every record carries is set and a send that failed is swallowed. Every caller is already on a path where something went wrong, so a rejection raised from here would come straight back through the `unhandledrejection` listener, which logs the same way and would fail the same way. It is also what lets a mutation await its own record without a failed send failing the write that succeeded. The attributes of an error still come from `errorLogAttributes` at the call site, which is where it is known whether the error's own message may be written down.
+
 | When                                     | Where                                                                                | What                                                     |
 | ---------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------- |
 | Every route navigation                   | `router.subscribe('onBeforeLoad')` in [`renderer/index.ts`](/src/renderer/index.ts)  | info: "Desktop navigating from ... to ..."               |
@@ -408,7 +410,7 @@ React's root callbacks only see errors thrown during render. A rejected floated 
 
 **The main process needs no equivalent.** Core's logger builds its winston transport with `handleExceptions: true` and `handleRejections: true`, so winston installs the matching `process.on` handlers and an uncaught throw there already lands in Core's log files. That was true before Sentry was removed too.
 
-**Everything these handlers send over IPC is flattened to plain strings first.** A structured clone failure would lose the log silently, which is the one thing a last-resort sink must not do. Two values would cause one: React's `onCaughtError` also passes `errorBoundary`, the boundary's class instance (TanStack Router's `CatchBoundaryImpl` extends `React.Component`, so it carries `updater` and `_reactInternals`), and a thrown value is `unknown`, so it need not be cloneable at all. Both go through `parseIpcError` and only `componentStack` is forwarded. For the same reason each of these logs ends in `.catch(() => undefined)` rather than a bare `void`: a rejection raised from inside the rejection handler would come straight back to it.
+**Everything these handlers send over IPC is flattened to plain strings first.** A structured clone failure would lose the log silently, which is the one thing a last-resort sink must not do. Two values would cause one: React's `onCaughtError` also passes `errorBoundary`, the boundary's class instance (TanStack Router's `CatchBoundaryImpl` extends `React.Component`, so it carries `updater` and `_reactInternals`), and a thrown value is `unknown`, so it need not be cloneable at all. Both go through `parseIpcError` and only `componentStack` is forwarded. For the same reason none of these logs floats a failed send: `logToCore` swallows it, so a rejection raised from inside the rejection handler cannot come straight back to it.
 
 ### Why all three React root handlers are defined
 

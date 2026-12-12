@@ -52,6 +52,7 @@ import {
 import { useAppForm } from '@renderer/hooks/useAppForm';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
 import { describeCoreError } from '@renderer/lib/coreErrorText';
+import { logToCore } from '@renderer/lib/logToCore';
 import { queryOptions } from '@renderer/queries';
 
 import {
@@ -285,13 +286,11 @@ function useSendReport(onSent: () => void): {
       // never be written down at all. What the user wrote is deliberately not
       // part of it, the same way Core keeps a report out of its own log files.
       const { message } = parseIpcError(error);
-      void window.ipc.core.logger
-        .error({
-          source: 'desktop',
-          message: `Failed to send a report: ${message}`,
-          meta: errorLogAttributes(error),
-        })
-        .catch(() => undefined);
+      void logToCore(
+        'error',
+        `Failed to send a report: ${message}`,
+        errorLogAttributes(error)
+      );
     }
   };
 

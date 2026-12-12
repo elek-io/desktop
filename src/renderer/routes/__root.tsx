@@ -37,6 +37,7 @@ import {
   EmptyTitle,
 } from '@renderer/components/ui/empty';
 import { Toaster } from '@renderer/components/ui/sonner';
+import { logToCore } from '@renderer/lib/logToCore';
 import { BreadcrumbProvider } from '@renderer/providers/BreadcrumbProvider';
 import { KeptFormsProvider } from '@renderer/providers/KeptFormsProvider';
 import { UnsavedChangesProvider } from '@renderer/providers/UnsavedChangesProvider';
@@ -104,11 +105,11 @@ function ErrorComponent({ error }: ErrorComponentProps): ReactElement {
   // report dialog), so logging inline would rewrite the same entry on every
   // open and close, inflating exactly the log tail a bug report attaches.
   useEffect(() => {
-    void window.ipc.core.logger.error({
-      source: 'desktop',
-      message: `Uncaught route error: ${message}`,
-      meta: errorLogAttributes(error),
-    });
+    void logToCore(
+      'error',
+      `Uncaught route error: ${message}`,
+      errorLogAttributes(error)
+    );
   }, [message, error]);
 
   return (

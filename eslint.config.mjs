@@ -628,13 +628,13 @@ export default [
             // A log record and a programming error, which only a developer
             // reads. A log file is diagnostics, so it stays in one language.
             '*.logger.*',
+            'logToCore',
             'Error',
             'logReactError',
             'reportToCore',
-            // A cache key, or which way a list is merged.
+            // A cache key.
             '*.setQueryData',
             '*.invalidateQueries',
-            'mergeListWithObject',
             // A form field's path, as react-hook-form takes it. `setError`
             // takes a message beside the path, which a selector of its own
             // keeps in the catalog, see `noUnlocalizedFieldErrorMessage`.

@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@renderer/components/ui/button';
 import { errorDetailsOf } from '@renderer/lib/errorDetails';
+import { logToCore } from '@renderer/lib/logToCore';
 import { cn } from '@renderer/lib/utils';
 import { buttonVariants } from '@renderer/lib/variants';
 
@@ -65,13 +66,11 @@ export function ErrorDetails({ error }: { error: unknown }): ReactElement {
         // where this screen already wrote the error itself. The call can be
         // the thing that is broken, so a failure of it is let go of rather
         // than left as an unhandled rejection.
-        void window.ipc.core.logger
-          .error({
-            source: 'desktop',
-            message: 'Failed to mask the details of an uncaught error',
-            meta: errorLogAttributes(maskingError),
-          })
-          .catch(() => undefined);
+        void logToCore(
+          'error',
+          'Failed to mask the details of an uncaught error',
+          errorLogAttributes(maskingError)
+        );
       });
 
     return () => {
@@ -86,13 +85,11 @@ export function ErrorDetails({ error }: { error: unknown }): ReactElement {
     } catch (copyError) {
       toast.error(t`elek.io Desktop could not copy the details`);
 
-      void window.ipc.core.logger
-        .error({
-          source: 'desktop',
-          message: 'Failed to copy the details of an uncaught error',
-          meta: errorLogAttributes(copyError),
-        })
-        .catch(() => undefined);
+      void logToCore(
+        'error',
+        'Failed to copy the details of an uncaught error',
+        errorLogAttributes(copyError)
+      );
     }
   }
 

@@ -18,6 +18,7 @@ import {
 } from 'react';
 
 import { Button } from '@renderer/components/ui/button';
+import { logToCore } from '@renderer/lib/logToCore';
 import { isReadFailure } from '@renderer/lib/readFailure';
 import { cn } from '@renderer/lib/utils';
 import { paneVariants } from '@renderer/lib/variants';
@@ -196,11 +197,11 @@ function PaneReadFailed({ error, reset }: ErrorComponentProps): ReactElement {
       return;
     }
 
-    void window.ipc.core.logger.error({
-      source: 'desktop',
-      message: `Uncaught pane error: ${message}`,
-      meta: errorLogAttributes(error),
-    });
+    void logToCore(
+      'error',
+      `Uncaught pane error: ${message}`,
+      errorLogAttributes(error)
+    );
   }, [isRead, message, error]);
 
   if (isRead === false) {

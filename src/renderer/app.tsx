@@ -13,6 +13,7 @@ import ReactDOM from 'react-dom/client';
 import { ThemeProvider } from '@renderer/components/theme-provider';
 import { router } from '@renderer/index';
 import '@renderer/index.css';
+import { logToCore } from '@renderer/lib/logToCore';
 import { setRefusedValueWords } from '@renderer/lib/refusedValueText';
 import { queryClient } from '@renderer/queries';
 
@@ -38,19 +39,12 @@ function logReactError(
   error: unknown,
   errorInfo: { componentStack?: string | undefined }
 ): void {
-  // Swallow a failed log rather than `void`ing it. This runs on the error path,
-  // where an unhandled rejection would be picked up by the global handler in
-  // `renderer/index.ts`, which logs the same way and would fail the same way.
-  void window.ipc.core.logger[level]({
-    source: 'desktop',
-    message,
-    meta: {
-      ...errorLogAttributes(error),
-      ...(errorInfo.componentStack === undefined
-        ? {}
-        : { [COMPONENT_STACK_ATTRIBUTE]: errorInfo.componentStack }),
-    },
-  }).catch(() => undefined);
+  void logToCore(level, message, {
+    ...errorLogAttributes(error),
+    ...(errorInfo.componentStack === undefined
+      ? {}
+      : { [COMPONENT_STACK_ATTRIBUTE]: errorInfo.componentStack }),
+  });
 }
 
 // The system's language before the first render, which is Chromium's one

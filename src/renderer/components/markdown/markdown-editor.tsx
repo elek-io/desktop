@@ -17,6 +17,7 @@ import { CircleAlertIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 
 import { type FieldControlProps } from '@renderer/components/ui/field-controls';
+import { logToCore } from '@renderer/lib/logToCore';
 import { cn } from '@renderer/lib/utils';
 
 import { type MarkdownFieldDefinition, type MdAstRoot } from '@elek-io/core';
@@ -303,14 +304,13 @@ const MarkdownEditorInner = ({
     if (failure === null) {
       return;
     }
-    void window.ipc.core.logger.error({
-      source: 'desktop',
-      message:
-        failure.direction === 'read'
-          ? 'Markdown editor could not read the stored Value'
-          : 'Markdown editor could not store its content',
-      meta: errorLogAttributesWithoutMessage(failure.error),
-    });
+    void logToCore(
+      'error',
+      failure.direction === 'read'
+        ? 'Markdown editor could not read the stored Value'
+        : 'Markdown editor could not store its content',
+      errorLogAttributesWithoutMessage(failure.error)
+    );
   }, [failure]);
 
   // The attributes are a doc decoration ProseMirror recomputes on a state
