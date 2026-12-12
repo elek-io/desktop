@@ -1,8 +1,14 @@
 import { t } from '@lingui/core/macro';
-import { queryOptions } from '@tanstack/react-query';
+import {
+  queryOptions,
+  type MutationFunctionContext,
+} from '@tanstack/react-query';
+
+import { entryTitle } from '@renderer/components/fields/entry-title';
 
 import type {
   CountEntriesProps,
+  DeleteEntryProps,
   Entry,
   EntryHistoryProps,
   ListEntriesProps,
@@ -12,6 +18,49 @@ import type {
 
 import { queryClient } from '../client';
 import { customMutationOptions, mergeListWithObject } from '../util';
+import { collectionOptions } from './collectionOptions';
+import { userOptions } from './userOptions';
+
+/**
+ * The one name Desktop gave a deleted Entry, or `undefined` where the cache no
+ * longer holds what it takes to read it.
+ *
+ * An Entry has no title of its own, so the name comes from its Collection's
+ * chosen field, read in the language the person reads the app in, which is the
+ * chain every screen names an Entry through. A delete answers with nothing, so
+ * all three are read out of the cache, as the toast is built before the
+ * mutation's own `onSuccess` writes to it, see `queries/util.ts`.
+ */
+function deletedEntryTitle(
+  variables: DeleteEntryProps,
+  context: MutationFunctionContext
+): string | undefined {
+  const entry = context.client.getQueryData(
+    entryOptions.read({
+      projectId: variables.projectId,
+      collectionId: variables.collectionId,
+      id: variables.id,
+    }).queryKey
+  );
+  const collection = context.client.getQueryData(
+    collectionOptions.read({
+      projectId: variables.projectId,
+      id: variables.collectionId,
+    }).queryKey
+  );
+  const user = context.client.getQueryData(userOptions.get().queryKey);
+
+  if (
+    entry === undefined ||
+    collection === undefined ||
+    user === null ||
+    user === undefined
+  ) {
+    return undefined;
+  }
+
+  return entryTitle({ entry, collection, language: user.language });
+}
 
 export const entryOptions = {
   create: customMutationOptions({
@@ -173,7 +222,15 @@ export const entryOptions = {
       objectType: 'entry',
     },
     toasts: {
-      success: () => t`Entry deleted`,
+      success: (_deletedEntry, variables, context) => {
+        const title = deletedEntryTitle(variables, context);
+
+        if (title === undefined) {
+          return t`Entry deleted`;
+        }
+
+        return t`Entry ${title} deleted`;
+      },
       error: () => t`Could not delete the Entry`,
     },
     onSuccess: async (_deletedEntry, variables, _result, context) => {

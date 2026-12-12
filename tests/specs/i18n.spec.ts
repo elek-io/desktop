@@ -31,10 +31,12 @@ import {
 import { confirmDialog } from '../helpers/dialog.js';
 import {
   createEntryViaIpc,
+  deleteOpenEntry,
   entryRow,
   fillEntryForm,
   listEntriesViaIpc,
   navigateToEntryCreate,
+  navigateToEntryUpdate,
   stringValue,
 } from '../helpers/entry.js';
 import { stubCoreReject, stubCoreResolve } from '../helpers/ipc.js';
@@ -361,6 +363,11 @@ test.describe('The app in one language', () => {
     const component = await createComponentViaIpc(mainWindow, {
       projectId: project.id,
     });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
     const filePath = makeTempFile(testInfo, 'logo.png', pngBytes);
     await createAssetViaIpc(mainWindow, {
       projectId: project.id,
@@ -369,6 +376,24 @@ test.describe('The app in one language', () => {
       // shows and the one the toast has to carry.
       name: 'company-logo',
     });
+
+    // The Entry, by the one name Desktop gives it, which its Collection's
+    // chosen field holds rather than the Entry itself. It goes before its
+    // Collection, which would take it along.
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    await deleteOpenEntry(mainWindow, {
+      title: 'Spring opening hours',
+      entryName: 'Article',
+    });
+    await expect(
+      mainWindow.getByText('Entry Spring opening hours deleted', {
+        exact: true,
+      })
+    ).toBeVisible();
 
     // The Collection, whose name is content stored per language and so goes
     // through the same chain a screen reads it through.

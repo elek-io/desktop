@@ -1670,6 +1670,10 @@ msgid "Entry"
 msgstr "Eintrag"
 
 #: src/renderer/queries/options/entryOptions.ts
+msgid "Entry {title} deleted"
+msgstr "Eintrag {title} gelöscht"
+
+#: src/renderer/queries/options/entryOptions.ts
 msgid "Entry created"
 msgstr "Eintrag angelegt"
 
