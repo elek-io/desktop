@@ -60,7 +60,6 @@ export function DynamicDefinitionEditor<
         form={form}
         name={path('ofComponents')}
         label={label}
-        labelText={label}
         description={
           <Trans>
             Editors can only add a section built from these Components. Every

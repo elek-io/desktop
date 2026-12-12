@@ -2826,12 +2826,9 @@ msgid "Remove {removedField} from {0, plural, one {# Entry} other {# Entries}}"
 msgstr "Remove {removedField} from {0, plural, one {# Entry} other {# Entries}}"
 
 #: src/renderer/components/fields/entry/control.tsx
+#: src/renderer/components/forms/definition-controls.tsx
 msgid "Remove {title} from {label}"
 msgstr "Remove {title} from {label}"
-
-#: src/renderer/components/forms/definition-controls.tsx
-msgid "Remove {title} from {labelText}"
-msgstr "Remove {title} from {labelText}"
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "Remove field"

@@ -87,7 +87,6 @@ export function SlugDefinitionEditor<
         form={form}
         name={path('ofFieldDefinitions')}
         label={madeFrom}
-        labelText={madeFrom}
         description={
           <Trans>
             The slug is written from these fields, in this order, while an Entry

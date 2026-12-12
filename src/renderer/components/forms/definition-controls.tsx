@@ -94,9 +94,11 @@ export interface DefinitionChoiceRowsProps<
   form: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
   /** The path the list sits at, so a refusal of it lands on this field. */
   name: FieldPath<TFieldValues>;
-  label: ReactNode;
-  /** The label as text, which each row's Remove says it removes from. */
-  labelText: string;
+  /**
+   * What the list is called, as text, because each row's Remove says what it
+   * removes the row from and the list names itself to a screen reader with it.
+   */
+  label: string;
   description: ReactNode;
   /** What the list holds now, in the order it is stored. */
   chosen: DefinitionChoice[];
@@ -134,7 +136,6 @@ export function DefinitionChoiceRows<
   form,
   name,
   label,
-  labelText,
   description,
   chosen,
   offered,
@@ -159,7 +160,7 @@ export function DefinitionChoiceRows<
           // it is focusable only to be focused: it is where the focus lands
           // once the last row was removed and nothing else can take it.
           role="group"
-          aria-label={labelText}
+          aria-label={label}
           tabIndex={-1}
         >
           {chosen.length === 0 ? (
@@ -187,7 +188,7 @@ export function DefinitionChoiceRows<
                     {/* The name says what goes and what it goes from, since a
                     row of icons says nothing on its own. */}
                     <span className="sr-only">
-                      {t`Remove ${title} from ${labelText}`}
+                      {t`Remove ${title} from ${label}`}
                     </span>
                   </Button>
                 </li>

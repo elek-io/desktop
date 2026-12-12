@@ -175,7 +175,6 @@ export function MarkdownDefinitionEditor<
         form={form}
         name={path('features')}
         label={blocksLabel}
-        labelText={blocksLabel}
         description={
           <Trans>What the text can be built from, besides paragraphs.</Trans>
         }
@@ -201,7 +200,6 @@ export function MarkdownDefinitionEditor<
         form={form}
         name={path('features.strong')}
         label={inlineLabel}
-        labelText={inlineLabel}
         description={<Trans>What editors can mark inside a line.</Trans>}
         chosen={featureRows(inlineFeatures)}
         offered={offeredRows(inlineFeatures)}
@@ -217,7 +215,6 @@ export function MarkdownDefinitionEditor<
           form={form}
           name={path('ofCollections')}
           label={collectionsLabel}
-          labelText={collectionsLabel}
           description={
             <Trans>
               Editors can only link an Entry of these Collections. Every

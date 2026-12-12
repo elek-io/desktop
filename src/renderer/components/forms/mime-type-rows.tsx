@@ -64,7 +64,6 @@ export function MimeTypeRows<
       form={form}
       name={name}
       label={label}
-      labelText={label}
       description={description}
       chosen={chosen.map(row)}
       offered={inProject

@@ -54,7 +54,6 @@ export function EntryDefinitionEditor<
         form={form}
         name={path('ofCollections')}
         label={label}
-        labelText={label}
         description={
           <Trans>
             Editors can only point at an Entry of these Collections. Every
