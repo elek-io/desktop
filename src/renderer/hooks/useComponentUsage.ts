@@ -1,10 +1,8 @@
-import { parseIpcError } from '@root/src/shared/ipcError';
-import { errorLogAttributes } from '@root/src/shared/logError';
 import { useQueries } from '@tanstack/react-query';
-import { useEffect } from 'react';
 
 import { fieldModule } from '@renderer/components/fields';
 import { holdsSectionOf } from '@renderer/components/fields/dynamic/sections';
+import { useLoggedReadFailures } from '@renderer/hooks/useLoggedReadFailures';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { queryOptions } from '@renderer/queries';
 
@@ -31,16 +29,6 @@ function embedsAnyComponent(
       ).length > 0
   );
 }
-
-/**
- * The failures already written to the log file, so one of them reaches it once
- * however often this hook renders.
- *
- * A `WeakSet`, so nothing is added to the error itself and a failure is
- * forgotten with the object that carried it, as `useProjectState` keeps its
- * own.
- */
-const logged = new WeakSet<Error>();
 
 export interface ComponentUsage {
   /**
@@ -125,21 +113,8 @@ export function useComponentUsage(projectId: string): ComponentUsage {
   const entries = entryQueries.flatMap((query) => query.data?.list ?? []);
 
   // The failure reaches the log file with its type, message and stack, as a
-  // pane's boundary writes one. From an effect rather than the render body, so
-  // a re-render does not write the same record again.
-  useEffect(() => {
-    if (error === null || logged.has(error)) {
-      return;
-    }
-
-    logged.add(error);
-
-    void window.ipc.core.logger.error({
-      source: 'desktop',
-      message: `Component usage error: ${parseIpcError(error).message}`,
-      meta: errorLogAttributes(error),
-    });
-  }, [error]);
+  // pane's boundary writes one.
+  useLoggedReadFailures([error], 'Component usage error');
 
   return {
     entriesByComponent: new Map(

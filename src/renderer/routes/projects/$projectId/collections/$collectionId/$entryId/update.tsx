@@ -480,7 +480,7 @@ function UpdateEntryPage(): ReactElement {
                 names: (
                   <ReferencingEntryList
                     references={referencingEntries}
-                    loggedAs="Delete dialog"
+                    loggedAs="Delete dialog read error"
                   />
                 ),
               }),

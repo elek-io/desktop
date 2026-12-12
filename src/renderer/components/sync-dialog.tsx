@@ -14,7 +14,6 @@ import {
   RefusalList,
   RefusalRow,
   rowRead,
-  useLoggedReadFailures,
   WithoutAName,
   type RowRead,
 } from '@renderer/components/referencing-entry-list';
@@ -29,6 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@renderer/components/ui/dialog';
+import { useLoggedReadFailures } from '@renderer/hooks/useLoggedReadFailures';
 import { useProject } from '@renderer/hooks/useProject';
 import { assetFileName } from '@renderer/lib/assetFile';
 import { NOTHING_SYNCED, syncRefusalSentence } from '@renderer/lib/sync';
@@ -146,7 +146,7 @@ function WhatCoreNamed({ conflict }: { conflict: SyncConflict }): ReactElement {
       return (
         <ReferencingEntryList
           references={conflict.references}
-          loggedAs="Sync dialog"
+          loggedAs="Sync dialog read error"
         />
       );
     case 'crowded_single_entries':
@@ -276,7 +276,7 @@ function RefusedEntryList({ rows }: { rows: EntryRow[] }): ReactElement {
       ...collectionQueries.map((query) => query.error),
       ...entryQueries.map((query) => query.error),
     ],
-    'Sync dialog'
+    'Sync dialog read error'
   );
   const collectionOf = (row: EntryRow): RowRead<Collection> =>
     rowRead(collectionQueries[collectionIds.indexOf(row.collectionId)]);
@@ -521,7 +521,7 @@ function RefusedObjectList({ rows }: { rows: ObjectRow[] }): ReactElement {
       ...componentQueries.map((query) => query.error),
       ...assetQueries.map((query) => query.error),
     ],
-    'Sync dialog'
+    'Sync dialog read error'
   );
   const read = (row: ObjectRow): RowRead<Collection | Component | Asset> =>
     rowRead<Collection | Component | Asset>(
@@ -674,7 +674,7 @@ function WebsiteList({ websiteIds }: { websiteIds: string[] }): ReactElement {
     ...queryOptions.destinations.list({ projectId, limit: 0 }),
     ...ANSWERED_IN_ITS_ROW,
   });
-  useLoggedReadFailures([error], 'Sync dialog');
+  useLoggedReadFailures([error], 'Sync dialog read error');
   const found = websiteIds.map((id) =>
     websites?.list.find((candidate) => candidate.id === id)
   );

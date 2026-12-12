@@ -1,12 +1,11 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { parseIpcError } from '@root/src/shared/ipcError';
-import { errorLogAttributes } from '@root/src/shared/logError';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, type ReactElement, type ReactNode } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 
 import { entryTitle } from '@renderer/components/fields/entry-title';
+import { useLoggedReadFailures } from '@renderer/hooks/useLoggedReadFailures';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { type EntryFieldReference } from '@renderer/lib/refusalCauses';
@@ -114,45 +113,8 @@ export const ANSWERED_IN_ITS_ROW = {
  * A closed set rather than any string, so one grep of a log file finds every
  * read these rows made and nothing reads as text an editor sees.
  */
-export type RefusalDialog = 'Sync dialog' | 'Delete dialog';
-
-/**
- * The failures already written to the log file, so one of them reaches it once
- * however often its dialog renders, as `useProjectState` keeps its own.
- */
-const logged = new WeakSet<Error>();
-
-/**
- * Every read a dialog of these rows made that failed in the log file, the way a
- * pane's boundary writes one.
- *
- * These reads are answered in the row they belong to rather than by the
- * boundary, so nothing else would write them down. From an effect rather than
- * the render body, and once per error, so a re-render does not write the same
- * record again. `what` names the dialog the row stands in, so one grep of a log
- * file tells a refused sync's reads from a refused delete's. See
- * contributing/error-handling.md.
- */
-export function useLoggedReadFailures(
-  errors: (Error | null)[],
-  what: RefusalDialog
-): void {
-  useEffect(() => {
-    for (const error of errors) {
-      if (error === null || logged.has(error)) {
-        continue;
-      }
-
-      logged.add(error);
-
-      void window.ipc.core.logger.error({
-        source: 'desktop',
-        message: `${what} read error: ${parseIpcError(error).message}`,
-        meta: errorLogAttributes(error),
-      });
-    }
-  }, [errors, what]);
-}
+export type RefusalDialog =
+  'Sync dialog read error' | 'Delete dialog read error';
 
 /**
  * What a row knows about the object Core named it for.

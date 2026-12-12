@@ -1,8 +1,6 @@
-import { parseIpcError } from '@root/src/shared/ipcError';
-import { errorLogAttributes } from '@root/src/shared/logError';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { useEffect } from 'react';
 
+import { useLoggedReadFailures } from '@renderer/hooks/useLoggedReadFailures';
 import { queryOptions } from '@renderer/queries';
 import { type ProjectChanges } from '@renderer/queries/options/projectOptions';
 
@@ -39,18 +37,6 @@ export interface ProjectState {
 }
 
 /**
- * The failures already written to the log file, so one of them reaches it once
- * however many screens read the same Project's state.
- *
- * Two readers of one Project are the normal case: the sidebar's card stands
- * above every pane, and the screen beside it reads the same check, which is
- * the Remove dialog of the Project's Settings and the change rows of its
- * Dashboard. A `WeakSet`, so nothing is added to the error itself and a
- * failure is forgotten with the object that carried it.
- */
-const logged = new WeakSet<Error>();
-
-/**
  * The one check of a Project's Git repository, and the Releases beside it.
  *
  * Both are reads a card answers itself rather than leaving to the boundary of
@@ -77,37 +63,10 @@ export function useProjectState(project: Project): ProjectState {
   const { error: releasesError } = releases;
 
   // Each read a screen answers itself reaches the log file with its type,
-  // message and stack, as a pane's boundary writes one. One effect each, so a
-  // re-render does not write the same record again and neither failure
-  // re-logs because the other arrived, and once per failure however many
-  // screens read the same Project, see `logOnce`.
-  useEffect(() => {
-    if (checkError === null || logged.has(checkError)) {
-      return;
-    }
-
-    logged.add(checkError);
-
-    void window.ipc.core.logger.error({
-      source: 'desktop',
-      message: `Project card check error: ${parseIpcError(checkError).message}`,
-      meta: errorLogAttributes(checkError),
-    });
-  }, [checkError]);
-
-  useEffect(() => {
-    if (releasesError === null || logged.has(releasesError)) {
-      return;
-    }
-
-    logged.add(releasesError);
-
-    void window.ipc.core.logger.error({
-      source: 'desktop',
-      message: `Project card Releases error: ${parseIpcError(releasesError).message}`,
-      meta: errorLogAttributes(releasesError),
-    });
-  }, [releasesError]);
+  // message and stack, as a pane's boundary writes one. One call each, so
+  // neither failure is named after the other's read.
+  useLoggedReadFailures([checkError], 'Project card check error');
+  useLoggedReadFailures([releasesError], 'Project card Releases error');
 
   return {
     check,

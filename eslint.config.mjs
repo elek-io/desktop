@@ -629,6 +629,7 @@ export default [
             // reads. A log file is diagnostics, so it stays in one language.
             '*.logger.*',
             'logToCore',
+            'useLoggedReadFailures',
             'Error',
             'logReactError',
             'reportToCore',
