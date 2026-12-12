@@ -34,8 +34,7 @@ const ipc: ContextBridgeApi = {
         invoke('electron:dialog:showSaveDialog', ...args),
     },
     window: {
-      setTheme: async (...args) =>
-        invoke('electron:window:setTheme', ...args),
+      setTheme: async (...args) => invoke('electron:window:setTheme', ...args),
       setUnsavedChanges: async (...args) =>
         invoke('electron:window:setUnsavedChanges', ...args),
       answerClose: async (...args) =>
@@ -55,15 +54,13 @@ const ipc: ContextBridgeApi = {
   core: {
     api: {
       start: async (...args) => invoke('core:api:start', ...args),
-      isRunning: async (...args) =>
-        invoke('core:api:isRunning', ...args),
+      isRunning: async (...args) => invoke('core:api:isRunning', ...args),
       stop: async (...args) => invoke('core:api:stop', ...args),
     },
     logger: {
       info: async (...args) => invoke('core:logger:info', ...args),
       warn: async (...args) => invoke('core:logger:warn', ...args),
-      error: async (...args) =>
-        invoke('core:logger:error', ...args),
+      error: async (...args) => invoke('core:logger:error', ...args),
       mask: async (...args) => invoke('core:logger:mask', ...args),
     },
     user: {
@@ -72,98 +69,65 @@ const ipc: ContextBridgeApi = {
     },
     cloud: {
       reports: {
-        create: async (...args) =>
-          invoke('core:cloud:reports:create', ...args),
+        create: async (...args) => invoke('core:cloud:reports:create', ...args),
       },
     },
     projects: {
-      create: async (...args) =>
-        invoke('core:projects:create', ...args),
-      list: async (...args) =>
-        invoke('core:projects:list', ...args),
-      read: async (...args) =>
-        invoke('core:projects:read', ...args),
-      history: async (...args) =>
-        invoke('core:projects:history', ...args),
-      update: async (...args) =>
-        invoke('core:projects:update', ...args),
+      create: async (...args) => invoke('core:projects:create', ...args),
+      list: async (...args) => invoke('core:projects:list', ...args),
+      read: async (...args) => invoke('core:projects:read', ...args),
+      history: async (...args) => invoke('core:projects:history', ...args),
+      update: async (...args) => invoke('core:projects:update', ...args),
       getChanges: async (...args) =>
         invoke('core:projects:getChanges', ...args),
       synchronize: async (...args) =>
         invoke('core:projects:synchronize', ...args),
-      clone: async (...args) =>
-        invoke('core:projects:clone', ...args),
+      clone: async (...args) => invoke('core:projects:clone', ...args),
       setRemoteOriginUrl: async (...args) =>
         invoke('core:projects:setRemoteOriginUrl', ...args),
-      delete: async (...args) =>
-        invoke('core:projects:delete', ...args),
+      delete: async (...args) => invoke('core:projects:delete', ...args),
     },
     releases: {
-      list: async (...args) =>
-        invoke('core:releases:list', ...args),
-      changes: async (...args) =>
-        invoke('core:releases:changes', ...args),
-      prepare: async (...args) =>
-        invoke('core:releases:prepare', ...args),
-      create: async (...args) =>
-        invoke('core:releases:create', ...args),
+      list: async (...args) => invoke('core:releases:list', ...args),
+      changes: async (...args) => invoke('core:releases:changes', ...args),
+      prepare: async (...args) => invoke('core:releases:prepare', ...args),
+      create: async (...args) => invoke('core:releases:create', ...args),
     },
     assets: {
-      count: async (...args) =>
-        invoke('core:assets:count', ...args),
+      count: async (...args) => invoke('core:assets:count', ...args),
       list: async (...args) => invoke('core:assets:list', ...args),
-      create: async (...args) =>
-        invoke('core:assets:create', ...args),
+      create: async (...args) => invoke('core:assets:create', ...args),
       read: async (...args) => invoke('core:assets:read', ...args),
-      update: async (...args) =>
-        invoke('core:assets:update', ...args),
-      delete: async (...args) =>
-        invoke('core:assets:delete', ...args),
+      update: async (...args) => invoke('core:assets:update', ...args),
+      delete: async (...args) => invoke('core:assets:delete', ...args),
       save: async (...args) => invoke('core:assets:save', ...args),
     },
     collections: {
-      list: async (...args) =>
-        invoke('core:collections:list', ...args),
-      create: async (...args) =>
-        invoke('core:collections:create', ...args),
-      read: async (...args) =>
-        invoke('core:collections:read', ...args),
-      update: async (...args) =>
-        invoke('core:collections:update', ...args),
-      delete: async (...args) =>
-        invoke('core:collections:delete', ...args),
+      list: async (...args) => invoke('core:collections:list', ...args),
+      create: async (...args) => invoke('core:collections:create', ...args),
+      read: async (...args) => invoke('core:collections:read', ...args),
+      update: async (...args) => invoke('core:collections:update', ...args),
+      delete: async (...args) => invoke('core:collections:delete', ...args),
     },
     components: {
-      list: async (...args) =>
-        invoke('core:components:list', ...args),
-      count: async (...args) =>
-        invoke('core:components:count', ...args),
-      create: async (...args) =>
-        invoke('core:components:create', ...args),
-      read: async (...args) =>
-        invoke('core:components:read', ...args),
-      update: async (...args) =>
-        invoke('core:components:update', ...args),
-      delete: async (...args) =>
-        invoke('core:components:delete', ...args),
+      list: async (...args) => invoke('core:components:list', ...args),
+      count: async (...args) => invoke('core:components:count', ...args),
+      create: async (...args) => invoke('core:components:create', ...args),
+      read: async (...args) => invoke('core:components:read', ...args),
+      update: async (...args) => invoke('core:components:update', ...args),
+      delete: async (...args) => invoke('core:components:delete', ...args),
     },
     destinations: {
-      list: async (...args) =>
-        invoke('core:destinations:list', ...args),
+      list: async (...args) => invoke('core:destinations:list', ...args),
     },
     entries: {
-      count: async (...args) =>
-        invoke('core:entries:count', ...args),
+      count: async (...args) => invoke('core:entries:count', ...args),
       list: async (...args) => invoke('core:entries:list', ...args),
-      create: async (...args) =>
-        invoke('core:entries:create', ...args),
+      create: async (...args) => invoke('core:entries:create', ...args),
       read: async (...args) => invoke('core:entries:read', ...args),
-      history: async (...args) =>
-        invoke('core:entries:history', ...args),
-      update: async (...args) =>
-        invoke('core:entries:update', ...args),
-      delete: async (...args) =>
-        invoke('core:entries:delete', ...args),
+      history: async (...args) => invoke('core:entries:history', ...args),
+      update: async (...args) => invoke('core:entries:update', ...args),
+      delete: async (...args) => invoke('core:entries:delete', ...args),
     },
   },
 };

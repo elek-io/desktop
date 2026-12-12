@@ -117,7 +117,7 @@ export function AssetControl<TFieldValues extends FieldValues>({
    */
   function remove(assetId: string): void {
     const staying = chosenRefs.filter((reference) => reference.id !== assetId);
-    field.onChange(staying as typeof field.value);
+    field.onChange(staying);
     focus.afterRemoval(
       chosenRefs.findIndex((reference) => reference.id === assetId)
     );
@@ -143,11 +143,11 @@ export function AssetControl<TFieldValues extends FieldValues>({
         next.filter(
           (reference, index) =>
             next.findIndex((other) => other.id === reference.id) === index
-        ) as typeof field.value
+        )
       );
       return;
     }
-    field.onChange(references as typeof field.value);
+    field.onChange(references);
   }
 
   const replacedAsset =

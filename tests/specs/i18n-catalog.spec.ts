@@ -31,7 +31,10 @@ const linguiCli = fileURLToPath(
 );
 
 /** The two rules that keep a string a person reads out of the code. */
-const guards = ['lingui/no-unlocalized-strings', 'no-restricted-syntax'];
+const guards = new Set([
+  'lingui/no-unlocalized-strings',
+  'no-restricted-syntax',
+]);
 
 /**
  * What the catalog layer answers for, checked without the app.
@@ -153,7 +156,7 @@ test.describe('The message catalog', () => {
       const eslint = new ESLint({ cwd: root });
       const [result] = await eslint.lintFiles([probe]);
       const flagged = (result?.messages ?? []).filter((message) =>
-        guards.includes(message.ruleId ?? '')
+        guards.has(message.ruleId ?? '')
       );
 
       // One per surface the criterion names, by the line it sits on: `title`

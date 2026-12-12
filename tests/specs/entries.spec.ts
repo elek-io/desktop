@@ -4397,9 +4397,7 @@ test.describe('Deleting an Entry', () => {
         name: /^Articles\s*2 Entries$/,
       })
     ).toBeVisible();
-    await expect(
-      mainWindow.getByText(`${String(created[middle])}`)
-    ).toHaveCount(0);
+    await expect(mainWindow.getByText(String(created[middle]))).toHaveCount(0);
 
     // The list keeps the focus: the row that took the deleted one's place has
     // it. Asserted on that row rather than on whatever has the focus, since

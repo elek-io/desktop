@@ -196,7 +196,7 @@ export function EntryControl<TFieldValues extends FieldValues>({
    */
   function remove(entryId: string): void {
     const staying = chosenRefs.filter((reference) => reference.id !== entryId);
-    field.onChange(staying as typeof field.value);
+    field.onChange(staying);
     focus.afterRemoval(
       chosenRefs.findIndex((reference) => reference.id === entryId)
     );

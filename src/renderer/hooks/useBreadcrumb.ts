@@ -20,9 +20,9 @@ export function useBreadcrumb(
    * route's crumb. Only its id is read.
    */
   route?: { id: string },
-  label?: string | undefined,
+  label?: string,
   /** Where the crumb leads, where that is not the route it stands for. */
-  to?: string | undefined
+  to?: string
 ): BreadcrumbContextValue {
   const context = useContext(BreadcrumbContext);
   const matches = useMatches();
