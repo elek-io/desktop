@@ -1424,9 +1424,27 @@ test.describe('Sync', () => {
 
     // Each row opens its own pane, in one step from the dialog, which is where
     // an Asset carries its Slug.
-    await rows.first().getByRole('link').click();
+    const hrefs = await rows
+      .getByRole('link')
+      .evaluateAll((links) =>
+        links.map((link) => link.getAttribute('href') ?? '')
+      );
+    expect(new Set(hrefs).size).toBe(2);
+    expect(hrefs.map((href) => href.slice(href.indexOf('#'))).sort()).toEqual(
+      [
+        `#/projects/${project.id}/assets/${asset.id}`,
+        `#/projects/${project.id}/assets/${twin}`,
+      ].sort()
+    );
+    // The one this computer added is the one followed, because the other's
+    // binary never arrived with the refused sync, so its pane would draw a
+    // preview of a file that is not there.
+    await rows
+      .getByRole('link')
+      .and(mainWindow.locator(`[href$="${asset.id}"]`))
+      .click();
     await expect(mainWindow).toHaveURL(
-      new RegExp(`#/projects/${project.id}/assets/(${asset.id}|${twin})`)
+      (url) => url.hash === `#/projects/${project.id}/assets/${asset.id}`
     );
 
     // Nothing was pushed: the repository's draft is where the other computer's
