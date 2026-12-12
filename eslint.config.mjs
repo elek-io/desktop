@@ -1,7 +1,7 @@
 // oxlint lints this repository, with Core's rule set and what Desktop adds on
-// top, see contributing/linting.md. eslint runs after it for the three rules
-// oxlint has no answer for: `no-restricted-syntax`, which carries every
-// selector below, lingui's catalog guard, and `react/jsx-no-leaked-render`.
+// top, see contributing/linting.md. eslint runs after it for the rules oxlint
+// has no answer for: `no-restricted-syntax`, which carries every selector
+// below, lingui's own set, and `react/jsx-no-leaked-render`.
 import tseslint from '@electron-toolkit/eslint-config-ts';
 import pluginLingui from 'eslint-plugin-lingui';
 import eslintPluginReact from 'eslint-plugin-react';

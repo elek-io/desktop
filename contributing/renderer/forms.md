@@ -1523,7 +1523,7 @@ fire on an intentional violation.
   switch makes, which no route takes yet.
 
 Every guardrail above is a `no-restricted-syntax` selector in
-[`eslint.config.mjs`](../../eslint.config.mjs), which is one of the three rules
+[`eslint.config.mjs`](../../eslint.config.mjs), which is one of the rules
 eslint still runs after oxlint, see [`linting.md`](../linting.md). Every other
 lint rule lives in [`.oxlintrc.json`](../../.oxlintrc.json). A rule's options
 replace rather than merge with an earlier config block's, so the

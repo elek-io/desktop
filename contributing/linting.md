@@ -7,7 +7,7 @@ What `pnpm lint` reads, which rules Desktop adds on top of Core's rule set, whic
 `pnpm lint` runs `oxlint && eslint`.
 
 - **oxlint** carries the whole rule set. It reads every file of both processes and the tests.
-- **eslint** runs after it, and only for the three rules oxlint has no answer for. It fails nothing oxlint already failed, so a run that stops at oxlint has shown every error of that kind first.
+- **eslint** runs after it, and only for the rules oxlint has no answer for: `no-restricted-syntax`, lingui's own set and `react/jsx-no-leaked-render`. Its rules and oxlint's do not overlap, so a run that stops at oxlint has shown every error oxlint owns.
 
 ## The rule set is Core's
 
@@ -28,7 +28,7 @@ Type-aware rules are on through `options.typeAware`, which runs them through `ox
 | `src/renderer/routeTree.gen.ts` | Written by TanStack Router's plugin, which puts a blanket disable at its top |
 | `*.config.ts`                   | Carried over from Core's own configuration, which ignores the same           |
 
-`eslint.config.mjs` ignores the same set, so neither linter reads a generated file.
+`eslint.config.mjs` ignores the same paths apart from `node_modules/` and `*.config.ts`, which it never reads: no block of it names a file outside `src/` and `tests/`.
 
 ## What this repository adds
 
@@ -68,7 +68,7 @@ The `react` and `jsx-a11y` plugins are turned on for `src/renderer/**` alone, in
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `no-console` | The same as the renderer's, with the two exceptions [`error-handling.md`](./error-handling.md) names, each carrying its own one-line disable |
 
-`no-eval` and `typescript/no-implied-eval` need no entry: Core's set has both, for every file.
+`no-eval` needs no entry: Core's `correctness` category carries it, and `typescript/no-implied-eval` is written out in Core's own rules, so both hold for every file of both processes.
 
 ### The router's thrown redirect
 
@@ -96,13 +96,13 @@ Every other rule of that set stays on, because the app passes all of them today,
 
 ### One accessibility rule
 
-`jsx-a11y/prefer-tag-over-role` is off. It asks for `<fieldset>` over `role="group"`, `<output>` over `role="status"`, `<a>` over `role="link"` and `<section>` over `role="region"`. Neither the `recommended` nor the `strict` preset of eslint-plugin-jsx-a11y carries it, and every role it reports here is on a shadcn part that draws its own box. Every other rule of the plugin's `recommended` set is on.
+`jsx-a11y/prefer-tag-over-role` is off. It asks for `<fieldset>` over `role="group"`, `<output>` over `role="status"`, `<a>` over `role="link"` and `<section>` over `role="region"`. Neither the `recommended` nor the `strict` preset of eslint-plugin-jsx-a11y carries it, and every role it reports here is on a shadcn part that draws its own box. Every other accessibility rule oxlint has is on through the `correctness` category, apart from `jsx-a11y/anchor-ambiguous-text`, which that category does not carry and which the plugin's own presets leave off too.
 
 A single line that needs an exception carries an `oxlint-disable-next-line` with its own reason instead of widening one of these.
 
 ## What eslint still runs
 
-oxlint has no rule of these three names, so eslint keeps them and nothing else:
+oxlint has none of these, so eslint keeps them and nothing else:
 
 | Rule                                                                     | Why oxlint cannot run it                                                                                                                                                                                                                                            |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -110,7 +110,7 @@ oxlint has no rule of these three names, so eslint keeps them and nothing else:
 | `lingui/no-unlocalized-strings` and the rest of lingui's recommended set | oxlint has no lingui plugin. Its own JavaScript plugins are marked alpha and hand a plugin no type information, which this rule reads each prop's type from                                                                                                         |
 | `react/jsx-no-leaked-render`                                             | oxlint has no rule of that name                                                                                                                                                                                                                                     |
 
-eslint's configuration brings no rule set with it. It names typescript-eslint's parser and `projectService`, which is the type information the catalog guard reads, and then the three rules above.
+eslint's configuration brings no rule set with it. It names typescript-eslint's parser and `projectService`, which is the type information the catalog guard reads, and then the rules in the table above.
 
 Two things follow:
 

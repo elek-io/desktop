@@ -67,7 +67,7 @@ test.describe('The lint rules', () => {
     }
   });
 
-  test('eslint runs only the three rules oxlint cannot run', async () => {
+  test('eslint runs only the rules oxlint cannot run', async () => {
     const eslint = new ESLint({ cwd: root });
     // eslint types its own answer as `any`, so the rules are read off it the
     // way a value from a file is.
