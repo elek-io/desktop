@@ -203,10 +203,15 @@ export function assetGrid(page: Page): Locator {
  *
  * The read is one read of the DOM, and a card stands in the grid before its
  * name is drawn, so on a loaded machine a read taken right after the grid
- * arrived answers an empty name. Polled until every card has one, which is
- * when the order it shows is the order it will keep.
+ * arrived answers an empty name. Polled on `cards`, how many the Project was
+ * given, until each of them shows its name: a grid that is still waiting for
+ * the Assets draws no card at all, which a poll for a name nothing is missing
+ * would answer as read.
  */
-export async function assetGridOrder(page: Page): Promise<string[]> {
+export async function assetGridOrder(
+  page: Page,
+  cards: number
+): Promise<string[]> {
   const read = async (): Promise<string[]> =>
     assetGrid(page).evaluateAll((cards) =>
       cards.map(
@@ -218,8 +223,10 @@ export async function assetGridOrder(page: Page): Promise<string[]> {
     );
 
   await expect
-    .poll(read, { message: 'Every card of the Assets grid shows its name' })
-    .not.toContain('');
+    .poll(async () => (await read()).filter((name) => name !== '').length, {
+      message: `All ${String(cards)} cards of the Assets grid show their name`,
+    })
+    .toBe(cards);
 
   return read();
 }

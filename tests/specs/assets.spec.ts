@@ -879,7 +879,7 @@ test.describe('Assets', () => {
     await navigateToAssets(mainWindow, project.id);
     // Core answers the Assets in no particular order, so where a card stands
     // is read rather than assumed.
-    const [, middle = '', after = ''] = await assetGridOrder(mainWindow);
+    const [, middle = '', after = ''] = await assetGridOrder(mainWindow, 3);
     await openAsset(mainWindow, middle);
     await deleteOpenAsset(mainWindow, middle);
 
@@ -893,7 +893,7 @@ test.describe('Assets', () => {
     await expect(assetCard(mainWindow, after)).toBeFocused();
 
     // Deleting the last one leaves no grid, so Add Asset takes the focus.
-    for (const fileName of await assetGridOrder(mainWindow)) {
+    for (const fileName of await assetGridOrder(mainWindow, 2)) {
       await openAsset(mainWindow, fileName);
       await deleteOpenAsset(mainWindow, fileName);
     }
@@ -1335,7 +1335,7 @@ test.describe('Assets', () => {
       await expect(
         window.getByRole('heading', { name: 'Assets 2' })
       ).toBeVisible();
-      expect(await assetGridOrder(window)).toEqual(['showroom.png']);
+      expect(await assetGridOrder(window, 1)).toEqual(['showroom.png']);
       await expect(
         window.getByText(
           "1 Asset of this Project can't be read, so it is not shown here. Ask whoever set up this Project."
