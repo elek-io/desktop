@@ -87,7 +87,7 @@ A **Component** is a reusable group of field definitions a Collection's `dynamic
 - Those reads of Entries are reads the hook answers itself, which is the one exception on this screen: a row says it cannot tell how many Entries use the Component, and the list stays a list, since the Components were read and it is the only way to one. See [Error Handling](../error-handling.md#the-other-read-a-screen-catches-how-many-entries-use-a-component).
 - A change of a Component in the History is its settings, read rather than edited, drawn by [`components/history/settings-change.tsx`](../../src/renderer/components/history/settings-change.tsx) as a Collection's is, see [A changed Collection and a changed Component](./forms.md#a-changed-collection-and-a-changed-component).
 
-Two restrictions are Core's and reach the authoring UI through the editor's `owner` prop: a Component holds no `slug` field and none of its fields can be unique, because uniqueness is enforced over a Collection's top level fields only. Both are read off `fieldTypesForbiddenInComponents` and the `owner` the base form receives, so neither is offered and then refused on save. A Component's own slug does have to be unique in the Project, which Core enforces where it saves, so the Slug field says so among its rules and a taken one lands below that field.
+Two restrictions are Core's and reach the authoring UI through the editor's `owner` prop: a Component holds no `slug` field and none of its fields can be unique, because uniqueness is enforced over a Collection's top level fields only. Both are read off the `owner` the base form receives: `fieldTypeGroups(owner)` leaves a type a Component cannot hold out of what either picker offers, so it is never offered and then refused on save. A Component's own slug does have to be unique in the Project, which Core enforces where it saves, so the Slug field says so among its rules and a taken one lands below that field.
 
 ## Creating and editing field definitions
 
@@ -229,7 +229,7 @@ const cell = fieldModule(fieldDefinition).listCell({
 });
 ```
 
-**Nothing outside a type's folder branches on `fieldType` or `valueType`**, and a lint rule says so in every shape the read takes. Where something needs a set of types, the set is derived from the registry (`authorableFieldTypes`, `fieldTypesForbiddenInComponents`) rather than written out again. A branch written by hand is a backstop away from slipping through, so the rule is a guardrail and not a proof, see [forms.md](./forms.md#guardrails).
+**Nothing outside a type's folder branches on `fieldType` or `valueType`**, and a lint rule says so in every shape the read takes. Where something needs a set of types, the set is derived from the registry (`authorableFieldTypes`, `fieldTypeGroups`) rather than written out again. A branch written by hand is a backstop away from slipping through, so the rule is a guardrail and not a proof, see [forms.md](./forms.md#guardrails).
 
 Two derived helpers sit beside the registry, because each walks a Collection's definitions and asks their folders:
 

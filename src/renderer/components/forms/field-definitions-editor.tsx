@@ -391,18 +391,7 @@ function FieldTypesPane({
   onClose: () => void;
 }): ReactElement {
   const { t } = useLingui();
-  const groups = fieldTypeGroups()
-    .map((group) => ({
-      ...group,
-      // Core refuses a field type an object cannot hold, so it is never
-      // offered there rather than offered and then refused.
-      fieldTypes: group.fieldTypes.filter(
-        (fieldType) =>
-          owner === 'collection' ||
-          fieldModule({ fieldType }).forbiddenInComponent !== true
-      ),
-    }))
-    .filter((group) => group.fieldTypes.length > 0);
+  const groups = fieldTypeGroups(owner);
   const offered = groups.reduce(
     (count, group) => count + group.fieldTypes.length,
     0

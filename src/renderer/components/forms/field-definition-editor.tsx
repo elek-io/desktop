@@ -95,18 +95,7 @@ function FieldTypeSelect({
   controlProps: FieldControlProps;
   disabled: boolean;
 }): ReactElement {
-  // Only the types the object can hold, since Core refuses the rest and an
-  // offer it then refuses is no offer.
-  const groups = fieldTypeGroups()
-    .map((group) => ({
-      ...group,
-      fieldTypes: group.fieldTypes.filter(
-        (candidate) =>
-          owner === 'collection' ||
-          fieldModule({ fieldType: candidate }).forbiddenInComponent !== true
-      ),
-    }))
-    .filter((group) => group.fieldTypes.length > 0);
+  const groups = fieldTypeGroups(owner);
   const items = Object.fromEntries(
     groups.flatMap((group) =>
       group.fieldTypes.map((candidate) => [candidate, candidate])

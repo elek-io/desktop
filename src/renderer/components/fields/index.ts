@@ -22,7 +22,11 @@ import { urlField } from '@renderer/components/fields/url';
 
 import { fieldTypeSchema, type FieldType } from '@elek-io/core';
 
-import type { FieldTypeGroup, FieldTypeModule } from './module';
+import type {
+  FieldDefinitionsOwner,
+  FieldTypeGroup,
+  FieldTypeModule,
+} from './module';
 
 // The registry: one module per Core field type, assembled from the folders.
 // Everything outside a type's folder reads that type's module through
@@ -156,26 +160,27 @@ function fieldTypesOf(group: FieldTypeGroup): FieldType[] {
 }
 
 /**
- * Every field type in ci's groups, in ci's order, which is what the pane that
- * adds a field offers and what the Type picker of a field's settings holds.
+ * Every field type the object can hold, in ci's groups and ci's order, which is
+ * what the pane that adds a field offers and what the Type picker of a field's
+ * settings holds.
+ *
+ * A Component holds fewer types than a Collection, because Core refuses the
+ * rest on save, so neither picker offers one it would then be refused for. A
+ * group left with no type is left out.
  */
-export function fieldTypeGroups(): FieldTypesOfGroup[] {
+export function fieldTypeGroups(
+  owner: FieldDefinitionsOwner
+): FieldTypesOfGroup[] {
   return GROUP_ORDER.map((group) => ({
     group,
     label: i18n._(GROUP_WORDS[group]),
-    fieldTypes: fieldTypesOf(group),
-  }));
+    fieldTypes: fieldTypesOf(group).filter(
+      (fieldType) =>
+        owner === 'collection' ||
+        FIELD_TYPES[fieldType].forbiddenInComponent !== true
+    ),
+  })).filter((group) => group.fieldTypes.length > 0);
 }
-
-/**
- * The field types a Component cannot hold, which Core refuses on save. The Add
- * Field picker reads this, so the choice is never offered and then refused.
- */
-export const fieldTypesForbiddenInComponents: ReadonlySet<FieldType> = new Set(
-  fieldTypeSchema.options.filter(
-    (fieldType) => FIELD_TYPES[fieldType].forbiddenInComponent === true
-  )
-);
 
 export type { FieldTypeModule } from './module';
 export { defaultEntryValue, defaultEntryValues } from './value-defaults';
