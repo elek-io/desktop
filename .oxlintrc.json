@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "jsdoc", "react", "jsx-a11y"],
+  "plugins": ["typescript", "unicorn", "jsdoc"],
   "categories": {
     "correctness": "error",
     "perf": "error"
@@ -126,30 +126,6 @@
     "typescript/strict-boolean-expressions": "error",
     "typescript/switch-exhaustiveness-check": "error",
 
-    "react/jsx-boolean-value": ["error", "never"],
-    "react/jsx-curly-brace-presence": [
-      "error",
-      { "props": "never", "children": "never" }
-    ],
-    "react/jsx-key": ["error", { "checkFragmentShorthand": true }],
-    "react/only-export-components": [
-      "error",
-      {
-        "allowConstantExport": true,
-        "customHOCs": ["createFileRoute", "createRootRoute"]
-      }
-    ],
-    "react/rules-of-hooks": "error",
-    "react/self-closing-comp": "error",
-
-    "react/preserve-manual-memoization": "off",
-    "react/purity": "off",
-    "react/refs": "off",
-    "react/set-state-in-effect": "off",
-    "react/static-components": "off",
-
-    "jsx-a11y/prefer-tag-over-role": "off",
-
     "no-await-in-loop": "off",
 
     "jsdoc/require-param": "off",
@@ -190,8 +166,30 @@
     },
     {
       "files": ["src/renderer/**"],
+      "plugins": ["react", "jsx-a11y"],
       "rules": {
         "no-console": "error",
+        "react/jsx-boolean-value": ["error", "never"],
+        "react/jsx-curly-brace-presence": [
+          "error",
+          { "props": "never", "children": "never" }
+        ],
+        "react/jsx-key": ["error", { "checkFragmentShorthand": true }],
+        "react/only-export-components": [
+          "error",
+          {
+            "allowConstantExport": true,
+            "customHOCs": ["createFileRoute", "createRootRoute"]
+          }
+        ],
+        "react/rules-of-hooks": "error",
+        "react/self-closing-comp": "error",
+        "react/preserve-manual-memoization": "off",
+        "react/purity": "off",
+        "react/refs": "off",
+        "react/set-state-in-effect": "off",
+        "react/static-components": "off",
+        "jsx-a11y/prefer-tag-over-role": "off",
         "typescript/no-misused-promises": [
           "error",
           { "checksVoidReturn": { "attributes": false } }
