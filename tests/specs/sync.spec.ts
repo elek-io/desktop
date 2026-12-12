@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { uuid, type CoreErrorReason } from '@elek-io/core';
 
 import { test, testDataDirs } from '../fixtures/electronApp.js';
+import { createAssetViaIpc, makeTempFile, pngBytes } from '../helpers/asset.js';
 import {
   createCollectionViaIpc,
   dynamicFieldDefinition,
@@ -1240,7 +1241,7 @@ test.describe('Sync', () => {
     // The sentence is the one for a slug two of them share, and nothing about
     // a deleted Entry or Asset.
     await expect(syncDialogSentence(mainWindow)).toHaveText(
-      'The Collections or Components below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.'
+      'The Collections, Components or Assets below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.'
     );
 
     // Both are named by the name the Project knows them under, each with the
@@ -1324,7 +1325,7 @@ test.describe('Sync', () => {
     await synchronize.click();
 
     await expect(syncDialogSentence(mainWindow)).toHaveText(
-      'The Collections or Components below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.'
+      'The Collections, Components or Assets below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.'
     );
 
     // Each by its own name, with the slug they share beside it, and neither
@@ -1343,6 +1344,94 @@ test.describe('Sync', () => {
     await expect(mainWindow).toHaveURL(
       new RegExp(`#/projects/${project.id}/components/${twin}`)
     );
+  });
+
+  test('names both Assets that ended up under one slug, with the slug they share, and opens each in one step', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const asset = await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'showroom.png', pngBytes),
+      name: 'showroom',
+      slug: 'showroom',
+    });
+    const projectPath = projectPathOf(testInfo, project.id);
+    const remote = setupRemote(testInfo, { mirror: projectPath });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    // The same file added on another computer, under an id of its own and the
+    // slug this one holds, which is what two editors adding one photo leave.
+    // Its name is the same as well, since both are suggested from the file, so
+    // the moment each was added is what tells the two rows apart.
+    const twin = uuid();
+    commitFileOnRemote(
+      testInfo,
+      remote.path,
+      {
+        relPath: `assets/${twin}.json`,
+        content: JSON.stringify({
+          ...projectFile(projectPath, `assets/${asset.id}.json`),
+          id: twin,
+          created: createdSecondsAfter(
+            projectPath,
+            `assets/${asset.id}.json`,
+            2
+          ),
+        }),
+      },
+      { method: 'create', reference: { objectType: 'asset', id: twin } }
+    );
+
+    // A local commit, so the Project is ahead of its repository and behind it.
+    await createCollectionViaIpc(mainWindow, { projectId: project.id });
+
+    const beforeSha = remoteDraftSha(remote.path);
+
+    await navigateToProjectDashboard(mainWindow, project.id);
+    const synchronize = mainWindow.getByRole('button', { name: 'Sync' });
+    await expect(synchronize).toBeEnabled();
+
+    await synchronize.click();
+
+    // The sentence is the one for a slug two of them share, and it names
+    // Assets among what can end up under one.
+    await expect(syncDialogSentence(mainWindow)).toHaveText(
+      'The Collections, Components or Assets below ended up under one slug, because each was added here and on another computer. Open each and give all but one another slug, then sync again.'
+    );
+
+    // Both are named by the file name the Project knows them under, each with
+    // the slug they share beside it, and neither by the ids Core sent.
+    const dialog = syncDialog(mainWindow);
+    const rows = dialog.getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.getByRole('link', { name: 'showroom.png' })).toHaveCount(
+      2
+    );
+    await expect(rows.filter({ hasText: 'showroom' })).toHaveCount(2);
+    await expect(dialog.getByText(twin)).toBeHidden();
+    await expect(dialog.getByText(asset.id)).toBeHidden();
+    await expect(dialog.getByText(NOTHING_SYNCED)).toHaveCount(1);
+
+    // They carry one name, so what tells them apart is the moment each was
+    // added, which no two rows read the same.
+    const texts = await rows.allInnerTexts();
+    expect(texts[0]).not.toBe(texts[1]);
+
+    // Each row opens its own pane, in one step from the dialog, which is where
+    // an Asset carries its Slug.
+    await rows.first().getByRole('link').click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/${project.id}/assets/(${asset.id}|${twin})`)
+    );
+
+    // Nothing was pushed: the repository's draft is where the other computer's
+    // own commit left it.
+    expect(remoteDraftSha(remote.path)).toBe(beforeSha);
   });
 
   test('names each Component of a ring and opens its settings', async ({
@@ -2039,6 +2128,12 @@ test.describe('Sync', () => {
       name: { en: 'Hero' },
       slug: 'hero',
     });
+    const asset = await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'showroom.png', pngBytes),
+      name: 'showroom',
+      slug: 'showroom',
+    });
     const website = {
       id: uuid(),
       objectType: 'destination',
@@ -2095,6 +2190,11 @@ test.describe('Sync', () => {
         cause: [[component.id, uuid()]],
         named: 'Hero',
         cannot: "A Component that can't be read",
+      },
+      {
+        cause: [{ objectType: 'asset', ids: [asset.id, uuid()] }],
+        named: 'showroom.png',
+        cannot: "An Asset that can't be read",
       },
       {
         cause: [{ objectType: 'destination', ids: [website.id, uuid()] }],
