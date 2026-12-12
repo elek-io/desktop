@@ -94,7 +94,16 @@ test.describe('Branding', () => {
         continue;
       }
       const file = path.join(entry.parentPath, entry.name);
-      if ((await readFile(file, 'utf8')).includes('@radix-ui/')) {
+      // A file that is gone by the time it is read is one a spec beside this
+      // one wrote and took away again, which the type-check probes do, so it
+      // is skipped rather than failing a walk of the app's own sources.
+      const source = await readFile(file, 'utf8').catch((error: unknown) => {
+        if ((error as { code?: string }).code === 'ENOENT') {
+          return '';
+        }
+        throw error;
+      });
+      if (source.includes('@radix-ui/')) {
         importingRadix.push(file);
       }
     }

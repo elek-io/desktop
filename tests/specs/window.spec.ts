@@ -210,9 +210,18 @@ test.describe('The window', () => {
         if (entry.name.endsWith('.tsx') === false) {
           continue;
         }
-        const written = (await readFile(inside, 'utf8')).split(
-          /<(?:Alert)?DialogContent/u
-        ).length;
+        // A file that is gone by the time it is read is one a spec beside this
+        // one wrote and took away again, which the type-check probes do, so it
+        // is skipped rather than failing a walk of the app's own sources.
+        const source = await readFile(inside, 'utf8').catch(
+          (error: unknown) => {
+            if ((error as { code?: string }).code === 'ENOENT') {
+              return '';
+            }
+            throw error;
+          }
+        );
+        const written = source.split(/<(?:Alert)?DialogContent/u).length;
         for (let which = 1; which < written; which++) {
           drawn.push(
             `${path
