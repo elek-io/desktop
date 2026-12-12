@@ -678,7 +678,8 @@ there, and stops for good once somebody writes their own.
   [`forms/field-definition-editor.tsx`](../../src/renderer/components/forms/field-definition-editor.tsx),
   which is how a new field gets a key without being asked for one.
 - A picked file's slug follows its Name in the rows that add Assets, below.
-- A stored object's slug follows nothing. Its own `slugSoFar` is `null`, so
+- A stored object's slug follows nothing: a field definition that came with
+  one passes `null`, and an Asset's own pane calls the hook not at all. So
   renaming an Asset leaves the address of its file where it is until the editor
   moves it.
 
@@ -696,8 +697,7 @@ ask for the same three things in the same words.
   schema, once per row. So each row's rules and each refusal of one come off the
   schema of the call that row becomes, and the row is the props of that call.
 - **The rows are filled from the picked files through `values`**, as every form
-  is filled, and this is the one that passes
-  `resetOptions: { keepDirtyValues: false }`. A second pick is another set of
+  is filled, and this is the one form that turns `keepDirtyValues` off. A second pick is another set of
   files, so a name typed for the third of three would land on a file nobody
   typed it for, and a shorter pick would leave a row behind with no file at
   all. Nothing but a pick fills these rows, so there is no refetch to lose

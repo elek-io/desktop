@@ -176,13 +176,35 @@ test.describe('Assets', () => {
     const name = pane.getByLabel('Name', { exact: true });
     const slug = pane.getByLabel('Slug', { exact: true });
 
-    // The slug stands below the name, with the file's extension muted at its
-    // end, and says what it is for.
+    // The slug stands below the name, marked unique as every slug is, with the
+    // file's extension muted at its end, and says what it is for.
     await expect(slug).toHaveValue('showroom');
+    await expect(
+      pane.getByText('Required, up to 128 characters, unique')
+    ).toBeVisible();
     await expect(pane.getByText('.png', { exact: true })).toBeVisible();
     await expect(
       pane.getByText("The file's address on your site follows it.")
     ).toBeVisible();
+    const stacked = await mainWindow.evaluate(() => {
+      const field = (label: string): { top: number; bottom: number } => {
+        const found = Array.from(
+          document.querySelectorAll(
+            '[data-slot="asset-pane"] label[data-slot="field-label"]'
+          )
+        ).find((candidate) => (candidate.textContent ?? '').trim() === label);
+        if (found === undefined) {
+          throw new Error(`No field is labelled "${label}"`);
+        }
+        const box = found.getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom };
+      };
+
+      return { name: field('Name'), slug: field('Slug') };
+    });
+    // The pane is 296 px wide, which leaves no room for two fields of 160 px,
+    // so they stack rather than share a line.
+    expect(stacked.slug.top).toBeGreaterThan(stacked.name.bottom);
 
     // A name as somebody types it, with a capital and a space in it, which
     // Core keeps as it was typed. The slug of a stored Asset does not follow
@@ -563,6 +585,39 @@ test.describe('Assets', () => {
     await expect(list.getByLabel('Slug', { exact: true })).toHaveValue(
       'price-list'
     );
+    // The dialog has the room ci asks for, so Name and Slug share a line there
+    // and each keeps at least the 160 px that rule names.
+    const line = await mainWindow.evaluate(() => {
+      const fieldOf = (
+        label: string
+      ): { top: number; width: number; rules: string } => {
+        const found = Array.from(
+          document.querySelectorAll(
+            '[role="dialog"] label[data-slot="field-label"]'
+          )
+        ).find((candidate) => (candidate.textContent ?? '').trim() === label);
+        const field = found?.closest('[data-slot="field"]') ?? null;
+        if (field === null) {
+          throw new Error(`No field is labelled "${label}"`);
+        }
+        const box = field.getBoundingClientRect();
+        return {
+          top: box.top,
+          width: box.width,
+          rules: (
+            field.querySelector('[data-slot="field-rules"]')?.textContent ?? ''
+          ).trim(),
+        };
+      };
+
+      return { name: fieldOf('Name'), slug: fieldOf('Slug') };
+    });
+    expect(Math.round(line.slug.top)).toBe(Math.round(line.name.top));
+    expect(line.name.width).toBeGreaterThanOrEqual(160);
+    expect(line.slug.width).toBeGreaterThanOrEqual(160);
+    // And the slug says what Core asks of it, which no form writes out itself.
+    expect(line.slug.rules).toBe('Required, up to 128 characters, unique');
+
     await logo.getByLabel('Description', { exact: true }).fill('The logo');
     await list.getByLabel('Description', { exact: true }).fill('The prices');
     await addDialog.getByRole('button', { name: 'Add 2 Assets' }).click();
