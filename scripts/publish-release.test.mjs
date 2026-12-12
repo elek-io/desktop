@@ -29,8 +29,11 @@ function bodyOf(file, version = '0.6.0') {
   return `version: ${version}\nfiles:\n  - url: ${version}/${named}\n    sha512: aaa\npath: ${version}/${named}\n`;
 }
 
-/** A server holding the version, unless a file is told to answer otherwise. */
-function server({ answers = {}, feedVersion = '0.6.0' } = {}) {
+/**
+ * A server holding the version, unless a file is told to answer otherwise. An
+ * answer that is an Error is a read that throws rather than answers.
+ */
+function server({ answers = {}, feedVersion = '0.6.0', feeds = {} } = {}) {
   const asked = [];
   return {
     asked,
@@ -38,7 +41,16 @@ function server({ answers = {}, feedVersion = '0.6.0' } = {}) {
       asked.push(url);
       const file = url.slice(url.lastIndexOf('/') + 1);
       const answer = answers[file];
+      if (answer instanceof Error) return Promise.reject(answer);
       if (answer) return Promise.resolve(answer);
+      if (feeds[file] != null) {
+        writeFileSync(path, feeds[file]);
+        return Promise.resolve({
+          status: 200,
+          bytes: Buffer.byteLength(feeds[file]),
+          expected: Buffer.byteLength(feeds[file]),
+        });
+      }
       const body = bodyOf(file, feedVersion);
       writeFileSync(path, body);
       return Promise.resolve({
@@ -131,6 +143,42 @@ test('a version whose files are not all on the server changes nothing, and every
   assert.deepEqual(bucket.written, []);
 });
 
+test('a file the server cannot be read from is named beside every missing one', async () => {
+  const bucket = recordingBucket();
+  const held = server({
+    answers: {
+      'elek-io-desktop.pacman': { status: 404, bytes: 0, expected: null },
+      // What fetch answers when the name does not resolve, when TLS fails and
+      // when the server redirects.
+      'elek-io-desktop.deb': new Error('fetch failed'),
+    },
+  });
+
+  await assert.rejects(
+    publishRelease({
+      version: '0.6.0',
+      baseUrl,
+      directory,
+      bucket,
+      fetchTo: held.fetchTo,
+    }),
+    (error) => {
+      assert.match(
+        error.message,
+        /elek-io-desktop\.deb could not be read: fetch failed/
+      );
+      assert.match(error.message, /elek-io-desktop\.pacman answered 404/);
+      return true;
+    }
+  );
+  assert.deepEqual(
+    held.asked,
+    releaseFiles.map((file) => `${baseUrl}/0.6.0/${file}`),
+    'every other file of the release is read anyway'
+  );
+  assert.deepEqual(bucket.written, []);
+});
+
 test('a file the server cut short changes nothing', async () => {
   const bucket = recordingBucket();
   const held = server({
@@ -162,7 +210,33 @@ test('a feed written for another version changes nothing', async () => {
       bucket,
       fetchTo: server({ feedVersion: '0.5.0' }).fetchTo,
     }),
-    /was written for 0\.5\.0/
+    (error) => {
+      assert.match(error.message, /latest\.yml was written for 0\.5\.0/);
+      assert.match(error.message, /latest-linux\.yml was written for 0\.5\.0/);
+      return true;
+    }
+  );
+  assert.deepEqual(bucket.written, []);
+});
+
+test('a feed with no version line is named, and so is the other feed', async () => {
+  const bucket = recordingBucket();
+  await assert.rejects(
+    publishRelease({
+      version: '0.6.0',
+      baseUrl,
+      directory,
+      bucket,
+      fetchTo: server({
+        feedVersion: '0.5.0',
+        feeds: { 'latest.yml': 'files: []\n' },
+      }).fetchTo,
+    }),
+    (error) => {
+      assert.match(error.message, /latest\.yml holds no version line/);
+      assert.match(error.message, /latest-linux\.yml was written for 0\.5\.0/);
+      return true;
+    }
   );
   assert.deepEqual(bucket.written, []);
 });

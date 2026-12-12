@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { pathToFileURL } from 'node:url';
 
 import { bucketFromEnvironment } from './bucket.mjs';
 import {
@@ -35,9 +36,10 @@ import {
  * what a person downloads and what an app updates from, and only then writes
  * the stable addresses and the feed.
  *
- * It throws without writing anything while one file does not answer whole, and
- * names every one of them, so a publish of a version the upload did not finish
- * changes nothing an app or the website reads.
+ * It throws without writing anything while one file does not answer whole, a
+ * file it cannot read at all included, and names every one of them, so a
+ * publish of a version the upload did not finish changes nothing an app or the
+ * website reads.
  */
 export async function publishRelease({
   version,
@@ -51,7 +53,17 @@ export async function publishRelease({
   const refusals = [];
   for (const file of releaseFiles) {
     const url = `${baseUrl}/${version}/${file}`;
-    const answer = await fetchTo(url, join(directory, file));
+    let answer;
+    try {
+      answer = await fetchTo(url, join(directory, file));
+    } catch (error) {
+      // A read that throws rather than answers, which is a name that does not
+      // resolve, a TLS failure and a redirect. It is collected like every
+      // other refusal, so one file nobody can read still leaves every other
+      // missing file in the list.
+      refusals.push(`${url} could not be read: ${error.message}`);
+      continue;
+    }
     if (answer.status !== 200) {
       refusals.push(`${url} answered ${answer.status}`);
     } else if (answer.expected != null && answer.bytes !== answer.expected) {
@@ -65,14 +77,24 @@ export async function publishRelease({
   }
 
   // A feed of another build would make every installed app update to a version
-  // this release is not.
+  // this release is not. Both feeds are read before the refusal, so it names
+  // every one of them that is no feed of this release.
+  const stale = [];
   for (const file of feedFiles) {
-    const held = versionOfFeed(readFileSync(join(directory, file), 'utf8'));
-    if (held !== version) {
-      throw new Error(
-        `${file} of ${version} was written for ${held}, so it is no feed of this release`
+    try {
+      const held = versionOfFeed(
+        readFileSync(join(directory, file), 'utf8'),
+        file
       );
+      if (held !== version) stale.push(`${file} was written for ${held}`);
+    } catch (error) {
+      stale.push(error.message);
     }
+  }
+  if (stale.length > 0) {
+    throw new Error(
+      `the download server holds no feed of ${version}: ${stale.join('; ')}`
+    );
   }
 
   // The files the website links go first, so a chooser never reads a feed for
@@ -138,6 +160,12 @@ async function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run as a command rather than imported by a test. The path is turned into a
+// URL rather than pasted into one, because a checkout path holding a space
+// reaches import.meta.url escaped and the comparison would never hold.
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   await main();
 }

@@ -84,24 +84,30 @@ export function missingFiles(names) {
  * resolves each url against the feed's own base address, and the feed is served
  * one level above the version, so every name a feed holds gets its version in
  * front of it. A name the list does not know throws, rather than reaching an
- * app as an address nothing answers.
+ * app as an address nothing answers, and the refusal names every such name
+ * rather than the first one.
  */
 export function rewriteFeed(text, version) {
   assertVersion(version);
   const lines = text.split('\n');
+  const unknown = [];
   let rewritten = 0;
   const result = lines.map((line) => {
     const match = /^(\s*(?:-\s+)?(?:url|path):\s+)(.+?)(\s*)$/.exec(line);
     if (!match) return line;
     const name = match[2].replace(/^['"]|['"]$/g, '');
     if (!releaseFiles.includes(name)) {
-      throw new Error(
-        `the feed names ${name}, which is no file a release offers, so its address on the download server is unknown`
-      );
+      if (!unknown.includes(name)) unknown.push(name);
+      return line;
     }
     rewritten += 1;
     return `${match[1]}${version}/${name}${match[3]}`;
   });
+  if (unknown.length > 0) {
+    throw new Error(
+      `no file a release offers is named ${unknown.join(', ')}, so the address of each on the download server is unknown`
+    );
+  }
   if (rewritten === 0) {
     throw new Error(
       'the feed names no file in a url or a path, so no app would find an installer'
@@ -113,10 +119,12 @@ export function rewriteFeed(text, version) {
 /**
  * The version a feed was written for, from its own `version:` line. The
  * publish holds it against the release's version, so a feed of another build
- * cannot become the one every installed app reads.
+ * cannot become the one every installed app reads. The file's name goes into
+ * the refusal, because a release has two feeds and the operator has to know
+ * which one it is about.
  */
-export function versionOfFeed(text) {
+export function versionOfFeed(text, file) {
   const match = /^version:\s+(.+?)\s*$/m.exec(text);
-  if (!match) throw new Error('the feed holds no version line');
+  if (!match) throw new Error(`${file} holds no version line`);
   return match[1].replace(/^['"]|['"]$/g, '');
 }

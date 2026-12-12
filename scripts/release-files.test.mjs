@@ -128,6 +128,26 @@ test('a feed naming a file no release offers is refused', () => {
   );
 });
 
+test('a feed naming two files no release offers names both of them', () => {
+  assert.throws(
+    () =>
+      rewriteFeed(
+        'version: 0.6.0\nfiles:\n  - url: elek-io-desktop.AppImage\n  - url: elek-io-desktop.snap\npath: elek-io-desktop.AppImage\n',
+        '0.6.0'
+      ),
+    (error) => {
+      assert.match(error.message, /elek-io-desktop\.AppImage/);
+      assert.match(error.message, /elek-io-desktop\.snap/);
+      assert.equal(
+        error.message.match(/elek-io-desktop\.AppImage/g).length,
+        1,
+        'a name the feed holds twice is named once'
+      );
+      return true;
+    }
+  );
+});
+
 test('a feed naming no file at all is refused', () => {
   assert.throws(
     () => rewriteFeed('version: 0.6.0\nreleaseDate: now\n', '0.6.0'),
@@ -144,10 +164,16 @@ test('a feed is never pointed at a version that gets no folder', () => {
 });
 
 test('the version a feed was written for is read from the feed', () => {
-  assert.equal(versionOfFeed(windowsFeed), '0.6.0');
+  assert.equal(versionOfFeed(windowsFeed, 'latest.yml'), '0.6.0');
   assert.equal(
-    versionOfFeed("version: '0.6.0'\npath: elek-io-desktop.deb\n"),
+    versionOfFeed(
+      "version: '0.6.0'\npath: elek-io-desktop.deb\n",
+      'latest.yml'
+    ),
     '0.6.0'
   );
-  assert.throws(() => versionOfFeed('files:\n'), /no version line/);
+  assert.throws(
+    () => versionOfFeed('files:\n', 'latest-linux.yml'),
+    /latest-linux\.yml holds no version line/
+  );
 });
