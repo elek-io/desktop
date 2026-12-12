@@ -6,11 +6,15 @@ on:
       - main
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
-# contents:write is needed by every job: changesets pushes commits, prepare-release
-# and build-and-upload publish to GitHub Releases. pull-requests:write is only used by the
-# changesets job to open the release pull request, so it is scoped to that job.
+# Read-only by default, and every job that writes says so itself. prepare-release
+# creates the draft, and upload puts the checked files into it and onto the
+# download server. Neither installs a dependency, and upload checks out the
+# release scripts alone. changesets needs contents:write as well, to push the
+# release pull request's commit. The build jobs run every dependency's code and
+# keep the read-only token and no environment, so nothing a dependency does can
+# put a file into a release or reach the upload key.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   changesets:
@@ -28,6 +32,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+          # Checkout writes the job's token into .git/config by default, and this
+          # job's token may write releases. Keep it off disk, so the steps that
+          # run a dependency's code below have no credential to pick up. The
+          # changesets action pushes the release pull request through the GitHub
+          # API with the token it is handed, not through the git remote.
+          persist-credentials: false
       - name: Install pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
       - name: Setup Node.js environment
@@ -55,9 +65,14 @@ jobs:
     if: needs.changesets.outputs.has-changesets == 'false'
     timeout-minutes: 5
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     outputs:
       # false when this version is already released, so the platform builds are skipped
       should_release: ${{ steps.draft.outputs.should_release }}
+      # The draft the upload job puts the checked files into, and the version
+      # it writes them under on the download server
+      tag: ${{ steps.draft.outputs.tag }}
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,6 +89,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           TAG="v${VERSION}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           # A published release for this tag means this is a changeset-free push, not
           # a new version. Skip the build matrix instead of rebuilding and overwriting
           # the published notes. An existing draft (a re-run) still proceeds.
@@ -103,43 +119,80 @@ jobs:
               --draft --title "$TAG" --target "${{ github.sha }}" --notes-file -
           fi
 
-  build-and-upload:
-    name: Building and uploading on ${{ matrix.platform }}
+  # The same definition every pull request runs: it builds on every supported
+  # platform and then installs and starts each file this release would offer, on
+  # a clean system of its kind. It carries the read-only token, so none of it
+  # can reach the draft. The E2E suite stays out, because the release pull
+  # request already ran it.
+  build-and-check:
     needs: [changesets, prepare-release]
     # Only run when prepare-release produced a fresh draft to publish into
     if: needs.prepare-release.outputs.should_release == 'true'
+    uses: ./.github/workflows/build-and-check-installers.yml
+    with:
+      release-build: true
+    permissions:
+      contents: read
+
+  upload:
+    name: Upload the checked files into the draft release and onto the download server
+    needs: [prepare-release, build-and-check]
+    # Asks the checks for their result instead of asking the whole call to have
+    # passed, because a macOS build gives a release no file and so may not hold
+    # one. checked-files is true only when every offered file passed its install
+    # check and reached the artifact, so a file that failed its check leaves
+    # this job out, and the draft keeps its notes and gets no file at all. There
+    # is then nothing to publish.
+    if: ${{ !cancelled() && needs.prepare-release.outputs.should_release == 'true' && needs.build-and-check.outputs.checked-files == 'true' }}
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        # Mirrors the platforms and Node.js version @elek-io/core tests on
-        platform: [ubuntu-24.04, macos-15-intel, macos-15, windows-2025]
-    runs-on: ${{ matrix.platform }}
+    runs-on: ubuntu-24.04
+    # The environment holds the key that may write to the download server, and
+    # only main and the release tags can use it, so no branch and no fork
+    # reaches it.
+    environment: download
+    # The only job of this workflow that can put a file into a release. It
+    # installs no dependency and runs nothing but gh, Node and the AWS CLI the
+    # runner carries, so nothing a dependency ships can reach the release or
+    # the key.
+    permissions:
+      contents: write
     steps:
-      - name: Check out code
+      - name: Check out the release scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+          sparse-checkout: scripts
+          # Checkout writes the job's token into .git/config by default, and
+          # this job's token may write releases. Keep it off disk.
+          persist-credentials: false
       - name: Setup Node.js environment
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.node-version'
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      # electron-builder's pacman target builds through fpm, which shells out to
-      # bsdtar to write the package .MTREE. The Ubuntu runner does not ship it,
-      # so install it here. bsdtar comes from libarchive-tools.
-      - name: Install Linux packaging tools
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
-      - name: Build and upload to a draft GitHub Release
-        run: pnpm run build --publish always
+      - name: Download the checked files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release-files
+      - name: Upload them into the draft release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Points the app at the production elek.io Cloud instead of the dev API.
-          # Only this build sets it, since CI runs the same build script.
-          # See contributing/build-and-packaging.md.
-          MAIN_VITE_IS_RELEASE: 'true'
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+        # --clobber so a re-run replaces the files instead of failing on the
+        # ones the first run uploaded
+        run: |
+          gh release upload "$TAG" release-files/* --clobber --repo "$GITHUB_REPOSITORY"
+      # Writes the same files under their version on elek.io's own server, which
+      # is where an installed app and the download page read them. Nothing an
+      # app or the website reads changes here: the update feed and the stable
+      # addresses are written only when the repository owner publishes the
+      # draft, see contributing/releasing.md.
+      - name: Write the version onto the download server
+        env:
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+          ELEK_IO_DOWNLOAD_BUCKET: ${{ vars.ELEK_IO_DOWNLOAD_BUCKET }}
+          ELEK_IO_DOWNLOAD_ENDPOINT: ${{ vars.ELEK_IO_DOWNLOAD_ENDPOINT }}
+          ELEK_IO_DOWNLOAD_REGION: ${{ vars.ELEK_IO_DOWNLOAD_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.ELEK_IO_DOWNLOAD_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.ELEK_IO_DOWNLOAD_SECRET_KEY }}
+        run: node scripts/upload-release.mjs release-files "${TAG#v}"

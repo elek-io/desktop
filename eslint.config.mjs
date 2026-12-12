@@ -136,6 +136,22 @@ export default [
     },
   },
 
+  // The release scripts in scripts/, which write a version and a release to
+  // the download server. They run under plain Node with no build step, because
+  // the jobs that hold the upload key install no dependency, so they are ESM
+  // JavaScript and a TypeScript return type cannot be written in them.
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': 'off',
+    },
+  },
+
   // Renderer (Browser / React)
   {
     files: ['src/renderer/**/*.{ts,tsx}'],

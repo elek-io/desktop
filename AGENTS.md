@@ -32,6 +32,7 @@ Two rules follow:
 - `pnpm format` - format with prettier
 - `pnpm check` - run lint, check-types and check-format together, the same set CI runs
 - `pnpm test` - build the unpacked app, then run the Playwright E2E tests against it (`test:ui`, `test:debug` and `test:report` variants exist, `pnpm exec playwright test` skips the rebuild)
+- `pnpm test:scripts` - run Node's own test runner over `scripts/`, the release scripts that write a version and a published release to elek.io's download server. No build and no app, so it takes about a second
 
 ## Conventions
 
@@ -55,5 +56,6 @@ Read these before touching any form. Each is enforced (a compile error, a lint e
 ## Testing notes
 
 - Playwright E2E tests live in `tests/` and run against the packaged app. See [`contributing/testing.md`](./contributing/testing.md) for how the fixtures, isolation and CI work. Run `pnpm test` to verify a change end to end, and make sure `pnpm check` passes before considering it done.
-- There is no unit test runner. Verify behavior without E2E coverage by running the app with `pnpm dev` and telling the user to exercise the affected flows.
+- The app itself has no unit test runner. Verify app behavior without E2E coverage by running it with `pnpm dev` and telling the user to exercise the affected flows.
+- `scripts/` is the exception: the release scripts run under plain Node with no build and no dependency, so they are covered by `pnpm test:scripts` with Node's own runner. Each of them takes its bucket and its reads as arguments, so a test drives it without a network and without the AWS CLI. See [`contributing/releasing.md`](./contributing/releasing.md#where-a-release-is-served-from).
 - All Core file and git operations run in the main process and are reached from the renderer only through `window.ipc`. Exercise them through the running app, not in isolation.

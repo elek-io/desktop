@@ -2,7 +2,7 @@
 
 The client is tested end to end with [Playwright](https://playwright.dev/docs/api/class-electron) driving the packaged Electron app. Playwright labels its Electron support experimental, but it is the best fit for this project. It runs over the Chrome DevTools Protocol, Microsoft tests VS Code through the same path, and breakages with new Electron versions have historically been fixed within days. The main alternative, [WebdriverIO's electron service](https://webdriver.io/docs/desktop-testing/electron), is listed first in [Electron's testing docs](https://www.electronjs.org/docs/latest/tutorial/automated-testing) and would be the fallback if Playwright's Electron support ever goes away. Only the small launch surface in the fixture is Playwright-Electron specific, so the specs themselves would port.
 
-There is no unit test setup yet. Everything below is about E2E tests.
+The app has no unit test setup. Everything below is about E2E tests, except [the release scripts](#the-release-scripts).
 
 The suite covers each object type end to end (Projects, Collections, Components, Entries, Assets, User) plus the cross-cutting surfaces: navigation and breadcrumbs, empty states, history and diffs, git sync, Releases, persistence across a reload, the root error boundary and not-found route, the main process security policy, the IPC guards, the local API and accessibility. `tests/specs` is the map, and each spec's name says what it pins.
 
@@ -23,6 +23,12 @@ When iterating on test code only, skip the rebuild by invoking the runner direct
 
 ```sh
 pnpm exec playwright test
+```
+
+The release scripts have a runner of their own, which needs neither a build nor the app:
+
+```sh
+pnpm test:scripts     # Node's own test runner over scripts/
 ```
 
 CI does the same, since its build step already produced the packaged app. Note that reruns inside UI or debug mode also do not rebuild, only the initial invocation does.
@@ -51,8 +57,9 @@ The launch does a few important things:
 - **No test reaches elek.io Cloud**: a sent report lands in whichever Cloud it reaches, dev included, so a test that reached one would file a report there on every run. Every launch sets `ELEK_IO_CLOUD_URL` from the `cloudUrl` fixture, which is a closed loopback port by default. A send is refused at once and Core maps it to `PreconditionFailed`, the failure the report dialog is built to survive, so `reports.spec.ts` asserts it without a server or a network. A spec that needs Cloud to answer imports `test` from [`fixtures/cloudStub.ts`](../tests/fixtures/cloudStub.ts) instead, which points `cloudUrl` at a local stub. The stub validates each report against Core's own `reportRequestSchema`, records it, answers `201 { id }` like Cloud, and can be told to refuse with a status (`report-delivery.spec.ts`). The variable wins over the dev API that every build outside CD would otherwise talk to (see [Which elek.io Cloud a build talks to](./build-and-packaging.md#which-elekio-cloud-a-build-talks-to)).
 - **Short data paths**: `testDataDirs` in the fixture puts those two directories under a short hashed path (`test-results/d/<hash>`) instead of the test's own long-named output folder. Core runs git inside `<dataDir>/projects/<uuid>`, and on Windows a `git show <rev>:<path>` in the history diff resolves that arg against the project dir and overflows the 260-char MAX_PATH once the path gets deep. The long test-title folder tips CI over the limit, so the short hash keeps every test's project path well under it. Because these dirs sit outside `testInfo.outputPath()`, Playwright's `preserveOutput` does not sweep them, so the fixture removes a passed test's dirs itself and leaves a failed test's in place for the artifact. A future Core that enables `core.longpaths` lifts the 260-char limit, and this can move back under `testInfo.outputPath()`.
 - **`ELECTRON_RUN_AS_NODE` is removed**: Electron based terminals like the one in VSCode set it, which would turn the launched app into a plain Node process and fail the launch with `Process failed to launch!`.
+- **An installed app instead of the unpacked build**: `ELEK_IO_INSTALLED_APP` holds the path of an installed executable, and the launch uses it instead of the unpacked build in `dist`. The install checks set it after they installed one of the files a release offers (see [CI](#ci)), so the same launch and the same specs drive what a person downloaded. Nothing else sets it, so every other run stays on `dist`.
 
-Playwright disables the Chromium sandbox on Linux itself (it adds `--no-sandbox` unless `chromiumSandbox: true`), so unpacked builds without the SUID sandbox helper run fine on GitHub's Ubuntu runners without the fixture passing anything.
+Playwright disables the Chromium sandbox on Linux itself (it adds `--no-sandbox` unless `chromiumSandbox: true`), so unpacked builds without the SUID sandbox helper run fine on GitHub's Ubuntu runners without the fixture passing anything. An installed app is the one case where the fixture does pass `chromiumSandbox: true`, because its package brought what the sandbox needs, and because an app that starts unsandboxed is exactly what an install check has to catch. `app-initialization.spec.ts` therefore asserts, for an installed app only, that the main process runs without the `no-sandbox` switch. A launcher can add that switch on its own, which is why the assertion reads the running process instead of trusting the launch.
 
 A `ViaIpc` seed can run immediately after the window opens because the main process registers its IPC handlers before it loads the renderer (see the Application Lifecycle section in [`overview.md`](./overview.md)). An earlier ordering registered them after the load, so a seed racing that gap flaked with "No handler registered"; fixing the order in the app removed the race for the suite and for real launches, so no test-side readiness wait is needed.
 
@@ -63,6 +70,16 @@ That console assertion is strict by default, so a spec that legitimately provoke
 The hatch was added for the root error-boundary spec (P2-09b), but that spec turned out not to need it: in the packaged (production React) build the boundary is console-clean. [`app.tsx`](../src/renderer/app.tsx) installs its own `onCaughtError`, which replaces React's default caught-error `console.error`, and the app routes its own error logging over IPC to the main process (`core:logger:error`), not the renderer console. **That is why all three React root handlers (`onUncaughtError`, `onCaughtError`, `onRecoverableError`) are defined even where the body is thin: dropping one hands that surface back to React's `console.error` and breaks this assertion.** So a boundary takeover, whether from a failed route read or a failed UI mutation, emits nothing to the renderer console. The hatch therefore stands ready for a spec that provokes non-React console output (a third-party widget warning, a CSP notice), not for the error boundary. Do not opt a not-found or error-boundary spec into it just because it renders an error surface, since that would mask a real regression.
 
 Per-route assertions now opt in ahead of that fixture-wide check via `expectNoAxeViolations(page)`, in `accessibility.spec.ts`. Two routes are enforced: the Projects list (`#/projects`) and a Project's empty Releases page, which brings the Project sidebar and a Project's breadcrumb under the scan too. Each entry carries an `arrange` that seeds what the route needs and returns the hash, so a route inside a Project can be enforced. Both enforce every rule except the app-wide `color-contrast` issue, so a nameless button or missing label there fails a test. The same helper also scans an open dialog, which is how the Release dialog's controls are held to having accessible names. More routes join as they are cleaned, and once every route is clean the `@todo` fixture-wide assertion replaces the opt-in list.
+
+## The release scripts
+
+[`scripts/`](../scripts/) writes a built version and a published release to elek.io's own download server, see [releasing.md](./releasing.md#where-a-release-is-served-from). Those scripts run in the jobs that hold the upload key, which install no dependency, so they are plain ESM JavaScript on Node's built-ins and the AWS CLI, and they are tested with Node's own runner rather than Playwright.
+
+Each one takes what it reaches as an argument: a `bucket` with a `put`, and for the publish a `fetchTo` that reads one file from the server onto disk. So a test drives the whole decision without a network, without the AWS CLI and without a bucket, and `main()` is the only place the real ones are built.
+
+What the tests pin is what a release must never get wrong: the key each file takes, that a feed points at the version folder its files are in, that a build missing a file writes nothing and names every missing one, that a pre-release reaches no stable address, and that a version which is no version reaches no folder at all.
+
+The shared workflow runs `pnpm test:scripts` on every platform it builds on, next to `pnpm run check`, because a path behaves differently on Windows.
 
 ## What a desktop test verifies
 
@@ -98,4 +115,26 @@ The translatable-field dialog triggers in [`form.tsx`](../src/renderer/component
 
 ## CI
 
-CI builds and then runs the tests on the same four platforms as Core (Linux, Windows, macOS on Intel and ARM). Linux has no display server on the runners, so the tests run under `xvfb-run`. The Playwright HTML report is uploaded as an artifact for every run. When a test fails the raw `test-results` folder is uploaded too, which holds each failed test's Core data directory plus a runner-level trace on the retry (the step timeline, stdio and attachments). Playwright does not record screenshots or videos for Electron windows, nor DOM or network in the trace, since those come from its built-in browser fixtures, which these tests do not use.
+[One shared workflow](../.github/workflows/build-and-check-installers.yml) builds and checks. [CI](../.github/workflows/ci.yml) calls it on every pull request with the E2E suite on, and [CD](../.github/workflows/cd.yml) calls it before it uploads anything into a release draft, with the E2E suite off and `MAIN_VITE_IS_RELEASE` on. Nothing is built twice inside one run, and a release is checked by the definition the pull request already proved.
+
+Each job runs `pnpm run check` and `pnpm test:scripts` before it builds, so a release script that is wrong fails on the pull request rather than on the runner that writes a release.
+
+It builds and then runs the tests on the same four platforms as Core (Linux, Windows, macOS on Intel and ARM). Linux has no display server on the runners, so the tests run under `xvfb-run`. The Playwright HTML report is uploaded as an artifact for every run that ran the suite. When a test fails the raw `test-results` folder is uploaded too, which holds each failed test's Core data directory plus a runner-level trace on the retry (the step timeline, stdio and attachments). Playwright does not record screenshots or videos for Electron windows, nor DOM or network in the trace, since those come from its built-in browser fixtures, which these tests do not use.
+
+### The install checks
+
+After the build, every file a release offers is installed and started on a clean system of its kind, and each check launches the installed app through the same fixture and runs `app-initialization.spec.ts` against it. So a window that never opens and a sandbox that was turned off both fail the check, and a failing file holds the whole release (see [releasing.md](./releasing.md#what-cd-does)).
+
+| What         | Where                            | What it shows                                                          |
+| ------------ | -------------------------------- | ---------------------------------------------------------------------- |
+| `.exe`       | The `windows-2025` runner        | A silent per-user install, and the app starts from where it put itself |
+| `.deb`       | A clean `ubuntu:24.04` container | The dependencies resolve, the install scripts run, the app starts      |
+| `.rpm`       | A clean Fedora container         | The same, for a system that reads the libraries out of the binaries    |
+| `.pacman`    | A clean Arch container           | The same, against a rolling release's current packages                 |
+| `.deb` again | The Ubuntu runner                | Ubuntu 24.04's AppArmor rule for unprivileged user namespaces          |
+
+A container is the only place a missing library shows. A runner has browsers installed, so it carries libraries the app needs without the package asking for them, and a package that forgets one still starts there. A container gets only what every desktop has, and each one is named in the workflow: a font set and a session bus. Two things the check itself needs come on top: a display server (`Xvfb`), and the runner's own Node.js, mounted read-only, so every check runs the version [.node-version](../.node-version) names. The container is loosened with the engine's own `seccomp=unconfined`, because Docker's default profile refuses the `clone` flag the sandbox the package installed needs, and the app starts as a user that is not root, the way a person runs it. Every check so far runs with the sandbox on, so none of them needs `--no-sandbox`.
+
+What a container cannot show is SELinux, a desktop's own sandbox rules and the system's software app. Those belong to the real-machine check, see [releasing.md](./releasing.md#when-a-file-gets-a-real-machine-check).
+
+The last check is the one a desktop's own rules decide. Ubuntu 24.04 and later deny unprivileged user namespaces, which is the sandbox Chromium prefers, unless an AppArmor profile allows them for that app. The `.deb` installs such a profile, and no container can show whether it works, because a container has no AppArmor. So that check runs on the runner itself: it turns the restriction on, fails loudly if the setting is not there, and only then installs the `.deb`, because the package's install script picks the app's sandbox from what it finds at install time. The container checks run before it and set the restriction off, so each half of the job states what it needs instead of depending on what the runner image brought.
