@@ -24,8 +24,9 @@ function Skeleton({
  * The rows a pane shows while it reads a list: a title and a line below it,
  * each a still bar, in the geometry of a real row.
  *
- * One component for every list, so a pane that loads looks the same everywhere
- * and no screen writes its own. The label says what is being read, since the
+ * One component for the lists a pane reads, so they look the same everywhere.
+ * The History's change rows and the read fields of one change draw their own,
+ * because neither is a row of a list. The label says what is being read, since the
  * rows themselves carry no text, and it sits on `role="status"`, which takes a
  * name and `aria-busy` both. ARIA prohibits naming an element that has no role
  * of its own, so on a plain `div` the label lands on a generic node instead.

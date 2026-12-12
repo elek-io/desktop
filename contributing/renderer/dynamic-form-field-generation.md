@@ -229,7 +229,7 @@ const cell = fieldModule(fieldDefinition).listCell({
 });
 ```
 
-**Nothing outside a type's folder branches on `fieldType` or `valueType`**, and a lint rule says so in every shape the read takes. Where something needs a set of types, the set is derived from the registry (`authorableFieldTypes`, `fieldTypeGroups`) rather than written out again. A branch written by hand is a backstop away from slipping through, so the rule is a guardrail and not a proof, see [forms.md](./forms.md#guardrails).
+**Nothing outside a type's folder branches on `fieldType` or `valueType`**, and a lint rule says so in every shape the read takes. Where something needs a set of types, the set is derived from the registry (`fieldTypeGroups`) rather than written out again. A branch written by hand is a backstop away from slipping through, so the rule is a guardrail and not a proof, see [forms.md](./forms.md#guardrails).
 
 Two derived helpers sit beside the registry, because each walks a Collection's definitions and asks their folders:
 
@@ -332,7 +332,7 @@ Their controls fetch data from within the form. `AssetControl` and `EntryControl
 
 Their definition forms add type-specific options:
 
-- The asset definition form ([`fields/asset/definition.tsx`](../../src/renderer/components/fields/asset/definition.tsx)) exposes `min` / `max` (how many Assets may be selected) plus `ofAssetMimeTypes` through its spec's `Extras`.
+- The asset definition form ([`fields/asset/definition.tsx`](../../src/renderer/components/fields/asset/definition.tsx)) exposes `min` / `max` (how many Assets may be selected) plus `ofAssetMimeTypes` through its type's own `DefinitionEditor`.
 - The entry definition form ([`fields/entry/definition.tsx`](../../src/renderer/components/fields/entry/definition.tsx)) adds an `ofCollections` list that restricts which Collections can be referenced (backed by a Collections query), plus `min` / `max`.
 - The dynamic field's own settings ([`fields/dynamic/definition.tsx`](../../src/renderer/components/fields/dynamic/definition.tsx)) are modelled on it: the Components a section may be built from as rows with Add and Remove, backed by a Components query, plus the `min` / `max` section counts. Each row carries its Component's name, so a Component is never shown by its id.
 

@@ -19,9 +19,10 @@ button, the error screen's Report an issue, the IPC channel
 [`tests/specs/reports.spec.ts`](../tests/specs/reports.spec.ts) drives a real
 send end to end. What is left is on the other side of the wire.
 
-- **Core support**: complete. See
-  [`reporting.md`](../node_modules/@elek-io/core/docs/reporting.md) in the Core
-  package for the contract, what a log tail holds, and the error mapping.
+- **Core support**: complete. `core.cloud.reports.create()` holds the contract
+  in its own types, and what a log tail holds is in
+  [`usage.md`](../node_modules/@elek-io/core/docs/usage.md#the-log-tail) in the
+  Core package.
 - **Cloud support**: dev only. `POST /management/v1/reports` is live on
   `https://api.dev.elek.io`, which every build except a release talks to (see
   [Which elek.io Cloud a build talks to](./build-and-packaging.md#which-elekio-cloud-a-build-talks-to)),
@@ -70,10 +71,10 @@ through the UI against a local bare remote. A preview Release does not.
 
 ## Field types
 
-Core's `fieldTypeSchema` defines 18 field types, and all 18 work end to end:
-`text`, `textarea`, `number`, `range`, `toggle`, `asset`, `entry`, `date`,
-`datetime`, `time`, `email`, `url`, `telephone`, `ipv4`, `select`, `slug`,
-`markdown` and `dynamic`.
+Core's `fieldTypeSchema` defines the field types below, and every one of them
+works end to end: `text`, `textarea`, `number`, `range`, `toggle`, `asset`,
+`entry`, `date`, `datetime`, `time`, `email`, `url`, `telephone`, `ipv4`,
+`select`, `slug`, `markdown` and `dynamic`.
 
 One thing is the source of truth for "what is implemented": the registry in [`fields/index.ts`](../src/renderer/components/fields/index.ts), a mapped type over Core's `FieldType`. A field type Core adds fails to compile until it has a folder of its own, and the message names the types whose folder is missing.
 

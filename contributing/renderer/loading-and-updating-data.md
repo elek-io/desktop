@@ -298,7 +298,7 @@ The second such read is how many Entries use each Component, which [`useComponen
 
 The check refetches every three minutes, as it did before the card drew it, and Check now refetches at once.
 
-**Those four are the only readers of that query**, through the one hook, and it is keyed per Project, so each Project has one check however many of them are on screen. The History itself reads neither `getChanges` nor `ahead` and `behind`, and it lists the Project's commits with no group for what is not synced, so there is no second number to agree with today. The Dashboard's change rows mark what is synced off this same query, which is what keeps their markers and the card's count behind one number.
+**Every reader of that query reads it through the one hook**, and it is keyed per Project, so each Project has one check however many of them are on screen. Which screens those are is in [Error Handling](../error-handling.md#the-reads-a-screen-catches-a-project-cards-own). The History itself reads neither `getChanges` nor `ahead` and `behind`, and it lists the Project's commits with no group for what is not synced, so there is no second number to agree with today. The Dashboard's change rows mark what is synced off this same query, which is what keeps their markers and the card's count behind one number.
 
 | Line                                     | Which card shows it                                                                                            |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -519,7 +519,7 @@ and no edit can be newer, since the form took none while the save ran.
 
 ### Mutation Metadata
 
-Every mutation carries both `meta` and `toasts`, and `customMutationOptions` from [`util.ts`](../../src/renderer/queries/util.ts) is what requires them. A `toasts.success` of `null` says a change is its own answer and shows none, which only `user.setPreference` uses, see [error-handling.md](../error-handling.md#expected-errors-handled-in-place). It also adds `throwOnError: true`, so a failure propagates to the nearest error boundary, and logs every mutation with Core:
+Every mutation carries both `meta` and `toasts`, and `customMutationOptions` from [`util.ts`](../../src/renderer/queries/util.ts) is what requires them. A `toasts.success` of `null` says a change is its own answer and shows none, which `user.setPreference` and `assets.create` use: the app's words change language in front of the person, and Add Asset creates one Asset per picked file and says once what all of them did, see [error-handling.md](../error-handling.md#expected-errors-handled-in-place). It also adds `throwOnError: true`, so a failure propagates to the nearest error boundary, and logs every mutation with Core:
 
 ```typescript
 customMutationOptions({

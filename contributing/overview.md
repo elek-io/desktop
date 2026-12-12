@@ -150,12 +150,15 @@ The other two are the file dialogs, `electron:dialog:showOpenDialog` and `electr
 ### Project Structure
 
 ```
-client/
+desktop/
 ├── src/
 │   ├── main/              # Electron main process
 │   │   └── index.ts       # App initialization, IPC, security
 │   ├── preload/           # Electron preload scripts
 │   │   └── index.ts       # Context bridge API
+│   ├── shared/            # Modules both processes are built from
+│   ├── locales/           # The message catalogs
+│   ├── index.d.ts         # The context bridge API's types
 │   └── renderer/          # React frontend
 │       ├── components/
 │       │   ├── forms/     # Dynamic form components
@@ -174,7 +177,7 @@ client/
 │       │   │   │   │       └── $entryId/
 │       │   │   │   ├── dashboard.tsx
 │       │   │   │   ├── history/
-│       │   │   │   ├── releases.tsx
+│       │   │   │   ├── releases/
 │       │   │   │   └── settings/
 │       │   │   └── create.tsx
 │       │   ├── user/
@@ -184,6 +187,7 @@ client/
 │       └── index.ts       # Error monitoring and router setup
 ├── build/                 # Build resources (icons, etc.)
 ├── contributing/          # Contributor docs
+├── tests/                 # The Playwright suite, its fixtures and helpers
 ├── electron-builder.yml   # Build configuration
 ├── electron.vite.config.ts
 ├── package.json
@@ -195,7 +199,7 @@ client/
 React context providers are mounted at two levels:
 
 - **Outside the router**, in [`app.tsx`](/src/renderer/app.tsx): `ThemeProvider` > `QueryClientProvider` > `RouterProvider`. These do not need router hooks.
-- **Inside the router**: `UserProvider` > `BreadcrumbProvider` wrap the whole app in [`routes/__root.tsx`](/src/renderer/routes/__root.tsx), and `ProjectProvider` wraps each project route in [`routes/projects/$projectId.tsx`](/src/renderer/routes/projects/$projectId.tsx).
+- **Inside the router**: `UserProvider` > `BreadcrumbProvider` > `UnsavedChangesProvider` > `KeptFormsProvider` wrap the whole app in [`routes/__root.tsx`](/src/renderer/routes/__root.tsx), and `ProjectProvider` wraps each project route in [`routes/projects/$projectId.tsx`](/src/renderer/routes/projects/$projectId.tsx).
 
 When adding a new global provider, decide which level it belongs to. Anything that needs router hooks (`useMatches`, `useRouter`) must live inside `RouterProvider`, so in `__root.tsx`. Otherwise it can sit above the router in `app.tsx` like `ThemeProvider`.
 
@@ -264,8 +268,8 @@ import { queryOptions } from '@renderer/queries';
 The two processes are type-checked under separate configs, because they run in different environments (Node for main and preload, the browser-like renderer for the UI).
 
 - [`tsconfig.json`](/tsconfig.json) is a solution file with no sources of its own. It only references the two project configs.
-- [`tsconfig.node.json`](/tsconfig.node.json) covers `src/main`, `src/preload`, `electron.vite.config.ts` and the IPC types in `src/index.d.ts`. It extends `@tsconfig/node22` plus `@tsconfig/strictest`.
-- [`tsconfig.web.json`](/tsconfig.web.json) covers `src/renderer` and `src/index.d.ts`. It extends `@tsconfig/vite-react` plus `@tsconfig/strictest`, with `jsx: react-jsx`.
+- [`tsconfig.node.json`](/tsconfig.node.json) covers `src/main`, `src/preload`, `src/shared`, the IPC types in `src/index.d.ts`, `electron.vite.config.ts`, `playwright.config.ts` and `tests`. It extends `@tsconfig/node24` plus `@tsconfig/strictest`.
+- [`tsconfig.web.json`](/tsconfig.web.json) covers `src/renderer`, `src/shared` and `src/index.d.ts`. It extends `@tsconfig/vite-react` plus `@tsconfig/strictest`, with `jsx: react-jsx`.
 
 Both projects are `composite`, so the `check-types:node` / `check-types:web` scripts pass `--composite false` (a composite project cannot be type-checked directly with `--noEmit`). `pnpm check-types` runs both. Because both extend `@tsconfig/strictest`, expect strict null checks and `noUncheckedIndexedAccess`. A type error may appear in only one process, so check which config owns the file when something type-checks locally but not in the other process.
 

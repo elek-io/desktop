@@ -55,17 +55,18 @@ A hook that registers breadcrumbs for specific routes.
 ```typescript
 export interface BreadcrumbContextValue {
   breadcrumbs: Breadcrumb[];
-  setBreadcrumb: (path: string, label: string) => void;
+  setBreadcrumb: (path: string, label: string, to?: string) => void;
   clearBreadcrumb: (path: string) => void;
 }
 
 function useBreadcrumb(
-  route?: AnyRoute,
-  label?: string | undefined
+  route?: { id: string },
+  label?: string | undefined,
+  to?: string | undefined
 ): BreadcrumbContextValue;
 ```
 
-The hook takes an optional `route` (the value returned by `createFileRoute()`) and `label`. When both are provided, it finds the active route match whose `routeId` equals `route.id`, then registers that match's resolved `pathname` with the given `label` via the provider's `setBreadcrumb()` method. It does not read `route.pathname` directly, because a parameterized route (for example `$projectId`) has no resolved path on the route object itself. A label of `undefined` or `''` skips registration (useful while data loads), and the breadcrumb is removed again when the route unmounts.
+The hook takes an optional `route` (its own `Route` or the `getRouteApi` of it, of which only the id is read), a `label` and, where the crumb leads somewhere other than the route it stands for, a `to`. When both are provided, it finds the active route match whose `routeId` equals `route.id`, then registers that match's resolved `pathname` with the given `label` via the provider's `setBreadcrumb()` method. It does not read `route.pathname` directly, because a parameterized route (for example `$projectId`) has no resolved path on the route object itself. A label of `undefined` or `''` skips registration (useful while data loads), and the breadcrumb is removed again when the route unmounts.
 
 ## Usage Patterns
 

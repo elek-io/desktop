@@ -115,8 +115,8 @@ export interface MarkdownEditorProps {
  *
  * It synchronizes instead of being fully controlled - edits flow out through
  * the (debounced) listener plus a blur flush, and an external value change
- * (like the update route's async form reset) is detected by comparing against
- * the last tree this editor emitted itself.
+ * (such as the Value a form fills in from its query) is detected by comparing
+ * against the last tree this editor emitted itself.
  */
 export const MarkdownEditor = (props: MarkdownEditorProps): ReactElement => {
   return (
