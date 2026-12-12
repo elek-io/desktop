@@ -25,6 +25,7 @@
     ".changeset/",
     ".vite/",
     ".tanstack/",
+    "src/renderer/routeTree.gen.ts",
     "*.config.ts"
   ],
   "rules": {

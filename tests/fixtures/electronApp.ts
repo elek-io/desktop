@@ -233,7 +233,7 @@ export const test = base.extend<{
 }>({
   allowedConsoleErrors: [{ patterns: [] }, { option: true }],
 
-  // eslint-disable-next-line no-empty-pattern
+  // oxlint-disable-next-line no-empty-pattern
   cloudUrl: async ({}, use) => {
     await use(UNREACHABLE_CLOUD_URL);
   },

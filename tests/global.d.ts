@@ -254,7 +254,7 @@ interface RecordedLog {
   meta: Record<string, unknown>;
 }
 
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var recordedLogs: RecordedLog[] | undefined;
 
 /**
@@ -269,7 +269,7 @@ interface RecordedTitleBarOverlay {
   height?: number;
 }
 
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var titleBarOverlayCalls: RecordedTitleBarOverlay[] | undefined;
 
 /**
@@ -277,7 +277,7 @@ declare var titleBarOverlayCalls: RecordedTitleBarOverlay[] | undefined;
  * main process the same way. The held handler reads it on every turn, and a
  * spec flips it to let them through. See tests/helpers/ipc.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var heldCoreCalls: boolean | undefined;
 
 /**
@@ -286,21 +286,21 @@ declare var heldCoreCalls: boolean | undefined;
  * call hangs off that promise alone, and a collected reply answers the call.
  * See tests/helpers/ipc.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var hangingCoreCalls: Promise<unknown>[] | undefined;
 
 /**
  * Every address the app asked the system to open, kept in the main process the
  * same way. See tests/helpers/external.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var openedExternally: string[] | undefined;
 
 /**
  * Every call a recorded Core channel took, by its channel name, kept in the
  * main process the same way. See tests/helpers/ipc.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var recordedCoreCalls: string[] | undefined;
 
 /**
@@ -308,7 +308,7 @@ declare var recordedCoreCalls: string[] | undefined;
  * process took them, kept in the main process the same way. A spec waits on it
  * before it drives a close. See tests/helpers/window.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var unsavedChangesClaims: unknown[] | undefined;
 
 /**
@@ -317,7 +317,7 @@ declare var unsavedChangesClaims: unknown[] | undefined;
  * a load the hold has from one that never reached it. See
  * tests/specs/app-initialization.spec.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var heldFileRequests: string[] | undefined;
 
 /**
@@ -331,7 +331,7 @@ interface RecordedErrorBox {
   content: string;
 }
 
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var shownErrorBoxes: RecordedErrorBox[] | undefined;
 
 /**
@@ -344,7 +344,7 @@ interface RecordedFileDialogCall {
   options: unknown;
 }
 
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var fileDialogCalls: RecordedFileDialogCall[] | undefined;
 
 /**
@@ -352,7 +352,7 @@ declare var fileDialogCalls: RecordedFileDialogCall[] | undefined;
  * process the same way. A spec reads it to say what the app asked Core for,
  * such as a save that carried no new file. See tests/helpers/ipc.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var
 declare var recordedCoreCallProps: unknown[] | undefined;
 
 /**

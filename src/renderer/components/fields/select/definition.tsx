@@ -280,7 +280,7 @@ export function SelectDefinitionEditor<
                 // The row stands for the option at this place of the list,
                 // which is also what the paths inside it are bound to, so the
                 // place is what identifies it.
-                // eslint-disable-next-line react/no-array-index-key
+                // oxlint-disable-next-line react/no-array-index-key
                 key={index}
                 form={form}
                 labelName={path(`options.${index}.label.${language}`)}

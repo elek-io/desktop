@@ -19,7 +19,7 @@ import {
   type Component,
 } from '@elek-io/core';
 
-/* eslint-disable react-refresh/only-export-components -- the rows, what a row
+/* oxlint-disable react/only-export-components -- the rows, what a row
    reads and the list of them are one module, which both dialogs of a refusal
    import. */
 

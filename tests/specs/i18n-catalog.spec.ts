@@ -288,7 +288,7 @@ test.describe('The message catalog', () => {
   });
 
   test('a message without its German fails the check', async (// No fixture of its own, since this runs the check rather than the app.
-  // eslint-disable-next-line no-empty-pattern
+  // oxlint-disable-next-line no-empty-pattern
   {}, testInfo) => {
     // What a message added without a translation looks like in the catalog:
     // extraction writes it with an empty one. The first German message stands

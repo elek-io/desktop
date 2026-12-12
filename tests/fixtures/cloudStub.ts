@@ -99,7 +99,7 @@ async function startCloudStub(): Promise<
  * specs that need a send to be answered.
  */
 export const test = base.extend<{ cloudStub: CloudStub }>({
-  // eslint-disable-next-line no-empty-pattern
+  // oxlint-disable-next-line no-empty-pattern
   cloudStub: async ({}, use) => {
     const stub = await startCloudStub();
     await use(stub);

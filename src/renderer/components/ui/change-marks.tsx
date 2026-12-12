@@ -70,7 +70,7 @@ export function Marks({ marks }: { marks: ValueMark[] }): ReactElement {
   return (
     <>
       {marks.map((run, index) => (
-        // eslint-disable-next-line react/no-array-index-key
+        // oxlint-disable-next-line react/no-array-index-key
         <Mark key={index} run={run} />
       ))}
     </>

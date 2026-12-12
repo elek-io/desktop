@@ -545,7 +545,7 @@ test.describe('The app in German', () => {
 
   test('is what a first start on a German computer is read and created in', async (// No window of the fixture's own, since this launches the app itself to
   // set the language of the computer it starts on.
-  // eslint-disable-next-line no-empty-pattern
+  // oxlint-disable-next-line no-empty-pattern
   {}, testInfo) => {
     // The computer's language, which is Chromium's one application locale and
     // what the renderer reads before any User exists.
@@ -581,7 +581,7 @@ test.describe('The app in German', () => {
     }
   });
 
-  test('is not what a first start on a computer Desktop has no words for is read in', async (// eslint-disable-next-line no-empty-pattern
+  test('is not what a first start on a computer Desktop has no words for is read in', async (// oxlint-disable-next-line no-empty-pattern
   {}, testInfo) => {
     // French, which Core supports as a content language while Desktop carries
     // no catalog for it, so the app and the User it creates fall back to the
