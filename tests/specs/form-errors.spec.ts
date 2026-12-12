@@ -157,7 +157,10 @@ test.describe('The languages a form holds a refusal in', () => {
  * it commits to, with the cause `not_on_draft` and without writing anything
  * (see its git-and-sync doc). Nothing in elek.io Desktop puts that back, so the
  * sentence says what stopped the save and whom to ask, and it stands on the
- * form rather than below a field, since no field is wrong.
+ * form rather than below a field, since no field is wrong. The rows of Add
+ * Asset are the one exception, where it stands on the row whose file was not
+ * added, because one press runs one create per row and the line above the
+ * button counts them.
  *
  * The refusal is injected at the channel, since nothing in the app switches a
  * Project's branch and the sentence is the same whichever write Core refused.
@@ -166,6 +169,18 @@ test.describe('The languages a form holds a refusal in', () => {
  */
 const NOTHING_WAS_SAVED =
   'Nothing was saved. Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project.';
+
+/**
+ * What a row of Add Asset says instead, below the file's own name.
+ *
+ * Those rows are one create per picked file, so the line above the button says
+ * how many of them were not added and each row says why, see
+ * contributing/renderer/forms.md#adding-several-assets-at-once. The reason is
+ * the same one, without the half that would claim nothing was saved while the
+ * rows before it were added.
+ */
+const PROJECT_ON_ANOTHER_VERSION =
+  'Something outside elek.io Desktop set this Project to another version of its content, so ask whoever set up this Project.';
 
 test.describe('A save refused while the Project is on another version', () => {
   test('says nothing was saved wherever a save happens, and keeps what was typed', async ({
@@ -568,9 +583,14 @@ test.describe('A save refused while the Project is on another version', () => {
       .fill('The hall from the front');
     await pane.getByRole('button', { name: 'Add 1 Asset' }).click();
 
-    // The sentence stands above the button it was pressed on, the row stays
-    // with what was typed, and nothing of it reached the error screen.
-    await expect(pane.getByText(NOTHING_WAS_SAVED)).toBeVisible();
+    // The row says why below its own name, the count stands above the button
+    // it was pressed on, the row stays with what was typed, and nothing of it
+    // reached the error screen.
+    const row = pane.getByRole('group', { name: 'halle.png' });
+    await expect(row.getByText(PROJECT_ON_ANOTHER_VERSION)).toBeVisible();
+    await expect(
+      pane.getByText('1 file was not added. It says why below its name.')
+    ).toBeVisible();
     await expect(pane.locator('[data-slot="asset-row"]')).toHaveCount(1);
     await expect(pane.getByLabel('Name', { exact: true })).toHaveValue('halle');
     await expect(pane.getByLabel('Description', { exact: true })).toHaveValue(
@@ -622,10 +642,17 @@ test.describe('A save refused while the Project is on another version', () => {
       .fill('The hall from the front');
     await addDialog.getByRole('button', { name: 'Add 1 Asset' }).click();
 
-    // The sentence stands in the dialog the save was pressed in, and the
-    // dialog keeps what was typed, so the same button works once the Project
-    // is back.
-    await expect(addDialog.getByText(NOTHING_WAS_SAVED)).toBeVisible();
+    // The row says why and the count stands in the dialog the add was pressed
+    // in, and the dialog keeps what was typed, so the same button works once
+    // the Project is back.
+    await expect(
+      addDialog
+        .getByRole('group', { name: 'halle.png' })
+        .getByText(PROJECT_ON_ANOTHER_VERSION)
+    ).toBeVisible();
+    await expect(
+      addDialog.getByText('1 file was not added. It says why below its name.')
+    ).toBeVisible();
     await expect(addDialog.getByLabel('Name', { exact: true })).toHaveValue(
       'halle'
     );

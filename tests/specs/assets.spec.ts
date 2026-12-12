@@ -1,7 +1,16 @@
 import { expect } from '@playwright/test';
-import { existsSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
 
-import { test } from '../fixtures/electronApp.js';
+import { closeApp, test, testDataDirs } from '../fixtures/electronApp.js';
+import { expectNoAxeViolations } from '../helpers/accessibility.js';
+import { relaunchApp } from '../helpers/app.js';
 import {
   assetCard,
   assetGrid,
@@ -602,28 +611,42 @@ test.describe('Assets', () => {
     await expect(list.getByLabel('Slug', { exact: true })).toHaveValue(
       'price-list'
     );
-    // The dialog has the room ci asks for, so Name and Slug share a line there
-    // and each keeps at least the 160 px that rule names.
+    // The dialog has the room ci asks for, so Name and Slug share a line
+    // there, each with at least the 160 px that rule names, and the two
+    // controls sit on one line however many lines the rules above them take.
     const line = await mainWindow.evaluate(() => {
       const fieldOf = (
         label: string
-      ): { top: number; width: number; rules: string } => {
+      ): {
+        top: number;
+        width: number;
+        rules: string;
+        rulesLines: number;
+        control: number;
+      } => {
         const found = Array.from(
           document.querySelectorAll(
             '[role="dialog"] label[data-slot="field-label"]'
           )
         ).find((candidate) => (candidate.textContent ?? '').trim() === label);
         const field = found?.closest('[data-slot="field"]') ?? null;
-        if (field === null) {
-          throw new Error(`No field is labelled "${label}"`);
+        const control = field?.querySelector('input') ?? null;
+        const rules = field?.querySelector('[data-slot="field-rules"]') ?? null;
+        if (field === null || control === null || rules === null) {
+          throw new Error(`No field with rules and a control is "${label}"`);
         }
         const box = field.getBoundingClientRect();
         return {
           top: box.top,
           width: box.width,
-          rules: (
-            field.querySelector('[data-slot="field-rules"]')?.textContent ?? ''
-          ).trim(),
+          rules: (rules.textContent ?? '').trim(),
+          // How many lines the rules take, by their own box against the line
+          // height one line of them has.
+          rulesLines: Math.round(
+            rules.getBoundingClientRect().height /
+              parseFloat(getComputedStyle(rules).lineHeight)
+          ),
+          control: control.getBoundingClientRect().top,
         };
       };
 
@@ -632,6 +655,10 @@ test.describe('Assets', () => {
     expect(Math.round(line.slug.top)).toBe(Math.round(line.name.top));
     expect(line.name.width).toBeGreaterThanOrEqual(160);
     expect(line.slug.width).toBeGreaterThanOrEqual(160);
+    // The Slug's rules are the longer pair, and they do wrap at this width,
+    // which is what the controls would step down by without the shared rows.
+    expect(line.slug.rulesLines).toBeGreaterThan(line.name.rulesLines);
+    expect(Math.round(line.slug.control)).toBe(Math.round(line.name.control));
     // And the slug says what Core asks of it, which no form writes out itself.
     expect(line.slug.rules).toBe('Required, up to 128 characters, unique');
 
@@ -1086,6 +1113,315 @@ test.describe('Assets', () => {
       // And the pane's own body is what scrolls, rather than the pane growing
       // past the panel.
       expect(measured.paneScrolls).toBe(true);
+    }
+  });
+
+  test('answers the row whose file left the disk, wherever it stands among the rows', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    // Two passes over three rows each, which does not fit one default timeout.
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // The slug the third row asks for is taken, so a refusal the row words
+    // stands beside one it has no words for.
+    await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'taken.png', pngBytes),
+      name: 'price-list',
+    });
+
+    for (const at of ['middle', 'last'] as const) {
+      const logo = makeTempFile(testInfo, `logo-${at}.png`, pngBytes);
+      const gone = makeTempFile(testInfo, `gone-${at}.png`, pngBytes);
+      const list = makeTempFile(testInfo, `price-list-${at}.png`, pngBytes);
+      // Where the file that is gone stands is what used to decide whether its
+      // failure was swallowed or took the whole pane, since one mutation runs
+      // every row and its error state is the last call's. So it is driven in
+      // the middle of the rows and as the last of them.
+      const picked = at === 'middle' ? [logo, gone, list] : [logo, list, gone];
+      await stubFileDialog(electronApp, { open: picked });
+
+      await navigateToAssets(mainWindow, project.id);
+      await mainWindow.getByRole('button', { name: 'Add Asset' }).click();
+      const pane = assetPane(mainWindow);
+      await expect(pane.locator('[data-slot="asset-row"]')).toHaveCount(3);
+
+      for (const path of picked) {
+        const fileName = path.split(/[/\\]/).pop() ?? '';
+        const row = pane.getByRole('group', { name: fileName });
+        await row
+          .getByLabel('Description', { exact: true })
+          .fill(`The picture ${fileName}`);
+        if (fileName.startsWith('price-list')) {
+          await row.getByLabel('Slug', { exact: true }).fill('price-list');
+        }
+      }
+
+      // The file leaves the disk between the pick and the add, which is what a
+      // download folder emptied in another window leaves behind.
+      rmSync(gone);
+      await pane.getByRole('button', { name: 'Add 3 Assets' }).click();
+
+      // The one row Core took is an Asset and has left the list.
+      await expect(mainWindow.getByText('1 Asset added')).toBeVisible();
+      await expect(assetCard(mainWindow, `logo-${at}.png`)).toBeVisible();
+      const left = assetPane(mainWindow);
+      await expect(left.locator('[data-slot="asset-row"]')).toHaveCount(2);
+
+      // Each row that was not added says why below itself: the slug another
+      // Asset holds below that row's own Slug, and the file that is gone below
+      // its own name.
+      const refusedSlug = left.getByRole('group', {
+        name: `price-list-${at}.png`,
+      });
+      await expect(
+        refusedSlug.getByText(
+          'Another Asset in this Project already uses this slug. Choose another one.'
+        )
+      ).toBeVisible();
+      const goneRow = left.getByRole('group', { name: `gone-${at}.png` });
+      await expect(goneRow.locator('[data-slot="field-error"]')).toBeVisible();
+      await expect(
+        goneRow.getByText(
+          'This file was not added. Try it again, and ask whoever set up this Project if it keeps failing.'
+        )
+      ).toBeVisible();
+
+      // How many were not added stands once above the button, wherever the
+      // row Desktop has no words for stood, and nothing of it took the window.
+      await expect(
+        left.getByText('2 files were not added. Each says why below its name.')
+      ).toBeVisible();
+      await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+      // Both rows keep what was typed, so another slug and another file are
+      // all it takes to add them too.
+      await expect(
+        goneRow.getByLabel('Description', { exact: true })
+      ).toHaveValue(`The picture gone-${at}.png`);
+      await expect(
+        refusedSlug.getByLabel('Description', { exact: true })
+      ).toHaveValue(`The picture price-list-${at}.png`);
+    }
+  });
+
+  test('says how many Assets of the Project it cannot read', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    // A second boot of the app, which does not fit one default timeout.
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const older = await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'price-list.png', pngBytes),
+      name: 'price-list',
+    });
+    await createAssetViaIpc(mainWindow, {
+      projectId: project.id,
+      filePath: makeTempFile(testInfo, 'showroom.png', pngBytes),
+      name: 'showroom',
+    });
+
+    // The file as an older elek.io Desktop wrote it, with the name and no slug
+    // of its own, which this release's Core cannot read and does not migrate.
+    const assetFile = join(
+      testDataDirs(testInfo).dataDir,
+      'projects',
+      project.id,
+      'assets',
+      `${older.id}.json`
+    );
+    const stored = JSON.parse(readFileSync(assetFile, 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    delete stored['slug'];
+    writeFileSync(assetFile, JSON.stringify(stored, null, 2));
+
+    // Core answers every Asset it has already read out of what it holds, so
+    // only a new process reads that file again.
+    const { app, window } = await relaunchApp(testInfo, electronApp);
+    try {
+      await navigateToAssets(window, project.id);
+
+      // Core counts the file it could not read, so the head says two while the
+      // grid draws one, and the screen says how many are missing from it
+      // rather than leaving the two to disagree.
+      await expect(
+        window.getByRole('heading', { name: 'Assets 2' })
+      ).toBeVisible();
+      expect(await assetGridOrder(window)).toEqual(['showroom.png']);
+      await expect(
+        window.getByText(
+          "1 Asset of this Project can't be read, so it is not shown here. Ask whoever set up this Project."
+        )
+      ).toBeVisible();
+      await expect(errorScreenTitle(window)).toBeHidden();
+    } finally {
+      // The relaunched app is not covered by the fixture teardown.
+      await closeApp(app);
+    }
+  });
+
+  test('keeps the rows and the button in the pane at the smallest window, with nothing axe finds', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    // Two passes over a reloaded renderer, which does not fit one default
+    // timeout.
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    await stubFileDialog(electronApp, {
+      open: [
+        makeTempFile(testInfo, 'company-logo.png', pngBytes),
+        makeTempFile(testInfo, 'IMG_4031.png', pngBytes),
+        makeTempFile(testInfo, 'price-list.png', pngBytes),
+      ],
+    });
+
+    for (const theme of ['light', 'dark'] as const) {
+      // The picked files live in the screen's own state rather than in the
+      // address, and setting the theme reloads the renderer, so the grid is
+      // opened first and the files are picked again in each theme.
+      await navigateToAssets(mainWindow, project.id);
+      await setTheme(mainWindow, theme);
+      await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+      await mainWindow.getByRole('button', { name: 'Add Asset' }).click();
+
+      const pane = assetPane(mainWindow);
+      await expect(pane.locator('[data-slot="asset-row"]')).toHaveCount(3);
+      await expect(
+        pane.getByRole('button', { name: 'Add 3 Assets' })
+      ).toBeVisible();
+
+      const measured = await mainWindow.evaluate(() => {
+        const panel = document.querySelector('[data-slot="panel"]');
+        const pane = document.querySelector('[data-slot="asset-pane"]');
+        const add = document.querySelector(
+          '[data-slot="asset-pane"] [type="submit"]'
+        );
+        const rows = document.querySelector(
+          '[data-slot="asset-pane"] [data-slot="scroll-area-viewport"]'
+        );
+        if (panel === null || pane === null || add === null || rows === null) {
+          throw new Error('The pane draws no panel, pane, button or rows');
+        }
+
+        return {
+          panel: panel.getBoundingClientRect(),
+          pane: pane.getBoundingClientRect(),
+          add: add.getBoundingClientRect(),
+          rowsScroll: rows.scrollHeight > rows.clientHeight,
+        };
+      });
+
+      // The pane keeps ci's 296 px and stays inside the panel.
+      expect(Math.round(measured.pane.width)).toBe(296);
+      expect(Math.round(measured.pane.right)).toBeLessThanOrEqual(
+        Math.round(measured.panel.right)
+      );
+      // Three rows are taller than the pane at this height, so the rows scroll
+      // and the button stands inside the pane without being scrolled to.
+      expect(measured.rowsScroll).toBe(true);
+      expect(Math.round(measured.add.bottom)).toBeLessThanOrEqual(
+        Math.round(measured.pane.bottom)
+      );
+      expect(Math.round(measured.add.top)).toBeGreaterThanOrEqual(
+        Math.round(measured.pane.top)
+      );
+      await expectNoAxeViolations(mainWindow);
+
+      // And with a refusal standing below one row's Slug, which is the state
+      // a slug Core takes from nobody leaves the pane in. Every description is
+      // filled first, since an empty field blocks the button on its own.
+      for (const fileName of [
+        'company-logo.png',
+        'IMG_4031.png',
+        'price-list.png',
+      ]) {
+        const row = pane.getByRole('group', { name: fileName });
+        await row
+          .getByLabel('Description', { exact: true })
+          .fill(`The picture ${fileName}`);
+      }
+      await pane
+        .getByRole('group', { name: 'company-logo.png' })
+        .getByLabel('Slug', { exact: true })
+        .fill('Not A Slug');
+      await pane.getByRole('button', { name: 'Add 3 Assets' }).click();
+      await expect(
+        pane
+          .getByRole('group', { name: 'company-logo.png' })
+          .locator('[data-slot="field-error"]')
+      ).toBeVisible();
+      await expectNoAxeViolations(mainWindow);
+    }
+  });
+
+  test('keeps the rows of the picker’s dialog at the smallest window, with nothing axe finds', async ({
+    mainWindow,
+    electronApp,
+  }, testInfo) => {
+    // Two passes over a reloaded renderer, which does not fit one default
+    // timeout.
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        assetFieldDefinition({ slug: 'cover', label: { en: 'Cover' }, max: 1 }),
+      ],
+    });
+    await stubFileDialog(electronApp, {
+      open: [
+        makeTempFile(testInfo, 'company-logo.png', pngBytes),
+        makeTempFile(testInfo, 'price-list.png', pngBytes),
+      ],
+    });
+
+    for (const theme of ['light', 'dark'] as const) {
+      await navigateToEntryCreate(mainWindow, {
+        projectId: project.id,
+        collectionId: collection.id,
+      });
+      await setTheme(mainWindow, theme);
+      await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+      await mainWindow.getByRole('button', { name: /^Choose Cover/ }).click();
+      const picker = mainWindow.getByRole('dialog', { name: 'Choose Cover' });
+      await expect(picker).toBeVisible();
+      await picker.getByRole('button', { name: 'Add Asset' }).click();
+      const addDialog = mainWindow.getByRole('dialog', { name: 'Add Asset' });
+      await expect(addDialog.locator('[data-slot="asset-row"]')).toHaveCount(2);
+
+      // The dialog and its button stay inside the window, and the rows are
+      // what scrolls, as they do in the pane.
+      const measured = await mainWindow.evaluate(() => {
+        const dialog = document.querySelector('[role="dialog"][data-slot]');
+        const add = document.querySelector('[role="dialog"] [type="submit"]');
+        if (dialog === null || add === null) {
+          throw new Error('The dialog draws no dialog or no button');
+        }
+
+        return {
+          window: { width: window.innerWidth, height: window.innerHeight },
+          dialog: dialog.getBoundingClientRect(),
+          add: add.getBoundingClientRect(),
+        };
+      });
+      expect(Math.round(measured.dialog.bottom)).toBeLessThanOrEqual(
+        measured.window.height
+      );
+      expect(Math.round(measured.add.bottom)).toBeLessThanOrEqual(
+        Math.round(measured.dialog.bottom)
+      );
+      await expectNoAxeViolations(mainWindow);
     }
   });
 });
