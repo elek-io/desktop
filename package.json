@@ -16,7 +16,7 @@
     "email": "info@elek.io",
     "url": "https://elek.io"
   },
-  "license": "todo",
+  "license": "FSL-1.1-MIT",
   "packageManager": "pnpm@12.15.0",
   "scripts": {
     "clean": "rimraf ./out && rimraf ./dist",
