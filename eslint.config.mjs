@@ -555,9 +555,12 @@ export default [
             'className',
             'bodyClassName',
             'fieldsetClassName',
-            // A class list a module keeps under a name of its own, such as the
-            // one link class every link read as text takes.
-            { regex: { pattern: 'Class$' } },
+            // The three class lists a module keeps under a name of its own:
+            // the one link class every link read as text takes, and the two a
+            // Project card and its state lines are drawn with.
+            'cardClass',
+            'stateIconClass',
+            'textLinkClass',
             // Wiring: what an element is, what a form field is called, what a
             // query is keyed by. None of it is read by a person. Words an item
             // shows go in a `label` of its own, which this list does not
@@ -578,10 +581,9 @@ export default [
             'storageKey',
             'displayName',
             { regex: { pattern: '^data-' } },
-            // The slot a part is marked with, which a spec reads it by and
-            // nobody reads as words, whether it is written as `data-slot` or
-            // handed to a part that writes it.
-            { regex: { pattern: 'Slot$' } },
+            // The slot the row below a change hands the part that writes it,
+            // which a spec reads it by and nobody reads as words.
+            'saysSlot',
             // An element's or a field's own id, which React and ARIA pair up.
             { regex: { pattern: 'Id$' } },
             // Where something points, which is never translated.
