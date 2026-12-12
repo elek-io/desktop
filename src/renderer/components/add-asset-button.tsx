@@ -67,7 +67,7 @@ export function AddAssetButton({
     useAppMutation(queryOptions.assets.create, { handled: saveRefusals });
   const typed = createAssetForm.watch();
   const blockedBy = emptyFieldsReason(
-    countEmptyFields([typed.name, typed.description])
+    countEmptyFields([typed.name, typed.slug, typed.description])
   );
   const fileName = pickedFilePath?.split(/[/\\]/).pop() ?? '';
 
@@ -158,6 +158,7 @@ export function AddAssetButton({
                 assetForm={createAssetForm}
                 schema={createAssetSchema}
                 nameField="name"
+                slugField="slug"
                 descriptionField="description"
                 blockedBy={blockedBy}
                 onFormSubmit={onCreateAsset}

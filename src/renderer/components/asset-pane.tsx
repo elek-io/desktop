@@ -208,7 +208,7 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
     useAppMutation(queryOptions.assets.update, { handled: saveRefusals });
   const typed = updateAssetForm.watch();
   const blockedBy = emptyFieldsReason(
-    countEmptyFields([typed.name, typed.description])
+    countEmptyFields([typed.name, typed.slug, typed.description])
   );
   // The file's own name, so the sentence below takes one placeholder rather
   // than being assembled around a path.
@@ -372,6 +372,7 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
           assetForm={updateAssetForm}
           schema={updateAssetSchema}
           nameField="name"
+          slugField="slug"
           descriptionField="description"
           extension={asset.extension}
           blockedBy={blockedBy}
@@ -536,7 +537,7 @@ export function NewAssetPane({ filePath }: { filePath: string }): ReactElement {
     useAppMutation(queryOptions.assets.create, { handled: saveRefusals });
   const typed = createAssetForm.watch();
   const blockedBy = emptyFieldsReason(
-    countEmptyFields([typed.name, typed.description])
+    countEmptyFields([typed.name, typed.slug, typed.description])
   );
 
   const onCreateAsset: SubmitHandler<CreateAssetProps> = async (values) => {
@@ -564,6 +565,7 @@ export function NewAssetPane({ filePath }: { filePath: string }): ReactElement {
           assetForm={createAssetForm}
           schema={createAssetSchema}
           nameField="name"
+          slugField="slug"
           descriptionField="description"
           blockedBy={blockedBy}
           unsavedChangesTitle={t`Add Asset`}
