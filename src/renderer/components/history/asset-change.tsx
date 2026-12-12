@@ -44,8 +44,8 @@ export interface AssetChangeProps {
 }
 
 /**
- * The chosen change of an Asset: its preview, its type and size, its name and
- * its description.
+ * The chosen change of an Asset: its preview, its type and size, its name, its
+ * slug and its description.
  *
  * ci lays it out in the order the Asset's own pane shows it, without the
  * buttons that pane carries, since nothing here is edited. A change that added
@@ -99,6 +99,13 @@ export function AssetChange({
     after: after === undefined ? '' : assetFileName(after),
     isMarked,
   });
+  // Read beside the name, as the Asset's own pane asks for it, because a
+  // changed slug moves the address of the file a site serves.
+  const slug = textReading({
+    before: before?.slug ?? '',
+    after: after?.slug ?? '',
+    isMarked,
+  });
   const description = textReading({
     before: before?.description ?? '',
     after: after?.description ?? '',
@@ -142,7 +149,7 @@ export function AssetChange({
       }
     >
       {isReading || shown === undefined ? (
-        <ReadFieldsSkeleton fields={3} label={t`Reading this change`} />
+        <ReadFieldsSkeleton fields={4} label={t`Reading this change`} />
       ) : (
         <ReadFields>
           {/* The preview first, as the Asset's own pane shows it. It says the
@@ -167,6 +174,13 @@ export function AssetChange({
             className="col-span-12"
           >
             <ReadValue marks={name.marks} />
+          </ReadField>
+          <ReadField
+            label={<Trans>Slug</Trans>}
+            isChanged={slug.isChanged}
+            className="col-span-12"
+          >
+            <ReadValue marks={slug.marks} />
           </ReadField>
           <ReadField
             label={<Trans>Description</Trans>}
