@@ -588,7 +588,7 @@ msgstr "Zu den Assets hinzufügen"
 msgid "Added"
 msgstr "Hinzugefügt"
 
-#: src/renderer/components/sync-dialog.tsx
+#: src/renderer/components/referencing-entry-list.tsx
 msgid "added {when}"
 msgstr "hinzugefügt am {when}"
 
@@ -653,6 +653,7 @@ msgstr "Ein leeres Repository, das Git LFS unterstützt. Sobald es gespeichert i
 msgid "An Entry in the {collectionName} Collection"
 msgstr "Ein Eintrag in der Sammlung {collectionName}"
 
+#: src/renderer/components/referencing-entry-list.tsx
 #: src/renderer/components/sync-dialog.tsx
 msgid "An Entry that can't be read"
 msgstr "Ein Eintrag, der nicht gelesen werden kann"
@@ -873,7 +874,7 @@ msgid "Can't read the Releases"
 msgstr "Releases nicht lesbar"
 
 #: src/renderer/components/add-asset-button.tsx
-#: src/renderer/components/asset-pane.tsx
+#: src/renderer/components/delete-dialog.tsx
 #: src/renderer/components/forms/project-form.tsx
 #: src/renderer/components/markdown/link-dialog.tsx
 #: src/renderer/components/pickers/asset-picker-dialog.tsx
@@ -881,8 +882,6 @@ msgstr "Releases nicht lesbar"
 #: src/renderer/components/refused-change-dialog.tsx
 #: src/renderer/components/release-dialog.tsx
 #: src/renderer/components/report-dialog.tsx
-#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
-#: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 #: src/renderer/routes/projects/$projectId/settings/general.tsx
 #: src/renderer/routes/projects/index.tsx
 msgid "Cancel"
@@ -1009,12 +1008,11 @@ msgstr "Wähle das Feld für den Titel des Eintrags."
 msgid "Clock"
 msgstr "Uhr"
 
-#: src/renderer/components/asset-pane.tsx
+#: src/renderer/components/delete-dialog.tsx
 #: src/renderer/components/release-dialog.tsx
 #: src/renderer/components/sync-dialog.tsx
 #: src/renderer/components/ui/dialog.tsx
 #: src/renderer/components/ui/sheet.tsx
-#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 #: src/renderer/routes/projects/$projectId/components/create.tsx
 msgid "Close"
@@ -2756,6 +2754,7 @@ msgstr "Diese Sammlung wird gelesen"
 msgid "Reading this Component"
 msgstr "Diese Komponente wird gelesen"
 
+#: src/renderer/components/referencing-entry-list.tsx
 #: src/renderer/components/sync-dialog.tsx
 msgid "Reading this Entry"
 msgstr "Dieser Eintrag wird gelesen"

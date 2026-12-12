@@ -8,31 +8,14 @@ import { Check, Ellipsis, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
+import { DeleteDialog } from '@renderer/components/delete-dialog';
 import { CollectionForm } from '@renderer/components/forms/collection-form';
 import {
   RefusedChangeDialog,
   type RefusedChangeAnswer,
 } from '@renderer/components/refused-change-dialog';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@renderer/components/ui/alert-dialog';
 import { SubmitButton } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@renderer/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -410,67 +393,29 @@ function ProjectCollectionUpdate(): ReactElement {
         }
       />
 
-      {/*
-        The confirm names what goes and who it reaches, as ci rules for
-        deleting. Its red button is a Button rather than the dialog's own
-        action, so the dialog stays until the delete answered and a refusal can
-        take its place.
-      */}
-      <AlertDialog
+      <DeleteDialog
         open={isDeleteConfirmOpen}
         onOpenChange={setIsDeleteConfirmOpen}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <Trans>Delete {collectionName}?</Trans>
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <Trans>
-                Every Entry of this Collection goes with it, in every language,
-                and for everyone on this Project once you sync.
-              </Trans>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              <Trans>Cancel</Trans>
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              Icon={Trash2}
-              onClick={() => void onDelete()}
-            >
-              <Trans>Delete Collection</Trans>
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <Dialog
-        open={isDeleteErrorDialogOpen}
-        onOpenChange={setIsDeleteErrorDialogOpen}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <Trans>Could not delete this Collection</Trans>
-            </DialogTitle>
-            <DialogDescription>
-              {describeCoreError(
-                deleteErrorType,
-                deleteErrorDescriptions,
-                deleteErrorFallback
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button type="button" variant="ghost" />}>
-              <Trans>Close</Trans>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        question={t`Delete ${collectionName}?`}
+        reach={
+          <Trans>
+            Every Entry of this Collection goes with it, in every language, and
+            for everyone on this Project once you sync.
+          </Trans>
+        }
+        confirm={t`Delete Collection`}
+        onConfirm={() => void onDelete()}
+        refusal={{
+          open: isDeleteErrorDialogOpen,
+          onOpenChange: setIsDeleteErrorDialogOpen,
+          title: t`Could not delete this Collection`,
+          says: describeCoreError(
+            deleteErrorType,
+            deleteErrorDescriptions,
+            deleteErrorFallback
+          ),
+        }}
+      />
 
       {/* The one dialog a field change Core refuses opens: what the save would
       delete, and the Values it needs, which are filled in right there. */}

@@ -10,33 +10,16 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
 import { AssetDisplay } from '@renderer/components/asset-display';
+import { DeleteDialog } from '@renderer/components/delete-dialog';
 import { AssetForm } from '@renderer/components/forms/asset-form';
 import { AssetRows } from '@renderer/components/forms/asset-rows';
 import { PaneHead } from '@renderer/components/pane';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@renderer/components/ui/alert-dialog';
 import {
   AppForm,
   FormActions,
   SubmitButton,
 } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@renderer/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -444,67 +427,29 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
         </AssetForm>
       </AssetPaneBody>
 
-      {/*
-        The confirm names what goes and who it reaches, as ci rules for
-        deleting. Its red button is a Button rather than the dialog's own
-        action, so the dialog stays until the delete answered and a refusal can
-        take its place.
-      */}
-      <AlertDialog
+      <DeleteDialog
         open={isDeleteConfirmOpen}
         onOpenChange={setIsDeleteConfirmOpen}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <Trans>Delete {fileName}?</Trans>
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <Trans>
-                The file goes from this Project, and for everyone on it once you
-                sync.
-              </Trans>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              <Trans>Cancel</Trans>
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              Icon={Trash2}
-              onClick={() => void onDelete()}
-            >
-              <Trans>Delete Asset</Trans>
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <Dialog
-        open={isDeleteErrorDialogOpen}
-        onOpenChange={setIsDeleteErrorDialogOpen}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <Trans>Could not delete this Asset</Trans>
-            </DialogTitle>
-            <DialogDescription>
-              {describeCoreError(
-                deleteErrorType,
-                deleteErrorDescriptions,
-                deleteErrorFallback
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button type="button" variant="ghost" />}>
-              <Trans>Close</Trans>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        question={t`Delete ${fileName}?`}
+        reach={
+          <Trans>
+            The file goes from this Project, and for everyone on it once you
+            sync.
+          </Trans>
+        }
+        confirm={t`Delete Asset`}
+        onConfirm={() => void onDelete()}
+        refusal={{
+          open: isDeleteErrorDialogOpen,
+          onOpenChange: setIsDeleteErrorDialogOpen,
+          title: t`Could not delete this Asset`,
+          says: describeCoreError(
+            deleteErrorType,
+            deleteErrorDescriptions,
+            deleteErrorFallback
+          ),
+        }}
+      />
     </AssetPaneShell>
   );
 }

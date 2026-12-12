@@ -8,20 +8,12 @@ import { Check, Ellipsis, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
+import { DeleteDialog } from '@renderer/components/delete-dialog';
 import { ComponentForm } from '@renderer/components/forms/component-form';
 import {
   RefusedChangeDialog,
   type RefusedChangeAnswer,
 } from '@renderer/components/refused-change-dialog';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@renderer/components/ui/alert-dialog';
 import { SubmitButton } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
 import {
@@ -434,67 +426,29 @@ function ProjectComponentUpdate(): ReactElement {
         }
       />
 
-      {/*
-        The confirm names what goes and who it reaches, as ci rules for
-        deleting. Its red button is a Button rather than the dialog's own
-        action, so the dialog stays until the delete answered and a refusal can
-        take its place.
-      */}
-      <AlertDialog
+      <DeleteDialog
         open={isDeleteConfirmOpen}
         onOpenChange={setIsDeleteConfirmOpen}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <Trans>Delete {name}?</Trans>
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <Trans>
-                It goes for everyone on this Project once you sync, in every
-                language.
-              </Trans>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              <Trans>Cancel</Trans>
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              Icon={Trash2}
-              onClick={() => void onDelete()}
-            >
-              <Trans>Delete Component</Trans>
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <Dialog
-        open={isDeleteErrorDialogOpen}
-        onOpenChange={setIsDeleteErrorDialogOpen}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <Trans>Could not delete this Component</Trans>
-            </DialogTitle>
-            <DialogDescription>
-              {describeCoreError(
-                deleteErrorType,
-                deleteErrorDescriptions,
-                deleteErrorFallback
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button type="button" variant="ghost" />}>
-              <Trans>Close</Trans>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        question={t`Delete ${name}?`}
+        reach={
+          <Trans>
+            It goes for everyone on this Project once you sync, in every
+            language.
+          </Trans>
+        }
+        confirm={t`Delete Component`}
+        onConfirm={() => void onDelete()}
+        refusal={{
+          open: isDeleteErrorDialogOpen,
+          onOpenChange: setIsDeleteErrorDialogOpen,
+          title: t`Could not delete this Component`,
+          says: describeCoreError(
+            deleteErrorType,
+            deleteErrorDescriptions,
+            deleteErrorFallback
+          ),
+        }}
+      />
 
       <Dialog
         open={isSaveErrorDialogOpen}
