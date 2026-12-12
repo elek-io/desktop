@@ -125,7 +125,7 @@ function AddAssetsDialog({
           <Trans>Add Asset</Trans>
         </DialogTitle>
         <DialogDescription>
-          {t`A file is added once it has a name, a slug and a description.`}
+          {t`Each file is added once it has a name, a slug and a description.`}
         </DialogDescription>
       </DialogHeader>
 

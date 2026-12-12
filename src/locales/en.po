@@ -11,10 +11,20 @@ msgstr ""
 msgid "{0, plural, one {# Asset added} other {# Assets added}}"
 msgstr "{0, plural, one {# Asset added} other {# Assets added}}"
 
+#. placeholder {0}: assets.unreadable.length
+#: src/renderer/routes/projects/$projectId/assets.tsx
+msgid "{0, plural, one {# Asset of this Project can't be read, so it is not shown here. Ask whoever set up this Project.} other {# Assets of this Project can't be read, so they are not shown here. Ask whoever set up this Project.}}"
+msgstr "{0, plural, one {# Asset of this Project can't be read, so it is not shown here. Ask whoever set up this Project.} other {# Assets of this Project can't be read, so they are not shown here. Ask whoever set up this Project.}}"
+
 #. placeholder {0}: neededEntries.length
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{0, plural, one {# Entry} other {# Entries}} need a Value before this can be saved."
 msgstr "{0, plural, one {# Entry} other {# Entries}} need a Value before this can be saved."
+
+#. placeholder {0}: refused.length
+#: src/renderer/hooks/useAddAssets.ts
+msgid "{0, plural, one {# file was not added. It says why below its name.} other {# files were not added. Each says why below its name.}}"
+msgstr "{0, plural, one {# file was not added. It says why below its name.} other {# files were not added. Each says why below its name.}}"
 
 #. placeholder {0}: content.length
 #: src/renderer/components/fields/dynamic/index.tsx
@@ -421,10 +431,6 @@ msgstr "A Field was renamed to {slug}"
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "A field with no label"
 msgstr "A field with no label"
-
-#: src/renderer/components/add-asset-button.tsx
-msgid "A file is added once it has a name, a slug and a description."
-msgstr "A file is added once it has a name, a slug and a description."
 
 #: src/renderer/lib/release.ts
 msgid "A language was added"
@@ -1487,6 +1493,10 @@ msgstr "Each field below points at a Component that is no longer in this Project
 msgid "Each field below points at an Entry or an Asset that no longer exists, because it was deleted here or on another computer. Open each Entry, choose something else or empty the field, then sync again."
 msgstr "Each field below points at an Entry or an Asset that no longer exists, because it was deleted here or on another computer. Open each Entry, choose something else or empty the field, then sync again."
 
+#: src/renderer/components/add-asset-button.tsx
+msgid "Each file is added once it has a name, a slug and a description."
+msgstr "Each file is added once it has a name, a slug and a description."
+
 #: src/renderer/components/fields/dynamic/definition.tsx
 msgid "Editors can only add a section built from these Components. Every Component is allowed while this is empty."
 msgstr "Editors can only add a section built from these Components. Every Component is allowed while this is empty."
@@ -1575,9 +1585,17 @@ msgstr "elek.io Desktop could not prepare the details of this error, so there is
 msgid "elek.io Desktop could not start"
 msgstr "elek.io Desktop could not start"
 
+#: src/renderer/hooks/useAddAssets.ts
+msgid "elek.io Desktop does not know this kind of file, so it cannot become an Asset. Pick another file."
+msgstr "elek.io Desktop does not know this kind of file, so it cannot become an Asset. Pick another file."
+
 #: src/renderer/routes/__root.tsx
 msgid "elek.io Desktop has no screen at {hash}."
 msgstr "elek.io Desktop has no screen at {hash}."
+
+#: src/renderer/hooks/useAddAssets.ts
+msgid "elek.io Desktop is set up to read content only, so it cannot add this file. Ask whoever set it up on this computer."
+msgstr "elek.io Desktop is set up to read content only, so it cannot add this file. Ask whoever set it up on this computer."
 
 #: src/renderer/lib/sync.ts
 msgid "elek.io Desktop is set up to read content only, so it cannot sync. Ask whoever set it up on this computer."
@@ -3660,6 +3678,10 @@ msgstr "This field needs at least {smallest}."
 msgid "This field takes up to {largest}."
 msgstr "This field takes up to {largest}."
 
+#: src/renderer/hooks/useAddAssets.ts
+msgid "This file was not added. Try it again, and ask whoever set up this Project if it keeps failing."
+msgstr "This file was not added. Try it again, and ask whoever set up this Project if it keeps failing."
+
 #: src/renderer/components/ui/app-form.tsx
 msgid "This form can't be saved, and none of its fields says why. Please report it, so we can fix it."
 msgstr "This form can't be saved, and none of its fields says why. Please report it, so we can fix it."
@@ -3724,6 +3746,10 @@ msgstr "This Project holds no other Collection yet."
 #: src/renderer/lib/sync.ts
 msgid "This Project is a copy made for building a site, so it cannot sync. Remove it and download the Project again to work on it."
 msgstr "This Project is a copy made for building a site, so it cannot sync. Remove it and download the Project again to work on it."
+
+#: src/renderer/hooks/useAddAssets.ts
+msgid "This Project is a copy made for building a site, so nothing can be added to it. Remove it and download the Project again to work on it."
+msgstr "This Project is a copy made for building a site, so nothing can be added to it. Remove it and download the Project again to work on it."
 
 #: src/renderer/components/sync-dialog.tsx
 msgid "This Project's own settings"
