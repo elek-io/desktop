@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@elek-io/core':
-        specifier: 0.30.0
-        version: 0.30.0(dugite@3.3.2)(typescript@6.0.3)(zod@4.6.7)
+        specifier: 0.31.0
+        version: 0.31.0(dugite@3.3.2)(typescript@6.0.3)(zod@4.6.7)
       '@lingui/core':
         specifier: 6.11.0
         version: 6.11.0(@babel/core@7.29.7(supports-color@7.2.0))(babel-plugin-macros@3.1.0)
@@ -895,8 +895,8 @@ packages:
   '@elek-io/branding@0.3.0':
     resolution: {integrity: sha512-1mpsxcEEPTapiV4MyBndd5c/id/89oYnsxY08TsOyhXxE20opdxdPllQU6QJxOo+HfLTBAQIp1a170qNEAjSFg==}
 
-  '@elek-io/core@0.30.0':
-    resolution: {integrity: sha512-XW0YnV+U7D+tUl7HhnMJI8K5Ru/svjDTrHSiNlz/tUlCZb1XQWOdUqo00zqlxfWvyh8y2vOHOTP9VuHksCqO2Q==}
+  '@elek-io/core@0.31.0':
+    resolution: {integrity: sha512-IZWth49NEnGRWctwLgLLeDuIVlIaElnvIQLY0qA8p2h7fAGW6GBxkp0J4sWxILlISU8PK87VJNjSLQCfh6ZHzA==}
     hasBin: true
     peerDependencies:
       astro: ^6.1.3 || ^7.0.0
@@ -1032,8 +1032,8 @@ packages:
     peerDependencies:
       hono: ^4 || ^5.0.0-0
 
-  '@hono/zod-openapi@1.6.3':
-    resolution: {integrity: sha512-VYR82Y60plu8g3pN60OUXMVKpmxh3R04Qs++3DY9vtwZ9/sA/BRY0PcRIR+Z37/3itWtM7pYwT9bKiH9JhqV6Q==}
+  '@hono/zod-openapi@1.6.4':
+    resolution: {integrity: sha512-lovYu5WjAAKLZA+wuTfEqQUpdLJK5TSlBQoQmNscoUd+Z0W1jf9cBBtS839oA/KXhLrUKQ/DN+70U5t20slzmw==}
     engines: {node: '>=16.0.0'}
     peerDependencies:
       hono: '>=4.10.0'
@@ -1656,26 +1656,26 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@scalar/client-side-rendering@0.4.27':
-    resolution: {integrity: sha512-S7a3n/Vqh28wDca1tyh4M9K/iSX2RBMWe5BXsx5fbOiNxyw5oUOkwAc6ZxCd2ksXeupUrKUZ1l+5DBmABfeiEQ==}
+  '@scalar/client-side-rendering@0.4.29':
+    resolution: {integrity: sha512-qAwGjjYXdUrZ+pxI+7evZoW43T+ZhtC5+7kz9dzVOTqstXvLNTWGWbW9q+9AvF3OSrEBboPdrPkW/d4I21M+DQ==}
     engines: {node: '>=22'}
 
-  '@scalar/helpers@0.21.0':
-    resolution: {integrity: sha512-nHjnvFOspXPRwxPh7lrykO2PhF1WrCtfPZa6dLqZt55+eIhfuFzacv3K/O1yLipvQ/vUbw0/2x2WXXoMDiCSDg==}
+  '@scalar/helpers@0.21.2':
+    resolution: {integrity: sha512-chB1k4RMUNfZZozfn8tQpgX//s1yKd5rTqBAwdeiAvbqU71mhf6mAGG4o7EFMdy/Fs1/X2yoNF/7Zbc2014UHw==}
     engines: {node: '>=22'}
 
-  '@scalar/hono-api-reference@0.12.28':
-    resolution: {integrity: sha512-A2PqkAvaG8zMd5hi8nOUt+3Kt6ErQb2/q2Bvd12KAX/54GABwCWAqNk24DM+/JkJReKxarO4DMM2hon2MUG2Cw==}
+  '@scalar/hono-api-reference@0.12.30':
+    resolution: {integrity: sha512-QqpDamAmDkbg3WFo8vqqdubOlVupXNPzlA7Jer3wjuRHw16gkt85dEY6hs7HDtZgO9+XZVCE7pdbSC8PWFbQMw==}
     engines: {node: '>=22'}
     peerDependencies:
       hono: ^4.12.5
 
-  '@scalar/schemas@0.22.1':
-    resolution: {integrity: sha512-cbB/fNQuVMNEBStv8mo4SG24cBE/gw5IXZ+tK4McczHdZdPqKsRlwCt/ckRWZoerl9zfsGHH5yhst7S4CijUQQ==}
+  '@scalar/schemas@0.23.0':
+    resolution: {integrity: sha512-sFu77YCAi7CcRcQWix2q1V2xDWfR8GWBi/Rgxbstru3Gm3niw7u6g4g06lpGtZqN3GEn40exBht0iAbFBAVdBQ==}
     engines: {node: '>=22'}
 
-  '@scalar/types@0.34.1':
-    resolution: {integrity: sha512-bamoN6HE41k8Gv8JFBZCgCdkPbGs26Qt7AEtoZZvNLI2fD7DqqgAlOEe2fBMzMw5UEjNt13tnIeIJdbQKdgNdg==}
+  '@scalar/types@0.35.0':
+    resolution: {integrity: sha512-1GM06JR70vA+31veU5bClLE4zZJt5/amHg8WG4wsBWRN+rL6M4UKT+2ERlRGvglNBjUUIe6gojGsHhENq5xBDQ==}
     engines: {node: '>=22'}
 
   '@scalar/validation@0.6.9':
@@ -3381,8 +3381,8 @@ packages:
   hoist-non-react-statics@3.3.2:
     resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+  hono@4.13.24:
+    resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -6513,15 +6513,15 @@ snapshots:
 
   '@elek-io/branding@0.3.0': {}
 
-  '@elek-io/core@0.30.0(dugite@3.3.2)(typescript@6.0.3)(zod@4.6.7)':
+  '@elek-io/core@0.31.0(dugite@3.3.2)(typescript@6.0.3)(zod@4.6.7)':
     dependencies:
-      '@hono/node-server': 2.1.11(hono@4.13.23)
-      '@hono/zod-openapi': 1.6.3(hono@4.13.23)(zod@4.6.7)
-      '@scalar/hono-api-reference': 0.12.28(hono@4.13.23)
+      '@hono/node-server': 2.1.11(hono@4.13.24)
+      '@hono/zod-openapi': 1.6.4(hono@4.13.24)(zod@4.6.7)
+      '@scalar/hono-api-reference': 0.12.30(hono@4.13.24)
       '@sindresorhus/slugify': 4.0.1
       dugite: 3.3.2
       fs-extra: 11.4.1
-      hono: 4.13.23
+      hono: 4.13.24
       mime: 4.1.2
       p-queue: 10.0.0
       semver: 7.8.6
@@ -6670,21 +6670,21 @@ snapshots:
 
   '@fontsource-variable/geist@5.3.0': {}
 
-  '@hono/node-server@2.1.11(hono@4.13.23)':
+  '@hono/node-server@2.1.11(hono@4.13.24)':
     dependencies:
-      hono: 4.13.23
+      hono: 4.13.24
 
-  '@hono/zod-openapi@1.6.3(hono@4.13.23)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@4.13.24)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.23)(zod@4.6.7)
-      hono: 4.13.23
+      '@hono/zod-validator': 0.9.1(hono@4.13.24)(zod@4.6.7)
+      hono: 4.13.24
       openapi3-ts: 4.6.2
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@4.13.24)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.23
+      hono: 4.13.24
       zod: 4.6.7
 
   '@hookform/devtools@4.4.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)':
@@ -7470,29 +7470,29 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@scalar/client-side-rendering@0.4.27':
+  '@scalar/client-side-rendering@0.4.29':
     dependencies:
-      '@scalar/helpers': 0.21.0
-      '@scalar/schemas': 0.22.1
-      '@scalar/types': 0.34.1
+      '@scalar/helpers': 0.21.2
+      '@scalar/schemas': 0.23.0
+      '@scalar/types': 0.35.0
       '@scalar/validation': 0.6.9
 
-  '@scalar/helpers@0.21.0': {}
+  '@scalar/helpers@0.21.2': {}
 
-  '@scalar/hono-api-reference@0.12.28(hono@4.13.23)':
+  '@scalar/hono-api-reference@0.12.30(hono@4.13.24)':
     dependencies:
-      '@scalar/client-side-rendering': 0.4.27
-      hono: 4.13.23
+      '@scalar/client-side-rendering': 0.4.29
+      hono: 4.13.24
 
-  '@scalar/schemas@0.22.1':
+  '@scalar/schemas@0.23.0':
     dependencies:
-      '@scalar/helpers': 0.21.0
-      '@scalar/types': 0.34.1
+      '@scalar/helpers': 0.21.2
+      '@scalar/types': 0.35.0
       '@scalar/validation': 0.6.9
 
-  '@scalar/types@0.34.1':
+  '@scalar/types@0.35.0':
     dependencies:
-      '@scalar/helpers': 0.21.0
+      '@scalar/helpers': 0.21.2
       nanoid: 6.0.2
       type-fest: 5.10.0
       zod: 4.6.7
@@ -9503,7 +9503,7 @@ snapshots:
     dependencies:
       react-is: 16.13.1
 
-  hono@4.13.23: {}
+  hono@4.13.24: {}
 
   hookified@1.15.1: {}
 

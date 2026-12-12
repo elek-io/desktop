@@ -6,11 +6,12 @@ import {
 } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 
-import type {
-  Asset,
-  CreateAssetProps,
-  ReadAssetProps,
-  UpdateAssetProps,
+import {
+  slug,
+  type Asset,
+  type CreateAssetProps,
+  type ReadAssetProps,
+  type UpdateAssetProps,
 } from '@elek-io/core';
 
 import { mainPanel } from './navigation.js';
@@ -74,6 +75,10 @@ export async function deleteAssetViaIpc(
  * `filePath` must point at a real file (see `makeTempFile`), since Core copies
  * the binary into the Project. To exercise the create flow through the form and
  * the file picker, drive the Assets route with `stubFileDialog`.
+ *
+ * Core requires a `slug` and keeps it unique within the Project. Without one
+ * the name is slugified, the way the screens suggest it, so two Assets a test
+ * arranges need two names that do not slugify to the same thing.
  */
 export async function createAssetViaIpc(
   page: Page,
@@ -81,11 +86,14 @@ export async function createAssetViaIpc(
     projectId: string;
     filePath: string;
     name?: string;
+    slug?: string;
     description?: string;
   }
 ): Promise<Asset> {
+  const name = props.name ?? 'Test Asset';
   const createProps: CreateAssetProps = {
-    name: props.name ?? 'Test Asset',
+    name: name,
+    slug: props.slug ?? slug(name),
     description: props.description ?? 'An Asset created by the E2E tests',
     projectId: props.projectId,
     filePath: props.filePath,
@@ -103,6 +111,9 @@ export async function createAssetViaIpc(
  * Without `newFilePath` it arranges an Asset that changed while its file
  * stayed, and with one an Asset whose file was replaced, which are the two
  * changes Core reports for an Asset.
+ *
+ * The slug follows the name where none is passed, as `createAssetViaIpc` does,
+ * so a rename here moves the address of the Asset's file as well.
  */
 export async function updateAssetViaIpc(
   page: Page,
@@ -110,6 +121,7 @@ export async function updateAssetViaIpc(
     projectId: string;
     id: string;
     name: string;
+    slug?: string;
     description: string;
     newFilePath?: string;
   }
@@ -118,6 +130,7 @@ export async function updateAssetViaIpc(
     projectId: props.projectId,
     id: props.id,
     name: props.name,
+    slug: props.slug ?? slug(props.name),
     description: props.description,
     ...(props.newFilePath === undefined
       ? {}

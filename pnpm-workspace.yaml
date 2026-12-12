@@ -53,3 +53,8 @@ peerDependencyRules:
 # dugite re-extracts git each install, so the symlinks survive.
 # Reported as pnpm/pnpm#12859 (see also #7691). Remove once that is fixed.
 sideEffectsCache: false
+# pnpm holds back a release younger than a day. Core 0.31.0 is the release
+# that gives an Asset a slug, which this app now asks for, so it is let through
+# before it is a day old. Drop the entry once the release is older than that.
+minimumReleaseAgeExclude:
+  - '@elek-io/core@0.31.0'

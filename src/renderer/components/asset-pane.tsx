@@ -59,6 +59,7 @@ import { queryOptions } from '@renderer/queries';
 
 import {
   createAssetSchema,
+  slug,
   updateAssetSchema,
   type Asset,
   type CoreErrorType,
@@ -187,6 +188,7 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
   const storedValues: UpdateAssetProps = {
     id: asset.id,
     name: asset.name,
+    slug: asset.slug,
     description: asset.description,
     projectId: projectId,
     newFilePath: undefined,
@@ -224,6 +226,7 @@ export function AssetPane({ asset }: { asset: Asset }): ReactElement {
         {
           id: updatedAsset.id,
           name: updatedAsset.name,
+          slug: updatedAsset.slug,
           description: updatedAsset.description,
           projectId: projectId,
           newFilePath: undefined,
@@ -507,10 +510,13 @@ export function NewAssetPane({ filePath }: { filePath: string }): ReactElement {
   const router = useRouter();
   const { projectId } = useProject();
   const fileName = filePath.split(/[/\\]/).pop() ?? '';
+  const pickedName = assetNameFromFilePath(filePath);
   const pickedValues: CreateAssetProps = {
     // The file's own name is offered, so an Asset added from `logo.png` is
-    // called `logo` without anybody typing it again.
-    name: assetNameFromFilePath(filePath),
+    // called `logo` without anybody typing it again, and the slug Core asks
+    // for is suggested from that name.
+    name: pickedName,
+    slug: slug(pickedName),
     description: '',
     projectId: projectId,
     filePath: filePath,

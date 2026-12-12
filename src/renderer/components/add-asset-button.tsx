@@ -25,7 +25,7 @@ import { assetNameFromFilePath } from '@renderer/lib/assetFile';
 import { countEmptyFields, emptyFieldsReason } from '@renderer/lib/emptyFields';
 import { queryOptions } from '@renderer/queries';
 
-import { createAssetSchema, type CreateAssetProps } from '@elek-io/core';
+import { createAssetSchema, slug, type CreateAssetProps } from '@elek-io/core';
 
 /**
  * Add Asset: the system's file dialog, and then the name and description Core
@@ -54,6 +54,7 @@ export function AddAssetButton({
     resolver: zodResolver(createAssetSchema),
     defaultValues: {
       name: '',
+      slug: '',
       description: '',
       projectId: projectId,
       filePath: '',
@@ -92,9 +93,12 @@ export function AddAssetButton({
     }
 
     // The file's own name is offered, so an Asset added from `logo.png` is
-    // called `logo` without anybody typing it again.
+    // called `logo` without anybody typing it again, and the slug Core asks
+    // for is suggested from that name.
+    const pickedName = assetNameFromFilePath(filePath);
     createAssetForm.reset({
-      name: assetNameFromFilePath(filePath),
+      name: pickedName,
+      slug: slug(pickedName),
       description: '',
       projectId: projectId,
       filePath: filePath,
