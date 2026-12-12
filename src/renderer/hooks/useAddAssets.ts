@@ -4,7 +4,7 @@ import { msg, plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 import { errorLogAttributes } from '@root/src/shared/logError';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   useFieldArray,
   type FieldArrayWithId,
@@ -239,6 +239,8 @@ export function useAddAssets({
     queryOptions.assets.create,
     { handled: rowRefusalHandlers() }
   );
+  // Which row's Slug the focus goes to, held until the refusals are on screen.
+  const [refusedSlugAt, setRefusedSlugAt] = useState<number | null>(null);
   const typed = form.watch('rows');
   const blockedBy = emptyFieldsReason(
     countEmptyFields(
@@ -355,13 +357,26 @@ export function useAddAssets({
     // button, where the line above it is announced.
     const firstSlug = refused.find((refusal) => refusal.key === 'slug');
     if (firstSlug !== undefined) {
-      form.setFocus(rowPath(firstSlug.at, 'slug'));
+      setRefusedSlugAt(firstSlug.at);
     }
 
     if (added.length === rows.length) {
       await onEveryRowAdded(added);
     }
   };
+
+  // Placed a render after the refusals are said, as every focus a form moves
+  // is: the line above the button appears with them, which takes the button
+  // that was pressed off the screen, and the picker's dialog answers a focus
+  // lost inside it by taking it to the dialog itself.
+  useEffect(() => {
+    if (refusedSlugAt === null) {
+      return;
+    }
+
+    form.setFocus(rowPath(refusedSlugAt, 'slug'));
+    setRefusedSlugAt(null);
+  }, [refusedSlugAt, form]);
 
   return {
     form,
