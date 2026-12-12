@@ -574,12 +574,12 @@ export function useDefinitionsEditor<
     place,
     isAddingField: pane.kind === 'types',
     choose: (id) => {
-      const found = spotOf(list, id)?.found;
+      const spot = spotOf(list, id)?.found;
 
-      if (found === undefined) {
+      if (spot === undefined) {
         return;
       }
-      setPane({ kind: 'isGroup' in found ? 'group' : 'field', id });
+      setPane({ kind: 'isGroup' in spot ? 'group' : 'field', id });
     },
     addField: () => setPane({ kind: 'types' }),
     close: () => setPane({ kind: 'none' }),

@@ -138,7 +138,7 @@ export function useListFocus(): ListFocus {
       };
     };
 
-    const api: ListFocus = {
+    const listFocus: ListFocus = {
       rowRef: (element) => {
         // React 19 calls the cleanup below instead of calling this with null,
         // so a row leaves the set with its own element rather than by a key.
@@ -184,7 +184,7 @@ export function useListFocus(): ListFocus {
     };
 
     /** Places a removal, once the list has been drawn without its row. */
-    const settle = (): void => {
+    const settleRemoval = (): void => {
       const what = removal.current;
 
       if (what === null || what.whenClosed || isShorter(what) === false) {
@@ -194,7 +194,7 @@ export function useListFocus(): ListFocus {
       place(what);
     };
 
-    return { api, settle };
+    return { api: listFocus, settle: settleRemoval };
   }, []);
 
   // After every render of the list, because the render that drops the row is

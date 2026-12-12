@@ -25,10 +25,10 @@ function findUnpackedBuild(): string {
   const candidates = ['linux-unpacked', 'win-unpacked', 'mac-arm64', 'mac'];
 
   for (const candidate of candidates) {
-    const path = `dist/${candidate}`;
+    const candidatePath = `dist/${candidate}`;
 
-    if (existsSync(path)) {
-      return path;
+    if (existsSync(candidatePath)) {
+      return candidatePath;
     }
   }
 

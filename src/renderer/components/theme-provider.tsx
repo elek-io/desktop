@@ -55,9 +55,9 @@ export function ThemeProvider({
 
   const value = {
     theme,
-    setTheme: (theme: Theme) => {
-      localStorage.setItem(STORAGE_KEY, theme);
-      setTheme(theme);
+    setTheme: (next: Theme) => {
+      localStorage.setItem(STORAGE_KEY, next);
+      setTheme(next);
     },
   };
 

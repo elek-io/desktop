@@ -150,12 +150,12 @@ export function UserProvider({
 
       // The language the app is in, which is the User's, with Intl's own
       // fallback while the User is still being read.
-      const format = new Intl.RelativeTimeFormat(language, {
+      const relative = new Intl.RelativeTimeFormat(language, {
         numeric: 'always',
         style: 'short',
       });
 
-      return format.format(-Math.floor(distance / unit.ms), unit.unit);
+      return relative.format(-Math.floor(distance / unit.ms), unit.unit);
     },
     [language]
   );

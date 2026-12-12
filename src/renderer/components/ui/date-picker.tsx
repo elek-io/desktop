@@ -51,11 +51,11 @@ export function DatePicker({
           captionLayout="dropdown"
           month={month}
           onMonthChange={setMonth}
-          onSelect={(date) => {
-            if (!date) {
+          onSelect={(selected) => {
+            if (!selected) {
               setDate(null);
             } else {
-              setDate(date);
+              setDate(selected);
             }
             setOpen(false);
           }}

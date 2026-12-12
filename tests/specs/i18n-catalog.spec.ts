@@ -544,7 +544,7 @@ test.describe('The message catalog', () => {
 
     const messages = await germanMessages();
     for (const id of ids) {
-      const message = messages.find((message) => message.id === id);
+      const message = messages.find((candidate) => candidate.id === id);
       expect(message, id).toBeDefined();
       expect(english, id).toContain(openingWord(id));
       expect(german, message?.german).toContain(

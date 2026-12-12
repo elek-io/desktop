@@ -115,11 +115,11 @@ function CreateProjectPage(): ReactElement {
     });
   };
 
-  const onCreate: SubmitHandler<ProjectFormValues> = async (values) => {
+  const onCreate: SubmitHandler<ProjectFormValues> = async (entered) => {
     const newProject = await createProject({
-      name: values.name,
-      description: values.description,
-      settings: values.settings,
+      name: entered.name,
+      description: entered.description,
+      settings: entered.settings,
     });
 
     // Core's create takes no remote, so a Project on another Git host takes two

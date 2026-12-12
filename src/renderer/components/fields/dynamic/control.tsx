@@ -159,7 +159,7 @@ export function DynamicControl<TFieldValues extends FieldValues>({
     fieldDefinition,
     components.map((component) => component.id)
   )
-    .map((id) => componentsById.get(id))
+    .map((componentId) => componentsById.get(componentId))
     .filter((component): component is Component => component !== undefined);
 
   const maxReached =

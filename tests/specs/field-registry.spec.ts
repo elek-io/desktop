@@ -180,10 +180,10 @@ test.describe('The field registry', () => {
         path.join(root, 'src/renderer/components/ui/combobox.tsx'),
       ]);
       expect(
-        filterResults.flatMap((result) =>
-          result.messages
+        filterResults.flatMap((filtered) =>
+          filtered.messages
             .filter((message) => message.ruleId === 'no-restricted-syntax')
-            .map((message) => `${result.filePath}: ${message.message}`)
+            .map((message) => `${filtered.filePath}: ${message.message}`)
         )
       ).toEqual([]);
     } finally {

@@ -270,9 +270,11 @@ test.describe("A Project's sidebar", () => {
     ).toEqual(['Collections']);
 
     const measured = await mainWindow.evaluate(() => {
-      const sidebar = document.querySelector('[data-slot="sidebar"]');
-      const header = sidebar?.querySelector('[data-slot="sidebar-header"]');
-      const content = sidebar?.querySelector('[data-slot="sidebar-content"]');
+      const sidebarBox = document.querySelector('[data-slot="sidebar"]');
+      const header = sidebarBox?.querySelector('[data-slot="sidebar-header"]');
+      const content = sidebarBox?.querySelector(
+        '[data-slot="sidebar-content"]'
+      );
       const rule = content?.querySelector('[data-slot="sidebar-separator"]');
       const label = content?.querySelector(
         '[data-slot="sidebar-group-label"] span'

@@ -4309,8 +4309,8 @@ test.describe('Deleting an Entry', () => {
     const read = async (): Promise<string[]> =>
       page
         .locator('[data-slot="entry-row"]')
-        .evaluateAll((rows) =>
-          rows.map(
+        .evaluateAll((drawn) =>
+          drawn.map(
             (row) =>
               row.querySelector('.truncate.font-medium')?.textContent?.trim() ??
               ''
