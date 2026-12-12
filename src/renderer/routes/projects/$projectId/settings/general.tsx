@@ -265,16 +265,6 @@ function ProjectSettingsGeneralPage(): ReactElement {
     missingProjectValues(updateProjectForm.watch())
   );
 
-  function Actions(): ReactElement {
-    return (
-      <FormActions form={updateProjectForm} id={formId} blockedBy={blockedBy}>
-        <SubmitButton requireDirty>
-          <Trans>Save</Trans>
-        </SubmitButton>
-      </FormActions>
-    );
-  }
-
   const onUpdate: SubmitHandler<ProjectFormValues> = async (values) => {
     try {
       await updateProject({
@@ -294,7 +284,19 @@ function ProjectSettingsGeneralPage(): ReactElement {
   };
 
   return (
-    <Page title={t`General`} actions={<Actions />}>
+    <Page
+      title={t`General`}
+      actions={
+        // The buttons as an element rather than a component of this render,
+        // which would be a new component on every one of them and would
+        // remount what it draws.
+        <FormActions form={updateProjectForm} id={formId} blockedBy={blockedBy}>
+          <SubmitButton requireDirty>
+            <Trans>Save</Trans>
+          </SubmitButton>
+        </FormActions>
+      }
+    >
       <ProjectForm
         schema={projectFormSchema}
         id={formId}

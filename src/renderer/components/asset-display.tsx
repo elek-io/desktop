@@ -121,6 +121,7 @@ export function AssetDisplay(
 
     return (
       <div className={box}>
+        {/* oxlint-disable-next-line react/static-components -- The canvas is built here because it holds the image this render loaded, so a rebuild of this component is what takes it out of the render. */}
         <StaticGifCanvas ref={ref} />
       </div>
     );
