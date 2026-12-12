@@ -57,6 +57,10 @@ export const assetOptions = {
       // because Add Asset takes several files and creates one Asset per row,
       // see components/forms/asset-rows.tsx.
       success: null,
+      // No row's failure reaches this either: the one caller answers every
+      // type on the row it refused, which suppresses the wrapper's toast for
+      // all of them, see hooks/useAddAssets.ts. It stands for a caller that
+      // leaves a type to the boundary, which the wrapper needs words for.
       error: () => t`Could not add the Asset`,
     },
     onSuccess: async (createdAsset, variables, _result, context) => {

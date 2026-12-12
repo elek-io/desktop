@@ -1,12 +1,14 @@
-import { type ReactElement } from 'react';
-import { type UseFormReturn } from 'react-hook-form';
+import { type ReactElement, type ReactNode } from 'react';
+import { useFormState, type UseFormReturn } from 'react-hook-form';
 
 import { AssetFields } from '@renderer/components/forms/asset-form';
+import { FieldError } from '@renderer/components/ui/field';
 import {
   rowPath,
   type AddAssets,
   type AddAssetsValues,
 } from '@renderer/hooks/useAddAssets';
+import { useErrorTarget } from '@renderer/hooks/useAppFormContext';
 import { useSlugFollowingName } from '@renderer/hooks/useSlugFollowingName';
 import { assetNameFromFilePath } from '@renderer/lib/assetFile';
 
@@ -20,6 +22,43 @@ import { slug } from '@elek-io/core';
 // dialog. What the rows are bound to is in hooks/useAddAssets.ts.
 //
 // See contributing/renderer/forms.md#adding-several-assets-at-once.
+
+/**
+ * What Core refused this row with, where no field of it is wrong: the file
+ * left the disk, the Project sits off the branch Core writes to, or Core knows
+ * the file's type not at all.
+ *
+ * It stands below the file's own name, which is what the line above the button
+ * points at, see `useAddAssets`. A slug another Asset holds is the one refusal
+ * a field is wrong about, and that one stands below its own Slug.
+ */
+function AssetRowRefusal({
+  form,
+  at,
+}: {
+  form: UseFormReturn<AddAssetsValues>;
+  at: number;
+}): ReactNode {
+  const path = rowPath(at, 'filePath');
+  // Claimed, so AppForm's backstop never reports an error this line shows.
+  useErrorTarget(path);
+  // Subscribed to this path alone, so a refusal on another row re-renders that
+  // row rather than all of them.
+  const formState = useFormState({ control: form.control, name: path });
+  const { error } = form.getFieldState(path, formState);
+
+  if (error?.message === undefined) {
+    return null;
+  }
+
+  return (
+    <FieldError>
+      {/* The words sit in a paragraph inside the alert, as every refusal of a
+      field does, so the color is measured on the same slot. */}
+      <p data-slot="form-message">{error.message}</p>
+    </FieldError>
+  );
+}
 
 /** One picked file: the file's own name, and the three things Core asks for. */
 function AssetRowFields({
@@ -54,6 +93,7 @@ function AssetRowFields({
       className="grid gap-3 border-t pt-4 first:border-t-0 first:pt-0"
     >
       <p className="truncate text-label">{fileName}</p>
+      <AssetRowRefusal form={form} at={at} />
       <AssetFields
         assetForm={form}
         nameField={rowPath(at, 'name')}
