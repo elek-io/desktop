@@ -4303,7 +4303,7 @@ test.describe('Deleting an Entry', () => {
    * Core answers a Collection's Entries in directory read order rather than any
    * sort, so where a row stands is read rather than assumed.
    */
-  async function entryListOrder(page: Page): Promise<string[]> {
+  async function entryListOrder(page: Page, rows: number): Promise<string[]> {
     const read = async (): Promise<string[]> =>
       page
         .locator('[data-slot="entry-row"]')
@@ -4315,12 +4315,16 @@ test.describe('Deleting an Entry', () => {
           )
         );
 
-    // Polled, because the rows are drawn once the Collection and its Entries
-    // have been read, and a row without its title is one that is still being
-    // drawn.
+    // Polled on how many rows the list is arranged to hold, because the rows
+    // are drawn once the Collection and its Entries have been read. A list
+    // still waiting for them draws no row at all, which a poll for a title
+    // nothing is missing would answer as read, and a row without its title is
+    // one that is still being drawn.
     await expect
-      .poll(read, { message: 'Every row of the list shows its title' })
-      .not.toContain('');
+      .poll(async () => (await read()).filter((title) => title !== '').length, {
+        message: `All ${String(rows)} rows of the list show their title`,
+      })
+      .toBe(rows);
 
     return read();
   }
@@ -4347,7 +4351,7 @@ test.describe('Deleting an Entry', () => {
       projectId: project.id,
       collectionId: collection.id,
     });
-    const [, middle = '', after = ''] = await entryListOrder(mainWindow);
+    const [, middle = '', after = ''] = await entryListOrder(mainWindow, 3);
     await entryRow(mainWindow, middle).click();
 
     // The menu is named after the Entry it belongs to, and holds Delete named
@@ -4402,7 +4406,7 @@ test.describe('Deleting an Entry', () => {
 
     // The last row of the list has no row after it, so the one before it takes
     // the focus.
-    const [first = '', last = ''] = await entryListOrder(mainWindow);
+    const [first = '', last = ''] = await entryListOrder(mainWindow, 2);
     await entryRow(mainWindow, last).click();
     await deleteOpenEntry(mainWindow, { title: last, entryName: 'Article' });
     await expect(mainWindow.locator('[data-slot="entry-row"]')).toHaveCount(1);
