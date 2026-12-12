@@ -1,4 +1,3 @@
-import { Trans } from '@lingui/react/macro';
 import { MailIcon } from 'lucide-react';
 
 import { holdsNothing } from '@renderer/components/fields/empty-values';
@@ -9,8 +8,8 @@ import {
   textTitle,
   translatableContent,
 } from '@renderer/components/fields/value-contracts';
+import { DefaultValueField } from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
-import { AppField } from '@renderer/components/ui/app-form';
 import { TextControl } from '@renderer/components/ui/field-controls';
 
 import { emailFieldDefinitionSchema } from '@elek-io/core';
@@ -48,17 +47,10 @@ export const emailField: FieldTypeModule<'email'> = {
     defaultValue: null,
   }),
   DefinitionEditor: ({ form, path }) => (
-    <AppField
-      form={form}
-      name={path('defaultValue')}
-      label={<Trans>Default Value</Trans>}
-      description={
-        <Trans>Every new Entry starts with it, in every language.</Trans>
-      }
-    >
+    <DefaultValueField form={form} name={path('defaultValue')}>
       {({ field, controlProps }) => (
         <TextControl field={field} type="email" {...controlProps} />
       )}
-    </AppField>
+    </DefaultValueField>
   ),
 };

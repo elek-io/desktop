@@ -1,5 +1,4 @@
 import { msg, t } from '@lingui/core/macro';
-import { Trans } from '@lingui/react/macro';
 import { ToggleLeftIcon } from 'lucide-react';
 
 import { holdsNothing } from '@renderer/components/fields/empty-values';
@@ -8,8 +7,8 @@ import {
   noTitle,
   translatableContent,
 } from '@renderer/components/fields/value-contracts';
+import { DefaultValueField } from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
-import { AppField } from '@renderer/components/ui/app-form';
 import { SwitchControl } from '@renderer/components/ui/field-controls';
 import { alwaysFilledFieldRules } from '@renderer/lib/fieldRules';
 
@@ -63,18 +62,14 @@ export const toggleField: FieldTypeModule<'toggle'> = {
     isUnique: false,
   }),
   DefinitionEditor: ({ form, path }) => (
-    <AppField
+    <DefaultValueField
       form={form}
       name={path('defaultValue')}
-      label={<Trans>Default Value</Trans>}
       orientation="horizontal"
-      description={
-        <Trans>Every new Entry starts with it, in every language.</Trans>
-      }
     >
       {({ field, controlProps }) => (
         <SwitchControl field={field} {...controlProps} />
       )}
-    </AppField>
+    </DefaultValueField>
   ),
 };

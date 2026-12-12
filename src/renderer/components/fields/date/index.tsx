@@ -1,4 +1,3 @@
-import { Trans } from '@lingui/react/macro';
 import { CalendarIcon } from 'lucide-react';
 
 import { holdsNothing } from '@renderer/components/fields/empty-values';
@@ -9,8 +8,8 @@ import {
   textTitle,
   translatableContent,
 } from '@renderer/components/fields/value-contracts';
+import { DefaultValueField } from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
-import { AppField } from '@renderer/components/ui/app-form';
 
 import { dateFieldDefinitionSchema } from '@elek-io/core';
 
@@ -55,17 +54,10 @@ export const dateField: FieldTypeModule<'date'> = {
   // Its own picker rather than a text input, so the Default Value is chosen
   // the way the field itself is filled in.
   DefinitionEditor: ({ form, path }) => (
-    <AppField
-      form={form}
-      name={path('defaultValue')}
-      label={<Trans>Default Value</Trans>}
-      description={
-        <Trans>Every new Entry starts with it, in every language.</Trans>
-      }
-    >
+    <DefaultValueField form={form} name={path('defaultValue')}>
       {({ field, controlProps }) => (
         <DateControl field={field} {...controlProps} />
       )}
-    </AppField>
+    </DefaultValueField>
   ),
 };

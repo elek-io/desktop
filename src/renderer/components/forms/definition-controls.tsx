@@ -7,7 +7,7 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 
-import { AppField } from '@renderer/components/ui/app-form';
+import { AppField, type AppFieldProps } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
 import {
   DropdownMenu,
@@ -20,12 +20,58 @@ import { FieldDescription } from '@renderer/components/ui/field';
 import { TextControl } from '@renderer/components/ui/field-controls';
 import { useListFocus } from '@renderer/hooks/useListFocus';
 
-// The controls more than one field type's settings are built from: a pair of
-// bounds, and a list a type takes as rows with Add and Remove.
+// The controls more than one field type's settings are built from: the Default
+// Value every type offers, a pair of bounds, and a list a type takes as rows
+// with Add and Remove.
 //
 // They hold nothing about a single field type, so a type's folder stays the one
 // place that knows about that type. They import no registry either, so a
 // folder can build on them, see contributing/renderer/dynamic-form-field-generation.md.
+
+/**
+ * The Default Value of a field type, which every new Entry starts with.
+ *
+ * One field for the twelve types that offer one, so each of their folders
+ * passes the control the Default Value is filled in with and nothing else. A
+ * type whose Default Value needs more said about it passes its own
+ * `description` beside it, as the datetime field does, and one whose control
+ * stands beside its label rather than below it passes `orientation`, as the
+ * toggle field does.
+ */
+export function DefaultValueField<
+  TFieldValues extends FieldValues,
+  TName extends FieldPath<TFieldValues>,
+  TTransformedValues extends FieldValues = TFieldValues,
+>({
+  form,
+  name,
+  description,
+  orientation,
+  children,
+}: {
+  form: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
+  /** Where the Default Value sits on the form, such as `fieldDefinitions.2.defaultValue`. */
+  name: TName;
+  description?: ReactNode;
+  orientation?: 'horizontal';
+  children: AppFieldProps<TFieldValues, TName, TTransformedValues>['children'];
+}): ReactElement {
+  return (
+    <AppField
+      form={form}
+      name={name}
+      label={<Trans>Default Value</Trans>}
+      {...(orientation === undefined ? {} : { orientation })}
+      description={
+        description ?? (
+          <Trans>Every new Entry starts with it, in every language.</Trans>
+        )
+      }
+    >
+      {children}
+    </AppField>
+  );
+}
 
 /**
  * Two bounds side by side under one sentence, as ci draws a type's Minimum and

@@ -1332,19 +1332,8 @@ msgstr "Decamelize"
 msgid "Default language"
 msgstr "Default language"
 
-#: src/renderer/components/fields/date/index.tsx
-#: src/renderer/components/fields/datetime/index.tsx
-#: src/renderer/components/fields/email/index.tsx
-#: src/renderer/components/fields/ipv4/index.tsx
-#: src/renderer/components/fields/number/index.tsx
-#: src/renderer/components/fields/range/index.tsx
 #: src/renderer/components/fields/select/definition.tsx
-#: src/renderer/components/fields/telephone/index.tsx
-#: src/renderer/components/fields/text/index.tsx
-#: src/renderer/components/fields/textarea/index.tsx
-#: src/renderer/components/fields/time/index.tsx
-#: src/renderer/components/fields/toggle/index.tsx
-#: src/renderer/components/fields/url/index.tsx
+#: src/renderer/components/forms/definition-controls.tsx
 msgid "Default Value"
 msgstr "Default Value"
 
@@ -1726,18 +1715,8 @@ msgstr "Every Entry of this Collection goes with it, in every language, and for 
 msgid "Every file type is allowed."
 msgstr "Every file type is allowed."
 
-#: src/renderer/components/fields/date/index.tsx
-#: src/renderer/components/fields/email/index.tsx
-#: src/renderer/components/fields/ipv4/index.tsx
-#: src/renderer/components/fields/number/index.tsx
-#: src/renderer/components/fields/range/index.tsx
 #: src/renderer/components/fields/select/definition.tsx
-#: src/renderer/components/fields/telephone/index.tsx
-#: src/renderer/components/fields/text/index.tsx
-#: src/renderer/components/fields/textarea/index.tsx
-#: src/renderer/components/fields/time/index.tsx
-#: src/renderer/components/fields/toggle/index.tsx
-#: src/renderer/components/fields/url/index.tsx
+#: src/renderer/components/forms/definition-controls.tsx
 msgid "Every new Entry starts with it, in every language."
 msgstr "Every new Entry starts with it, in every language."
 

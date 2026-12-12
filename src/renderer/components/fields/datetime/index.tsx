@@ -9,8 +9,8 @@ import {
   textTitle,
   translatableContent,
 } from '@renderer/components/fields/value-contracts';
+import { DefaultValueField } from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
-import { AppField } from '@renderer/components/ui/app-form';
 
 import { datetimeFieldDefinitionSchema } from '@elek-io/core';
 
@@ -52,10 +52,9 @@ export const datetimeField: FieldTypeModule<'datetime'> = {
     defaultValue: null,
   }),
   DefinitionEditor: ({ form, path }) => (
-    <AppField
+    <DefaultValueField
       form={form}
       name={path('defaultValue')}
-      label={<Trans>Default Value</Trans>}
       description={
         <Trans>
           Every new Entry starts with it, in every language. It is shown in your
@@ -66,6 +65,6 @@ export const datetimeField: FieldTypeModule<'datetime'> = {
       {({ field, controlProps }) => (
         <DatetimeControl field={field} {...controlProps} />
       )}
-    </AppField>
+    </DefaultValueField>
   ),
 };

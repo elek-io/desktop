@@ -9,9 +9,11 @@ import {
   storedText,
   translatableContent,
 } from '@renderer/components/fields/value-contracts';
-import { DefinitionBounds } from '@renderer/components/forms/definition-controls';
+import {
+  DefaultValueField,
+  DefinitionBounds,
+} from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
-import { AppField } from '@renderer/components/ui/app-form';
 import { TextControl } from '@renderer/components/ui/field-controls';
 
 import { numberFieldDefinitionSchema } from '@elek-io/core';
@@ -62,18 +64,11 @@ export const numberField: FieldTypeModule<'number'> = {
         description={<Trans>The number editors can enter.</Trans>}
       />
 
-      <AppField
-        form={form}
-        name={path('defaultValue')}
-        label={<Trans>Default Value</Trans>}
-        description={
-          <Trans>Every new Entry starts with it, in every language.</Trans>
-        }
-      >
+      <DefaultValueField form={form} name={path('defaultValue')}>
         {({ field, controlProps }) => (
           <TextControl field={field} type="number" {...controlProps} />
         )}
-      </AppField>
+      </DefaultValueField>
     </>
   ),
 };
