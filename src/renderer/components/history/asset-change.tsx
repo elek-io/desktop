@@ -180,7 +180,9 @@ export function AssetChange({
             isChanged={slug.isChanged}
             className="col-span-12"
           >
-            <ReadValue marks={slug.marks} />
+            {/* In the mono font, as every Value that reads as a key is, and
+            as the Slug field of the Asset's own pane draws it. */}
+            <ReadValue marks={slug.marks} className="font-mono" />
           </ReadField>
           <ReadField
             label={<Trans>Description</Trans>}

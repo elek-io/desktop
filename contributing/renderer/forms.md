@@ -485,16 +485,17 @@ beside the new one where it does not, which is that type's own
   one contract for every kind of reference: what went stands struck through
   before what the field holds, with what came underlined.
 - **A Value that reads as a key is drawn in the mono font**, which is
-  `readsAsKey`. A slug is the one type that answers it, as its own control
-  draws it and as ci's `.val.mono` draws it.
+  `readsAsKey`. A slug is the one field type that answers it, as its own
+  control draws it and as ci's `.val.mono` draws it, and an Asset's own slug is
+  read the same way.
 - **The stored content decides whether a Value of a field type is marked, not
   the two readings.** A Value replaced by another that reads the same, such as
   one Asset for another, still changed.
 - **An Asset's File field is marked by its type and its size**, which is all
   Desktop can read of the file itself: an Asset's sidecar carries no
   fingerprint of its content, so a file replaced by another of the same type
-  and byte count leaves the field unmarked. The name and the description beside
-  it are compared as the text they are.
+  and byte count leaves the field unmarked. The name, the slug and the
+  description beside it are compared as the text they are.
 - **A create and a delete mark nothing.** Everything in a created Entry is new,
   and a deleted one is shown as it last stood, which is what ci asks.
 - **The language a change is read in lives in the address**, as it does in the
@@ -664,6 +665,54 @@ form layer's.
 - **One name and one slug**, where a Collection has two of each, and no field
   of a Component can be unique, see
   [dynamic-form-field-generation.md](./dynamic-form-field-generation.md#components).
+
+## A slug that follows a name
+
+Core never derives a slug from a name, so the suggestion is Desktop's to make.
+[`useSlugFollowingName`](../../src/renderer/hooks/useSlugFollowingName.ts) is the
+one answer for every slug nobody has to type: it writes Core's own `slug()` of
+the name into the slug field while that field still holds what the name put
+there, and stops for good once somebody writes their own.
+
+- A field definition's slug follows its label, in
+  [`forms/field-definition-editor.tsx`](../../src/renderer/components/forms/field-definition-editor.tsx),
+  which is how a new field gets a key without being asked for one.
+- A picked file's slug follows its Name in the rows that add Assets, below.
+- A stored object's slug follows nothing. Its own `slugSoFar` is `null`, so
+  renaming an Asset leaves the address of its file where it is until the editor
+  moves it.
+
+## Adding several Assets at once
+
+Add Asset takes several files from the system's file dialog, through
+`'multiSelections'`, and asks for the name, the slug and the description Core
+requires of each before any of them is stored.
+[`useAddAssets`](../../src/renderer/hooks/useAddAssets.ts) is the form behind
+that and [`forms/asset-rows.tsx`](../../src/renderer/components/forms/asset-rows.tsx)
+draws it, so the pane on the Assets screen and the Asset picker's own dialog
+ask for the same three things in the same words.
+
+- **One row per picked file**, as a `useFieldArray` over Core's own create
+  schema, once per row. So each row's rules and each refusal of one come off the
+  schema of the call that row becomes, and the row is the props of that call.
+- **The rows are filled from the picked files through `values`**, as every form
+  is filled, and this is the one that passes
+  `resetOptions: { keepDirtyValues: false }`. A second pick is another set of
+  files, so a name typed for the third of three would land on a file nobody
+  typed it for, and a shorter pick would leave a row behind with no file at
+  all. Nothing but a pick fills these rows, so there is no refetch to lose
+  anything to.
+- **Each row is created in turn**, one commit each, so a slug another Asset
+  holds stops that row alone. The rows Core took are Assets and leave the list,
+  the refused one keeps what was typed, the refusal stands below its own Slug,
+  and the first such Slug takes the focus. Nothing else removes a row, so this
+  list answers the focus itself rather than through `useListFocus`.
+- **One toast says how many were added**, which is why
+  [`assetOptions.create`](../../src/renderer/queries/options/assetOptions.ts)
+  raises none of its own.
+- **The button says what it will do**, such as Add 3 Assets, and the rows scroll
+  between the head and it: the pane pins it below its own scroll area and the
+  dialog puts it in its footer, through the detached submit above.
 
 ## The words a refused Value is explained in
 
