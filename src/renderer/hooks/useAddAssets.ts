@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { i18n, type MessageDescriptor } from '@lingui/core';
 import { msg, plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
-import { parseIpcError } from '@root/src/shared/ipcError';
+import { everyCoreErrorType, parseIpcError } from '@root/src/shared/ipcError';
 import { errorLogAttributes } from '@root/src/shared/logError';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -108,10 +108,10 @@ const ROW_NOT_ADDED = msg`This file was not added. Try it again, and ask whoever
  * row Core refused and where that row stands, and the decision what the screen
  * says is made once after it.
  *
- * Exhaustive over `CoreErrorType`, so a type a Core release adds is a compile
- * error here rather than a row that says nothing. An error carrying no type at
- * all is a bug of our own IPC rather than a Core failure, and `useAppMutation`
- * still routes it to the boundary.
+ * Exhaustive over `CoreErrorType` through `everyCoreErrorType`, so a type a
+ * Core release adds is a compile error rather than a row that says nothing. An
+ * error carrying no type at all is a bug of our own IPC rather than a Core
+ * failure, and `useAppMutation` still routes it to the boundary.
  *
  * The handlers do nothing, because the loop words every refusal itself. What
  * this map is for is `useAppMutation`'s predicate and the suppression of the
@@ -119,19 +119,7 @@ const ROW_NOT_ADDED = msg`This file was not added. Try it again, and ask whoever
  * toast, see `queries/options/assetOptions.ts`.
  */
 function rowRefusalHandlers(): Record<CoreErrorType, () => void> {
-  const onTheRow = (): void => undefined;
-
-  return {
-    NotFound: onTheRow,
-    BadRequest: onTheRow,
-    Unauthorized: onTheRow,
-    Conflict: onTheRow,
-    PreconditionFailed: onTheRow,
-    UpgradeFailed: onTheRow,
-    VersionSkew: onTheRow,
-    RateLimited: onTheRow,
-    Internal: onTheRow,
-  };
+  return everyCoreErrorType((): void => undefined);
 }
 
 /** Where one row's own field sits on the form, such as `rows.2.slug`. */

@@ -19,25 +19,33 @@ import {
 /** Marks a message as a serialized CoreError. Unlikely to collide with real copy. */
 export const IPC_CORE_ERROR_SENTINEL = '__elekio_core_error__';
 
+/**
+ * Every `CoreError` type Core declares, each answered the same way.
+ *
+ * The one place the nine are written down, which is what keeps them exhaustive
+ * without importing Core at run time: the return type is keyed by
+ * `CoreErrorType`, so a type a Core release adds fails to compile here until it
+ * is listed. Both the check below and every map that answers each type the same
+ * way build on it, so none of them can drift from Core on its own.
+ */
+export function everyCoreErrorType<T>(answer: T): Record<CoreErrorType, T> {
+  return {
+    NotFound: answer,
+    BadRequest: answer,
+    Unauthorized: answer,
+    Conflict: answer,
+    PreconditionFailed: answer,
+    UpgradeFailed: answer,
+    VersionSkew: answer,
+    RateLimited: answer,
+    Internal: answer,
+  };
+}
+
 // The known CoreErrorType values, so the renderer can validate a decoded type
-// without importing Core at runtime. Built from a Record keyed by CoreErrorType,
-// which forces the list to stay exhaustive: adding a type in Core makes this fail
-// to compile until the new key is added, so parseIpcError can never silently drop
-// a new but valid type. The Set gives a prototype-safe membership check (a bare
-// `in` on the object would match inherited keys like "toString").
-const coreErrorTypes = new Set<string>(
-  Object.keys({
-    NotFound: true,
-    BadRequest: true,
-    Unauthorized: true,
-    Conflict: true,
-    PreconditionFailed: true,
-    UpgradeFailed: true,
-    VersionSkew: true,
-    RateLimited: true,
-    Internal: true,
-  } satisfies Record<CoreErrorType, true>)
-);
+// without importing Core at runtime. The Set gives a prototype-safe membership
+// check (a bare `in` on the object would match inherited keys like "toString").
+const coreErrorTypes = new Set<string>(Object.keys(everyCoreErrorType(true)));
 
 export function isCoreErrorType(value: unknown): value is CoreErrorType {
   return typeof value === 'string' && coreErrorTypes.has(value);

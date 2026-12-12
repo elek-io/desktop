@@ -3,7 +3,7 @@ import { i18n, type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { version as desktopVersion } from '@root/package.json';
-import { parseIpcError } from '@root/src/shared/ipcError';
+import { everyCoreErrorType, parseIpcError } from '@root/src/shared/ipcError';
 import { errorLogAttributes } from '@root/src/shared/logError';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ExternalLink, Send } from 'lucide-react';
@@ -236,25 +236,16 @@ const reportErrorFallback = msg`The report could not be sent. Your text is still
  *   with it. A mutation that can be mounted inside a boundary's fallback must
  *   not depend on that boundary.
  *
- * Exhaustive over `CoreErrorType`, so a new type in Core is a compile error here
- * rather than a silent escalation. What this does not cover is an error carrying
- * no type at all (a bug in our own IPC plumbing rather than a Core failure),
- * which `useAppMutation` still routes to the boundary by design.
+ * Exhaustive over `CoreErrorType` through `everyCoreErrorType`, so a new type in
+ * Core is a compile error rather than a silent escalation. What this does not
+ * cover is an error carrying no type at all (a bug in our own IPC plumbing
+ * rather than a Core failure), which `useAppMutation` still routes to the
+ * boundary by design.
  */
 function reportErrorHandlers(
   onFailure: (error: unknown) => void
 ): Record<CoreErrorType, (error: unknown) => void> {
-  return {
-    NotFound: onFailure,
-    BadRequest: onFailure,
-    Unauthorized: onFailure,
-    Conflict: onFailure,
-    PreconditionFailed: onFailure,
-    UpgradeFailed: onFailure,
-    VersionSkew: onFailure,
-    RateLimited: onFailure,
-    Internal: onFailure,
-  };
+  return everyCoreErrorType(onFailure);
 }
 
 /**
