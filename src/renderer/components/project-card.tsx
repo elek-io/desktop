@@ -13,7 +13,7 @@ import { cn, initials } from '@renderer/lib/utils';
 import type { Project, SupportedLanguage } from '@elek-io/core';
 
 /** One cell of the ruled grid the Projects page lists its Projects in. */
-const CARD = cn('relative flex flex-col gap-3.5 border-b px-6 pt-5 pb-5.5');
+const cardClass = 'relative flex flex-col gap-3.5 border-b px-6 pt-5 pb-5.5';
 
 /**
  * The Project's initials, 36 px as ci draws them on a card, on the inverted
@@ -72,7 +72,7 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
       to="/projects/$projectId/dashboard"
       params={{ projectId: project.id }}
       className={cn(
-        CARD,
+        cardClass,
         'no-underline hover:bg-muted/50 focus-visible:-outline-offset-4'
       )}
     >
@@ -116,7 +116,7 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
 /** The same cell while the Projects are still being read. */
 function ProjectCardSkeleton(): React.JSX.Element {
   return (
-    <div className={CARD}>
+    <div className={cardClass}>
       <div className="flex items-center gap-3">
         <Skeleton className="size-9 shrink-0 rounded-md" />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">

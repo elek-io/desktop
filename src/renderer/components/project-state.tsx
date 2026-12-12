@@ -30,7 +30,7 @@ import { type ReleaseListItem } from '@elek-io/core';
 // ci's Sync table. What they read is `useProjectState`.
 
 /** A 12 px icon, which is the widest lead a state line has. */
-const STATE_ICON = cn('size-3');
+const stateIconClass = 'size-3';
 
 /**
  * One line of the Project's state, in ci's own geometry: a column for the
@@ -87,7 +87,7 @@ export function StateIcon({
 }: {
   icon: LucideIcon;
 }): React.JSX.Element {
-  return <Icon className={STATE_ICON} />;
+  return <Icon className={stateIconClass} />;
 }
 
 /**
@@ -175,7 +175,7 @@ export function WhereItSyncs({
         host.logo === null ? (
           <StateIcon icon={GitBranch} />
         ) : (
-          <GitHostLogo logo={host.logo} className={STATE_ICON} />
+          <GitHostLogo logo={host.logo} className={stateIconClass} />
         )
       }
     >

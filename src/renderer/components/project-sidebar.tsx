@@ -55,14 +55,10 @@ import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { collectionIcon } from '@renderer/lib/collectionIcons';
 import { syncRefusalHandlers } from '@renderer/lib/sync';
 import { cn } from '@renderer/lib/utils';
+import { textLinkClass } from '@renderer/lib/variants';
 import { queryOptions } from '@renderer/queries';
 
 import { type Project } from '@elek-io/core';
-
-/** ci's link: the text color with the 2 px underline of the way forward. */
-const CARD_LINK = cn(
-  'underline decoration-link-underline decoration-2 underline-offset-2'
-);
 
 /**
  * The search across a Project, which Core cannot do yet.
@@ -495,7 +491,7 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
             <Trans>Sync failed</Trans>
             <Button
               variant="link"
-              className={cn('ml-auto h-auto p-0 text-small', CARD_LINK)}
+              className={cn('ml-auto h-auto p-0 text-small', textLinkClass)}
               onClick={() => setIsSyncDialogOpen(true)}
             >
               <Trans>Show why</Trans>
@@ -525,7 +521,7 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
               {checkedAt === 0 ? <span /> : <LastChecked at={checkedAt} />}
               <Button
                 variant="link"
-                className={cn('h-auto p-0 text-small', CARD_LINK)}
+                className={cn('h-auto p-0 text-small', textLinkClass)}
                 disabled={isChecking}
                 focusableWhenDisabled
                 onClick={() => {
@@ -541,7 +537,7 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
             <Link
               to="/projects/$projectId/settings/version-control"
               params={{ projectId }}
-              className={CARD_LINK}
+              className={textLinkClass}
             >
               <Trans>Set up sync in Settings</Trans>
             </Link>

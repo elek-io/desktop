@@ -9,6 +9,8 @@ import { useLoggedReadFailures } from '@renderer/hooks/useLoggedReadFailures';
 import { useProject } from '@renderer/hooks/useProject';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { type EntryFieldReference } from '@renderer/lib/refusalCauses';
+import { cn } from '@renderer/lib/utils';
+import { textLinkClass } from '@renderer/lib/variants';
 import { queryOptions } from '@renderer/queries';
 
 import {
@@ -354,7 +356,7 @@ export function ReferencingEntryList({
                     collectionId: reference.collectionId,
                     entryId: reference.entryId,
                   }}
-                  className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
+                  className={cn('truncate', textLinkClass)}
                 >
                   {title}
                 </Link>

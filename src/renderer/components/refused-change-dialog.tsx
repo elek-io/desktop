@@ -52,6 +52,7 @@ import {
   type SchemaChangeIssue,
 } from '@renderer/lib/schemaChange';
 import { cn, languageName } from '@renderer/lib/utils';
+import { textLinkClass } from '@renderer/lib/variants';
 import { queryOptions } from '@renderer/queries';
 
 import {
@@ -927,7 +928,7 @@ function EntryLink({
       // The app's link: the 2 px underline in the link color, and the weight
       // of whatever names the Entry, which is the row's own in a row and the
       // label's above a field.
-      className="min-w-0 truncate underline decoration-link-underline decoration-2 underline-offset-2"
+      className={cn('min-w-0 truncate', textLinkClass)}
     >
       {name}
     </Link>

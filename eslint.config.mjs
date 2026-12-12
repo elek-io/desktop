@@ -555,6 +555,9 @@ export default [
             'className',
             'bodyClassName',
             'fieldsetClassName',
+            // A class list a module keeps under a name of its own, such as the
+            // one link class every link read as text takes.
+            { regex: { pattern: 'Class$' } },
             // Wiring: what an element is, what a form field is called, what a
             // query is keyed by. None of it is read by a person. Words an item
             // shows go in a `label` of its own, which this list does not

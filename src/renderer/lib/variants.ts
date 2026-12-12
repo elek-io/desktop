@@ -300,3 +300,14 @@ export const assetGridVariants = cva(
 export const assetCardVariants = cva(
   'relative flex flex-col items-stretch gap-2.5 border-border px-6 pt-4 pb-4.5 font-normal focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-ring'
 );
+
+/*
+  ci's link inside a line of text: the text color with the 2 px underline of the
+  way forward, at the offset ci draws it.
+
+  It is the one class every link that is read as text takes, which is what the
+  Project card's own links and the rows of a refusal are drawn with. A link that
+  is a control takes the `link` variant of `buttonVariants` instead.
+*/
+export const textLinkClass =
+  'underline decoration-link-underline decoration-2 underline-offset-2';

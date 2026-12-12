@@ -33,6 +33,8 @@ import { useProject } from '@renderer/hooks/useProject';
 import { assetFileName } from '@renderer/lib/assetFile';
 import { NOTHING_SYNCED, syncRefusalSentence } from '@renderer/lib/sync';
 import { type SyncConflict } from '@renderer/lib/syncRefusals';
+import { cn } from '@renderer/lib/utils';
+import { textLinkClass } from '@renderer/lib/variants';
 import { queryOptions } from '@renderer/queries';
 
 import {
@@ -352,7 +354,7 @@ function RefusedEntryList({ rows }: { rows: EntryRow[] }): ReactElement {
                     collectionId: row.collectionId,
                     entryId: row.entryId,
                   }}
-                  className="truncate underline decoration-link-underline decoration-2 underline-offset-2"
+                  className={cn('truncate', textLinkClass)}
                 >
                   {title.object.text}
                 </Link>
@@ -430,8 +432,7 @@ function ObjectLink({
   projectId: string;
   name: string;
 }): ReactElement {
-  const className =
-    'truncate underline decoration-link-underline decoration-2 underline-offset-2';
+  const className = cn('truncate', textLinkClass);
 
   switch (row.objectType) {
     case 'collection':
