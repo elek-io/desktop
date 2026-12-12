@@ -15,14 +15,19 @@ import type { ValueStateAt } from './module';
  * One language's content out of a per-language record, or `undefined` where the
  * record holds nothing for it.
  */
+/** An object of keys, which a value from a form or a file may be. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 export function contentInLanguage(
   content: unknown,
   language: SupportedLanguage
 ): unknown {
-  if (content === null || typeof content !== 'object') {
+  if (isRecord(content) === false) {
     return undefined;
   }
-  return (content as Record<string, unknown>)[language];
+  return content[language];
 }
 
 /**
@@ -81,10 +86,10 @@ export function textTitle({
   content: unknown;
   language: SupportedLanguage;
 }): string | null {
-  if (content === null || typeof content !== 'object') {
+  if (isRecord(content) === false) {
     return null;
   }
-  const record: Record<string, unknown> = content as Record<string, unknown>;
+  const record: Record<string, unknown> = content;
   const preferred = record[language];
   if (typeof preferred === 'string' && preferred.length > 0) {
     return preferred;

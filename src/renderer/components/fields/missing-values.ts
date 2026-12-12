@@ -42,12 +42,14 @@ function sectionsOf(
   return content.filter(isSectionItem);
 }
 
+/** An object of keys, which a value from a form or a file may be. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 /** The Values of one object, keyed by their field's slug. */
 function valuesOf(values: unknown): Record<string, unknown> {
-  if (values === null || typeof values !== 'object') {
-    return {};
-  }
-  return values as Record<string, unknown>;
+  return isRecord(values) ? values : {};
 }
 
 export interface MissingValuesProps {

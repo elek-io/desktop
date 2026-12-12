@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { ThemeProviderContext, type Theme } from '@renderer/hooks/useTheme';
+import {
+  resolveTheme,
+  ThemeProviderContext,
+  type Theme,
+} from '@renderer/hooks/useTheme';
 
 type ThemeProviderProps = {
   children: React.ReactNode;
@@ -15,11 +19,11 @@ export function ThemeProvider({
   children,
   ...props
 }: ThemeProviderProps): React.ReactElement {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
-    // The system's theme until the person picks one of their own.
-    return stored ?? 'system';
-  });
+  const [theme, setTheme] = useState<Theme>(() =>
+    // The system's theme until the person picks one of their own, which is
+    // what `resolveTheme` answers for anything the store does not hold.
+    resolveTheme(localStorage.getItem(STORAGE_KEY) ?? 'system')
+  );
 
   useEffect(() => {
     const root = window.document.documentElement;

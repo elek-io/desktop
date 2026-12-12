@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro';
 import { clsx, type ClassValue } from 'clsx';
 import { type Locale } from 'date-fns';
 import type {
+  CSSProperties,
   ForwardRefExoticComponent,
   PropsWithoutRef,
   RefAttributes,
@@ -11,6 +12,15 @@ import type {
 import { extendTailwindMerge } from 'tailwind-merge';
 
 import { type SupportedLanguage } from '@elek-io/core';
+
+/**
+ * A style that carries CSS custom properties beside React's own keys.
+ *
+ * `CSSProperties` names no custom property, so a style that sets one is typed
+ * with this rather than asserted into React's shape.
+ */
+export type StyleWithVariables = CSSProperties &
+  Record<`--${string}`, string | number | undefined>;
 
 /**
  * The type roles the brand package adds on top of Tailwind's own scale.
@@ -264,6 +274,7 @@ export function translatableDefault<T = null | string | number | boolean | []>({
       acc[language] = defaultValue;
       return acc;
     },
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The record is filled over the languages handed in, which is every language the Project has.
     {} as Record<SupportedLanguage, T>
   );
 }

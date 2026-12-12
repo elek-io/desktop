@@ -68,11 +68,16 @@ function holdsNoText(record: unknown): boolean {
  * of which Core reads the same way, so one walk answers both levels. Core lets
  * no group hold a group, so that is as deep as it goes.
  */
+/** An object of keys, which a value from a form or a file may be. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 function withoutBlankDescription(definition: unknown): unknown {
-  if (typeof definition !== 'object' || definition === null) {
+  if (isRecord(definition) === false) {
     return definition;
   }
-  const record = definition as Record<string, unknown>;
+  const record: Record<string, unknown> = definition;
   const members: unknown = record['fieldDefinitions'];
   const own = holdsNoText(record['description'])
     ? { ...record, description: null }
