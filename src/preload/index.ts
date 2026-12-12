@@ -1,36 +1,16 @@
 // // See the Electron documentation for details on how to use preload scripts:
 // // https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
 import { electronAPI } from '@electron-toolkit/preload';
-import {
-  type BaseWindow,
-  contextBridge,
-  ipcRenderer,
-  type OpenDialogOptions,
-  type SaveDialogOptions,
-} from 'electron';
+import { contextBridge, ipcRenderer } from 'electron';
 
 const ipc: ContextBridgeApi = {
   electron: {
     process: electronAPI.process,
     dialog: {
-      showOpenDialog: async (
-        windowOrOptions: BaseWindow | OpenDialogOptions,
-        options?: OpenDialogOptions
-      ) =>
-        ipcRenderer.invoke(
-          'electron:dialog:showOpenDialog',
-          windowOrOptions,
-          options
-        ),
-      showSaveDialog: async (
-        windowOrOptions: BaseWindow | SaveDialogOptions,
-        options?: SaveDialogOptions
-      ) =>
-        ipcRenderer.invoke(
-          'electron:dialog:showSaveDialog',
-          windowOrOptions,
-          options
-        ),
+      showOpenDialog: async (...args) =>
+        ipcRenderer.invoke('electron:dialog:showOpenDialog', ...args),
+      showSaveDialog: async (...args) =>
+        ipcRenderer.invoke('electron:dialog:showSaveDialog', ...args),
     },
     window: {
       setTheme: async (...args) =>

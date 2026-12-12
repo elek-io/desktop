@@ -730,10 +730,37 @@ class Main {
    */
   private registerIpcMain(core: ElekIoCore): void {
     // The channels outside the map below: the three things the renderer may say
-    // about its window, which drive the window rather than Core, and the one
-    // Core call the renderer hands a text of its own. Each takes one named
-    // value, which is parsed here, so neither a color nor any other window
-    // option crosses from the renderer.
+    // about its window and the two file dialogs it opens, which drive Electron
+    // rather than Core, and the one Core call the renderer hands a text of its
+    // own. Each of the three window channels takes one named value, which is
+    // parsed here, so neither a color nor any other window option crosses from
+    // the renderer.
+
+    // A file dialog belongs to the window that asked for it, which the call
+    // says rather than the registration, see `windowOf`. Without a window it
+    // is shown on its own instead of over one that is gone. The options are
+    // Electron's own and are not parsed: a renderer that can open a dialog can
+    // already hand `core:assets:create` any path, which Core parses.
+    ipcMain.handle(
+      'electron:dialog:showOpenDialog',
+      async (event, options: Electron.OpenDialogOptions) => {
+        const senderWindow = this.windowOf(event);
+
+        return senderWindow === null
+          ? await dialog.showOpenDialog(options)
+          : await dialog.showOpenDialog(senderWindow, options);
+      }
+    );
+    ipcMain.handle(
+      'electron:dialog:showSaveDialog',
+      async (event, options: Electron.SaveDialogOptions) => {
+        const senderWindow = this.windowOf(event);
+
+        return senderWindow === null
+          ? await dialog.showSaveDialog(options)
+          : await dialog.showSaveDialog(senderWindow, options);
+      }
+    );
 
     // What a text must not say once somebody reads or copies it, masked where
     // Core runs, because the rules read this process's home directory. The
@@ -813,8 +840,6 @@ class Main {
     });
 
     const channelToHandlerMap = {
-      'electron:dialog:showOpenDialog': dialog.showOpenDialog,
-      'electron:dialog:showSaveDialog': dialog.showSaveDialog,
       'core:api:start': core.api.start.bind(core.api),
       'core:api:isRunning': core.api.isRunning.bind(core.api),
       'core:api:stop': core.api.stop.bind(core.api),
@@ -879,22 +904,8 @@ class Main {
         ...args: unknown[]
       ) => unknown;
 
-      ipcMain.handle(channel, async (event, ...args: unknown[]) => {
+      ipcMain.handle(channel, async (_event, ...args: unknown[]) => {
         try {
-          // A file dialog belongs to the window that asked for it, which the
-          // call says rather than the registration, see `windowOf`. Without a
-          // window it is shown on its own instead of over one that is gone.
-          if (
-            channel === 'electron:dialog:showOpenDialog' ||
-            channel === 'electron:dialog:showSaveDialog'
-          ) {
-            const senderWindow = this.windowOf(event);
-
-            return await (senderWindow === null
-              ? handler(...args)
-              : handler(senderWindow, ...args));
-          }
-
           return await handler(...args);
         } catch (error) {
           // Electron serializes a thrown error to the plain Error shape, which

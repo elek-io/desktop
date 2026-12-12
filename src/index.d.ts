@@ -1,5 +1,10 @@
 import type { ElectronAPI } from '@electron-toolkit/preload';
-import type { Dialog } from 'electron';
+import type {
+  OpenDialogOptions,
+  OpenDialogReturnValue,
+  SaveDialogOptions,
+  SaveDialogReturnValue,
+} from 'electron';
 
 import type ElekIoCore from '@elek-io/core';
 
@@ -26,8 +31,18 @@ declare global {
     electron: {
       process: ElectronAPI['process'];
       dialog: {
-        showOpenDialog: Dialog['showOpenDialog'];
-        showSaveDialog: Dialog['showSaveDialog'];
+        /**
+         * Opens the system's file picker over the window that asked, and
+         * answers what was picked. The options are Electron's own and cross
+         * unparsed, see contributing/overview.md.
+         */
+        showOpenDialog: (
+          options: OpenDialogOptions
+        ) => Promise<OpenDialogReturnValue>;
+        /** Opens the system's save panel over the window that asked. */
+        showSaveDialog: (
+          options: SaveDialogOptions
+        ) => Promise<SaveDialogReturnValue>;
       };
       window: {
         /**

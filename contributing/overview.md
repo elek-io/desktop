@@ -135,9 +135,13 @@ All Core methods are asynchronous in the renderer even when they are synchronous
 4. Add a matching `queryOptions` / `mutationOptions` entry under [`src/renderer/queries/options/`](/src/renderer/queries/options/)
 
 > [!NOTE]
-> The two `electron:dialog:*` channels are special-cased in the registration loop: the main `BrowserWindow` is injected as the first argument before the bound handler is called. Every `core:*` channel is called with the renderer's arguments unchanged.
+> Every channel in the map is called with the renderer's arguments unchanged.
 
-Three channels sit outside the map, registered on their own in the same method, because they drive the window rather than Core: `electron:window:setTheme`, `electron:window:setUnsavedChanges` and `electron:window:answerClose`. A channel that does that **parses what it is given**, through [`windowTheme.ts`](/src/shared/windowTheme.ts) and [`windowClose.ts`](/src/shared/windowClose.ts), so each takes one named value and no color and no `BrowserWindow` option can reach Electron from the renderer. Anything else rejects the call and is logged like the other refusals in the main process, by the one `fromRenderer` parse all three go through.
+Five channels sit outside the map, registered on their own in the same method, because they drive Electron rather than Core.
+
+The three the renderer says about its window are `electron:window:setTheme`, `electron:window:setUnsavedChanges` and `electron:window:answerClose`. Each **parses what it is given**, through [`windowTheme.ts`](/src/shared/windowTheme.ts) and [`windowClose.ts`](/src/shared/windowClose.ts), so each takes one named value and no color and no `BrowserWindow` option can reach Electron from the renderer. Anything else rejects the call and is logged like the other refusals in the main process, by the one `fromRenderer` parse all three go through.
+
+The other two are the file dialogs, `electron:dialog:showOpenDialog` and `electron:dialog:showSaveDialog`. Each takes Electron's own options as its one argument and shows the dialog over the window the call came from, read off the call with `windowOf` rather than captured at registration, or on its own where that window is gone. The options are not parsed: a renderer that can open a dialog can already hand `core:assets:create` any path, which Core parses, so a parse here would protect nothing.
 
 `electron:window:askBeforeClose` is the one channel the main process sends on. The preload writes its name itself and hands the renderer a listener registration, so the renderer can listen to that one thing and to nothing else.
 
