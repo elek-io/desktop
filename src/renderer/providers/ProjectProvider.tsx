@@ -49,8 +49,10 @@ export function ProjectProvider({
     [userQuery, projectQuery]
   );
 
-  // One value per render would re-render every screen inside the Project,
-  // since each of them reads this context.
+  // One object per render, built here rather than in the element below, which
+  // is where `react/jsx-no-constructed-context-values` wants it. It does not
+  // hold across a render of this provider: a react-query read answers with a
+  // new result object each time, and two of them are what this is built from.
   const value = React.useMemo(
     () => ({
       projectId,
