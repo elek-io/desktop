@@ -75,7 +75,7 @@ export const markdownField: FieldTypeModule<'markdown'> = {
       return t`This text has too many levels inside it. Take some out to save.`;
     }
     if (message.startsWith(coreRefusals.foreignCollection)) {
-      return t`One Entry in this text is from a Collection or Single Entry this field doesn't take. Point it somewhere else.`;
+      return t`One Entry in this text is from a Collection this field doesn't take. Point it somewhere else.`;
     }
     return null;
   },

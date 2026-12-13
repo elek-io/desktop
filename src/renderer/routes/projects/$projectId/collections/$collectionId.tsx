@@ -58,7 +58,7 @@ const SETTINGS_ROUTE = '/projects/$projectId/collections/$collectionId/update';
  * saved or is left, which is what keeps a filter somebody typed and the place
  * they had scrolled to.
  *
- * A Single Entry holds one Entry, so it gets no list beside it and its index
+ * A Collection that holds one Entry gets no list beside it, and its index
  * opens that Entry itself, see `$collectionId/index.tsx`.
  */
 function ProjectCollectionLayout(): ReactElement {
@@ -89,7 +89,7 @@ function ProjectCollectionLayout(): ReactElement {
   );
   // The Entry a delete took, which the list beside the editor reads to take
   // the focus back to the row that stands where it stood, and which the form
-  // for a Single Entry's first Entry reads where there is no list. It is kept
+  // for a first Entry reads where there is no list. It is kept
   // here rather than in the editor, because the editor is gone by then.
   const [deletedEntry, setDeletedEntry] = useState<string | null>(null);
   const onDeletedEntryLeft = useCallback(() => setDeletedEntry(null), []);
@@ -114,9 +114,9 @@ function ProjectCollectionLayout(): ReactElement {
     return <Outlet />;
   }
 
-  // A Single Entry has one Entry, so there is no list to put beside it: the
-  // pane the list would take goes to the Entry itself. The flag comes from the
-  // Collection Core keeps it as, so nothing here counts its Entries.
+  // A Collection that holds one Entry needs no list beside it: the pane the
+  // list would take goes to the Entry itself. The flag is Core's own on the
+  // Collection, so nothing here counts its Entries.
   const isSingleEntry =
     isReadingCollection === false && collection.isSingleEntry;
 

@@ -65,8 +65,9 @@ function CreateEntryPage(): React.JSX.Element {
   const { data: entries, isPending: isListingEntries } = useQueryNoError(
     queryOptions.entries.list({ projectId, collectionId, limit: 0 })
   );
-  // Where the focus goes after the one Entry of a Single Entry was deleted,
-  // which the screen that deleted it says through the Collection's screen.
+  // Where the focus goes after the one Entry of a Collection that holds one
+  // was deleted, which the screen that deleted it says through the
+  // Collection's screen.
   const { deletedEntry, onDeletedEntryLeft } = useCollectionScreen();
   const takeFocusAfterDelete = useCallback(
     (heading: HTMLHeadingElement | null) => {
@@ -217,8 +218,9 @@ function CreateEntryPage(): React.JSX.Element {
   // The page's own title, which the question before what was typed is lost
   // names, as every page form that writes something does.
   const title = t`Create a new ${entryName}`;
-  // A Single Entry that holds none opens this form, and has no list beside it
-  // either, so the way to its settings stands in this head.
+  // A Collection that holds one Entry and holds none yet opens this form, and
+  // has no list beside it either, so the way to its settings stands in this
+  // head.
   const isSingleEntry =
     isReadingCollection === false && collection.isSingleEntry;
   const collectionName = isReadingCollection
@@ -227,10 +229,10 @@ function CreateEntryPage(): React.JSX.Element {
         key: 'collection.name.plural',
         record: collection.name.plural,
       });
-  // The Entry a Single Entry already holds, if it holds one and this form
+  // The Entry such a Collection already holds, if it holds one and this form
   // holds nothing somebody typed. Core refuses a second Entry in it, so such
   // an address has no first Entry to write and leads to that Entry's editor,
-  // the way the Single Entry's own address does, see `$collectionId/index.tsx`.
+  // the way the Collection's own address does, see `$collectionId/index.tsx`.
   // A form that was typed into keeps the screen, because what it writes itself
   // arrives in this same list and its own save is what leaves for the editor,
   // and because nothing takes a form off the screen under what was typed.
@@ -261,8 +263,8 @@ function CreateEntryPage(): React.JSX.Element {
     return <></>;
   }
 
-  // A Single Entry draws nothing until its Entries say whether it holds one,
-  // so the form for a first Entry never stands where the Entry is already
+  // Such a Collection draws nothing until its Entries say whether it holds
+  // one, so the form for a first Entry never stands where the Entry is already
   // written. Without that, what was typed into it would keep the screen here,
   // as `writtenEntry` says, and Core would refuse the second Entry.
   if (
@@ -279,10 +281,10 @@ function CreateEntryPage(): React.JSX.Element {
       <PaneHead className="pb-1.5">
         <h1
           className="min-w-0 flex-1 truncate text-h3"
-          // Where the focus lands once the one Entry of a Single Entry was
-          // deleted: that screen is gone by then and a Single Entry has no
-          // list to take the focus back, so this form says where the delete
-          // left the editor. Taken from the ref rather than from an effect,
+          // Where the focus lands once the one Entry of such a Collection was
+          // deleted: that screen is gone by then and it has no list to take
+          // the focus back, so this form says where the delete left the
+          // editor. Taken from the ref rather than from an effect,
           // because the delete is answered a navigation later and the heading
           // is drawn after it, see `useFocusAfterDelete`.
           ref={takeFocusAfterDelete}
@@ -294,7 +296,7 @@ function CreateEntryPage(): React.JSX.Element {
           <Link
             to="/projects/$projectId/collections/$collectionId/update"
             params={{ projectId, collectionId }}
-            aria-label={t`Settings of the ${collectionName} Single Entry`}
+            aria-label={t`Settings of the ${collectionName} Collection`}
             className={buttonVariants({ variant: 'ghost', size: 'icon' })}
           >
             <Settings />

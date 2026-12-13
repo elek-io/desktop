@@ -153,12 +153,12 @@ function NavigationRow({
 
 /**
  * Everything of a Project that has a page, in ci's order: the Dashboard, Assets
- * and Components, then every Collection under its label, then every Single
- * Entry under its own, then the History, Releases and Settings.
+ * and Components, then every Collection under its label, then every Collection
+ * that holds one Entry under its own, then the History, Releases and Settings.
  *
  * No label heads the Project's own pages, since every row belongs to the
- * Project, and a rule inset to the column of the icons ends the Single Entries,
- * so the three rows below them do not read as one.
+ * Project, and a rule inset to the column of the icons ends the second group of
+ * Collections, so the three rows below them do not read as one.
  *
  * No group of it takes horizontal padding. Every row, the label and the rule
  * stand on ci's one column instead, 11 px inside a row whose box starts at the
@@ -181,8 +181,8 @@ function ProjectNavigation(): React.JSX.Element {
   const { data: collections, isPending: isListingCollections } =
     useQueryNoError(queryOptions.collections.list({ projectId, limit: 0 }));
   const collectionList = isListingCollections ? [] : collections.list;
-  // Core keeps a Single Entry as a Collection that holds one Entry, so the one
-  // list above carries both and its flag is what tells the two groups apart.
+  // One read carries every Collection, and Core's `isSingleEntry` is what
+  // tells the two groups apart.
   const collectionRows = collectionList.filter(
     (collection) => collection.isSingleEntry === false
   );
@@ -331,21 +331,23 @@ function ProjectNavigation(): React.JSX.Element {
       </SidebarGroup>
 
       {/*
-        Every Single Entry by its own name, right after the Collections, since
-        a one-off detail is found beside them rather than inside one of them.
-        No count stands beside a row: a Single Entry holds one Entry at most,
-        which is what the group itself says. An empty group shows its label and
-        its button alone, because the button is the way to add the first one.
+        Every Collection that holds one Entry by its own name, right after the
+        Collections, since a one-off detail is found beside them rather than
+        inside one of them. No count stands beside a row: such a Collection
+        holds one Entry at most, which is what the group itself says. An empty
+        group shows its label and its button alone, because the button is the
+        way to add the first one.
       */}
       <SidebarGroup className="shrink-0 p-0">
         <SidebarGroupLabel className="h-auto justify-between px-[11px] pt-3 pb-1">
           <span id={singleEntriesLabelId}>
-            <Trans>Single Entries</Trans>
+            <Trans>With one Entry</Trans>
           </span>
           {/*
-            The create page of a Collection, which the search param opens for a
-            Single Entry, since Core keeps both as a Collection and the two are
-            created from the same form.
+            The create page of a Collection, which the search param opens with
+            the option this group stands for already chosen, since every
+            Collection is created from the same form. The button says what it
+            creates, because the Collections group above carries one too.
           */}
           <SidebarGroupAction
             className="relative top-auto right-auto -my-1 -mr-1 size-6 text-muted-foreground"
@@ -354,7 +356,7 @@ function ProjectNavigation(): React.JSX.Element {
                 to="/projects/$projectId/collections/create"
                 params={{ projectId }}
                 search={{ isSingleEntry: true }}
-                aria-label={t`Create Single Entry`}
+                aria-label={t`Create Collection with one Entry`}
                 activeProps={{ 'data-active': true }}
               />
             }
@@ -382,8 +384,8 @@ function ProjectNavigation(): React.JSX.Element {
                       activeProps={{ 'data-active': true }}
                     />
                   }
-                  // The same icon a Collection is found by, since a Single
-                  // Entry carries one too, see `lib/collectionIcons.ts`.
+                  // The same icon every other Collection is found by, see
+                  // `lib/collectionIcons.ts`.
                   icon={collectionIcon(singleEntry.icon)}
                   label={translateContent({
                     key: 'collection.name.plural',
@@ -397,7 +399,7 @@ function ProjectNavigation(): React.JSX.Element {
       </SidebarGroup>
 
       {/*
-        The rule that ends the Single Entries, inset to the column of the icons
+        The rule that ends the Collections, inset to the column of the icons
         and the counts, so the three rows below it do not read as one. The
         inset is the wrapper's padding, because the rule itself spans whatever
         it sits in.

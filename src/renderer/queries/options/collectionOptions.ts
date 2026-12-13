@@ -2,7 +2,6 @@ import { t } from '@lingui/core/macro';
 import {
   queryOptions,
   type MutationFunctionContext,
-  type QueryClient,
 } from '@tanstack/react-query';
 
 import type {
@@ -35,23 +34,27 @@ function collectionName(
 }
 
 /**
- * The deleted Collection as it was last read, or `undefined` when the cache no
- * longer holds it.
+ * The name a deleted Collection was last shown under, or `undefined` when the
+ * cache no longer holds it.
  *
  * A delete answers with nothing, so the Collection itself is only still
- * reachable under its own read key. That is also where the toast reads whether
- * it was a Single Entry, since the call itself carries the id alone. The toast
- * is built before the mutation's own `onSuccess` writes to the cache, see
- * `queries/util.ts`.
+ * reachable under its own read key. The toast is built before the mutation's own
+ * `onSuccess` writes to the cache, see `queries/util.ts`.
  */
-function deletedCollection(
+function deletedCollectionName(
   variables: DeleteCollectionProps,
-  client: QueryClient
-): Collection | undefined {
-  return client.getQueryData(
+  context: MutationFunctionContext
+): string | undefined {
+  const collection = context.client.getQueryData(
     collectionOptions.read({ projectId: variables.projectId, id: variables.id })
       .queryKey
   );
+
+  if (collection === undefined) {
+    return undefined;
+  }
+
+  return collectionName(collection, variables.projectId, context);
 }
 
 export const collectionOptions = {
@@ -68,17 +71,9 @@ export const collectionOptions = {
           variables.projectId,
           context
         );
-
-        if (createdCollection.isSingleEntry) {
-          return t`Single Entry ${name} created`;
-        }
-
         return t`Collection ${name} created`;
       },
-      error: (variables) =>
-        variables.isSingleEntry === true
-          ? t`Could not create the Single Entry`
-          : t`Could not create the Collection`,
+      error: () => t`Could not create the Collection`,
     },
     onSuccess: (createdCollection, variables, _result, context) => {
       writeToCache(
@@ -122,17 +117,9 @@ export const collectionOptions = {
           variables.projectId,
           context
         );
-
-        if (updatedCollection.isSingleEntry) {
-          return t`Single Entry ${name} saved`;
-        }
-
         return t`Collection ${name} saved`;
       },
-      error: (variables) =>
-        variables.isSingleEntry === true
-          ? t`Could not save the Single Entry`
-          : t`Could not save the Collection`,
+      error: () => t`Could not save the Collection`,
     },
     onSuccess: (updatedCollection, variables, _result, context) => {
       writeToCache(
@@ -157,26 +144,15 @@ export const collectionOptions = {
     },
     toasts: {
       success: (_deletedCollection, variables, context) => {
-        const collection = deletedCollection(variables, context.client);
+        const name = deletedCollectionName(variables, context);
 
-        if (collection === undefined) {
+        if (name === undefined) {
           return t`Collection deleted`;
-        }
-
-        const name = collectionName(collection, variables.projectId, context);
-
-        if (collection.isSingleEntry) {
-          return t`Single Entry ${name} deleted`;
         }
 
         return t`Collection ${name} deleted`;
       },
-      // A delete that failed changed nothing, so the Collection the words name
-      // is still the one the cache holds.
-      error: (variables) =>
-        deletedCollection(variables, queryClient)?.isSingleEntry === true
-          ? t`Could not delete the Single Entry`
-          : t`Could not delete the Collection`,
+      error: () => t`Could not delete the Collection`,
     },
     onSuccess: (_deletedCollection, variables, _result, context) => {
       writeToCache(

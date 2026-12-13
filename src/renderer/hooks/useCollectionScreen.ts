@@ -11,9 +11,9 @@ export interface CollectionScreenContextValue {
    */
   onEntryDeleted: (id: string) => void;
   /**
-   * The Entry a delete took, or `null` while none was deleted. A Single Entry
-   * has no list to take the focus back, so the screen its own address leads
-   * to reads it instead.
+   * The Entry a delete took, or `null` while none was deleted. A Collection
+   * that holds one Entry has no list to take the focus back, so the screen its
+   * own address leads to reads it instead.
    */
   deletedEntry: string | null;
   /** Says the focus was taken back, which ends that one delete. */

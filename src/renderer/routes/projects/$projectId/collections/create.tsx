@@ -34,13 +34,14 @@ import {
 
 /**
  * What this page accepts in its address: the language its texts are written
- * in, and whether a Single Entry is being created.
+ * in, and whether the Collection holds one Entry, which is Core's
+ * `isSingleEntry`.
  *
- * Core keeps a Single Entry as a Collection that holds one Entry, so both are
- * created from this one form, and which of the two it is comes from the group
- * of the sidebar the editor pressed Create in. Anything else than `true` reads
- * as a Collection, so a hand-written address only ever opens this page rather
- * than taking the screen to the error screen.
+ * Every Collection is created from this one form, and whether it holds one
+ * Entry comes from the group of the sidebar the editor pressed Create in.
+ * Anything else than `true` reads as a Collection that holds every Entry it is
+ * given, so a hand-written address only ever opens this page rather than
+ * taking the screen to the error screen.
  */
 const createCollectionSearchSchema = entryLanguageSearchSchema.extend({
   isSingleEntry: z.boolean().optional().catch(undefined),
@@ -59,10 +60,7 @@ function ProjectCollectionCreate(): ReactElement {
   const router = useRouter();
   const { projectId } = Route.useParams();
   const isSingleEntry = Route.useSearch().isSingleEntry === true;
-  useBreadcrumb(
-    Route,
-    isSingleEntry ? t`Create Single Entry` : t`Create Collection`
-  );
+  useBreadcrumb(Route, t`Create Collection`);
   const {
     projectQuery: { data: project, isPending: isReadingProject },
   } = useProject();
@@ -98,8 +96,8 @@ function ProjectCollectionCreate(): ReactElement {
       // added a field and chosen it, which Core requires.
       entryTitleFieldDefinitionId: '',
       fieldDefinitions: [],
-      // Which of the two is being created, which Core takes once and never
-      // again: a Collection never turns into a Single Entry or back.
+      // Whether it holds one Entry, which Core takes once and never again:
+      // that choice of a Collection cannot change later.
       isSingleEntry,
     },
     // A key per Project language, filled from the query rather than reset in an
@@ -146,7 +144,7 @@ function ProjectCollectionCreate(): ReactElement {
         Conflict: () => {
           createCollectionForm.setError('slug.plural', {
             type: 'conflict',
-            message: t`Another Collection or Single Entry in this Project already uses this slug. Choose another one.`,
+            message: t`Another Collection in this Project already uses this slug. Choose another one.`,
           });
         },
       },
@@ -223,7 +221,7 @@ function ProjectCollectionCreate(): ReactElement {
     return <></>;
   }
 
-  const title = isSingleEntry ? t`Create Single Entry` : t`Create Collection`;
+  const title = t`Create Collection`;
 
   return (
     <CollectionForm
@@ -241,11 +239,7 @@ function ProjectCollectionCreate(): ReactElement {
       unsavedChangesTitle={title}
       submit={
         <SubmitButton Icon={Check}>
-          {isSingleEntry ? (
-            <Trans>Create Single Entry</Trans>
-          ) : (
-            <Trans>Create Collection</Trans>
-          )}
+          <Trans>Create Collection</Trans>
         </SubmitButton>
       }
     />

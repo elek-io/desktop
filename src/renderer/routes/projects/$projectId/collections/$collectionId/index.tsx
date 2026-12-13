@@ -22,7 +22,7 @@ export const Route = createFileRoute(
  * both ways on, the Entry to open and the one that creates a new one, so
  * nothing here repeats either.
  *
- * A Single Entry holds one Entry and has no list, so this is where its own
+ * A Collection that holds one Entry has no list, so this is where its own
  * address leads on: to that Entry's editor, or to the form that writes the
  * first one while it holds none. Both are addresses of their own, so the
  * editor is not drawn under a second one, and both are read here rather than
@@ -37,7 +37,7 @@ function ProjectCollectionIndexPage(): ReactElement {
     queryOptions.collections.read({ projectId, id: collectionId })
   );
   // The Entries of this Collection, which the layout above reads through the
-  // same query, so a Single Entry costs no read of its own.
+  // same query, so this costs no read of its own.
   const { data: entries, isPending: isListingEntries } = useQueryNoError(
     queryOptions.entries.list({ projectId, collectionId, limit: 0 })
   );

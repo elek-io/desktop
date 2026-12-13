@@ -39,14 +39,14 @@ export function EntryDefinitionEditor<
   const collectionName = (id: string): string => {
     const collection = collections.find((candidate) => candidate.id === id);
     if (collection === undefined) {
-      return t`A Collection or Single Entry that is gone`;
+      return t`A Collection that is gone`;
     }
     return translateContent({
       key: 'collection.name.plural',
       record: collection.name.plural,
     });
   };
-  const label = t`From Collections and Single Entries`;
+  const label = t`From Collections`;
 
   return (
     <>
@@ -56,8 +56,8 @@ export function EntryDefinitionEditor<
         label={label}
         description={
           <Trans>
-            Editors can only point at an Entry of these Collections and Single
-            Entries. All of them are allowed while this is empty.
+            Editors can only point at an Entry of these Collections. Every
+            Collection is allowed while this is empty.
           </Trans>
         }
         chosen={chosenIds.map((id) => ({ key: id, title: collectionName(id) }))}
@@ -70,13 +70,11 @@ export function EntryDefinitionEditor<
               record: collection.name.plural,
             }),
           }))}
-        addLabel={t`Add Collection or Single Entry`}
-        emptyNote={<Trans>Every Collection and Single Entry is allowed.</Trans>}
+        addLabel={t`Add Collection`}
+        emptyNote={<Trans>Every Collection is allowed.</Trans>}
         nothingToAddNote={
           collections.length === 0 ? (
-            <Trans>
-              This Project holds no other Collection or Single Entry yet.
-            </Trans>
+            <Trans>This Project holds no other Collection yet.</Trans>
           ) : undefined
         }
         onAdd={(id) => set('ofCollections', [...chosenIds, id])}

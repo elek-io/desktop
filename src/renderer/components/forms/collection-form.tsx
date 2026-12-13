@@ -71,9 +71,9 @@ interface CollectionFormProps {
   /** The field definitions of this form, with which of them is open. */
   definitions: DefinitionsEditorState;
   /**
-   * Whether these settings belong to a Single Entry, which Core keeps as a
-   * Collection that holds one Entry. The form serves both the same way and
-   * only names what it edits by what it is.
+   * Whether the Collection these settings belong to holds one Entry, which is
+   * Core's `isSingleEntry`. The form serves such a Collection the same way as
+   * every other and only says that it holds one Entry.
    */
   isSingleEntry: boolean;
   /** The page's title, which the question before losing changes names too. */
@@ -228,6 +228,17 @@ export function CollectionForm({
               editor has rather than by the width of the window, which is the
               measure ci draws them against. */}
               <div className="@container grid grid-cols-12 gap-x-6 gap-y-4 px-(--pane-edge) pb-6">
+                {/* The one option a Collection takes when it is created and
+                never again, said above the names it is created with, so the
+                editor reads it before Create and on the settings afterwards.
+                A Collection that holds every Entry it is given says nothing
+                here, since that is what a Collection is. */}
+                {isSingleEntry ? (
+                  <p className="col-span-12 text-small text-muted-foreground">
+                    <Trans>Holds one Entry. This cannot change later.</Trans>
+                  </p>
+                ) : null}
+
                 {/* The icon leads the row the two names share, so what an
                 editor finds a Collection by stands with what it is called.
                 Each of the three takes four columns, which keeps them above
@@ -241,11 +252,7 @@ export function CollectionForm({
                   // a rule nobody can break, see `lib/fieldRules.ts`.
                   rules={alwaysFilledFieldRules()}
                   description={
-                    isSingleEntry ? (
-                      <Trans>Shown wherever this Single Entry appears.</Trans>
-                    ) : (
-                      <Trans>Shown wherever this Collection appears.</Trans>
-                    )
+                    <Trans>Shown wherever this Collection appears.</Trans>
                   }
                   className="col-span-12 @min-[528px]:col-span-4"
                 >
@@ -262,13 +269,7 @@ export function CollectionForm({
                 <AppField
                   form={collectionForm}
                   name={`name.plural.${language}`}
-                  label={
-                    isSingleEntry ? (
-                      <Trans>Single Entry name</Trans>
-                    ) : (
-                      <Trans>Collection name</Trans>
-                    )
-                  }
+                  label={<Trans>Collection name</Trans>}
                   description={
                     <Trans>In plural, such as &quot;Blog posts&quot;.</Trans>
                   }
@@ -298,24 +299,12 @@ export function CollectionForm({
                 <AppField
                   form={collectionForm}
                   name="slug.plural"
-                  label={
-                    isSingleEntry ? (
-                      <Trans>Single Entry slug</Trans>
-                    ) : (
-                      <Trans>Collection slug</Trans>
-                    )
-                  }
+                  label={<Trans>Collection slug</Trans>}
                   notes={unique}
                   description={
-                    isSingleEntry ? (
-                      <Trans>
-                        Names this Single Entry in your code and in API paths.
-                      </Trans>
-                    ) : (
-                      <Trans>
-                        Names this Collection in your code and in API paths.
-                      </Trans>
-                    )
+                    <Trans>
+                      Names this Collection in your code and in API paths.
+                    </Trans>
                   }
                   className="col-span-12 @min-[344px]:col-span-6"
                 >
@@ -334,13 +323,7 @@ export function CollectionForm({
                   name="slug.singular"
                   label={<Trans>Entry slug</Trans>}
                   notes={unique}
-                  description={
-                    isSingleEntry ? (
-                      <Trans>The Single Entry slug in singular.</Trans>
-                    ) : (
-                      <Trans>The Collection slug in singular.</Trans>
-                    )
-                  }
+                  description={<Trans>The Collection slug in singular.</Trans>}
                   className="col-span-12 @min-[344px]:col-span-6"
                 >
                   {({ field, controlProps }) => (
@@ -358,13 +341,7 @@ export function CollectionForm({
                   name={`description.${language}`}
                   label={<Trans>Description</Trans>}
                   description={
-                    isSingleEntry ? (
-                      <Trans>
-                        What this Single Entry holds, for your team.
-                      </Trans>
-                    ) : (
-                      <Trans>What this Collection holds, for your team.</Trans>
-                    )
+                    <Trans>What this Collection holds, for your team.</Trans>
                   }
                   className="col-span-12"
                 >
@@ -436,7 +413,6 @@ export function CollectionForm({
                 form={collectionForm}
                 definitions={definitions}
                 owner="collection"
-                isSingleEntry={isSingleEntry}
                 // A form field's path, which react-hook-form reads.
                 // eslint-disable-next-line lingui/no-unlocalized-strings
                 ownerNamePath={`name.plural.${language}`}

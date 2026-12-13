@@ -103,12 +103,6 @@ function DashboardFacts({ project }: { project: Project }): ReactElement {
       queryOptions.entries.count({ projectId, collectionId: collection.id })
     )
   );
-  // Core keeps a Single Entry as a Collection that holds one Entry, so the one
-  // list above carries both, and the line below the number says each kind by
-  // its own word rather than counting every one of them as a Collection.
-  const singleEntryTotal = collectionList.filter(
-    (collection) => collection.isSingleEntry
-  ).length;
   // The whole list rather than Core's count, because how many of the Assets
   // are images is only in the list, and both numbers come from the one read so
   // they cannot contradict each other.
@@ -124,7 +118,7 @@ function DashboardFacts({ project }: { project: Project }): ReactElement {
     (total, count) => total + (count.data ?? 0),
     0
   );
-  const collectionTotal = collectionList.length - singleEntryTotal;
+  const collectionTotal = collectionList.length;
   const images = isListingAssets
     ? 0
     : assets.list.filter((asset) => asset.mimeType.startsWith('image/')).length;
@@ -165,10 +159,7 @@ function DashboardFacts({ project }: { project: Project }): ReactElement {
         }
         line={
           isListingCollections ? null : (
-            <EntriesLine
-              collections={collectionTotal}
-              singleEntries={singleEntryTotal}
-            />
+            <EntriesLine collections={collectionTotal} />
           )
         }
       />
@@ -213,46 +204,12 @@ function DashboardFacts({ project }: { project: Project }): ReactElement {
   );
 }
 
-/**
- * What the Entries fact's number is made of: the Collections and the Single
- * Entries they are in.
- *
- * Each kind is counted in its own words, and a kind the Project holds none of
- * is left out of the line rather than said as a zero.
- */
-function EntriesLine({
-  collections,
-  singleEntries,
-}: {
-  collections: number;
-  singleEntries: number;
-}): ReactElement {
+/** What the Entries fact's number is made of: the Collections they are in. */
+function EntriesLine({ collections }: { collections: number }): ReactElement {
   const { t } = useLingui();
 
-  if (collections === 0 && singleEntries === 0) {
-    return <Trans>No Collections yet</Trans>;
-  }
-
-  if (singleEntries === 0) {
-    return (
-      <>
-        {t`${plural(collections, {
-          one: 'in # Collection',
-          other: 'in # Collections',
-        })}`}
-      </>
-    );
-  }
-
   if (collections === 0) {
-    return (
-      <>
-        {t`${plural(singleEntries, {
-          one: 'in # Single Entry',
-          other: 'in # Single Entries',
-        })}`}
-      </>
-    );
+    return <Trans>No Collections yet</Trans>;
   }
 
   return (
@@ -260,9 +217,6 @@ function EntriesLine({
       {t`${plural(collections, {
         one: 'in # Collection',
         other: 'in # Collections',
-      })} and ${plural(singleEntries, {
-        one: '# Single Entry',
-        other: '# Single Entries',
       })}`}
     </>
   );

@@ -166,7 +166,7 @@ export function MarkdownDefinitionEditor<
   };
   const blocksLabel = t`Blocks`;
   const inlineLabel = t`Inside a line`;
-  const collectionsLabel = t`Entries from Collections and Single Entries`;
+  const collectionsLabel = t`Entries from Collections`;
   const chosenCollectionIds = fieldDefinition.ofCollections;
 
   return (
@@ -217,15 +217,15 @@ export function MarkdownDefinitionEditor<
           label={collectionsLabel}
           description={
             <Trans>
-              Editors can only link an Entry of these Collections and Single
-              Entries. All of them are allowed while this is empty.
+              Editors can only link an Entry of these Collections. Every
+              Collection is allowed while this is empty.
             </Trans>
           }
           chosen={chosenCollectionIds.map((id) => ({
             key: id,
             title:
               collections.find((candidate) => candidate.id === id) === undefined
-                ? t`A Collection or Single Entry that is gone`
+                ? t`A Collection that is gone`
                 : translateContent({
                     key: 'collection.name.plural',
                     record:
@@ -245,15 +245,11 @@ export function MarkdownDefinitionEditor<
                 record: collection.name.plural,
               }),
             }))}
-          addLabel={t`Add Collection or Single Entry`}
-          emptyNote={
-            <Trans>Every Collection and Single Entry is allowed.</Trans>
-          }
+          addLabel={t`Add Collection`}
+          emptyNote={<Trans>Every Collection is allowed.</Trans>}
           nothingToAddNote={
             collections.length === 0 ? (
-              <Trans>
-                This Project holds no other Collection or Single Entry yet.
-              </Trans>
+              <Trans>This Project holds no other Collection yet.</Trans>
             ) : undefined
           }
           onAdd={(id) => set('ofCollections', [...chosenCollectionIds, id])}

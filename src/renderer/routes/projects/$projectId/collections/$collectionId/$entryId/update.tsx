@@ -296,8 +296,9 @@ function UpdateEntryPage(): ReactElement {
         key: 'currentCollection.name.singular',
         record: collection.name.singular,
       });
-  // A Single Entry has no list beside its Entry, so the way to its settings
-  // stands in this head rather than at the head of that list.
+  // A Collection that holds one Entry has no list beside that Entry, so the
+  // way to its settings stands in this head rather than at the head of that
+  // list.
   const isSingleEntry =
     isReadingCollection === false && collection.isSingleEntry;
   const collectionName = isReadingCollection
@@ -368,7 +369,7 @@ function UpdateEntryPage(): ReactElement {
               <Link
                 to="/projects/$projectId/collections/$collectionId/update"
                 params={{ projectId, collectionId }}
-                aria-label={t`Settings of the ${collectionName} Single Entry`}
+                aria-label={t`Settings of the ${collectionName} Collection`}
                 className={buttonVariants({ variant: 'ghost', size: 'icon' })}
               >
                 <Settings />
