@@ -267,6 +267,13 @@ function ProjectNavigation(): React.JSX.Element {
             registry's group action rather than a `Button`, which would mark
             what it renders as a button whatever element it is. It sits in the
             label's own row, so the positioning the registry gives it goes.
+
+            The create page of a Collection that holds every Entry it is given,
+            which is the same page as the one below with the option left out.
+            So this link says that the option has to be absent for it to be the
+            page an editor is on, since a link that names no search param is
+            otherwise current on every address of its page, and the two groups
+            would then both say they are the current page.
           */}
           <SidebarGroupAction
             className="relative top-auto right-auto -my-1 -mr-1 size-6 text-muted-foreground"
@@ -274,6 +281,8 @@ function ProjectNavigation(): React.JSX.Element {
               <Link
                 to="/projects/$projectId/collections/create"
                 params={{ projectId }}
+                search={{ isSingleEntry: undefined }}
+                activeOptions={{ explicitUndefined: true }}
                 aria-label={t`Create Collection`}
                 activeProps={{ 'data-active': true }}
               />

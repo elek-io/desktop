@@ -5599,6 +5599,58 @@ test.describe('Collections that hold one Entry', () => {
     ).toBeVisible();
   });
 
+  test('is the one current page in the sidebar while it is created', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const sidebar = projectSidebar(mainWindow);
+    const createCollection = sidebar.getByRole('link', {
+      name: 'Create Collection',
+      exact: true,
+    });
+    const createWithOneEntry = sidebar.getByRole('link', {
+      name: 'Create Collection with one Entry',
+      exact: true,
+    });
+
+    // Both buttons open the same page, and only the one whose option the
+    // address carries is the page an editor is on, so a screen reader hears
+    // one current page rather than two.
+    await navigateToSingleEntryCreate(mainWindow, project.id);
+    await expect(createWithOneEntry).toHaveAttribute('aria-current', 'page');
+    await expect(createCollection).not.toHaveAttribute('aria-current', 'page');
+    await expect(sidebar.locator('[aria-current="page"]')).toHaveCount(1);
+
+    // The other way around on the page the Collections group opens.
+    await navigateToCollectionCreate(mainWindow, project.id);
+    await expect(createCollection).toHaveAttribute('aria-current', 'page');
+    await expect(createWithOneEntry).not.toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(sidebar.locator('[aria-current="page"]')).toHaveCount(1);
+
+    // The language the names are written in belongs to the form rather than to
+    // either group, so neither button reads it as another page.
+    await navigate(
+      mainWindow,
+      `#/projects/${project.id}/collections/create?isSingleEntry=true&language=de`
+    );
+    await expect(createWithOneEntry).toHaveAttribute('aria-current', 'page');
+    await expect(createCollection).not.toHaveAttribute('aria-current', 'page');
+
+    await navigate(
+      mainWindow,
+      `#/projects/${project.id}/collections/create?language=de`
+    );
+    await expect(createCollection).toHaveAttribute('aria-current', 'page');
+    await expect(createWithOneEntry).not.toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  });
+
   test('names what it is a Collection, from its settings to its delete', async ({
     mainWindow,
   }) => {
