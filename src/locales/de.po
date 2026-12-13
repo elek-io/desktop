@@ -1294,11 +1294,11 @@ msgstr "Dieser Bericht konnte nicht gesendet werden"
 
 #: src/renderer/queries/options/cloudOptions.ts
 msgid "Could not sign in to elek.io Cloud"
-msgstr "Die Anmeldung bei elek.io Cloud hat nicht geklappt"
+msgstr "Die Anmeldung bei elek.io Cloud ist fehlgeschlagen"
 
 #: src/renderer/queries/options/cloudOptions.ts
 msgid "Could not sign out of elek.io Cloud"
-msgstr "Die Abmeldung von elek.io Cloud hat nicht geklappt"
+msgstr "Die Abmeldung von elek.io Cloud ist fehlgeschlagen"
 
 #: src/renderer/queries/options/apiOptions.ts
 msgid "Could not start the local API"
