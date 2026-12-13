@@ -6,7 +6,7 @@ Sign in to elek.io Cloud, or keep working on this computer only.
 
 The first start now asks how you want to start. "Work on this computer" needs only your name and email address, which mark your changes in the History, and every part of Desktop works without an account. elek.io Cloud is optional: sign in, or create an account, now or later from the user menu.
 
-Every one of these screens reads in English and in German, and looks like the rest of Desktop: the same fields, the same one button across the form, and the same line under it when something is still missing.
+Every one of these screens reads in English and in German, and looks like the rest of Desktop: the same fields, the same one button across the form, and the same line under it when something is still missing. A screen reader hears that line wherever it stands, in every form of the app, so a wait elek.io Cloud asked for or a field left empty is heard rather than found by pressing the button.
 
 Under your name in the header, Desktop shows where you work: "On this computer", "elek.io Cloud", or "Sync paused" once a session with elek.io Cloud ended. Sign in again from the user menu to resume it. Signing out keeps every Project on this computer and your name and email address.
 
