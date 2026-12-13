@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 
 import { customMutationOptions } from '../util';
@@ -29,6 +30,16 @@ export const cloudOptions = {
         method: 'create',
         objectType: 'report',
       },
+      toasts: {
+        // The dialog holds a bug report and a suggestion, so each says which
+        // one went out rather than one sentence covering both.
+        success: (_data, report) =>
+          report.type === 'bug' ? t`Report sent` : t`Feedback sent`,
+        error: (report) =>
+          report.type === 'bug'
+            ? t`Could not send the report`
+            : t`Could not send the feedback`,
+      },
       onSuccess: () => {
         // A report is write only. Nothing in the app reads one back, so there is
         // no cache to update.
@@ -44,14 +55,16 @@ export const cloudOptions = {
       queryOptions({
         queryKey: ['cloud', 'account'],
         queryFn: async () => window.ipc.core.cloud.account.hasToken(),
-        throwOnError: true,
       }),
     signIn: customMutationOptions({
       mutationFn: window.ipc.core.cloud.account.signIn,
       meta: {
         method: 'signIn',
         objectType: 'account',
-        successToast: 'Signed in to elek.io Cloud',
+      },
+      toasts: {
+        success: () => t`Signed in to elek.io Cloud`,
+        error: () => t`Could not sign in to elek.io Cloud`,
       },
       onSuccess: async (_answer, _variables, _result, context) =>
         refreshCloudAccount(context.client),
@@ -61,8 +74,12 @@ export const cloudOptions = {
       meta: {
         method: 'signUp',
         objectType: 'account',
-        // Signing up may end without a session, so the page says which
-        successToast: false,
+      },
+      toasts: {
+        // Signing up may end without a session, so the page says which of the
+        // two happened rather than a toast saying the same for both.
+        success: null,
+        error: () => t`Could not create the account`,
       },
       onSuccess: async (_answer, _variables, _result, context) =>
         refreshCloudAccount(context.client),
@@ -72,7 +89,10 @@ export const cloudOptions = {
       meta: {
         method: 'signOut',
         objectType: 'account',
-        successToast: 'Signed out of elek.io Cloud',
+      },
+      toasts: {
+        success: () => t`Signed out of elek.io Cloud`,
+        error: () => t`Could not sign out of elek.io Cloud`,
       },
       onSuccess: async (_answer, _variables, _result, context) =>
         refreshCloudAccount(context.client),

@@ -1,56 +1,55 @@
 import { errorLogAttributes } from '@root/src/shared/logError';
 import {
   mutationOptions,
+  type DataTag,
   type DefaultError,
   type MutationFunction,
   type MutationFunctionContext,
+  type QueryClient,
+  type QueryKey,
   type UseMutationOptions,
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import { logToCore } from '@renderer/lib/logToCore';
 import {
-  objectTypeSchema,
-  z,
-  type BaseFile,
-  type PaginatedList,
-} from '@elek-io/core';
+  mergeListWithObject,
+  type CacheWrite,
+} from '@renderer/queries/listMerge';
 
-const logableMutationMetaSchema = z.object({
-  method: z.enum([
+import type { BaseFile, ObjectType, PaginatedList } from '@elek-io/core';
+
+/**
+ * What a mutation is, for the record it writes.
+ *
+ * Every mutation declares it in its own options, where it is typed, so it is
+ * read from there rather than parsed back out of `context.meta` at run time.
+ * A mutation without it does not compile, which is what the parse used to
+ * answer at run time.
+ */
+type LogableMutationMeta = {
+  method:
     // CRUD
-    'create',
-    'update',
-    'delete',
-    'clone',
+    | 'create'
+    | 'update'
+    | 'delete'
+    | 'clone'
     // User and Assets
-    'set',
-    'save',
+    | 'set'
+    | 'save'
     // Git remote
-    'synchronize',
+    | 'synchronize'
     // Releases
-    'release',
+    | 'release'
     // API Lifecycle
-    'start',
-    'stop',
+    | 'start'
+    | 'stop'
     // elek.io Cloud account
-    'signUp',
-    'signIn',
-    'signOut',
-  ]),
-  objectType: z.enum([
-    ...objectTypeSchema.options,
-    'api',
-    'user',
-    'report',
-    'account',
-  ]),
-  /**
-   * Replaces the generic success toast and log line with the app's own copy,
-   * or turns the toast off with `false` when the page says what happened.
-   */
-  successToast: z.union([z.string(), z.literal(false)]).optional(),
-});
-type LogableMutationMeta = z.infer<typeof logableMutationMetaSchema>;
+    | 'signUp'
+    | 'signIn'
+    | 'signOut';
+  objectType: ObjectType | 'api' | 'user' | 'report' | 'account';
+};
 
 /**
  * Which mutation a record is about, under the names Core declares for exactly
@@ -72,12 +71,17 @@ function mutationLogAttributes(
  *
  * This should be used for all mutations instead of the default `mutationOptions`.
  *
- * The display of a notification depends on the availability of the meta object with
- * method and objectType keys, which is enforced here too.
+ * `meta` says which mutation a record is about. It is required and typed, so
+ * every record is named from the options themselves rather than from what a
+ * parse of `context.meta` finds at run time.
  *
- * `toasts` replaces the text both notifications are built from, for a mutation
- * whose outcome needs to be said in words rather than as `{method} {objectType}`.
- * Without it the generated text is used, so an existing mutation reads the same.
+ * `toasts` is required, and it is what the two notifications say. Each sentence
+ * is written for the person in front of the app and read from the message
+ * catalog when the toast shows, never built from the call, so no toast can read
+ * as a method and an object. A mutation without it does not compile. A success
+ * `null` is the one way out, for a change the person watches happen, which is
+ * its own answer, and for one a caller runs several times over and says once
+ * itself. A failure always has words.
  *
  * It adds `throwOnError: true` to propagate errors to the nearest error boundary (__root.tsx).
  *
@@ -106,15 +110,40 @@ export function customMutationOptions<
     context: MutationFunctionContext
   ) => Promise<unknown> | unknown;
   meta: LogableMutationMeta;
-  toasts?: {
-    success: (data: TData) => string;
-    error: string;
+  toasts: {
+    /**
+     * What happened, named by what it happened to wherever there is a name to
+     * read: out of the answer, or out of the cache where the answer carries
+     * none.
+     *
+     * `context` carries the QueryClient, so content stored per language, such
+     * as a Collection's name, is read in the language a screen reads it in
+     * through `translateContentFromCache`. It is called before this mutation's
+     * own `onSuccess`, so a delete, whose answer is empty, reads the object as
+     * that handler found it.
+     *
+     * `null` where the change is its own answer, such as the app's words
+     * changing language, so nothing says in a corner what somebody just
+     * watched happen, and where one screen runs the mutation several times
+     * over and says once what all of them did. ci keeps a toast for an outcome
+     * nobody can see, and one of them for one action.
+     */
+    success:
+      | ((
+          data: TData,
+          variables: TVariables,
+          context: MutationFunctionContext
+        ) => string)
+      | null;
+    /** What did not happen. It names no call, type, id or git output. */
+    error: (variables: TVariables) => string;
   };
 }): Omit<
   UseMutationOptions<TData, TError, TVariables, TOnMutateResult>,
   'mutationKey'
 > {
   const {
+    meta,
     onSuccess: originalOnSuccess,
     toasts,
     ...mutationOnlyOptions
@@ -122,40 +151,20 @@ export function customMutationOptions<
 
   return mutationOptions({
     ...mutationOnlyOptions,
+    meta,
     throwOnError: true,
     onSuccess: async (data, variables, result, context) => {
-      const logableMutationMeta = logableMutationMetaSchema.safeParse(
-        context.meta
-      );
-
-      if (logableMutationMeta.success === false) {
-        await window.ipc.core.logger.error({
-          source: 'desktop',
-          message: 'Detected mutation without meta',
-          meta: errorLogAttributes(logableMutationMeta.error),
-        });
-      } else {
-        const { method, objectType, successToast } = logableMutationMeta.data;
-
-        // `toasts` builds the text from the mutation's data, `successToast` is
-        // a fixed line, or `false` where the page itself says what happened.
-        if (successToast !== false) {
-          toast.success(
-            toasts
-              ? toasts.success(data)
-              : (successToast ?? `${method} ${objectType}`)
-          );
-        }
-
-        await window.ipc.core.logger.info({
-          source: 'desktop',
-          message:
-            typeof successToast === 'string'
-              ? successToast
-              : `Successfully ran ${method} on ${objectType}`,
-          meta: mutationLogAttributes(logableMutationMeta.data),
-        });
+      // Before `originalOnSuccess` below, so a delete's sentence reads the
+      // object it removed out of the cache as that handler found it.
+      if (toasts.success !== null) {
+        toast.success(toasts.success(data, variables, context));
       }
+
+      await logToCore(
+        'info',
+        `Successfully ran ${meta.method} on ${meta.objectType}`,
+        mutationLogAttributes(meta)
+      );
 
       // Awaited, so a mutation resolves only once its own onSuccess is done.
       // A caller that awaits `mutateAsync` and then navigates or closes a
@@ -163,92 +172,61 @@ export function customMutationOptions<
       // reaches the mutation instead of becoming an unhandled rejection.
       await originalOnSuccess(data, variables, result, context);
     },
-    onError: async (error, _variables, _result, context) => {
-      const logableMutationMeta = logableMutationMetaSchema.safeParse(
-        context.meta
+    onError: async (error, variables) => {
+      toast.error(toasts.error(variables));
+
+      await logToCore(
+        'error',
+        `Failed to run ${meta.method} on ${meta.objectType}`,
+        {
+          ...mutationLogAttributes(meta),
+          ...errorLogAttributes(error),
+        }
       );
-
-      if (logableMutationMeta.success === false) {
-        await window.ipc.core.logger.error({
-          source: 'desktop',
-          message: 'Detected mutation without meta',
-          meta: errorLogAttributes(error),
-        });
-      } else {
-        toast.error(
-          toasts
-            ? toasts.error
-            : `${logableMutationMeta.data.method} ${logableMutationMeta.data.objectType}`
-        );
-
-        await window.ipc.core.logger.error({
-          source: 'desktop',
-          message: `Failed to run ${logableMutationMeta.data.method} on ${logableMutationMeta.data.objectType}`,
-          meta: {
-            ...mutationLogAttributes(logableMutationMeta.data),
-            ...errorLogAttributes(error),
-          },
-        });
-      }
     },
   });
 }
 
 /**
- * Helper function to merge an object into a paginated list.
+ * Writes what a mutation did into the cache: the object's own read, and the
+ * list it belongs to.
  *
- * Used in mutation onSuccess handlers to update list caches when
- * an individual object is created or updated.
+ * Every create, update, delete and clone calls this from its `onSuccess`, so
+ * one place decides what a write does to the cache. The keys are the query
+ * options' own, which carry the type of what they hold, so no caller shapes a
+ * key or an object by hand.
+ *
+ * A delete empties the object's own read, through the query's own `reset`,
+ * rather than writing `undefined` over it, which TanStack Query ignores, so
+ * the deleted object stayed in the cache and its own address showed it again.
+ * It is `reset` rather than `removeQueries`, because a query that is removed
+ * is built again by the observer a screen that is still open holds, which
+ * reads the deleted object from Core once more. A query that is reset keeps
+ * its place with no data and starts no read of its own, so the next read of
+ * that address goes to Core. A read of the same object at a commit hash is a
+ * key of its own and stays, since the History still reads it.
+ *
+ * A list nobody read stays unwritten. A list of the one object a write touched
+ * is not what Core holds, and the screen that mounts the list next would read
+ * it as the whole one.
  */
-export function mergeListWithObject<T extends BaseFile>(
-  oldList: PaginatedList<T> | undefined,
-  object: T,
-  method?: 'update' | 'delete'
-): PaginatedList<T> {
-  if (!oldList) {
-    // No list exists yet, create a new one with just the object
-    return {
-      total: 1,
-      limit: 0,
-      offset: 0,
-      list: [object],
-    };
-  }
-
-  if (oldList.list.find((oldObject) => oldObject.id === object.id)) {
-    if (method === undefined) {
-      throw new Error(
-        'mergeListWithObject: method must be provided when object exists in the list'
-      );
-    }
-
-    if (method === 'update') {
-      // Object exists in the list, update it
-      return {
-        ...oldList,
-        list: oldList.list.map((oldObject) => {
-          if (oldObject.id === object.id) {
-            return object;
-          }
-          return oldObject;
-        }),
-      };
-    } else {
-      // Object exists in the list, remove it
-      return {
-        total: oldList.total - 1,
-        limit: oldList.limit,
-        offset: oldList.offset,
-        list: oldList.list.filter((oldObject) => oldObject.id !== object.id),
-      };
-    }
+export function writeToCache<T extends BaseFile>(
+  client: QueryClient,
+  keys: {
+    read: DataTag<QueryKey, T, unknown>;
+    list: DataTag<QueryKey, PaginatedList<T>, unknown>;
+  },
+  write: CacheWrite<T>
+): void {
+  if (write.method === 'delete') {
+    client.getQueryCache().find({ queryKey: keys.read, exact: true })?.reset();
   } else {
-    // Object does not exist in the list, add it
-    return {
-      total: oldList.total + 1,
-      limit: oldList.limit,
-      offset: oldList.offset,
-      list: [...oldList.list, object],
-    };
+    client.setQueryData(keys.read, write.object);
   }
+
+  // An updater that answers `undefined` leaves the query alone, which is
+  // TanStack Query's own way of writing nothing.
+  client.setQueryData(keys.list, (list) =>
+    list === undefined ? undefined : mergeListWithObject(list, write)
+  );
 }

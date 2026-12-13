@@ -1,3 +1,4 @@
+import { useLingui } from '@lingui/react/macro';
 import { createFileRoute } from '@tanstack/react-router';
 import type { ReactElement } from 'react';
 
@@ -9,7 +10,9 @@ export const Route = createFileRoute('/welcome/create-account')({
 });
 
 function RouteComponent(): ReactElement | null {
-  useBreadcrumb(Route, 'Create account');
+  const { t } = useLingui();
+
+  useBreadcrumb(Route, t`Create account`);
 
   return <CreateAccountPage origin="welcome" />;
 }

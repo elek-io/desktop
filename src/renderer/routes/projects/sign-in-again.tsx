@@ -1,3 +1,4 @@
+import { useLingui } from '@lingui/react/macro';
 import { createFileRoute } from '@tanstack/react-router';
 import type { ReactElement } from 'react';
 
@@ -9,7 +10,9 @@ export const Route = createFileRoute('/projects/sign-in-again')({
 });
 
 function RouteComponent(): ReactElement | null {
-  useBreadcrumb(Route, 'Sign in');
+  const { t } = useLingui();
+
+  useBreadcrumb(Route, t`Sign in again`);
 
   return <SignInAgainPage />;
 }

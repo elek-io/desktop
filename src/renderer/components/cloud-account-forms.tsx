@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { plural } from '@lingui/core/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, Navigate, useRouter } from '@tanstack/react-router';
-import { CircleAlertIcon, LogInIcon, UserPlusIcon } from 'lucide-react';
+import { Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import {
   type ReactElement,
   type ReactNode,
@@ -8,35 +10,37 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { type SubmitHandler, useForm } from 'react-hook-form';
+import {
+  type FieldPath,
+  type FieldValues,
+  type SubmitHandler,
+} from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { Page } from '@renderer/components/page';
+import { Pane, Panel } from '@renderer/components/pane';
 import {
+  type AppFieldRenderProps,
+  AppField,
   AppForm,
   FormActions,
   SubmitButton,
 } from '@renderer/components/ui/app-form';
-import { Avatar } from '@renderer/components/ui/avatar';
 import { Button } from '@renderer/components/ui/button';
-import { Card } from '@renderer/components/ui/card';
+import { TextControl } from '@renderer/components/ui/field-controls';
 import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormInputField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  FormPasswordField,
-} from '@renderer/components/ui/form';
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+} from '@renderer/components/ui/input-group';
+import { UserAvatar } from '@renderer/components/user-avatar';
+import { useAppForm } from '@renderer/hooks/useAppForm';
 import {
   type CoreErrorHandlers,
   useAppMutation,
 } from '@renderer/hooks/useAppMutation';
 import { useCloudAccount } from '@renderer/hooks/useCloudAccount';
 import { useUser } from '@renderer/hooks/useUser';
-import { requiredField } from '@renderer/lib/requiredField';
+import { countEmptyFields, emptyFieldsReason } from '@renderer/lib/emptyFields';
 import { queryOptions } from '@renderer/queries';
 
 import {
@@ -53,6 +57,8 @@ import {
  */
 export type AccountPageOrigin = 'projects' | 'welcome';
 
+/* eslint-disable lingui/no-unlocalized-strings -- a route's own address, which
+no language has a form of its own for */
 const accountPaths = {
   projects: {
     signIn: '/projects/sign-in',
@@ -63,6 +69,7 @@ const accountPaths = {
     createAccount: '/welcome/create-account',
   },
 } as const;
+/* eslint-enable lingui/no-unlocalized-strings */
 
 /**
  * The Terms of Service and the Privacy Policy, at the addresses the website
@@ -80,30 +87,8 @@ const privacyPolicyUrl = 'https://elek.io/privacy';
  */
 const RATE_LIMIT_WAIT_SECONDS = 10;
 
-// Core's account schemas, each field first checked for a value, so an empty
-// one says what it asks for
-const signInFormSchema = signInSchema.extend({
-  email: requiredField(signInSchema.shape.email, 'Enter your email address.'),
-  password: requiredField(signInSchema.shape.password, 'Enter your password.'),
-});
-const signUpFormSchema = signUpSchema.extend({
-  name: requiredField(signUpSchema.shape.name, 'Enter your name.'),
-  email: requiredField(signUpSchema.shape.email, 'Enter your email address.'),
-  password: requiredField(signUpSchema.shape.password, 'Enter your password.'),
-});
-
-const failureCopy = {
-  unreachable:
-    "Can't reach elek.io Cloud. Check your internet connection and try again.",
-  refused: "elek.io Cloud didn't accept this. Check each field and try again.",
-  unconfirmed:
-    "This account isn't confirmed yet, and this version of Desktop can't confirm it.",
-  verification:
-    "Your account needs a confirmed email address, and this version of Desktop can't confirm one yet. Sign in once an update can.",
-} as const;
-
 /**
- * Counts down the wait after a `RateLimited`, in whole seconds, so the button
+ * Counts down the wait after a `RateLimited`, in whole seconds, so the form
  * can say how long is left.
  */
 function useRetryCountdown(): { secondsLeft: number; start: () => void } {
@@ -138,54 +123,100 @@ function useRetryCountdown(): { secondsLeft: number; start: () => void } {
 }
 
 /**
- * What every account form does with the failures it shares. Each one the
- * person acts on in the form says so in one line above the button, and
- * `RateLimited` makes the button wait. See contributing/error-handling.md.
+ * A password, with the button that shows it.
+ *
+ * Its value stays a string, since Core's account schemas take no `null` and an
+ * empty password is one nobody typed yet. The input keeps the control's `id`
+ * and `aria-*`, so the label and any message still point at it, and the button
+ * beside it is no input, so it takes no press while the form's own save runs,
+ * see contributing/renderer/forms.md#a-form-is-read-only-while-it-saves.
  */
-function sharedFailureHandlers(
-  setFailure: (failure: string | null) => void,
+function PasswordControl<
+  TFieldValues extends FieldValues,
+  TName extends FieldPath<TFieldValues>,
+>({
+  field,
+  controlProps,
+  disabled,
+  autoComplete,
+}: AppFieldRenderProps<TFieldValues, TName> & {
+  autoComplete: 'current-password' | 'new-password';
+}): ReactElement {
+  const { t } = useLingui();
+  const [isShown, setIsShown] = useState(false);
+
+  return (
+    <InputGroup>
+      <TextControl
+        field={field}
+        type={isShown ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        // A password is a string wherever it is empty too, so the input hands
+        // back what was typed rather than the `null` every Value contract uses.
+        transform={(value) => value}
+        data-slot="input-group-control"
+        className="flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
+        {...controlProps}
+        disabled={disabled}
+      />
+      <InputGroupAddon align="inline-end">
+        <InputGroupButton
+          aria-label={isShown ? t`Hide password` : t`Show password`}
+          Icon={isShown ? EyeOff : Eye}
+          disabled={disabled || controlProps.readOnly === true}
+          onClick={() => setIsShown((shown) => shown === false)}
+        />
+      </InputGroupAddon>
+    </InputGroup>
+  );
+}
+
+/**
+ * What every account form does with the failures it shares.
+ *
+ * Each one the person acts on in the form stands in one line above the button,
+ * which is what a refusal on the form's root draws, and `RateLimited` makes the
+ * form wait instead. See contributing/error-handling.md.
+ */
+function useSharedAccountRefusals(
+  setRefusal: (message: string) => void,
   startWait: () => void
 ): CoreErrorHandlers {
+  const { t } = useLingui();
+
   return {
-    PreconditionFailed: () => setFailure(failureCopy.unreachable),
-    BadRequest: () => setFailure(failureCopy.refused),
-    RateLimited: () => {
-      setFailure(null);
-      startWait();
-    },
+    PreconditionFailed: () =>
+      setRefusal(
+        t`Can't reach elek.io Cloud. Check your internet connection and try again.`
+      ),
+    BadRequest: () =>
+      setRefusal(
+        t`elek.io Cloud didn't accept this. Check each field and try again.`
+      ),
+    RateLimited: () => startWait(),
   };
 }
 
-/** A failed submit the person acts on in the form, one line above the button */
-function FormFailure({ children }: { children: ReactNode }): ReactElement {
-  return (
-    <p
-      role="alert"
-      className="flex items-start gap-1.5 text-sm text-destructive"
-    >
-      <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-      {children}
-    </p>
-  );
-}
+/**
+ * Why an account form cannot be sent right now: the wait elek.io Cloud asked
+ * for, else the fields that are still empty.
+ *
+ * The wait comes first, because it is what elek.io Cloud just answered and no
+ * field of the form is wrong about it.
+ */
+function useAccountBlock(
+  secondsLeft: number,
+  missing: number
+): string | undefined {
+  const { t } = useLingui();
 
-/** The form's one primary button, which waits out a rate limit */
-function AccountSubmitButton({
-  secondsLeft,
-  Icon,
-  children,
-}: {
-  secondsLeft: number;
-  Icon: typeof LogInIcon;
-  children: string;
-}): ReactElement {
-  return (
-    <SubmitButton className="w-full" disabled={secondsLeft > 0} Icon={Icon}>
-      {secondsLeft > 0
-        ? `Try again in ${secondsLeft} ${secondsLeft === 1 ? 'second' : 'seconds'}`
-        : children}
-    </SubmitButton>
-  );
+  if (secondsLeft > 0) {
+    return t`${plural(secondsLeft, {
+      one: 'Try again in # second',
+      other: 'Try again in # seconds',
+    })}`;
+  }
+  return emptyFieldsReason(missing);
 }
 
 /**
@@ -201,53 +232,67 @@ function ForgotPasswordLink(): ReactElement {
       type="button"
       variant="link"
       size="xs"
-      className="h-auto border-0 p-0 text-xs"
+      className="h-auto self-start border-0 p-0 text-small"
       disabled
     >
-      Forgot your password?
+      <Trans>Forgot your password?</Trans>
     </Button>
   );
 }
 
+/** The line below the button that leads to the other account page. */
 function AlternativeLink({
   question,
   to,
   children,
 }: {
-  question: string;
+  question: ReactNode;
   to: string;
-  children: string;
+  children: ReactNode;
 }): ReactElement {
   return (
-    <p className="text-center text-sm text-muted-foreground">
-      {question}{' '}
-      <Link
-        to={to}
-        className="text-foreground underline underline-offset-4 hover:text-primary"
-      >
-        {children}
-      </Link>
+    <p className="text-center text-small text-muted-foreground">
+      {question} <Link to={to}>{children}</Link>
     </p>
   );
 }
 
 /**
- * An account page: the form stands alone, centered and narrow, in today's
- * Page. See contributing/cloud-account.md.
+ * An account page: the form of 360 px alone on the main panel, centered, with
+ * its title and description centered above it.
+ *
+ * The same column the Profile stands in, with an auto margin rather than
+ * centered content, so a form taller than the window keeps both its ends
+ * reachable while the pane scrolls. See contributing/cloud-account.md.
  */
 export function AccountPage({
   title,
   description,
   children,
 }: {
-  title: string;
-  description: string;
+  title: ReactNode;
+  description: ReactNode;
   children: ReactNode;
 }): ReactElement {
+  const { t } = useLingui();
+
   return (
-    <Page title={title} description={<>{description}</>} layout="bare">
-      <Card className="mx-auto w-full max-w-sm p-6">{children}</Card>
-    </Page>
+    <Panel>
+      {/* Nothing in here is read, so the name is never shown. */}
+      <Pane name={t`what this screen shows`}>
+        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className="m-auto px-(--pane-edge) py-6">
+            <div className="w-90">
+              <div className="mb-6 text-center">
+                <h1 className="text-h3">{title}</h1>
+                <p className="mt-2 text-muted-foreground">{description}</p>
+              </div>
+              {children}
+            </div>
+          </div>
+        </main>
+      </Pane>
+    </Panel>
   );
 }
 
@@ -258,31 +303,42 @@ function SignInForm({
   origin: AccountPageOrigin;
   defaultEmail: string;
 }): ReactElement {
+  const { t } = useLingui();
   const router = useRouter();
-  const [failure, setFailure] = useState<string | null>(null);
   const wait = useRetryCountdown();
-  const form = useForm<SignInProps>({
-    resolver: zodResolver(signInFormSchema),
+  const form = useAppForm<SignInProps>({
+    resolver: zodResolver(signInSchema),
     defaultValues: { email: defaultEmail, password: '' },
   });
+  const setRefusal = (message: string): void =>
+    form.setError('root', { type: 'core', message });
   const { mutateAsync: signIn, handleError } = useAppMutation(
     queryOptions.cloud.account.signIn,
     {
       handled: {
-        ...sharedFailureHandlers(setFailure, wait.start),
+        ...useSharedAccountRefusals(setRefusal, wait.start),
         Unauthorized: () =>
           form.setError(
             'password',
-            { message: 'The email address or the password is wrong.' },
+            { message: t`The email address or the password is wrong.` },
             { shouldFocus: true }
           ),
-        Conflict: () => setFailure(failureCopy.unconfirmed),
+        Conflict: () =>
+          setRefusal(
+            t`This account isn't confirmed yet, and this version of Desktop can't confirm it.`
+          ),
       },
     }
   );
 
+  const values = form.watch();
+  const blockedBy = useAccountBlock(
+    wait.secondsLeft,
+    countEmptyFields([values.email, values.password])
+  );
+
   const onSubmit: SubmitHandler<SignInProps> = async (props) => {
-    setFailure(null);
+    form.clearErrors('root');
     try {
       await signIn(props);
       await router.navigate({ to: '/projects' });
@@ -292,49 +348,44 @@ function SignInForm({
   };
 
   return (
-    <AppForm form={form} onSubmit={onSubmit} fieldsetClassName="grid gap-6">
-      <FormField
-        control={form.control}
-        name="email"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel isRequired>Email address</FormLabel>
-            <FormControl>
-              <FormInputField
-                field={field}
-                type="email"
-                autoComplete="username"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
+    <AppForm
+      form={form}
+      schema={signInSchema}
+      onSubmit={onSubmit}
+      blockedBy={blockedBy}
+      fieldsetClassName="flex flex-col gap-4"
+    >
+      <AppField form={form} name="email" label={<Trans>Email address</Trans>}>
+        {({ field, controlProps, disabled }) => (
+          <TextControl
+            field={field}
+            type="email"
+            autoComplete="username"
+            disabled={disabled}
+            {...controlProps}
+          />
         )}
-      />
-      <FormField
-        control={form.control}
+      </AppField>
+      <AppField
+        form={form}
         name="password"
-        render={({ field }) => (
-          <FormItem>
-            <div className="flex items-center justify-between">
-              <FormLabel isRequired>Password</FormLabel>
-              <ForgotPasswordLink />
-            </div>
-            <FormPasswordField field={field} autoComplete="current-password" />
-            <FormMessage />
-          </FormItem>
+        label={<Trans>Password</Trans>}
+        description={<ForgotPasswordLink />}
+      >
+        {(props) => (
+          <PasswordControl {...props} autoComplete="current-password" />
         )}
-      />
-      {failure !== null ? <FormFailure>{failure}</FormFailure> : null}
-      <FormActions form={form}>
-        <AccountSubmitButton secondsLeft={wait.secondsLeft} Icon={LogInIcon}>
-          Sign in
-        </AccountSubmitButton>
+      </AppField>
+      <FormActions form={form} blockedBy={blockedBy}>
+        <SubmitButton Icon={LogIn} className="w-full">
+          <Trans>Sign in</Trans>
+        </SubmitButton>
       </FormActions>
       <AlternativeLink
-        question="No account yet?"
+        question={<Trans>No account yet?</Trans>}
         to={accountPaths[origin].createAccount}
       >
-        Create one
+        <Trans>Create one</Trans>
       </AlternativeLink>
     </AppForm>
   );
@@ -347,25 +398,27 @@ function CreateAccountForm({
   origin: AccountPageOrigin;
   defaults: { name: string; email: string };
 }): ReactElement {
+  const { t } = useLingui();
   const router = useRouter();
-  const [failure, setFailure] = useState<string | null>(null);
   const wait = useRetryCountdown();
-  const form = useForm<SignUpProps>({
-    resolver: zodResolver(signUpFormSchema),
-    defaultValues: { ...defaults, password: '' },
+  const form = useAppForm<SignUpProps>({
+    resolver: zodResolver(signUpSchema),
+    defaultValues: { name: defaults.name, email: defaults.email, password: '' },
   });
+  const setRefusal = (message: string): void =>
+    form.setError('root', { type: 'core', message });
   const { mutateAsync: signUp, handleError } = useAppMutation(
     queryOptions.cloud.account.signUp,
     {
       handled: {
-        ...sharedFailureHandlers(setFailure, wait.start),
+        ...useSharedAccountRefusals(setRefusal, wait.start),
         // An account holds this address already
         Conflict: () =>
           form.setError(
             'email',
             {
               type: 'taken',
-              message: 'An account uses this email address already.',
+              message: t`An account uses this email address already.`,
             },
             { shouldFocus: true }
           ),
@@ -373,16 +426,28 @@ function CreateAccountForm({
     }
   );
 
+  const values = form.watch();
+  const blockedBy = useAccountBlock(
+    wait.secondsLeft,
+    countEmptyFields([values.name, values.email, values.password])
+  );
+  const isAddressTaken = form.formState.errors.email?.type === 'taken';
+
   const onSubmit: SubmitHandler<SignUpProps> = async (props) => {
-    setFailure(null);
+    form.clearErrors('root');
     try {
       const answer = await signUp(props);
       if (answer.outcome === 'verification') {
         // @todo Ask for the code from the email once Core can send it on
-        setFailure(failureCopy.verification);
+        setRefusal(
+          t`Your account needs a confirmed email address, and this version of Desktop can't confirm one yet. Sign in once an update can.`
+        );
         return;
       }
-      toast.success('Signed in to elek.io Cloud');
+      // Signing up ends in a session here, which is the one thing the toast
+      // says. The mutation says nothing itself, because the other outcome is
+      // no session and the form is what answers it.
+      toast.success(t`Signed in to elek.io Cloud`);
       await router.navigate({ to: '/projects' });
     } catch (error) {
       handleError(error);
@@ -390,141 +455,136 @@ function CreateAccountForm({
   };
 
   return (
-    <AppForm form={form} onSubmit={onSubmit} fieldsetClassName="grid gap-6">
-      <FormField
-        control={form.control}
+    <AppForm
+      form={form}
+      schema={signUpSchema}
+      onSubmit={onSubmit}
+      blockedBy={blockedBy}
+      fieldsetClassName="flex flex-col gap-4"
+    >
+      <AppField
+        form={form}
         name="name"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel isRequired>Name</FormLabel>
-            <FormControl>
-              <FormInputField field={field} type="text" autoComplete="name" />
-            </FormControl>
-            <FormDescription>
-              Shown in the History next to your changes.
-            </FormDescription>
-            <FormMessage />
-          </FormItem>
+        label={<Trans>Name</Trans>}
+        description={<Trans>Shown in the History next to your changes.</Trans>}
+      >
+        {({ field, controlProps, disabled }) => (
+          <TextControl
+            field={field}
+            type="text"
+            autoComplete="name"
+            disabled={disabled}
+            {...controlProps}
+          />
         )}
-      />
-      <FormField
-        control={form.control}
+      </AppField>
+      <AppField
+        form={form}
         name="email"
-        render={({ field, fieldState }) => (
-          <FormItem>
-            <FormLabel isRequired>Email address</FormLabel>
-            <FormControl>
-              <FormInputField
-                field={field}
-                type="email"
-                autoComplete="username"
-              />
-            </FormControl>
-            {/* @todo Send the code once elek.io Cloud and Core can */}
-            <FormDescription>
-              You get a code there to confirm it.
-            </FormDescription>
-            <FormMessage />
-            {fieldState.error?.type === 'taken' ? (
-              <p className="text-sm">
-                <Link
-                  to={accountPaths[origin].signIn}
-                  className="underline underline-offset-4 hover:text-primary"
-                >
-                  Sign in
-                </Link>{' '}
-                instead.
-              </p>
-            ) : null}
-          </FormItem>
+        label={<Trans>Email address</Trans>}
+        description={
+          isAddressTaken ? (
+            <Trans>
+              <Link to={accountPaths[origin].signIn}>Sign in</Link> instead.
+            </Trans>
+          ) : (
+            // @todo Send the code once elek.io Cloud and Core can
+            <Trans>You get a code there to confirm it.</Trans>
+          )
+        }
+      >
+        {({ field, controlProps, disabled }) => (
+          <TextControl
+            field={field}
+            type="email"
+            autoComplete="username"
+            disabled={disabled}
+            {...controlProps}
+          />
         )}
-      />
-      <FormField
-        control={form.control}
-        name="password"
-        render={({ field }) => (
-          <FormItem>
-            <div className="flex items-center justify-between">
-              <FormLabel isRequired>Password</FormLabel>
-              <span className="text-xs text-muted-foreground">
-                12 to 128 characters
-              </span>
-            </div>
-            <FormPasswordField field={field} autoComplete="new-password" />
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-      {failure !== null ? <FormFailure>{failure}</FormFailure> : null}
-      <FormActions form={form}>
-        <AccountSubmitButton secondsLeft={wait.secondsLeft} Icon={UserPlusIcon}>
-          Create account
-        </AccountSubmitButton>
+      </AppField>
+      <AppField form={form} name="password" label={<Trans>Password</Trans>}>
+        {(props) => <PasswordControl {...props} autoComplete="new-password" />}
+      </AppField>
+      <FormActions form={form} blockedBy={blockedBy}>
+        <SubmitButton Icon={UserPlus} className="w-full">
+          <Trans>Create account</Trans>
+        </SubmitButton>
       </FormActions>
-      <p className="text-center text-xs text-muted-foreground">
+      {/*
+        The terms are agreed through this notice beside the button and the
+        Privacy Policy is there to read, so neither is a checkbox, see ci's
+        docs/desktop.md.
+      */}
+      <p className="-mt-1 text-center text-small text-balance text-muted-foreground">
         <span className="block">
-          By creating an account, you agree to the{' '}
-          <a
-            href={termsOfServiceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-foreground underline underline-offset-4"
-          >
-            Terms of Service
-          </a>
-          .
+          <Trans>
+            By creating an account, you agree to the{' '}
+            <a href={termsOfServiceUrl} target="_blank" rel="noreferrer">
+              Terms of Service
+            </a>
+            .
+          </Trans>
         </span>
         <span className="block">
-          The{' '}
-          <a
-            href={privacyPolicyUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-foreground underline underline-offset-4"
-          >
-            Privacy Policy
-          </a>{' '}
-          says what elek.io Cloud does with your data.
+          <Trans>
+            The{' '}
+            <a href={privacyPolicyUrl} target="_blank" rel="noreferrer">
+              Privacy Policy
+            </a>{' '}
+            says what elek.io Cloud does with your data.
+          </Trans>
         </span>
       </p>
       <AlternativeLink
-        question="Have an account?"
+        question={<Trans>Have an account?</Trans>}
         to={accountPaths[origin].signIn}
       >
-        Sign in
+        <Trans>Sign in</Trans>
       </AlternativeLink>
     </AppForm>
   );
 }
 
 function SignInAgainForm({ user }: { user: User }): ReactElement {
+  const { t } = useLingui();
   const router = useRouter();
-  const [failure, setFailure] = useState<string | null>(null);
   const wait = useRetryCountdown();
   // The account is the User's, read-only. Switching to another one goes
   // through Sign out.
-  const form = useForm<SignInProps>({
-    resolver: zodResolver(signInFormSchema),
+  const form = useAppForm<SignInProps>({
+    resolver: zodResolver(signInSchema),
     defaultValues: { email: user.email, password: '' },
   });
+  const setRefusal = (message: string): void =>
+    form.setError('root', { type: 'core', message });
   const { mutateAsync: signIn, handleError } = useAppMutation(
     queryOptions.cloud.account.signIn,
     {
       handled: {
-        ...sharedFailureHandlers(setFailure, wait.start),
+        ...useSharedAccountRefusals(setRefusal, wait.start),
         Unauthorized: () =>
           form.setError(
             'password',
-            { message: 'The password is wrong.' },
+            { message: t`The password is wrong.` },
             { shouldFocus: true }
           ),
-        Conflict: () => setFailure(failureCopy.unconfirmed),
+        Conflict: () =>
+          setRefusal(
+            t`This account isn't confirmed yet, and this version of Desktop can't confirm it.`
+          ),
       },
     }
   );
 
+  const values = form.watch();
+  const blockedBy = useAccountBlock(
+    wait.secondsLeft,
+    countEmptyFields([values.password])
+  );
+
   const onSubmit: SubmitHandler<SignInProps> = async (props) => {
-    setFailure(null);
+    form.clearErrors('root');
     try {
       await signIn(props);
       await router.navigate({ to: '/projects' });
@@ -534,38 +594,46 @@ function SignInAgainForm({ user }: { user: User }): ReactElement {
   };
 
   return (
-    <AppForm form={form} onSubmit={onSubmit} fieldsetClassName="grid gap-6">
-      <div className="grid gap-2">
-        <p className="text-sm leading-none font-medium">Account</p>
-        <div className="flex items-center gap-2 rounded-md border px-3 py-2">
-          <Avatar className="h-8 w-8 rounded-lg" name={user.name} />
-          <div className="grid text-sm leading-tight">
+    <AppForm
+      form={form}
+      schema={signInSchema}
+      onSubmit={onSubmit}
+      blockedBy={blockedBy}
+      fieldsetClassName="flex flex-col gap-4"
+    >
+      {/*
+        The account this signs back in to, which is read rather than edited, so
+        it is no field at all, see
+        contributing/renderer/forms.md#a-value-that-is-read-rather-than-edited.
+      */}
+      <div className="flex flex-col gap-1.5">
+        <p className="text-label">
+          <Trans>Account</Trans>
+        </p>
+        <div className="flex items-center gap-2.5 rounded-md border px-2.5 py-1.5">
+          <UserAvatar className="rounded-lg" name={user.name} />
+          <div className="grid leading-4">
             <span className="truncate">{user.name}</span>
-            <span className="truncate text-xs text-muted-foreground">
+            <span className="truncate text-small text-muted-foreground">
               {user.email}
             </span>
           </div>
         </div>
       </div>
-      <FormField
-        control={form.control}
+      <AppField
+        form={form}
         name="password"
-        render={({ field }) => (
-          <FormItem>
-            <div className="flex items-center justify-between">
-              <FormLabel isRequired>Password</FormLabel>
-              <ForgotPasswordLink />
-            </div>
-            <FormPasswordField field={field} autoComplete="current-password" />
-            <FormMessage />
-          </FormItem>
+        label={<Trans>Password</Trans>}
+        description={<ForgotPasswordLink />}
+      >
+        {(props) => (
+          <PasswordControl {...props} autoComplete="current-password" />
         )}
-      />
-      {failure !== null ? <FormFailure>{failure}</FormFailure> : null}
-      <FormActions form={form}>
-        <AccountSubmitButton secondsLeft={wait.secondsLeft} Icon={LogInIcon}>
-          Sign in
-        </AccountSubmitButton>
+      </AppField>
+      <FormActions form={form} blockedBy={blockedBy}>
+        <SubmitButton Icon={LogIn} className="w-full">
+          <Trans>Sign in</Trans>
+        </SubmitButton>
       </FormActions>
     </AppForm>
   );
@@ -594,8 +662,8 @@ export function SignInPage({
 
   return (
     <AccountPage
-      title="Sign in to elek.io Cloud"
-      description="Open and sync your Projects on elek.io Cloud."
+      title={<Trans>Sign in to elek.io Cloud</Trans>}
+      description={<Trans>Open and sync your Projects on elek.io Cloud.</Trans>}
     >
       {isGettingUser ? null : (
         <SignInForm origin={origin} defaultEmail={user?.email ?? ''} />
@@ -621,8 +689,13 @@ export function CreateAccountPage({
 
   return (
     <AccountPage
-      title="Create an elek.io Cloud account"
-      description="The account costs nothing. With it, you create or join organizations on elek.io Cloud."
+      title={<Trans>Create an elek.io Cloud account</Trans>}
+      description={
+        <Trans>
+          The account costs nothing. With it, you create or join organizations
+          on elek.io Cloud.
+        </Trans>
+      }
     >
       {isGettingUser ? null : (
         <CreateAccountForm
@@ -650,8 +723,13 @@ export function SignInAgainPage(): ReactElement | null {
 
   return (
     <AccountPage
-      title="Sign in again"
-      description="Your session with elek.io Cloud ended. Sign in to sync your Cloud Projects again."
+      title={<Trans>Sign in again</Trans>}
+      description={
+        <Trans>
+          Your session with elek.io Cloud ended. Sign in to sync your Cloud
+          Projects again.
+        </Trans>
+      }
     >
       <SignInAgainForm user={user} />
     </AccountPage>

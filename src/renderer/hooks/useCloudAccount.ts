@@ -27,7 +27,11 @@ export function useCloudAccount(): CloudAccountState | null {
     return null;
   }
   if (user.userType === 'local') {
+    // The state's own name, which the header words rather than shows, see
+    // `AccountLine`.
+    // eslint-disable-next-line lingui/no-unlocalized-strings
     return 'local';
   }
+  // eslint-disable-next-line lingui/no-unlocalized-strings
   return hasToken ? 'cloud' : 'paused';
 }

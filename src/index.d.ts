@@ -1,9 +1,16 @@
 import type { ElectronAPI } from '@electron-toolkit/preload';
-import type { Dialog } from 'electron';
+import type {
+  OpenDialogOptions,
+  OpenDialogReturnValue,
+  SaveDialogOptions,
+  SaveDialogReturnValue,
+} from 'electron';
 
 import type ElekIoCore from '@elek-io/core';
 
 import type { CloudAccountHandlers } from './shared/cloudAccount.js';
+import type { WindowCloseAnswer } from './shared/windowClose.js';
+import type { WindowTheme } from './shared/windowTheme.js';
 
 /**
  * Utility type that transforms all methods in an object to return Promises.
@@ -25,8 +32,39 @@ declare global {
     electron: {
       process: ElectronAPI['process'];
       dialog: {
-        showOpenDialog: Dialog['showOpenDialog'];
-        showSaveDialog: Dialog['showSaveDialog'];
+        /**
+         * Opens the system's file picker over the window that asked, and
+         * answers what was picked. The options are Electron's own and cross
+         * unparsed, see contributing/overview.md.
+         */
+        showOpenDialog: (
+          options: OpenDialogOptions
+        ) => Promise<OpenDialogReturnValue>;
+        /** Opens the system's save panel over the window that asked. */
+        showSaveDialog: (
+          options: SaveDialogOptions
+        ) => Promise<SaveDialogReturnValue>;
+      };
+      window: {
+        /**
+         * Tells the main process which theme the renderer resolved to, so the
+         * window controls overlay follows it. See `shared/windowTheme.ts` for
+         * why this is a theme name and nothing else.
+         */
+        setTheme: (theme: WindowTheme) => Promise<void>;
+        /**
+         * Tells the main process whether the window holds something nobody
+         * saved, so a close is held for the question. See
+         * `shared/windowClose.ts`.
+         */
+        setUnsavedChanges: (hasUnsavedChanges: boolean) => Promise<void>;
+        /** Answers the question the main process asked for before a close. */
+        answerClose: (answer: WindowCloseAnswer) => Promise<void>;
+        /**
+         * Listens for the main process asking the question before a close, and
+         * returns the function that stops listening.
+         */
+        onAskedToClose: (listener: () => void) => () => void;
       };
     };
     core: AsyncifyMethods<{
@@ -36,10 +74,15 @@ declare global {
         stop: ElekIoCore['api']['stop'];
       };
       logger: {
-        debug: ElekIoCore['logger']['debug'];
         info: ElekIoCore['logger']['info'];
         warn: ElekIoCore['logger']['warn'];
         error: ElekIoCore['logger']['error'];
+        /**
+         * Masks a text with the rules Core runs over its own log tail, for text
+         * Core wrote that somebody is about to read or copy. See
+         * `shared/maskText.ts`.
+         */
+        mask: ElekIoCore['logger']['mask'];
       };
       user: {
         get: ElekIoCore['user']['get'];
@@ -54,7 +97,6 @@ declare global {
       };
       projects: {
         create: ElekIoCore['projects']['create'];
-        count: ElekIoCore['projects']['count'];
         list: ElekIoCore['projects']['list'];
         read: ElekIoCore['projects']['read'];
         history: ElekIoCore['projects']['history'];
@@ -67,10 +109,12 @@ declare global {
       };
       releases: {
         list: ElekIoCore['releases']['list'];
+        changes: ElekIoCore['releases']['changes'];
         prepare: ElekIoCore['releases']['prepare'];
         create: ElekIoCore['releases']['create'];
       };
       assets: {
+        count: ElekIoCore['assets']['count'];
         list: ElekIoCore['assets']['list'];
         create: ElekIoCore['assets']['create'];
         read: ElekIoCore['assets']['read'];
@@ -90,16 +134,24 @@ declare global {
         count: ElekIoCore['components']['count'];
         create: ElekIoCore['components']['create'];
         read: ElekIoCore['components']['read'];
-        readBySlug: ElekIoCore['components']['readBySlug'];
-        history: ElekIoCore['components']['history'];
-        resolveComponentId: ElekIoCore['components']['resolveComponentId'];
         update: ElekIoCore['components']['update'];
         delete: ElekIoCore['components']['delete'];
       };
+      destinations: {
+        /**
+         * The websites of a Project, which is the one kind of Destination
+         * there is. Nothing in the app adds or changes one yet, so this lists
+         * them to name each by the name it was given, see
+         * `renderer/components/sync-dialog.tsx`.
+         */
+        list: ElekIoCore['destinations']['list'];
+      };
       entries: {
+        count: ElekIoCore['entries']['count'];
         list: ElekIoCore['entries']['list'];
         create: ElekIoCore['entries']['create'];
         read: ElekIoCore['entries']['read'];
+        history: ElekIoCore['entries']['history'];
         update: ElekIoCore['entries']['update'];
         delete: ElekIoCore['entries']['delete'];
       };

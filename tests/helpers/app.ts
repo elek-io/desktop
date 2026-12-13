@@ -4,7 +4,7 @@ import {
   type TestInfo,
 } from '@playwright/test';
 
-import { launchApp, testDataDirs } from '../fixtures/electronApp.js';
+import { closeApp, launchApp, testDataDirs } from '../fixtures/electronApp.js';
 
 /**
  * Close the running app and relaunch it against the same data directory, to
@@ -16,15 +16,23 @@ import { launchApp, testDataDirs } from '../fixtures/electronApp.js';
  * is a new first window and is not covered by the `mainWindow` fixture's
  * console and axe teardown, which watch the original window.
  *
+ * The close goes through `closeApp`, like every other, so a spec may relaunch
+ * with a form left changed. `lang` sets the language of the computer the app
+ * comes back on, for a spec about where the app takes its language from.
+ *
  * Pass the `cloudUrl` the first launch used, such as the Cloud stub's, or the
  * relaunch talks to the closed port every launch defaults to.
  */
 export async function relaunchApp(
   testInfo: TestInfo,
   app: ElectronApplication,
-  overrides: { cloudUrl?: string; env?: Record<string, string> } = {}
+  overrides: {
+    cloudUrl?: string;
+    env?: Record<string, string>;
+    lang?: string;
+  } = {}
 ): Promise<{ app: ElectronApplication; window: Page }> {
-  await app.close();
+  await closeApp(app);
 
   const relaunched = await launchApp(testInfo, {
     ...testDataDirs(testInfo),

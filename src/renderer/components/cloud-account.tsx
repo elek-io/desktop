@@ -1,39 +1,16 @@
-import {
-  CloudIcon,
-  HardDriveIcon,
-  TriangleAlertIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { useLingui } from '@lingui/react/macro';
+import { Cloud, HardDrive, TriangleAlert, type LucideIcon } from 'lucide-react';
+import type { ReactElement } from 'react';
 
 import type { CloudAccountState } from '@renderer/hooks/useCloudAccount';
 import { cn } from '@renderer/lib/utils';
 
-const accountLines: Record<
-  CloudAccountState,
-  { label: string; Icon: LucideIcon; className: string }
-> = {
-  local: {
-    label: 'On this computer',
-    Icon: HardDriveIcon,
-    className: 'text-muted-foreground',
-  },
-  cloud: {
-    label: 'elek.io Cloud',
-    Icon: CloudIcon,
-    className: 'text-muted-foreground',
-  },
-  // Today's theme has no warning token, so amber stands in for it until the
-  // redesign brings one
-  paused: {
-    label: 'Sync paused',
-    Icon: TriangleAlertIcon,
-    className: 'text-amber-700 dark:text-amber-400',
-  },
-};
-
 /**
  * Where the person works, shown under their name in the header without
- * opening the menu. See contributing/cloud-account.md.
+ * opening the menu.
+ *
+ * Each state has its own icon beside the words, and the one that stops sync
+ * takes the warning color, which ci asks for, see its docs/desktop.md.
  */
 export function AccountLine({
   state,
@@ -41,13 +18,36 @@ export function AccountLine({
 }: {
   state: CloudAccountState;
   className?: string;
-}): React.JSX.Element {
-  const { label, Icon, className: colorClassName } = accountLines[state];
+}): ReactElement {
+  const { t } = useLingui();
+  const lines: Record<
+    CloudAccountState,
+    { label: string; Icon: LucideIcon; className: string }
+  > = {
+    local: {
+      label: t`On this computer`,
+      Icon: HardDrive,
+      className: 'text-muted-foreground',
+    },
+    cloud: {
+      // The product's name, which is never translated, see ci's naming rules.
+      // eslint-disable-next-line lingui/no-unlocalized-strings
+      label: 'elek.io Cloud',
+      Icon: Cloud,
+      className: 'text-muted-foreground',
+    },
+    paused: {
+      label: t`Sync paused`,
+      Icon: TriangleAlert,
+      className: 'text-warning',
+    },
+  };
+  const { label, Icon, className: colorClassName } = lines[state];
 
   return (
     <span
       className={cn(
-        'flex items-center gap-1 text-xs',
+        'flex items-center gap-1 text-small',
         colorClassName,
         className
       )}

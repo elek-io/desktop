@@ -1,13 +1,7 @@
 // // See the Electron documentation for details on how to use preload scripts:
 // // https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
 import { electronAPI } from '@electron-toolkit/preload';
-import {
-  type BaseWindow,
-  contextBridge,
-  ipcRenderer,
-  type OpenDialogOptions,
-  type SaveDialogOptions,
-} from 'electron';
+import { contextBridge, ipcRenderer } from 'electron';
 
 import { cloudAccountChangedChannel } from '../shared/cloudAccount.js';
 
@@ -15,24 +9,28 @@ const ipc: ContextBridgeApi = {
   electron: {
     process: electronAPI.process,
     dialog: {
-      showOpenDialog: async (
-        windowOrOptions: BaseWindow | OpenDialogOptions,
-        options?: OpenDialogOptions
-      ) =>
-        ipcRenderer.invoke(
-          'electron:dialog:showOpenDialog',
-          windowOrOptions,
-          options
-        ),
-      showSaveDialog: async (
-        windowOrOptions: BaseWindow | SaveDialogOptions,
-        options?: SaveDialogOptions
-      ) =>
-        ipcRenderer.invoke(
-          'electron:dialog:showSaveDialog',
-          windowOrOptions,
-          options
-        ),
+      showOpenDialog: async (...args) =>
+        ipcRenderer.invoke('electron:dialog:showOpenDialog', ...args),
+      showSaveDialog: async (...args) =>
+        ipcRenderer.invoke('electron:dialog:showSaveDialog', ...args),
+    },
+    window: {
+      setTheme: async (...args) =>
+        ipcRenderer.invoke('electron:window:setTheme', ...args),
+      setUnsavedChanges: async (...args) =>
+        ipcRenderer.invoke('electron:window:setUnsavedChanges', ...args),
+      answerClose: async (...args) =>
+        ipcRenderer.invoke('electron:window:answerClose', ...args),
+      // The one channel the main process sends on. The channel name is written
+      // here rather than taken from the renderer, so the renderer can listen to
+      // this one thing and to nothing else.
+      onAskedToClose: (listener) => {
+        const handler = (): void => listener();
+        ipcRenderer.on('electron:window:askBeforeClose', handler);
+        return () => {
+          ipcRenderer.off('electron:window:askBeforeClose', handler);
+        };
+      },
     },
   },
   core: {
@@ -43,12 +41,11 @@ const ipc: ContextBridgeApi = {
       stop: async (...args) => ipcRenderer.invoke('core:api:stop', ...args),
     },
     logger: {
-      debug: async (...args) =>
-        ipcRenderer.invoke('core:logger:debug', ...args),
       info: async (...args) => ipcRenderer.invoke('core:logger:info', ...args),
       warn: async (...args) => ipcRenderer.invoke('core:logger:warn', ...args),
       error: async (...args) =>
         ipcRenderer.invoke('core:logger:error', ...args),
+      mask: async (...args) => ipcRenderer.invoke('core:logger:mask', ...args),
     },
     user: {
       get: async (...args) => ipcRenderer.invoke('core:user:get', ...args),
@@ -73,8 +70,6 @@ const ipc: ContextBridgeApi = {
       },
     },
     projects: {
-      count: async (...args) =>
-        ipcRenderer.invoke('core:projects:count', ...args),
       create: async (...args) =>
         ipcRenderer.invoke('core:projects:create', ...args),
       list: async (...args) =>
@@ -99,12 +94,16 @@ const ipc: ContextBridgeApi = {
     releases: {
       list: async (...args) =>
         ipcRenderer.invoke('core:releases:list', ...args),
+      changes: async (...args) =>
+        ipcRenderer.invoke('core:releases:changes', ...args),
       prepare: async (...args) =>
         ipcRenderer.invoke('core:releases:prepare', ...args),
       create: async (...args) =>
         ipcRenderer.invoke('core:releases:create', ...args),
     },
     assets: {
+      count: async (...args) =>
+        ipcRenderer.invoke('core:assets:count', ...args),
       list: async (...args) => ipcRenderer.invoke('core:assets:list', ...args),
       create: async (...args) =>
         ipcRenderer.invoke('core:assets:create', ...args),
@@ -136,22 +135,24 @@ const ipc: ContextBridgeApi = {
         ipcRenderer.invoke('core:components:create', ...args),
       read: async (...args) =>
         ipcRenderer.invoke('core:components:read', ...args),
-      readBySlug: async (...args) =>
-        ipcRenderer.invoke('core:components:readBySlug', ...args),
-      history: async (...args) =>
-        ipcRenderer.invoke('core:components:history', ...args),
-      resolveComponentId: async (...args) =>
-        ipcRenderer.invoke('core:components:resolveComponentId', ...args),
       update: async (...args) =>
         ipcRenderer.invoke('core:components:update', ...args),
       delete: async (...args) =>
         ipcRenderer.invoke('core:components:delete', ...args),
     },
+    destinations: {
+      list: async (...args) =>
+        ipcRenderer.invoke('core:destinations:list', ...args),
+    },
     entries: {
+      count: async (...args) =>
+        ipcRenderer.invoke('core:entries:count', ...args),
       list: async (...args) => ipcRenderer.invoke('core:entries:list', ...args),
       create: async (...args) =>
         ipcRenderer.invoke('core:entries:create', ...args),
       read: async (...args) => ipcRenderer.invoke('core:entries:read', ...args),
+      history: async (...args) =>
+        ipcRenderer.invoke('core:entries:history', ...args),
       update: async (...args) =>
         ipcRenderer.invoke('core:entries:update', ...args),
       delete: async (...args) =>
