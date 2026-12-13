@@ -4,7 +4,7 @@ import {
   type TestInfo,
 } from '@playwright/test';
 
-import { launchApp, testDataDirs } from '../fixtures/electronApp.js';
+import { closeApp, launchApp, testDataDirs } from '../fixtures/electronApp.js';
 
 /**
  * Close the running app and relaunch it against the same data directory, to
@@ -15,14 +15,22 @@ import { launchApp, testDataDirs } from '../fixtures/electronApp.js';
  * same ELEK_IO_DATA_DIR and userData dir the fixture used. The returned window
  * is a new first window and is not covered by the `mainWindow` fixture's
  * console and axe teardown, which watch the original window.
+ *
+ * The close goes through `closeApp`, like every other, so a spec may relaunch
+ * with a form left changed. `lang` sets the language of the computer the app
+ * comes back on, for a spec about where the app takes its language from.
  */
 export async function relaunchApp(
   testInfo: TestInfo,
-  app: ElectronApplication
+  app: ElectronApplication,
+  overrides: { lang?: string } = {}
 ): Promise<{ app: ElectronApplication; window: Page }> {
-  await app.close();
+  await closeApp(app);
 
-  const relaunched = await launchApp(testInfo, testDataDirs(testInfo));
+  const relaunched = await launchApp(testInfo, {
+    ...testDataDirs(testInfo),
+    ...overrides,
+  });
   const window = await relaunched.firstWindow({ timeout: 20000 });
 
   return { app: relaunched, window };

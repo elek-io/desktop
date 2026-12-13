@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { $command, $nodeSchema } from '@milkdown/kit/utils';
 
 export interface AssetReferenceAttrs {
@@ -7,7 +9,13 @@ export interface AssetReferenceAttrs {
 }
 
 const chipClass =
-  'inline-flex items-center gap-1 rounded-md bg-zinc-100 px-1.5 py-0.5 text-sm dark:bg-zinc-800';
+  'inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-sm';
+
+/**
+ * What a chip reads as where the reference carries no alternative text: the
+ * kind of thing it points at, as an Entry reference does.
+ */
+const WITHOUT_A_LABEL = msg`Asset`;
 
 /**
  * Inline atom for Core's custom assetReference mdast node. It has no markdown
@@ -49,7 +57,11 @@ export const assetReferenceSchema = $nodeSchema('asset_reference', () => ({
       'data-alt': String(node.attrs['alt']),
       class: chipClass,
     },
-    `🖼 ${String(node.attrs['alt']) !== '' ? String(node.attrs['alt']) : 'Asset'}`,
+    `🖼 ${
+      String(node.attrs['alt']) !== ''
+        ? String(node.attrs['alt'])
+        : i18n._(WITHOUT_A_LABEL)
+    }`,
   ],
   parseMarkdown: {
     match: (node) => node.type === 'assetReference',

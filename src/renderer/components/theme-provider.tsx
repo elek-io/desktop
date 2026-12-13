@@ -4,19 +4,21 @@ import { ThemeProviderContext, type Theme } from '@renderer/hooks/useTheme';
 
 type ThemeProviderProps = {
   children: React.ReactNode;
-  defaultTheme?: Theme;
-  storageKey?: string;
 };
+
+/** Where the theme the person chose is kept between launches. */
+// The key of a stored value, which nobody reads as words.
+// eslint-disable-next-line lingui/no-unlocalized-strings
+const STORAGE_KEY = 'desktop-theme';
 
 export function ThemeProvider({
   children,
-  defaultTheme = 'system',
-  storageKey = 'desktop-theme',
   ...props
 }: ThemeProviderProps): React.ReactElement {
   const [theme, setTheme] = useState<Theme>(() => {
-    const stored = localStorage.getItem(storageKey) as Theme | null;
-    return stored ?? defaultTheme;
+    const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
+    // The system's theme until the person picks one of their own.
+    return stored ?? 'system';
   });
 
   useEffect(() => {
@@ -25,6 +27,11 @@ export function ThemeProvider({
     const applyTheme = (resolved: 'light' | 'dark'): void => {
       root.classList.remove('light', 'dark');
       root.classList.add(resolved);
+      // The window controls sit in an overlay the system draws, outside the
+      // document, so the class above cannot reach them. The main process is
+      // told which theme the app resolved to and colors the overlay itself,
+      // see shared/windowTheme.ts.
+      void window.ipc.electron.window.setTheme(resolved);
     };
 
     if (theme !== 'system') {
@@ -49,7 +56,7 @@ export function ThemeProvider({
   const value = {
     theme,
     setTheme: (theme: Theme) => {
-      localStorage.setItem(storageKey, theme);
+      localStorage.setItem(STORAGE_KEY, theme);
       setTheme(theme);
     },
   };

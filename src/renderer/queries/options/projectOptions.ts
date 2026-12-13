@@ -1,15 +1,19 @@
-import { queryOptions } from '@tanstack/react-query';
+import { t } from '@lingui/core/macro';
+import {
+  queryOptions,
+  type MutationFunctionContext,
+} from '@tanstack/react-query';
 
 import type {
+  DeleteProjectProps,
   ListProjectsProps,
-  PaginatedList,
   Project,
   ProjectHistoryProps,
   ReadProjectProps,
 } from '@elek-io/core';
 
 import { queryClient } from '../client';
-import { customMutationOptions, mergeListWithObject } from '../util';
+import { customMutationOptions, writeToCache } from '../util';
 
 /** The commits a Project's branch is ahead of and behind its remote. Core declares no name for it. */
 export type ProjectChanges = Awaited<
@@ -29,25 +33,45 @@ export async function fetchProjectChanges(id: string): Promise<ProjectChanges> {
   return await window.ipc.core.projects.getChanges({ id });
 }
 
+/**
+ * The name a deleted Project was last shown under, or `undefined` when the
+ * cache no longer holds it.
+ *
+ * A delete answers with nothing, so the Project itself is only still reachable
+ * under its own read key. The toast is built before the mutation's own
+ * `onSuccess` writes to the cache, see `queries/util.ts`.
+ */
+function deletedProjectName(
+  variables: DeleteProjectProps,
+  context: MutationFunctionContext
+): string | undefined {
+  return context.client.getQueryData(
+    projectOptions.read({ id: variables.id }).queryKey
+  )?.name;
+}
+
 export const projectOptions = {
   create: customMutationOptions({
     mutationFn: window.ipc.core.projects.create,
-    // throwOnError: true,
     meta: {
       method: 'create',
       objectType: 'project',
     },
+    toasts: {
+      success: (createdProject) => {
+        const { name } = createdProject;
+        return t`Project ${name} created`;
+      },
+      error: () => t`Could not create the Project`,
+    },
     onSuccess: (createdProject, _variables, _result, context) => {
-      // Add Project to cache individually
-      context.client.setQueryData(
-        ['projects', createdProject.id, 'current'],
-        createdProject
-      );
-
-      // And update the Projects list cache too
-      context.client.setQueryData<PaginatedList<Project>>(
-        ['projects', 'list'],
-        (oldList) => mergeListWithObject(oldList, createdProject)
+      writeToCache(
+        context.client,
+        {
+          read: projectOptions.read({ id: createdProject.id }).queryKey,
+          list: projectOptions.list().queryKey,
+        },
+        { method: 'create', object: createdProject }
       );
     },
   }),
@@ -61,7 +85,6 @@ export const projectOptions = {
       queryFn: async () => {
         return await window.ipc.core.projects.read(props);
       },
-      throwOnError: true,
     }),
   history: (props: ProjectHistoryProps) =>
     queryOptions({
@@ -69,7 +92,6 @@ export const projectOptions = {
       queryFn: async () => {
         return await window.ipc.core.projects.history(props);
       },
-      throwOnError: true,
     }),
   update: customMutationOptions({
     mutationFn: window.ipc.core.projects.update,
@@ -77,17 +99,21 @@ export const projectOptions = {
       method: 'update',
       objectType: 'project',
     },
+    toasts: {
+      success: (updatedProject) => {
+        const { name } = updatedProject;
+        return t`Project ${name} saved`;
+      },
+      error: () => t`Could not save the Project`,
+    },
     onSuccess: (updatedProject, _variables, _result, context) => {
-      // Update Project in cache individually
-      context.client.setQueryData(
-        ['projects', updatedProject.id, 'current'],
-        updatedProject
-      );
-
-      // And update the Projects list cache too
-      context.client.setQueryData<PaginatedList<Project>>(
-        ['projects', 'list'],
-        (oldList) => mergeListWithObject(oldList, updatedProject, 'update')
+      writeToCache(
+        context.client,
+        {
+          read: projectOptions.read({ id: updatedProject.id }).queryKey,
+          list: projectOptions.list().queryKey,
+        },
+        { method: 'update', object: updatedProject }
       );
     },
   }),
@@ -97,22 +123,26 @@ export const projectOptions = {
       method: 'delete',
       objectType: 'project',
     },
-    onSuccess: (_deletedProject, variables, _result, context) => {
-      // Remove Project from cache individually
-      context.client.setQueryData(
-        ['projects', variables.id, 'current'],
-        undefined
-      );
+    toasts: {
+      success: (_deletedProject, variables, context) => {
+        const name = deletedProjectName(variables, context);
 
-      // And update the Projects list cache too
-      context.client.setQueryData<PaginatedList<Project>>(
-        ['projects', 'list'],
-        (oldList) =>
-          mergeListWithObject(
-            oldList,
-            { id: variables.id } as Project,
-            'delete'
-          )
+        if (name === undefined) {
+          return t`Project deleted`;
+        }
+
+        return t`Project ${name} deleted`;
+      },
+      error: () => t`Could not delete the Project`,
+    },
+    onSuccess: (_deletedProject, variables, _result, context) => {
+      writeToCache(
+        context.client,
+        {
+          read: projectOptions.read({ id: variables.id }).queryKey,
+          list: projectOptions.list().queryKey,
+        },
+        { method: 'delete', id: variables.id }
       );
     },
   }),
@@ -133,7 +163,6 @@ export const projectOptions = {
 
         return projects;
       },
-      throwOnError: true,
     }),
   clone: customMutationOptions({
     mutationFn: window.ipc.core.projects.clone,
@@ -141,20 +170,38 @@ export const projectOptions = {
       method: 'clone',
       objectType: 'project',
     },
+    toasts: {
+      success: (clonedProject) => {
+        const { name } = clonedProject;
+        return t`Project ${name} cloned`;
+      },
+      error: () => t`Could not clone the Project`,
+    },
     onSuccess: (clonedProject, _variables, _result, context) => {
-      // Add Project to cache individually
-      context.client.setQueryData(
-        ['projects', clonedProject.id, 'current'],
-        clonedProject
-      );
-
-      // And update the Projects list cache too
-      context.client.setQueryData<PaginatedList<Project>>(
-        ['projects', 'list'],
-        (oldList) => mergeListWithObject(oldList, clonedProject)
+      // A clone adds a Project, so the cache takes it the way a create does.
+      writeToCache(
+        context.client,
+        {
+          read: projectOptions.read({ id: clonedProject.id }).queryKey,
+          list: projectOptions.list().queryKey,
+        },
+        { method: 'create', object: clonedProject }
       );
     },
   }),
+  /**
+   * The check of the Git repository the Project card runs, on its own every
+   * three minutes and at once when Check now is pressed.
+   *
+   * A read the card answers itself. `throwOnError` is off here rather than at
+   * the card, because nothing else reads it, and nothing retries, so a
+   * repository that cannot be reached or refused access becomes a state line in
+   * the card at once, rather than three retries of waiting and then the root
+   * error screen. The card logs the failure the way a pane's boundary logs one,
+   * so it still reaches the log file, and Sync and Check now are the retry. The
+   * card's reads are the exception to the rule that a screen does not catch a
+   * failed read, see contributing/error-handling.md.
+   */
   getChanges: (project?: Project) =>
     queryOptions({
       enabled: project !== undefined && project.remoteOriginUrl !== null,
@@ -162,7 +209,8 @@ export const projectOptions = {
       queryFn: async () => {
         return await fetchProjectChanges(project!.id);
       },
-      throwOnError: true,
+      throwOnError: false,
+      retry: false,
       refetchInterval: 180000, // Refetch changes every 3 minutes
     }),
   synchronize: customMutationOptions({
@@ -170,6 +218,10 @@ export const projectOptions = {
     meta: {
       method: 'synchronize',
       objectType: 'project',
+    },
+    toasts: {
+      success: () => t`Changes synced`,
+      error: () => t`Sync failed`,
     },
     onSuccess: async (_data, variables, _result, context) => {
       // On synchronization anything inside the Project may have changed
@@ -189,6 +241,10 @@ export const projectOptions = {
     meta: {
       method: 'update',
       objectType: 'project',
+    },
+    toasts: {
+      success: () => t`Git repository saved`,
+      error: () => t`Could not save the Git repository`,
     },
     onSuccess: async (_data, variables, _result, context) => {
       // Remote origin URL is part of the Project data
