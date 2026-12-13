@@ -52,6 +52,11 @@ export async function readAppSource(file: string): Promise<string> {
  * oxlint reads `.oxlintrc.json` from the project, every override of it
  * included, so a probe is read with the rules of the place it was written to.
  *
+ * Node runs the package's own entry, the way `typeCheck` below runs tsc's:
+ * pnpm writes `node_modules/.bin/oxlint` as a `.CMD`, a `.ps1` and an
+ * extensionless shell script on Windows, none of which `execFile` can start
+ * without a shell.
+ *
  * @param files The files to lint, each by its absolute path.
  */
 export async function lint(
@@ -59,8 +64,8 @@ export async function lint(
 ): Promise<{ code: number; output: string }> {
   try {
     const { stdout, stderr } = await run(
-      path.join(root, 'node_modules/.bin/oxlint'),
-      files,
+      process.execPath,
+      [path.join(root, 'node_modules/oxlint/bin/oxlint'), ...files],
       { cwd: root }
     );
     return { code: 0, output: `${stdout}${stderr}` };
