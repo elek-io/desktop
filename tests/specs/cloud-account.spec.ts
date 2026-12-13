@@ -8,6 +8,8 @@ import {
   testDataDirs,
 } from '../fixtures/electronApp.js';
 import {
+  accountBlockedReason,
+  accountRefusal,
   chooseFromUserMenu,
   createAccount,
   expectAccountLine,
@@ -35,6 +37,9 @@ test.describe('Signing in to elek.io Cloud', () => {
     mainWindow,
   }) => {
     await verifyCurrentRouteHash(mainWindow, '#/welcome');
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Work on this computer' })
+    ).toBeVisible();
     await mainWindow.getByLabel('Name', { exact: true }).fill(mara.name);
     await mainWindow
       .getByLabel('Email address', { exact: true })
@@ -72,6 +77,92 @@ test.describe('Signing in to elek.io Cloud', () => {
     ]);
   });
 
+  test('the account pages are drawn like the rest of the redesigned Desktop', async ({
+    mainWindow,
+    cloudStub,
+  }) => {
+    cloudStub.accounts.add(mara);
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects/sign-in');
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Sign in to elek.io Cloud' })
+    ).toBeVisible();
+
+    // ci's column of 360 px, alone on the main panel with no card of its own,
+    // which is the column the Profile stands in too.
+    const form = mainWindow.locator('form');
+    const box = await form.boundingBox();
+    expect(box?.width).toBe(360);
+
+    // Both fields are drawn in the redesign's field shell, and the button is
+    // the form's one submit control, across the form.
+    await expect(form.locator('[data-slot="field"]')).toHaveCount(2);
+    const signInButton = mainWindow.getByRole('button', {
+      name: 'Sign in',
+      exact: true,
+    });
+    await expect(signInButton).toHaveAttribute('type', 'submit');
+    expect((await signInButton.boundingBox())?.width).toBe(360);
+
+    // An empty field keeps the form from being sent and says so below the
+    // button, rather than letting the press find out.
+    await mainWindow.getByLabel('Email address', { exact: true }).fill('');
+    await expect(accountBlockedReason(mainWindow)).toHaveText(
+      '2 fields are still empty'
+    );
+    await expect(signInButton).toHaveAttribute('aria-disabled', 'true');
+
+    // The password is hidden until its own button shows it.
+    const password = mainWindow.getByLabel('Password', { exact: true });
+    await password.fill(mara.password);
+    await expect(password).toHaveAttribute('type', 'password');
+    await mainWindow.getByRole('button', { name: 'Show password' }).click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await mainWindow.getByRole('button', { name: 'Hide password' }).click();
+    await expect(password).toHaveAttribute('type', 'password');
+  });
+
+  test('the account pages read in the language the app is read in', async ({
+    mainWindow,
+    cloudStub,
+  }) => {
+    cloudStub.accounts.add(mara);
+    await setUserViaIpc(mainWindow, { language: 'de' });
+    await navigate(mainWindow, '#/projects/sign-in');
+
+    // Every word of these pages comes from the message catalog, so a German
+    // User reads them in German.
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Bei elek.io Cloud anmelden' })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByLabel('E-Mail-Adresse', { exact: true })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Anmelden', exact: true })
+    ).toBeVisible();
+
+    await navigate(mainWindow, '#/projects/create-account');
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'Konto für elek.io Cloud anlegen',
+      })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByText(
+        'Mit dem Anlegen eines Kontos stimmst du den AGB zu.'
+      )
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByText(
+        'Die Datenschutzerklärung sagt, was elek.io Cloud mit deinen Daten macht.'
+      )
+    ).toBeVisible();
+
+    // The header says where the person works in German too.
+    await expectAccountLine(mainWindow, 'Test User', 'Auf diesem Computer');
+  });
+
   test('signs in from the user menu, and the User follows the account', async ({
     mainWindow,
     cloudStub,
@@ -99,11 +190,9 @@ test.describe('Signing in to elek.io Cloud', () => {
 
     // A cloud User's name and address come from the account
     await navigate(mainWindow, '#/user/profile');
-    await expect(mainWindow.getByLabel('Full name')).toHaveValue(mara.name);
-    await expect(mainWindow.getByLabel('Full name')).toHaveAttribute(
-      'readonly',
-      ''
-    );
+    const profileName = mainWindow.getByLabel('Name', { exact: true });
+    await expect(profileName).toHaveValue(mara.name);
+    await expect(profileName).toHaveAttribute('readonly', '');
     await expect(
       mainWindow.getByText(
         'Your name and email address come from your elek.io Cloud account.'
@@ -144,13 +233,19 @@ test.describe('Signing in to elek.io Cloud', () => {
 
     await signIn(mainWindow, mara);
 
-    await expect(
-      mainWindow.getByRole('button', { name: /^Try again in \d+ seconds?$/ })
-    ).toBeDisabled();
+    const signInButton = mainWindow.getByRole('button', {
+      name: 'Sign in',
+      exact: true,
+    });
+    await expect(accountBlockedReason(mainWindow)).toHaveText(
+      /^Try again in \d+ seconds?$/
+    );
+    await expect(signInButton).toHaveAttribute('aria-disabled', 'true');
     // The wait ends by itself
-    await expect(
-      mainWindow.getByRole('button', { name: 'Sign in', exact: true })
-    ).toBeEnabled({ timeout: 15000 });
+    await expect(signInButton).not.toHaveAttribute('aria-disabled', 'true', {
+      timeout: 15000,
+    });
+    await expect(accountBlockedReason(mainWindow)).toHaveCount(0);
   });
 
   test('input elek.io Cloud refuses says so above the button', async ({
@@ -163,11 +258,9 @@ test.describe('Signing in to elek.io Cloud', () => {
 
     await signIn(mainWindow, mara);
 
-    await expect(
-      mainWindow.getByText(
-        "elek.io Cloud didn't accept this. Check each field and try again."
-      )
-    ).toBeVisible();
+    await expect(accountRefusal(mainWindow)).toHaveText(
+      "elek.io Cloud didn't accept this. Check each field and try again."
+    );
   });
 
   test('an address not confirmed yet says Desktop cannot confirm it', async ({
@@ -180,11 +273,9 @@ test.describe('Signing in to elek.io Cloud', () => {
 
     await signIn(mainWindow, mara);
 
-    await expect(
-      mainWindow.getByText(
-        "This account isn't confirmed yet, and this version of Desktop can't confirm it."
-      )
-    ).toBeVisible();
+    await expect(accountRefusal(mainWindow)).toHaveText(
+      "This account isn't confirmed yet, and this version of Desktop can't confirm it."
+    );
   });
 
   test('an unexpected answer reaches the root error boundary', async ({
@@ -230,11 +321,9 @@ test.describe('Signing in to elek.io Cloud', () => {
 
     await createAccount(mainWindow, mara);
 
-    await expect(
-      mainWindow.getByText(
-        "Your account needs a confirmed email address, and this version of Desktop can't confirm one yet. Sign in once an update can."
-      )
-    ).toBeVisible();
+    await expect(accountRefusal(mainWindow)).toHaveText(
+      "Your account needs a confirmed email address, and this version of Desktop can't confirm one yet. Sign in once an update can."
+    );
     await expectAccountLine(mainWindow, 'Test User', 'On this computer');
   });
 
@@ -447,11 +536,9 @@ testWithoutCloud.describe('Signing in without elek.io Cloud', () => {
 
       await signIn(mainWindow, mara);
 
-      await expect(
-        mainWindow.getByText(
-          "Can't reach elek.io Cloud. Check your internet connection and try again."
-        )
-      ).toBeVisible();
+      await expect(accountRefusal(mainWindow)).toHaveText(
+        "Can't reach elek.io Cloud. Check your internet connection and try again."
+      );
       await expectAccountLine(mainWindow, 'Test User', 'On this computer');
     }
   );

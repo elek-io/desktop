@@ -12,12 +12,12 @@ export function userMenuTrigger(page: Page, name: string): Locator {
 
 /**
  * Assert the account line under the name in the header: "On this computer",
- * "elek.io Cloud" or "Sync paused".
+ * "elek.io Cloud" or "Sync paused", in whichever language the app is read in.
  */
 export async function expectAccountLine(
   page: Page,
   name: string,
-  line: 'On this computer' | 'elek.io Cloud' | 'Sync paused'
+  line: string
 ): Promise<void> {
   await expect(userMenuTrigger(page, name)).toContainText(line);
 }
@@ -30,6 +30,16 @@ export async function chooseFromUserMenu(
 ): Promise<void> {
   await userMenuTrigger(page, name).click();
   await page.getByRole('menuitem', { name: item }).click();
+}
+
+/** What keeps an account form from being sent, below its one button. */
+export function accountBlockedReason(page: Page): Locator {
+  return page.locator('[data-slot="form-blocked-reason"]');
+}
+
+/** A refusal of the whole send, which stands above the button. */
+export function accountRefusal(page: Page): Locator {
+  return page.locator('[data-slot="form-refusal"]');
 }
 
 /** Fill the Sign in page and press its button. */
