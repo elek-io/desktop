@@ -161,11 +161,15 @@ test.describe('The Dashboard', () => {
       values: { title: stringValue({ en: '08:00 to 18:00' }) },
     });
     await navigateToProjectDashboard(mainWindow, project.id);
-    expect((await factsOf(mainWindow))[0]).toEqual([
-      'Entries',
-      '1',
-      'in 1 Single Entry',
-    ]);
+    // Read until the facts have arrived rather than once: the row is drawn
+    // before the queries behind it answer, as the test above waits for too.
+    await expect(async () => {
+      expect((await factsOf(mainWindow))[0]).toEqual([
+        'Entries',
+        '1',
+        'in 1 Single Entry',
+      ]);
+    }).toPass({ timeout: 8000 });
 
     // And both kinds stand in one line once the Project holds each.
     const collection = await createCollectionViaIpc(mainWindow, {
@@ -177,11 +181,13 @@ test.describe('The Dashboard', () => {
       values: { title: stringValue({ en: 'Spring opening hours' }) },
     });
     await navigateToProjectDashboard(mainWindow, project.id);
-    expect((await factsOf(mainWindow))[0]).toEqual([
-      'Entries',
-      '2',
-      'in 1 Collection and 1 Single Entry',
-    ]);
+    await expect(async () => {
+      expect((await factsOf(mainWindow))[0]).toEqual([
+        'Entries',
+        '2',
+        'in 1 Collection and 1 Single Entry',
+      ]);
+    }).toPass({ timeout: 8000 });
   });
 
   test('names the Release the Project is at', async ({ mainWindow }) => {

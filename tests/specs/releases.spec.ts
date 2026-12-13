@@ -1249,6 +1249,42 @@ test.describe('Releases', () => {
     await expect(dialog.getByText('a Collection was added')).toHaveCount(0);
   });
 
+  test('names a deleted Single Entry as one, rather than as a Collection', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const singleEntry = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Contact details' },
+        plural: { en: 'Contact details' },
+      },
+      slug: { singular: 'contact-detail', plural: 'contact-details' },
+      isSingleEntry: true,
+    });
+    // A Release to compare against, so the deletion is the one change the next
+    // Release carries.
+    await createReleaseViaIpc(mainWindow, { projectId: project.id });
+    await deleteCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: singleEntry.id,
+    });
+
+    await navigateToReleases(mainWindow, project.id);
+    await openReleaseDialog(mainWindow);
+    const dialog = mainWindow.getByRole('dialog');
+
+    // A deleted Single Entry breaks what a site reads, as a deleted Collection
+    // does, and Core says which of the two was deleted on the change itself.
+    await expect(
+      dialog.getByText(
+        'Desktop sets the version from what changed. This is a major Release, because a Single Entry was deleted.'
+      )
+    ).toBeVisible();
+    await expect(dialog.getByText('a Collection was deleted')).toHaveCount(0);
+  });
+
   test('shows a renamed Component as a major Release', async ({
     mainWindow,
     electronApp,
