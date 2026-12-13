@@ -98,3 +98,37 @@ export function Page({
     </main>
   );
 }
+
+/**
+ * A screen that is one column of 360 px, centered on the pane, with its title
+ * and description centered above it.
+ *
+ * ci's shape for a screen that asks for a few things and nothing else: the
+ * account pages and the Profile. The column carries the pane's text edge
+ * around it rather than inside it, and an auto margin rather than centered
+ * content, so a column taller than the window keeps both its ends reachable
+ * while the pane scrolls.
+ */
+export function CenteredPage({
+  title,
+  description,
+  children,
+}: {
+  title: ReactNode;
+  description: ReactNode;
+  children: ReactNode;
+}): ReactElement {
+  return (
+    <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="m-auto px-(--pane-edge) py-6">
+        <div className="w-90">
+          <div className="mb-6 text-center">
+            <h1 className="text-h3">{title}</h1>
+            <p className="mt-2 text-muted-foreground">{description}</p>
+          </div>
+          {children}
+        </div>
+      </div>
+    </main>
+  );
+}

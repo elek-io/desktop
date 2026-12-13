@@ -17,6 +17,7 @@ import {
 } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { CenteredPage } from '@renderer/components/page';
 import { Pane, Panel } from '@renderer/components/pane';
 import {
   type AppFieldRenderProps,
@@ -291,12 +292,9 @@ function AlternativeLink({
 }
 
 /**
- * An account page: the form of 360 px alone on the main panel, centered, with
- * its title and description centered above it.
- *
- * The same column the Profile stands in, with an auto margin rather than
- * centered content, so a form taller than the window keeps both its ends
- * reachable while the pane scrolls. See contributing/cloud-account.md.
+ * An account page: the centered column the Profile stands in, on a main panel
+ * of its own, since these pages are reached outside a Project's panel. See
+ * contributing/cloud-account.md.
  */
 export function AccountPage({
   title,
@@ -313,17 +311,9 @@ export function AccountPage({
     <Panel>
       {/* Nothing in here is read, so the name is never shown. */}
       <Pane name={t`what this screen shows`}>
-        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="m-auto px-(--pane-edge) py-6">
-            <div className="w-90">
-              <div className="mb-6 text-center">
-                <h1 className="text-h3">{title}</h1>
-                <p className="mt-2 text-muted-foreground">{description}</p>
-              </div>
-              {children}
-            </div>
-          </div>
-        </main>
+        <CenteredPage title={title} description={description}>
+          {children}
+        </CenteredPage>
       </Pane>
     </Panel>
   );
