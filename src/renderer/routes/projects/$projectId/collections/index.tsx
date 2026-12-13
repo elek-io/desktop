@@ -34,7 +34,6 @@ function ProjectCollectionsIndexPage(): ReactElement {
   const { projectId } = Route.useParams();
   const { data: collections, isPending: isListingCollections } =
     useQueryNoError(queryOptions.collections.list({ projectId, limit: 0 }));
-  const collectionList = isListingCollections ? [] : collections.list;
 
   if (isListingCollections) {
     return (
@@ -44,7 +43,7 @@ function ProjectCollectionsIndexPage(): ReactElement {
     );
   }
 
-  if (collectionList.length === 0) {
+  if (collections.total === 0) {
     return (
       <Empty>
         <EmptyMedia>
