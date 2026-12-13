@@ -130,6 +130,66 @@ test.describe('The Dashboard', () => {
     expect(ruled.bottom).toBe('1px');
   });
 
+  test('counts a Collection that holds one Entry among the Collections', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+
+    // Nothing yet, so the line says what the Project is missing rather than a
+    // count of none.
+    await navigateToProjectDashboard(mainWindow, project.id);
+    await expect(
+      mainWindow.getByText('No Collections yet', { exact: true })
+    ).toBeVisible();
+
+    // A Collection that holds one Entry is a Collection, so the line counts it
+    // as one.
+    const singleEntry = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Contact details' },
+        plural: { en: 'Contact details' },
+      },
+      slug: { singular: 'contact-detail', plural: 'contact-details' },
+      isSingleEntry: true,
+      fieldDefinitions: [textFieldDefinition({ slug: 'title' })],
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: singleEntry.id,
+      values: { title: stringValue({ en: '08:00 to 18:00' }) },
+    });
+    await navigateToProjectDashboard(mainWindow, project.id);
+    // Read until the facts have arrived rather than once: the row is drawn
+    // before the queries behind it answer, as the test above waits for too.
+    await expect(async () => {
+      expect((await factsOf(mainWindow))[0]).toEqual([
+        'Entries',
+        '1',
+        'in 1 Collection',
+      ]);
+    }).toPass({ timeout: 8000 });
+
+    // And a Collection beside it is counted in the same number.
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+    });
+    await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Spring opening hours' }) },
+    });
+    await navigateToProjectDashboard(mainWindow, project.id);
+    await expect(async () => {
+      expect((await factsOf(mainWindow))[0]).toEqual([
+        'Entries',
+        '2',
+        'in 2 Collections',
+      ]);
+    }).toPass({ timeout: 8000 });
+  });
+
   test('names the Release the Project is at', async ({ mainWindow }) => {
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);

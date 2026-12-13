@@ -493,6 +493,26 @@ test.describe('The message catalog', () => {
     expect(removed).toEqual([]);
   });
 
+  test('a Collection that holds one Entry is called a Collection, in both languages', async () => {
+    const messages = await germanMessages();
+
+    // Such a Collection holds one Entry and is a Collection like every other,
+    // so no message gives it a kind of its own. Both groups of the sidebar say
+    // what their Collections are, and nothing else needs another word.
+    const otherName = messages
+      .filter((message) =>
+        /Single Entr|Einzel.Eintr/.test(`${message.id} ${message.german}`)
+      )
+      .map((message) => message.id);
+    expect(otherName).toEqual([]);
+
+    // The two words that say which group a Collection stands in, in both
+    // languages, so this fails where one of them is dropped rather than only
+    // where another word comes back.
+    const group = messages.find((message) => message.id === 'With one Entry');
+    expect(group?.german).toBe('Mit einem Eintrag');
+  });
+
   test("a sentence a Release's reason splices opens with an article, in both languages", async () => {
     // `bumpReason` lowercases the first letter of the change that drove the
     // bump before splicing it into "This is a major Release, because

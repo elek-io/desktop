@@ -70,6 +70,12 @@ interface CollectionFormProps {
   schema: unknown;
   /** The field definitions of this form, with which of them is open. */
   definitions: DefinitionsEditorState;
+  /**
+   * Whether the Collection these settings belong to holds one Entry, which is
+   * Core's `isSingleEntry`. The form serves such a Collection the same way as
+   * every other and only says that it holds one Entry.
+   */
+  isSingleEntry: boolean;
   /** The page's title, which the question before losing changes names too. */
   title: string;
   /** The screen's one primary button. */
@@ -97,6 +103,7 @@ export function CollectionForm({
   project,
   schema,
   definitions,
+  isSingleEntry,
   title,
   submit,
   more,
@@ -221,6 +228,17 @@ export function CollectionForm({
               editor has rather than by the width of the window, which is the
               measure ci draws them against. */}
               <div className="@container grid grid-cols-12 gap-x-6 gap-y-4 px-(--pane-edge) pb-6">
+                {/* The one option a Collection takes when it is created and
+                never again, said above the names it is created with, so the
+                editor reads it before Create and on the settings afterwards.
+                A Collection that holds every Entry it is given says nothing
+                here, since that is what a Collection is. */}
+                {isSingleEntry ? (
+                  <p className="col-span-12 text-small text-muted-foreground">
+                    <Trans>Holds one Entry. This cannot change later.</Trans>
+                  </p>
+                ) : null}
+
                 {/* The icon leads the row the two names share, so what an
                 editor finds a Collection by stands with what it is called.
                 Each of the three takes four columns, which keeps them above

@@ -1291,6 +1291,11 @@ msgstr "{entryName} neu anlegen"
 msgid "Create Collection"
 msgstr "Sammlung anlegen"
 
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/collections/create.tsx
+msgid "Create Collection with one Entry"
+msgstr "Sammlung mit einem Eintrag anlegen"
+
 #: src/renderer/components/component-list.tsx
 #: src/renderer/routes/projects/$projectId/components.tsx
 #: src/renderer/routes/projects/$projectId/components/create.tsx
@@ -1920,6 +1925,10 @@ msgstr "Verlauf"
 #: src/renderer/components/entry-history.tsx
 msgid "History of this Entry"
 msgstr "Verlauf dieses Eintrags"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Holds one Entry. This cannot change later."
+msgstr "Enthält einen Eintrag. Das lässt sich später nicht ändern."
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "House"
@@ -3012,6 +3021,8 @@ msgstr "Einstellungen"
 
 #: src/renderer/components/entry-list.tsx
 #: src/renderer/components/history/settings-change.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 msgid "Settings of the {collectionName} Collection"
 msgstr "Einstellungen der Sammlung {collectionName}"
@@ -4026,6 +4037,10 @@ msgstr "Breite"
 #: src/renderer/lib/collectionIcons.ts
 msgid "Wine"
 msgstr "Wein"
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "With one Entry"
+msgstr "Mit einem Eintrag"
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Work and tools"

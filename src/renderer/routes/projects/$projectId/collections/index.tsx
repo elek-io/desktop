@@ -24,10 +24,11 @@ export const Route = createFileRoute('/projects/$projectId/collections/')({
 /**
  * Where Collections lands before one of them is opened.
  *
- * Every Collection is a row of the Project's sidebar, so this says in one line
- * what to do next: pick one. A Project with no Collection at all has nothing
- * to pick, so it gets ci's empty state with the way to create the first one,
- * which is the same page the sidebar's own Create Collection opens.
+ * Every Collection is a row of the Project's sidebar, under one of its two
+ * labels, so this says in one line what to do next: pick one. A Project with
+ * no Collection at all has nothing to pick, so it gets ci's empty state with
+ * the way to create the first one, which is the same page the sidebar's own
+ * Create Collection opens.
  */
 function ProjectCollectionsIndexPage(): ReactElement {
   const { projectId } = Route.useParams();

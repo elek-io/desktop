@@ -1413,6 +1413,18 @@ test.describe('German at the smallest window', () => {
       expect(await cutOff(row), `${word} is cut off`).toBe(false);
     }
 
+    // And the label of each group, such as the Mit einem Eintrag the
+    // Collections that hold one stand under, which shares its row with the
+    // button that adds one.
+    const labels = mainWindow.locator(
+      '[data-slot="sidebar-content"] [data-slot="sidebar-group-label"] span'
+    );
+    expect(await labels.count()).toBe(2);
+    for (const label of await labels.all()) {
+      const word = await label.innerText();
+      expect(await cutOff(label), `${word} is cut off`).toBe(false);
+    }
+
     // And the rows of the user menu, which ci draws at 280 px.
     await mainWindow.getByRole('button', { name: /Mara Klein/ }).click();
     const menu = mainWindow.getByRole('menu').first();

@@ -212,6 +212,10 @@ function ProjectCollectionUpdate(): ReactElement {
       : project.settings.language.supported,
   });
 
+  // Whether this Collection holds one Entry, read from Core's own flag on it,
+  // so nothing here counts an Entry or keeps a copy of the flag.
+  const isSingleEntry =
+    isReadingCollection === false && collection.isSingleEntry;
   // The Collection's name in plural, or the domain term while it is still
   // loading, so the title takes one placeholder rather than being assembled
   // around it.
@@ -354,6 +358,7 @@ function ProjectCollectionUpdate(): ReactElement {
         collectionForm={updateCollectionForm}
         project={project}
         definitions={definitions}
+        isSingleEntry={isSingleEntry}
         title={title}
         language={shownLanguage}
         onLanguageChange={setLanguage}

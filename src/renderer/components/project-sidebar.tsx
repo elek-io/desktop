@@ -153,12 +153,12 @@ function NavigationRow({
 
 /**
  * Everything of a Project that has a page, in ci's order: the Dashboard, Assets
- * and Components, then every Collection under its label, then the History,
- * Releases and Settings.
+ * and Components, then every Collection under its label, then every Collection
+ * that holds one Entry under its own, then the History, Releases and Settings.
  *
  * No label heads the Project's own pages, since every row belongs to the
- * Project, and a rule inset to the column of the icons ends the Collections, so
- * the three rows below them do not read as Collections.
+ * Project, and a rule inset to the column of the icons ends the second group of
+ * Collections, so the three rows below them do not read as one.
  *
  * No group of it takes horizontal padding. Every row, the label and the rule
  * stand on ci's one column instead, 11 px inside a row whose box starts at the
@@ -181,12 +181,21 @@ function ProjectNavigation(): React.JSX.Element {
   const { data: collections, isPending: isListingCollections } =
     useQueryNoError(queryOptions.collections.list({ projectId, limit: 0 }));
   const collectionList = isListingCollections ? [] : collections.list;
+  // One read carries every Collection, and Core's `isSingleEntry` is what
+  // tells the two groups apart.
+  const collectionRows = collectionList.filter(
+    (collection) => collection.isSingleEntry === false
+  );
+  const singleEntryRows = collectionList.filter(
+    (collection) => collection.isSingleEntry
+  );
   const entryCounts = useQueriesNoError(
-    collectionList.map((collection) =>
+    collectionRows.map((collection) =>
       queryOptions.entries.count({ projectId, collectionId: collection.id })
     )
   );
   const collectionsLabelId = useId();
+  const singleEntriesLabelId = useId();
   // Each count is `undefined` while it is still being read, so a row shows no
   // number before the number is known rather than a zero that then changes.
   const assetTotal = isCountingAssets ? undefined : assetCount;
@@ -258,6 +267,13 @@ function ProjectNavigation(): React.JSX.Element {
             registry's group action rather than a `Button`, which would mark
             what it renders as a button whatever element it is. It sits in the
             label's own row, so the positioning the registry gives it goes.
+
+            The create page of a Collection that holds every Entry it is given,
+            which is the same page as the one below with the option left out.
+            So this link says that the option has to be absent for it to be the
+            page an editor is on, since a link that names no search param is
+            otherwise current on every address of its page, and the two groups
+            would then both say they are the current page.
           */}
           <SidebarGroupAction
             className="relative top-auto right-auto -my-1 -mr-1 size-6 text-muted-foreground"
@@ -265,6 +281,8 @@ function ProjectNavigation(): React.JSX.Element {
               <Link
                 to="/projects/$projectId/collections/create"
                 params={{ projectId }}
+                search={{ isSingleEntry: undefined }}
+                activeOptions={{ explicitUndefined: true }}
                 aria-label={t`Create Collection`}
                 activeProps={{ 'data-active': true }}
               />
@@ -281,7 +299,7 @@ function ProjectNavigation(): React.JSX.Element {
                     <SidebarMenuSkeleton showIcon />
                   </SidebarMenuItem>
                 ))
-              : collectionList.map((collection, index) => {
+              : collectionRows.map((collection, index) => {
                   const entryQuery = entryCounts[index];
                   // Named `count`, because the name of a local reaches a
                   // translator as the plural's own placeholder, and every
@@ -322,8 +340,76 @@ function ProjectNavigation(): React.JSX.Element {
       </SidebarGroup>
 
       {/*
-        The rule that ends the Collections, inset to the column of the icons and
-        the counts, so the three rows below it do not read as Collections. The
+        Every Collection that holds one Entry by its own name, right after the
+        Collections, since a one-off detail is found beside them rather than
+        inside one of them. No count stands beside a row: such a Collection
+        holds one Entry at most, which is what the group itself says. An empty
+        group shows its label and its button alone, because the button is the
+        way to add the first one.
+      */}
+      <SidebarGroup className="shrink-0 p-0">
+        <SidebarGroupLabel className="h-auto justify-between px-[11px] pt-3 pb-1">
+          <span id={singleEntriesLabelId}>
+            <Trans>With one Entry</Trans>
+          </span>
+          {/*
+            The create page of a Collection, which the search param opens with
+            the option this group stands for already chosen, since every
+            Collection is created from the same form. The button says what it
+            creates, because the Collections group above carries one too.
+          */}
+          <SidebarGroupAction
+            className="relative top-auto right-auto -my-1 -mr-1 size-6 text-muted-foreground"
+            render={
+              <Link
+                to="/projects/$projectId/collections/create"
+                params={{ projectId }}
+                search={{ isSingleEntry: true }}
+                aria-label={t`Create Collection with one Entry`}
+                activeProps={{ 'data-active': true }}
+              />
+            }
+          >
+            <Plus />
+          </SidebarGroupAction>
+        </SidebarGroupLabel>
+        <SidebarGroupContent className="shrink-0">
+          <SidebarMenu
+            className="gap-0.5"
+            aria-labelledby={singleEntriesLabelId}
+          >
+            {isListingCollections ? (
+              <SidebarMenuItem className="shrink-0">
+                <SidebarMenuSkeleton showIcon />
+              </SidebarMenuItem>
+            ) : (
+              singleEntryRows.map((singleEntry) => (
+                <NavigationRow
+                  key={singleEntry.id}
+                  link={
+                    <Link
+                      to="/projects/$projectId/collections/$collectionId"
+                      params={{ projectId, collectionId: singleEntry.id }}
+                      activeProps={{ 'data-active': true }}
+                    />
+                  }
+                  // The same icon every other Collection is found by, see
+                  // `lib/collectionIcons.ts`.
+                  icon={collectionIcon(singleEntry.icon)}
+                  label={translateContent({
+                    key: 'collection.name.plural',
+                    record: singleEntry.name.plural,
+                  })}
+                />
+              ))
+            )}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+
+      {/*
+        The rule that ends the Collections, inset to the column of the icons
+        and the counts, so the three rows below it do not read as one. The
         inset is the wrapper's padding, because the rule itself spans whatever
         it sits in.
       */}

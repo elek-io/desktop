@@ -1290,6 +1290,11 @@ msgstr "Create a new {entryName}"
 msgid "Create Collection"
 msgstr "Create Collection"
 
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/collections/create.tsx
+msgid "Create Collection with one Entry"
+msgstr "Create Collection with one Entry"
+
 #: src/renderer/components/component-list.tsx
 #: src/renderer/routes/projects/$projectId/components.tsx
 #: src/renderer/routes/projects/$projectId/components/create.tsx
@@ -1919,6 +1924,10 @@ msgstr "History"
 #: src/renderer/components/entry-history.tsx
 msgid "History of this Entry"
 msgstr "History of this Entry"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Holds one Entry. This cannot change later."
+msgstr "Holds one Entry. This cannot change later."
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "House"
@@ -3011,6 +3020,8 @@ msgstr "Settings"
 
 #: src/renderer/components/entry-list.tsx
 #: src/renderer/components/history/settings-change.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 msgid "Settings of the {collectionName} Collection"
 msgstr "Settings of the {collectionName} Collection"
@@ -4025,6 +4036,10 @@ msgstr "Width"
 #: src/renderer/lib/collectionIcons.ts
 msgid "Wine"
 msgstr "Wine"
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "With one Entry"
+msgstr "With one Entry"
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Work and tools"

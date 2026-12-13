@@ -762,6 +762,21 @@ export async function navigateToCollectionCreate(
   await navigate(page, `#/projects/${projectId}/collections/create`);
 }
 
+/**
+ * Route to the same form with the option that makes a Collection hold one
+ * Entry, which is the address the sidebar's own Create Collection with one
+ * Entry opens.
+ */
+export async function navigateToSingleEntryCreate(
+  page: Page,
+  projectId: string
+): Promise<void> {
+  await navigate(
+    page,
+    `#/projects/${projectId}/collections/create?isSingleEntry=true`
+  );
+}
+
 /** Route to a Collection's configure (update) page and confirm it rendered. */
 export async function navigateToCollectionSettings(
   page: Page,
@@ -1040,6 +1055,47 @@ export async function createCollection(
   // caller depends on. See collections.spec.ts for the same uuid pattern.
   await expect(page).toHaveURL(
     /#\/projects\/[^/]+\/collections\/[0-9a-f-]{36}$/
+  );
+
+  const hash = new URL(page.url()).hash;
+  const collectionId = hash.split('/')[4];
+  if (collectionId === undefined) {
+    throw new Error(`Expected a collection id in the route, got "${hash}"`);
+  }
+  return collectionId;
+}
+
+/**
+ * Create a Collection that holds one Entry through the same form and wait for
+ * the form that writes its first Entry, which is where its own address leads
+ * while it holds none. Starts on the create route the sidebar's Create
+ * Collection with one Entry opens, and returns the new Collection's id parsed
+ * from the resulting route.
+ */
+export async function createSingleEntry(
+  page: Page,
+  props: {
+    namePlural: string;
+    nameSingular: string;
+    description: string;
+    slugPlural: string;
+    slugSingular: string;
+    field: { label: string; description: string };
+  }
+): Promise<string> {
+  await fillCollectionForm(page, props);
+  await addFieldDefinition(page, props.field);
+  await chooseEntryTitleField(page, props.field.label);
+
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Create Collection' })
+    .click();
+  // The uuid segment of the new Collection, followed by the form for its
+  // first Entry. The `create` segment of the page this started on carries no
+  // uuid before it, so a form that never submits cannot satisfy this.
+  await expect(page).toHaveURL(
+    /#\/projects\/[^/]+\/collections\/[0-9a-f-]{36}\/create$/
   );
 
   const hash = new URL(page.url()).hash;

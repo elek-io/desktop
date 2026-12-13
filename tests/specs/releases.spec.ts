@@ -1219,6 +1219,72 @@ test.describe('Releases', () => {
     await expect(createRelease).toBeEnabled();
   });
 
+  test('names an added Collection that holds one Entry a Collection', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // A real Collection that holds one Entry rather than a stubbed diff, since
+    // what the dialog reads is Core's own answer, which says of an added
+    // Collection whether it holds one Entry.
+    await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Contact details' },
+        plural: { en: 'Contact details' },
+      },
+      slug: { singular: 'contact-detail', plural: 'contact-details' },
+      isSingleEntry: true,
+    });
+
+    await navigateToReleases(mainWindow, project.id);
+    await openReleaseDialog(mainWindow);
+    const dialog = mainWindow.getByRole('dialog');
+
+    await expect(
+      dialog.getByText(
+        'Desktop sets the version from what changed. This is a minor Release, because a Collection was added.'
+      )
+    ).toBeVisible();
+    await expect(dialog.getByText(/Single Entr/u)).toHaveCount(0);
+  });
+
+  test('names a deleted Collection that holds one Entry a Collection', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const singleEntry = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Contact details' },
+        plural: { en: 'Contact details' },
+      },
+      slug: { singular: 'contact-detail', plural: 'contact-details' },
+      isSingleEntry: true,
+    });
+    // A Release to compare against, so the deletion is the one change the next
+    // Release carries.
+    await createReleaseViaIpc(mainWindow, { projectId: project.id });
+    await deleteCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: singleEntry.id,
+    });
+
+    await navigateToReleases(mainWindow, project.id);
+    await openReleaseDialog(mainWindow);
+    const dialog = mainWindow.getByRole('dialog');
+
+    // Such a Collection breaks what a site reads as every other does, so the
+    // Release says the same of both.
+    await expect(
+      dialog.getByText(
+        'Desktop sets the version from what changed. This is a major Release, because a Collection was deleted.'
+      )
+    ).toBeVisible();
+    await expect(dialog.getByText(/Single Entr/u)).toHaveCount(0);
+  });
+
   test('shows a renamed Component as a major Release', async ({
     mainWindow,
     electronApp,

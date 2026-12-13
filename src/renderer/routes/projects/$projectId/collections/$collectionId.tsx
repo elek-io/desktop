@@ -5,7 +5,7 @@ import {
   useMatches,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
-import { useState, type ReactElement } from 'react';
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
 
 import { EntryListPane } from '@renderer/components/entry-list';
 import { NoLongerExists } from '@renderer/components/no-longer-exists';
@@ -57,6 +57,9 @@ const SETTINGS_ROUTE = '/projects/$projectId/collections/$collectionId/update';
  * It is a layout route, so the list stays as it is while an Entry opens, is
  * saved or is left, which is what keeps a filter somebody typed and the place
  * they had scrolled to.
+ *
+ * A Collection that holds one Entry gets no list beside it, and its index
+ * opens that Entry itself, see `$collectionId/index.tsx`.
  */
 function ProjectCollectionLayout(): ReactElement {
   const { t } = useLingui();
@@ -85,9 +88,21 @@ function ProjectCollectionLayout(): ReactElement {
         })
   );
   // The Entry a delete took, which the list beside the editor reads to take
-  // the focus back to the row that stands where it stood. It is kept here
-  // rather than in the editor, because the editor is gone by then.
+  // the focus back to the row that stands where it stood, and which the form
+  // for a first Entry reads where there is no list. It is kept
+  // here rather than in the editor, because the editor is gone by then.
   const [deletedEntry, setDeletedEntry] = useState<string | null>(null);
+  const onDeletedEntryLeft = useCallback(() => setDeletedEntry(null), []);
+  // What those two read, as one value, so a render of this layout draws
+  // neither of them again on its own.
+  const screen = useMemo(
+    () => ({
+      onEntryDeleted: setDeletedEntry,
+      deletedEntry,
+      onDeletedEntryLeft,
+    }),
+    [deletedEntry, onDeletedEntryLeft]
+  );
   // The settings take the whole panel, so the list of Entries stands beside
   // the screens it belongs to and nothing else.
   const isSettingsOpen = useMatches({
@@ -99,20 +114,28 @@ function ProjectCollectionLayout(): ReactElement {
     return <Outlet />;
   }
 
+  // A Collection that holds one Entry needs no list beside it: the pane the
+  // list would take goes to the Entry itself. The flag is Core's own on the
+  // Collection, so nothing here counts its Entries.
+  const isSingleEntry =
+    isReadingCollection === false && collection.isSingleEntry;
+
   return (
-    <CollectionScreenContext value={{ onEntryDeleted: setDeletedEntry }}>
+    <CollectionScreenContext value={screen}>
       <Panes>
-        <Pane width="list" name={t`the Entries of this Collection`}>
-          {isReadingProject ? null : (
-            <EntryListPane
-              project={project}
-              collection={isReadingCollection ? undefined : collection}
-              entries={isListingEntries ? undefined : entries.list}
-              deletedEntry={deletedEntry}
-              onDeletedEntryLeft={() => setDeletedEntry(null)}
-            />
-          )}
-        </Pane>
+        {isSingleEntry ? null : (
+          <Pane width="list" name={t`the Entries of this Collection`}>
+            {isReadingProject ? null : (
+              <EntryListPane
+                project={project}
+                collection={isReadingCollection ? undefined : collection}
+                entries={isListingEntries ? undefined : entries.list}
+                deletedEntry={deletedEntry}
+                onDeletedEntryLeft={onDeletedEntryLeft}
+              />
+            )}
+          </Pane>
+        )}
         <Outlet />
       </Panes>
     </CollectionScreenContext>
