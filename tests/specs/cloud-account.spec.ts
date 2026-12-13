@@ -10,6 +10,8 @@ import {
 import {
   accountBlockedReason,
   accountRefusal,
+  accountWait,
+  accountWaitAnnouncement,
   chooseFromUserMenu,
   createAccount,
   expectAccountLine,
@@ -326,7 +328,112 @@ test.describe('Signing in to elek.io Cloud', () => {
     await expectAccountLine(mainWindow, 'Test User', 'On this computer');
   });
 
-  test('too many attempts make the button wait', async ({
+  test('too many attempts make the button wait, and it keeps its name', async ({
+    mainWindow,
+    cloudStub,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects/sign-in');
+    cloudStub.accounts.refuseWith({ status: 429 });
+
+    // The region that announces a wait stands from the first render and says
+    // nothing until one starts, because a region that arrives with its words is
+    // announced by no reader reliably.
+    await expect(accountWaitAnnouncement(mainWindow)).toHaveCount(1);
+    await expect(accountWaitAnnouncement(mainWindow)).toHaveText('');
+    await expect(accountWaitAnnouncement(mainWindow)).toHaveAttribute(
+      'role',
+      'status'
+    );
+
+    await signIn(mainWindow, mara);
+
+    // The wait stands on the button, which ci's message table asks for, and
+    // the button keeps the name Sign in while its words count down: the words
+    // are hidden from the name and the action word is read instead.
+    const signInButton = mainWindow.getByRole('button', {
+      name: 'Sign in',
+      exact: true,
+    });
+    await expect(accountWait(mainWindow)).toHaveText(
+      /^Try again in \d+ seconds?$/
+    );
+    await expect(signInButton.locator('[data-slot="submit-wait"]')).toHaveCount(
+      1
+    );
+    await expect(accountWait(mainWindow)).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    // The action word takes no room while the wait stands, so the button shows
+    // the wait alone, as ci draws it, and still says "Sign in" when it is read.
+    const actionWord = signInButton.locator('span').first();
+    await expect(actionWord).toHaveText('Sign in');
+    expect(await actionWord.boundingBox()).toMatchObject({
+      width: 1,
+      height: 1,
+    });
+    await expect(signInButton).toHaveAttribute('aria-disabled', 'true');
+    // The button points at the wait it carries, so somebody who tabs back to it
+    // mid-wait hears the seconds that are left.
+    await expect(signInButton).toHaveAttribute(
+      'aria-describedby',
+      (await accountWait(mainWindow).getAttribute('id')) ?? ''
+    );
+    // Nothing stands below the button: the wait is no reason the form gives
+    // about one of its fields.
+    await expect(accountBlockedReason(mainWindow)).toHaveCount(0);
+
+    // A waiting button keeps its full fill. Its words say that it cannot be
+    // pressed, where the dim every other blocked control carries would take
+    // them below 4.5:1. Polled, since the button is dimmed while the submit
+    // runs and every button of the app animates the change.
+    await expect
+      .poll(async () =>
+        signInButton.evaluate((node) => getComputedStyle(node).opacity)
+      )
+      .toBe('1');
+
+    // The wait is announced once, from a region that stands empty until it
+    // starts: the sentence it holds is the one the wait began with, while the
+    // seconds on the button run down.
+    await expect(accountWaitAnnouncement(mainWindow)).toHaveText(
+      'Try again in 10 seconds'
+    );
+    await expect(accountWait(mainWindow)).toHaveText(
+      /^Try again in [1-8] seconds?$/
+    );
+    await expect(accountWaitAnnouncement(mainWindow)).toHaveText(
+      'Try again in 10 seconds'
+    );
+
+    // A wait holds the submit however it is raised, Enter in a field included,
+    // so nothing reaches elek.io Cloud while it runs. The stub would accept the
+    // sign in from here on, so a submit that got through would sign in and
+    // leave the page.
+    cloudStub.accounts.add(mara);
+    cloudStub.accounts.refuseWith(null);
+    await mainWindow.getByLabel('Password', { exact: true }).press('Enter');
+    // And a submit raised on the form itself, which reaches past the button's
+    // own gate to the one in AppForm. The specs type-check without the DOM
+    // lib, so the form is reached through a string expression.
+    await mainWindow.evaluate<void>(
+      "document.querySelector('form').requestSubmit()"
+    );
+
+    // The wait ends by itself, and the button says what it does again
+    await expect(signInButton).not.toHaveAttribute('aria-disabled', 'true', {
+      timeout: 15000,
+    });
+    await expect(accountWait(mainWindow)).toHaveCount(0);
+    await expect(accountWaitAnnouncement(mainWindow)).toHaveText('');
+    await expect(signInButton).toHaveText('Sign in');
+    // The Enter of the whole wait signed nobody in
+    await verifyCurrentRouteHash(mainWindow, '#/projects/sign-in');
+    expect(cloudStub.accounts.issuedTokens).toEqual([]);
+  });
+
+  test('a wait on the button and an empty field below it stand at once', async ({
     mainWindow,
     cloudStub,
   }) => {
@@ -335,25 +442,59 @@ test.describe('Signing in to elek.io Cloud', () => {
     cloudStub.accounts.refuseWith({ status: 429 });
 
     await signIn(mainWindow, mara);
+    await expect(accountWait(mainWindow)).toHaveText(
+      /^Try again in \d+ seconds?$/
+    );
 
+    // Emptying a field while the wait runs leaves both on screen, each in its
+    // own place: the wait on the button and the field's own reason in the row
+    // below it, where neither takes the other's place.
     const signInButton = mainWindow.getByRole('button', {
       name: 'Sign in',
       exact: true,
     });
+    await mainWindow.getByLabel('Email address', { exact: true }).fill('');
     await expect(accountBlockedReason(mainWindow)).toHaveText(
+      '1 field is still empty'
+    );
+    await expect(accountWait(mainWindow)).toHaveText(
       /^Try again in \d+ seconds?$/
     );
-    // The button keeps the name Sign in while the next press is swallowed, so
-    // the wait is what says why, where it stands.
-    await expect(accountBlockedReason(mainWindow)).toHaveAttribute(
-      'role',
-      'status'
-    );
+    // The button is held by both and points at both, the wait it carries first
     await expect(signInButton).toHaveAttribute('aria-disabled', 'true');
-    // The wait ends by itself
-    await expect(signInButton).not.toHaveAttribute('aria-disabled', 'true', {
-      timeout: 15000,
-    });
+    await expect(signInButton).toHaveAttribute(
+      'aria-describedby',
+      `${(await accountWait(mainWindow).getAttribute('id')) ?? ''} ${
+        (await accountBlockedReason(mainWindow).getAttribute('id')) ?? ''
+      }`
+    );
+
+    // The field is filled again while the wait runs, and the wait stays
+    await mainWindow
+      .getByLabel('Email address', { exact: true })
+      .fill(mara.email);
+    await expect(accountBlockedReason(mainWindow)).toHaveCount(0);
+    await expect(accountWait(mainWindow)).toHaveText(
+      /^Try again in \d+ seconds?$/
+    );
+  });
+
+  test('Create account waits on its button too', async ({
+    mainWindow,
+    cloudStub,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects/create-account');
+    cloudStub.accounts.refuseWith({ status: 429 });
+
+    await createAccount(mainWindow, mara);
+
+    await expect(accountWait(mainWindow)).toHaveText(
+      /^Try again in \d+ seconds?$/
+    );
+    await expect(
+      mainWindow.getByRole('button', { name: 'Create account' })
+    ).toHaveAttribute('aria-disabled', 'true');
     await expect(accountBlockedReason(mainWindow)).toHaveCount(0);
   });
 
@@ -506,6 +647,18 @@ test.describe('Signing in to elek.io Cloud', () => {
     await expect(
       mainWindow.getByRole('heading', { name: 'Sign in again' })
     ).toBeVisible();
+
+    // Signing in again waits on its button as well, which is the third form
+    // that can be refused for too many attempts.
+    cloudStub.accounts.refuseWith({ status: 429 });
+    await mainWindow.getByLabel('Password', { exact: true }).fill(password);
+    await mainWindow
+      .getByRole('button', { name: 'Sign in', exact: true })
+      .click();
+    await expect(accountWait(mainWindow)).toHaveText(
+      /^Try again in \d+ seconds?$/
+    );
+    await expect(accountBlockedReason(mainWindow)).toHaveCount(0);
   });
 
   test('a session that ended by the next start shows Sync paused and Sign in again', async ({

@@ -42,6 +42,16 @@ export function accountRefusal(page: Page): Locator {
   return page.locator('[data-slot="form-refusal"]');
 }
 
+/** The wait a form was given, which stands on its button. */
+export function accountWait(page: Page): Locator {
+  return page.locator('[data-slot="submit-wait"]');
+}
+
+/** The region that announces that wait, which is read rather than seen. */
+export function accountWaitAnnouncement(page: Page): Locator {
+  return page.locator('[data-slot="form-wait"]');
+}
+
 /** Fill the Sign in page and press its button. */
 export async function signIn(
   page: Page,

@@ -38,10 +38,11 @@ they exist is in [Why it is built this way](#why-it-is-built-this-way).
   its parent), a blocked submit and the guard that asks before unsaved changes
   are lost. A lint rule bans a raw `<form>` anywhere else.
 - **A form that cannot be saved says why, and ignores the submit.** While a page
-  passes `blockedBy`, Save is `aria-disabled` with the reason below it rather
-  than `disabled`, so it keeps its place in the tab order, and `AppForm` ignores
-  a submit however it was raised, so Enter in a field saves nothing either. See
-  [Save's block](#saves-block).
+  passes `blockedBy` or `waitingFor`, Save is `aria-disabled` rather than
+  `disabled`, so it keeps its place in the tab order, and `AppForm` ignores a
+  submit however it was raised, so Enter in a field saves nothing either. A
+  reason stands below Save and a wait stands on it, and both can stand at once.
+  See [Save's block](#saves-block).
 - **A page form that edits something asks before changes are lost.** It passes
   its own title as `unsavedChangesTitle`, and one dialog asks for leaving the
   page, closing the window and quitting alike. The form's own Save never asks,
@@ -234,17 +235,17 @@ form id plus reactive gating:
 - **Dirty gating is opt-in** per form, through `requireDirty` on the button.
   Update forms use it so Save stays blocked until something changes. Create forms
   do not, so the button is available immediately and validation happens on click.
-- **A reason the form cannot be saved** comes in through `blockedBy`, see
-  [Save's block](#saves-block). It is the only thing the caller passes in that
-  puts words on screen.
+- **A reason the form cannot be saved** comes in through `blockedBy`, and **a
+  wait it was given** through `waitingFor`, see [Save's block](#saves-block).
+  They are the only things the caller passes in that put words on screen.
 - **A refusal of the whole save** is passed in by nobody: `FormActions` reads it
   off the form's root and draws it above the button, see
   [A refusal about no field at all](#when-an-error-has-no-field-to-land-on).
 
 Do not block a submit button to express "the form is invalid". Validation runs
 on submit and reports through the field's own error and `aria-invalid`. What
-blocks Save is the pending gate, the dirty gate and `blockedBy`, plus a form
-still filling from its query, see
+blocks Save is the pending gate, the dirty gate, `blockedBy` and `waitingFor`,
+plus a form still filling from its query, see
 [loading-and-updating-data.md](./loading-and-updating-data.md#gating-save).
 
 ## Save's block
@@ -273,8 +274,10 @@ const blockedBy = missing === 0 ? undefined : t`...`;
   id Save names in `aria-describedby`. It carries `role="status"`, because the
   reason can appear or change while the page stands and the button keeps its own
   name, so a reader hears the new reason rather than nothing. A form with neither
-  a reason nor a refusal of its last save gains no element at all here, so every
-  other form's row of buttons is laid out as before.
+  a reason nor a refusal of its last save gains nothing on screen here, so every
+  other form's row of buttons is laid out as before: the one element that always
+  stands is the region that announces a wait, which is read rather than seen and
+  is empty while there is none.
 - **`SubmitButton` is `aria-disabled`, never `disabled`.** An `aria-disabled`
   control keeps its place in the tab order, so it can be reached and read out
   together with the reason it points at, which a `disabled` button cannot be.
@@ -283,6 +286,29 @@ const blockedBy = missing === 0 ? undefined : t`...`;
   in `buttonVariants`, where every variant's hover color and the press animation
   are guarded with `not-aria-disabled:`, so a blocked control does not answer the
   pointer the way an available one does.
+- **A wait stands on the button**, which is the one message ci puts there rather
+  than below it, and the reason below the button stays free for what a field is
+  missing, so both can be read at once. A page passes it as `waitingFor`, to the
+  same two halves `blockedBy` goes to, and it blocks the submit the same way.
+  Four things follow from the words sitting on the control itself:
+  - **The name is the action word**, the same string before, during and after
+    the wait. `SubmitButton` keeps its children in a visually hidden span and
+    draws the wait as the visible child with `aria-hidden="true"`, so a reader
+    hears "Sign in" rather than a name that counts down and is read out again
+    every second. The app names a control this way in the language switch too.
+  - **The button points at its own wait** with `aria-describedby`, before the
+    reason below it where both stand, so somebody who tabs back mid-wait hears
+    the seconds that are left.
+  - **The wait is announced once per refusal**, from the polite `role="status"`
+    region `FormActions` keeps in the document from its first render. It holds
+    the sentence the wait started with rather than the seconds that run down,
+    which a region would read out again every second, and it empties when the
+    wait ends, so nothing is announced then.
+  - **A waiting button keeps its full fill.** `aria-disabled:opacity-100` is
+    passed where it carries a wait, which is the one place that holds the dim
+    of `buttonVariants` off, because ci's sentence on the primary fill reads
+    2.12:1 dimmed and 5.06:1 without it. The words say that the button cannot be
+    pressed, which is what WCAG 1.4.1 asks of a state the color alone would say.
 - **The click is stopped in `SubmitButton`** and **`AppForm` ignores a blocked
   submit**, because a control that still takes a click still raises one, and
   Enter in a field raises a submit of the form itself. So nothing reaches the

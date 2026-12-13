@@ -203,25 +203,23 @@ function useSharedAccountRefusals(
 }
 
 /**
- * Why an account form cannot be sent right now: the wait elek.io Cloud asked
- * for, else the fields that are still empty.
+ * The wait elek.io Cloud asked for, on the button, or `undefined` while there
+ * is none.
  *
- * The wait comes first, because it is what elek.io Cloud just answered and no
- * field of the form is wrong about it.
+ * It stands on the button rather than in the row below it, which ci's "A wait"
+ * says, so the row is free for the reason the form gives itself and both can be
+ * read at once, see contributing/cloud-account.md.
  */
-function useAccountBlock(
-  secondsLeft: number,
-  missing: number
-): string | undefined {
+function useAccountWait(secondsLeft: number): string | undefined {
   const { t } = useLingui();
 
-  if (secondsLeft > 0) {
-    return t`${plural(secondsLeft, {
-      one: 'Try again in # second',
-      other: 'Try again in # seconds',
-    })}`;
+  if (secondsLeft === 0) {
+    return undefined;
   }
-  return emptyFieldsReason(missing);
+  return t`${plural(secondsLeft, {
+    one: 'Try again in # second',
+    other: 'Try again in # seconds',
+  })}`;
 }
 
 type AccountRedirect = typeof PROJECTS_PAGE | typeof SIGN_IN_AGAIN_PAGE;
@@ -355,8 +353,8 @@ function SignInForm({
   );
 
   const values = form.watch();
-  const blockedBy = useAccountBlock(
-    wait.secondsLeft,
+  const waitingFor = useAccountWait(wait.secondsLeft);
+  const blockedBy = emptyFieldsReason(
     countEmptyFields([values.email, values.password])
   );
 
@@ -376,6 +374,7 @@ function SignInForm({
       schema={signInSchema}
       onSubmit={onSubmit}
       blockedBy={blockedBy}
+      waitingFor={waitingFor}
       fieldsetClassName="flex flex-col gap-4"
     >
       <AppField form={form} name="email" label={<Trans>Email address</Trans>}>
@@ -399,7 +398,7 @@ function SignInForm({
           <PasswordControl {...props} autoComplete="current-password" />
         )}
       </AppField>
-      <FormActions form={form} blockedBy={blockedBy}>
+      <FormActions form={form} blockedBy={blockedBy} waitingFor={waitingFor}>
         <SubmitButton className="w-full">
           <Trans>Sign in</Trans>
         </SubmitButton>
@@ -450,8 +449,8 @@ function CreateAccountForm({
   );
 
   const values = form.watch();
-  const blockedBy = useAccountBlock(
-    wait.secondsLeft,
+  const waitingFor = useAccountWait(wait.secondsLeft);
+  const blockedBy = emptyFieldsReason(
     countEmptyFields([values.name, values.email, values.password])
   );
   const isAddressTaken = form.formState.errors.email?.type === 'taken';
@@ -483,6 +482,7 @@ function CreateAccountForm({
       schema={signUpSchema}
       onSubmit={onSubmit}
       blockedBy={blockedBy}
+      waitingFor={waitingFor}
       fieldsetClassName="flex flex-col gap-4"
     >
       <AppField
@@ -529,7 +529,7 @@ function CreateAccountForm({
       <AppField form={form} name="password" label={<Trans>Password</Trans>}>
         {(props) => <PasswordControl {...props} autoComplete="new-password" />}
       </AppField>
-      <FormActions form={form} blockedBy={blockedBy}>
+      <FormActions form={form} blockedBy={blockedBy} waitingFor={waitingFor}>
         <SubmitButton className="w-full">
           <Trans>Create account</Trans>
         </SubmitButton>
@@ -601,10 +601,8 @@ function SignInAgainForm({ user }: { user: User }): ReactElement {
   );
 
   const values = form.watch();
-  const blockedBy = useAccountBlock(
-    wait.secondsLeft,
-    countEmptyFields([values.password])
-  );
+  const waitingFor = useAccountWait(wait.secondsLeft);
+  const blockedBy = emptyFieldsReason(countEmptyFields([values.password]));
 
   const onSubmit: SubmitHandler<SignInProps> = async (props) => {
     form.clearErrors('root');
@@ -622,6 +620,7 @@ function SignInAgainForm({ user }: { user: User }): ReactElement {
       schema={signInSchema}
       onSubmit={onSubmit}
       blockedBy={blockedBy}
+      waitingFor={waitingFor}
       fieldsetClassName="flex flex-col gap-4"
     >
       {/*
@@ -653,7 +652,7 @@ function SignInAgainForm({ user }: { user: User }): ReactElement {
           <PasswordControl {...props} autoComplete="current-password" />
         )}
       </AppField>
-      <FormActions form={form} blockedBy={blockedBy}>
+      <FormActions form={form} blockedBy={blockedBy} waitingFor={waitingFor}>
         <SubmitButton className="w-full">
           <Trans>Sign in</Trans>
         </SubmitButton>

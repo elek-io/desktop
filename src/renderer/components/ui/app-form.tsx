@@ -457,6 +457,8 @@ interface FormActionsContextValue {
   blockedBy: string | undefined;
   /** The id of the line that says it, which Save points at. */
   blockedById: string | undefined;
+  /** The wait the button carries, or `undefined` while it carries none. */
+  waitingFor: string | undefined;
 }
 
 const FormActionsContext = createContext<FormActionsContextValue | null>(null);
@@ -494,6 +496,16 @@ export interface AppFormProps<
    */
   blockedBy?: string | undefined;
   /**
+   * The wait the form was given, such as the seconds elek.io Cloud asked for
+   * after too many attempts. While it is set, the submit is ignored the same
+   * way `blockedBy` ignores it.
+   *
+   * The same wait goes to the `FormActions` that holds this form's Save, which
+   * is what puts it on the button, see
+   * [Save's block](../../../../contributing/renderer/forms.md#saves-block).
+   */
+  waitingFor?: string | undefined;
+  /**
    * The page's own title, which turns the leave guard on and names it in the
    * question: "Discard your changes to <title>?". A form that passes none asks
    * nothing, which every form but a page form does.
@@ -526,6 +538,7 @@ export function AppForm<
   schema,
   id,
   blockedBy,
+  waitingFor,
   unsavedChangesTitle,
   className,
   fieldsetClassName,
@@ -678,8 +691,9 @@ export function AppForm<
     // A blocked form saves nothing, however the submit was raised. Save is
     // `aria-disabled` rather than disabled, so it stays in the tab order and
     // takes a click, and Enter in a field raises a submit of its own, so the
-    // one place both arrive is here. See contributing/renderer/forms.md.
-    if (blockedBy !== undefined) {
+    // one place both arrive is here. A wait holds the submit the same way, and
+    // both can stand at once. See contributing/renderer/forms.md.
+    if (blockedBy !== undefined || waitingFor !== undefined) {
       event.preventDefault();
       return;
     }
@@ -842,7 +856,43 @@ export interface FormActionsProps<
    * subtree, see [Save's block](../../../../contributing/renderer/forms.md#saves-block).
    */
   blockedBy?: string | undefined;
+  /**
+   * The wait the form was given, in the words the person reads, such as "Try
+   * again in 10 seconds". It stands on the button itself, so the row below it
+   * is free for a reason of its own and both can be read at once.
+   *
+   * The same wait goes to the `AppForm`, which is what makes the submit a
+   * no-op, see [Save's block](../../../../contributing/renderer/forms.md#saves-block).
+   */
+  waitingFor?: string | undefined;
   children: ReactNode;
+}
+
+/**
+ * The sentence a live region announces while a wait runs, which is the one the
+ * wait started with.
+ *
+ * The seconds on the button run down every second, and a region holding them
+ * would be read out again as often. So this holds the sentence of the moment
+ * the wait started and empties when it ends, which announces the wait once per
+ * refusal and nothing at its end. The seconds that are left are read off the
+ * button, which points at them, see
+ * contributing/renderer/forms.md#saves-block.
+ */
+function useWaitAnnouncement(waitingFor: string | undefined): string {
+  const isWaiting = waitingFor !== undefined;
+  const [announced, setAnnounced] = useState('');
+  const [wasWaiting, setWasWaiting] = useState(isWaiting);
+
+  // Adjusted during the render that starts or ends the wait, which is how
+  // React derives state from a prop: no effect runs, and the region holds the
+  // sentence in the same commit the wait appears in.
+  if (isWaiting !== wasWaiting) {
+    setWasWaiting(isWaiting);
+    setAnnounced(waitingFor ?? '');
+  }
+
+  return announced;
 }
 
 /**
@@ -863,6 +913,7 @@ export function FormActions<
   form,
   id,
   blockedBy,
+  waitingFor,
   children,
 }: FormActionsProps<TFieldValues, TTransformedValues>): ReactNode {
   const {
@@ -881,6 +932,7 @@ export function FormActions<
   const formId = id ?? appFormId ?? undefined;
   const generatedId = useId();
   const blockedById = blockedBy === undefined ? undefined : generatedId;
+  const announcedWait = useWaitAnnouncement(waitingFor);
 
   return (
     <FormActionsContext
@@ -891,6 +943,7 @@ export function FormActions<
         isDisabled,
         blockedBy,
         blockedById,
+        waitingFor,
       }}
     >
       {/* A form with nothing to say lays this area out exactly as before, by
@@ -942,6 +995,14 @@ export function FormActions<
             {blockedBy}
           </FieldWarning>
         )}
+        {/* The wait, which stands on the button and is announced here. The
+        region is in the document from the first render and empty until a wait
+        starts, because a live region that arrives with its words is announced
+        by no reader reliably. It says nothing itself, so it is read rather
+        than seen. See contributing/renderer/forms.md#saves-block. */}
+        <p role="status" data-slot="form-wait" className="sr-only">
+          {announcedWait}
+        </p>
       </div>
     </FormActionsContext>
   );
@@ -967,8 +1028,8 @@ export interface SubmitButtonProps extends Omit<
 /**
  * The only submit control. It blocks while the form is submitting, while it is
  * still filling from its query, while the form gave a reason it cannot be
- * saved, and on a pristine form when `requireDirty` is set. All four read the
- * enclosing FormActions.
+ * saved, while it carries a wait, and on a pristine form when `requireDirty` is
+ * set. All five read the enclosing FormActions.
  *
  * Blocked means `aria-disabled`, not `disabled`: the control keeps its place in
  * the tab order, so it can be reached and read out with the reason it points
@@ -979,11 +1040,13 @@ export interface SubmitButtonProps extends Omit<
 export function SubmitButton({
   requireDirty = false,
   Icon,
+  className,
   children,
   ...props
 }: SubmitButtonProps): ReactNode {
   const actions = useContext(FormActionsContext);
   const appFormId = useAppFormId();
+  const waitId = useId();
   // The form this submits, which comes from the enclosing FormActions, else
   // from the enclosing AppForm. It is the form association, so no caller
   // passes one of its own.
@@ -996,11 +1059,22 @@ export function SubmitButton({
   // fact said once more for the control that sits outside them.
   const isDisabled = actions?.isDisabled ?? false;
   const isBusy = isSubmitting;
+  // The wait this button carries, which stands on it as its visible words.
+  const waitingFor = actions?.waitingFor;
   const isBlocked =
     isBusy ||
     isDisabled ||
     actions?.blockedBy !== undefined ||
+    waitingFor !== undefined ||
     (requireDirty && isDirty === false);
+  // What the button points at: its own wait, then the reason below it. Both
+  // can stand at once, and the order is the one they are read in.
+  const describedBy = [
+    waitingFor === undefined ? undefined : waitId,
+    actions?.blockedById,
+  ]
+    .filter((id) => id !== undefined)
+    .join(' ');
 
   return (
     // The spread comes first on purpose, so the structural props below it cannot
@@ -1009,10 +1083,16 @@ export function SubmitButton({
       {...props}
       type="submit"
       form={formId}
+      className={cn(
+        className,
+        // A waiting button keeps its full fill. Its words say that it cannot be
+        // pressed, and the dim every other blocked control carries takes the
+        // sentence below 4.5:1, see
+        // contributing/renderer/forms.md#saves-block.
+        waitingFor === undefined ? undefined : 'aria-disabled:opacity-100'
+      )}
       {...(isBlocked ? { 'aria-disabled': true } : {})}
-      {...(actions?.blockedById === undefined
-        ? {}
-        : { 'aria-describedby': actions.blockedById })}
+      {...(describedBy === '' ? {} : { 'aria-describedby': describedBy })}
       onClick={(event) => {
         if (isBlocked) {
           // Stops the submit a click on a submit button would raise, without
@@ -1027,7 +1107,21 @@ export function SubmitButton({
       {...(isBusy || Icon === undefined ? {} : { Icon })}
     >
       {isBusy ? <Spinner aria-hidden="true" /> : null}
-      {children}
+      {waitingFor === undefined ? (
+        children
+      ) : (
+        <>
+          {/* The action word stays the button's name, the same before, during
+          and after the wait, so a reader hears the control rather than a name
+          that ticks. The wait is what is seen, and the button points at it,
+          which is what reads out the seconds that are left. See
+          contributing/renderer/forms.md#saves-block. */}
+          <span className="sr-only">{children}</span>
+          <span id={waitId} data-slot="submit-wait" aria-hidden="true">
+            {waitingFor}
+          </span>
+        </>
+      )}
     </Button>
   );
 }
