@@ -5324,10 +5324,20 @@ test.describe('Single Entries', () => {
       .getByRole('link', { name: 'Create Single Entry' })
       .click();
 
-    // The settings a Collection has, empty, titled by what it creates.
+    // The settings a Collection has, empty, titled by what it creates. Nothing
+    // is filled in: both names and both slugs are the editor's to write.
     await expect(
       mainWindow.getByRole('heading', { name: 'Create Single Entry' })
     ).toBeVisible();
+    const empty = mainWindow.getByRole('main');
+    for (const field of [
+      'Single Entry name',
+      'Entry name',
+      'Single Entry slug',
+      'Entry slug',
+    ]) {
+      await expect(empty.getByLabel(field, { exact: true })).toHaveValue('');
+    }
     const singleEntryId = await createSingleEntry(mainWindow, {
       ...singleEntrySettingsOf,
       field: { label: 'Phone', description: 'Where the workshop answers' },
