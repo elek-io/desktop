@@ -56,3 +56,18 @@ sideEffectsCache: false
 # before it is a day old. Drop the entry once the release is older than that.
 minimumReleaseAgeExclude:
   - '@elek-io/core@0.31.0'
+# electron-builder 26.18.0 downloads the dmgbuild toolset dmg-builder@1.2.5,
+# which tries the eject of a finished disk image 5 times over about 12 seconds
+# and then fails the macOS build. The eject is refused while diskimages-helper
+# still holds its DiskArbitration claim on the device, which was measured at up
+# to 12.6 seconds on an Intel runner. This patch pins toolset 1.2.7 with its two
+# checksums. Its dmgbuild tries 12 times, the last at about 4.3 minutes, and
+# gives up at about 6.4 minutes. Only the retry count differs: both toolsets
+# carry dmgbuild 1.6.7 and no code that writes the image changed.
+# electron-builder pins 1.2.6 or later from 27.0.0-alpha.15 on, so the patch
+# goes once this app runs such a release. The key names the package alone, so a
+# release inside 26 keeps the patch and a changed toolset pin stops the install
+# with ERR_PNPM_PATCH_FAILED.
+# See contributing/build-and-packaging.md.
+patchedDependencies:
+  dmg-builder: patches/dmg-builder@26.18.0.patch
