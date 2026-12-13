@@ -17,7 +17,12 @@ import {
   signIn,
 } from '../helpers/account.js';
 import { relaunchApp } from '../helpers/app.js';
-import { navigate, verifyCurrentRouteHash } from '../helpers/navigation.js';
+import {
+  bootOnHash,
+  goBack,
+  navigate,
+  verifyCurrentRouteHash,
+} from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
 import {
   closeReportDialog,
@@ -44,7 +49,11 @@ test.describe('Signing in to elek.io Cloud', () => {
     await mainWindow
       .getByLabel('Email address', { exact: true })
       .fill(mara.email);
-    await mainWindow.getByRole('button', { name: 'Continue' }).click();
+    // ci draws every primary button of these screens without an icon, as the
+    // Profile's Save is drawn.
+    const continueButton = mainWindow.getByRole('button', { name: 'Continue' });
+    await expect(continueButton.locator('svg')).toHaveCount(0);
+    await continueButton.click();
 
     await verifyCurrentRouteHash(mainWindow, '#/projects');
     await expectAccountLine(mainWindow, mara.name, 'On this computer');
@@ -103,14 +112,25 @@ test.describe('Signing in to elek.io Cloud', () => {
     });
     await expect(signInButton).toHaveAttribute('type', 'submit');
     expect((await signInButton.boundingBox())?.width).toBe(360);
+    await expect(signInButton.locator('svg')).toHaveCount(0);
 
     // An empty field keeps the form from being sent and says so below the
-    // button, rather than letting the press find out.
+    // button, rather than letting the press find out. The line is read out
+    // where it stands, since it appears and changes while the page stands and
+    // the button keeps its own name.
     await mainWindow.getByLabel('Email address', { exact: true }).fill('');
     await expect(accountBlockedReason(mainWindow)).toHaveText(
       '2 fields are still empty'
     );
+    await expect(accountBlockedReason(mainWindow)).toHaveAttribute(
+      'role',
+      'status'
+    );
     await expect(signInButton).toHaveAttribute('aria-disabled', 'true');
+    await expect(signInButton).toHaveAttribute(
+      'aria-describedby',
+      (await accountBlockedReason(mainWindow).getAttribute('id')) ?? ''
+    );
 
     // The password is hidden until its own button shows it.
     const password = mainWindow.getByLabel('Password', { exact: true });
@@ -120,6 +140,89 @@ test.describe('Signing in to elek.io Cloud', () => {
     await expect(password).toHaveAttribute('type', 'text');
     await mainWindow.getByRole('button', { name: 'Hide password' }).click();
     await expect(password).toHaveAttribute('type', 'password');
+  });
+
+  test('Create account is drawn in the same column, with the notice below it', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects/create-account');
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'Create an elek.io Cloud account',
+      })
+    ).toBeVisible();
+
+    // The taller of the two pages, with a third field and the two sentences of
+    // legal text below its button. The walk of every screen passes it, since it
+    // is reached from the user menu rather than from a Project.
+    const form = mainWindow.locator('form');
+    expect((await form.boundingBox())?.width).toBe(360);
+    await expect(form.locator('[data-slot="field"]')).toHaveCount(3);
+    const createButton = mainWindow.getByRole('button', {
+      name: 'Create account',
+    });
+    await expect(createButton).toHaveAttribute('type', 'submit');
+    expect((await createButton.boundingBox())?.width).toBe(360);
+    await expect(createButton.locator('svg')).toHaveCount(0);
+    await expect(
+      mainWindow.getByRole('link', { name: 'Terms of Service' })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('link', { name: 'Privacy Policy' })
+    ).toBeVisible();
+
+    // The Name and the Email address come from the User on this computer, so
+    // the password is the one field that is still empty. Every field that is
+    // counts, the Name included.
+    await expect(accountBlockedReason(mainWindow)).toHaveText(
+      '1 field is still empty'
+    );
+    await mainWindow.getByLabel('Name', { exact: true }).fill('');
+    await mainWindow.getByLabel('Email address', { exact: true }).fill('');
+    await expect(accountBlockedReason(mainWindow)).toHaveText(
+      '3 fields are still empty'
+    );
+    await mainWindow
+      .getByLabel('Email address', { exact: true })
+      .fill(mara.email);
+    await mainWindow
+      .getByLabel('Password', { exact: true })
+      .fill(mara.password);
+    await expect(accountBlockedReason(mainWindow)).toHaveText(
+      '1 field is still empty'
+    );
+    await expect(createButton).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('an account page somebody cannot use sends them where they belong', async ({
+    mainWindow,
+    cloudStub,
+  }) => {
+    cloudStub.accounts.add(mara);
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects/sign-in');
+    await signIn(mainWindow, mara);
+    await verifyCurrentRouteHash(mainWindow, '#/projects');
+
+    // Sign in navigates without replacing the address, so the header's Back
+    // leads straight back onto the page that was just used. Signed in, nobody
+    // stays on it.
+    await goBack(mainWindow);
+
+    await verifyCurrentRouteHash(mainWindow, '#/projects');
+    await expect(
+      mainWindow.getByText('Create your first Project')
+    ).toBeVisible();
+    await expectAccountLine(mainWindow, mara.name, 'elek.io Cloud');
+
+    // And so does the address of Create account, opened while signed in. The
+    // hash the router settles on is the Projects page.
+    await bootOnHash(mainWindow, '#/projects/create-account', '#/projects');
+
+    await expect(
+      mainWindow.getByText('Create your first Project')
+    ).toBeVisible();
   });
 
   test('the account pages read in the language the app is read in', async ({
@@ -239,6 +342,12 @@ test.describe('Signing in to elek.io Cloud', () => {
     });
     await expect(accountBlockedReason(mainWindow)).toHaveText(
       /^Try again in \d+ seconds?$/
+    );
+    // The button keeps the name Sign in while the next press is swallowed, so
+    // the wait is what says why, where it stands.
+    await expect(accountBlockedReason(mainWindow)).toHaveAttribute(
+      'role',
+      'status'
     );
     await expect(signInButton).toHaveAttribute('aria-disabled', 'true');
     // The wait ends by itself
@@ -386,6 +495,17 @@ test.describe('Signing in to elek.io Cloud', () => {
     await closeReportDialog(mainWindow);
 
     await expectAccountLine(mainWindow, mara.name, 'Sync paused');
+
+    // Sign in is for a local User or none, so a paused session is sent on to
+    // Sign in again rather than asked for an address it already knows.
+    await bootOnHash(
+      mainWindow,
+      '#/projects/sign-in',
+      '#/projects/sign-in-again'
+    );
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Sign in again' })
+    ).toBeVisible();
   });
 
   test('a session that ended by the next start shows Sync paused and Sign in again', async ({
@@ -412,11 +532,32 @@ test.describe('Signing in to elek.io Cloud', () => {
 
       await chooseFromUserMenu(window, mara.name, 'Sign in again');
       await verifyCurrentRouteHash(window, '#/projects/sign-in-again');
+      // ci names this screen Sign in, so that is what the crumb reads, while
+      // the page's own title says it is a second time
+      await expect(
+        window.getByRole('navigation', { name: 'breadcrumb' })
+      ).toContainText('ProjectsSign in');
+      await expect(
+        window.getByRole('navigation', { name: 'breadcrumb' })
+      ).not.toContainText('Sign in again');
       // The account is shown, not asked for
       await expect(
         window.getByRole('main').getByText(mara.email)
       ).toBeVisible();
       await expect(window.getByLabel('Email address')).toHaveCount(0);
+
+      // The same column of 360 px as the other two pages, with the password as
+      // its one field and one submit control across the form
+      const againForm = window.locator('form');
+      expect((await againForm.boundingBox())?.width).toBe(360);
+      await expect(againForm.locator('[data-slot="field"]')).toHaveCount(1);
+      const againButton = window.getByRole('button', {
+        name: 'Sign in',
+        exact: true,
+      });
+      await expect(againButton).toHaveAttribute('type', 'submit');
+      expect((await againButton.boundingBox())?.width).toBe(360);
+      await expect(againButton.locator('svg')).toHaveCount(0);
 
       await window
         .getByLabel('Password', { exact: true })

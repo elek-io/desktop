@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { resolveAppLocale } from '@root/src/shared/locale';
 import { useMutation } from '@tanstack/react-query';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
-import { ArrowRight, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { type ReactElement, useId } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
@@ -137,7 +137,7 @@ function FirstStartPage(): ReactElement {
                   id={formId}
                   blockedBy={blockedBy}
                 >
-                  <SubmitButton Icon={ArrowRight} className="w-full">
+                  <SubmitButton className="w-full">
                     <Trans>Continue</Trans>
                   </SubmitButton>
                 </FormActions>

@@ -12,7 +12,9 @@ export const Route = createFileRoute('/projects/sign-in-again')({
 function RouteComponent(): ReactElement | null {
   const { t } = useLingui();
 
-  useBreadcrumb(Route, t`Sign in again`);
+  // ci's Signing in table names Sign in, Create account and Reset password, so
+  // the crumb of this page reads Sign in like the other one does.
+  useBreadcrumb(Route, t`Sign in`);
 
   return <SignInAgainPage />;
 }

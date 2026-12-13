@@ -929,7 +929,16 @@ export function FormActions<
         )}
         {children}
         {blockedBy === undefined ? null : (
-          <FieldWarning id={blockedById} data-slot="form-blocked-reason">
+          // `role="status"` because the reason can appear or change while the
+          // page stands, as a field emptied again or a wait the server asked
+          // for does, and the button keeps its own name while it points at
+          // this line. See
+          // contributing/renderer/forms.md#saves-block.
+          <FieldWarning
+            role="status"
+            id={blockedById}
+            data-slot="form-blocked-reason"
+          >
             {blockedBy}
           </FieldWarning>
         )}

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, useRouter } from '@tanstack/react-router';
-import { Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import {
   type ReactElement,
   type ReactNode,
@@ -407,7 +407,7 @@ function SignInForm({
         )}
       </AppField>
       <FormActions form={form} blockedBy={blockedBy}>
-        <SubmitButton Icon={LogIn} className="w-full">
+        <SubmitButton className="w-full">
           <Trans>Sign in</Trans>
         </SubmitButton>
       </FormActions>
@@ -537,7 +537,7 @@ function CreateAccountForm({
         {(props) => <PasswordControl {...props} autoComplete="new-password" />}
       </AppField>
       <FormActions form={form} blockedBy={blockedBy}>
-        <SubmitButton Icon={UserPlus} className="w-full">
+        <SubmitButton className="w-full">
           <Trans>Create account</Trans>
         </SubmitButton>
       </FormActions>
@@ -661,7 +661,7 @@ function SignInAgainForm({ user }: { user: User }): ReactElement {
         )}
       </AppField>
       <FormActions form={form} blockedBy={blockedBy}>
-        <SubmitButton Icon={LogIn} className="w-full">
+        <SubmitButton className="w-full">
           <Trans>Sign in</Trans>
         </SubmitButton>
       </FormActions>

@@ -3185,6 +3185,7 @@ msgid "Shown wherever this Collection appears."
 msgstr "Steht überall, wo diese Sammlung auftaucht."
 
 #: src/renderer/components/cloud-account-forms.tsx
+#: src/renderer/routes/projects/sign-in-again.tsx
 #: src/renderer/routes/projects/sign-in.tsx
 #: src/renderer/routes/welcome/index.tsx
 #: src/renderer/routes/welcome/sign-in.tsx
@@ -3193,7 +3194,6 @@ msgstr "Anmelden"
 
 #: src/renderer/components/cloud-account-forms.tsx
 #: src/renderer/components/user-dropdown.tsx
-#: src/renderer/routes/projects/sign-in-again.tsx
 msgid "Sign in again"
 msgstr "Erneut anmelden"
 

@@ -517,10 +517,29 @@ test.describe('The window', () => {
       const measured = await mainWindow.evaluate(() => {
         const form = document.querySelector('form');
         const scroller = form?.closest('main');
+        // The column itself, which is the one box the pane holds, rather than
+        // the form inside it: the title and the links are in there too.
+        const column = scroller?.querySelector(':scope > div');
 
-        if (form === null || scroller === null || scroller === undefined) {
+        if (
+          form === null ||
+          scroller === null ||
+          scroller === undefined ||
+          column === null ||
+          column === undefined
+        ) {
           throw new Error('Sign in has no form inside a pane that scrolls');
         }
+
+        // Where the column sits inside what the pane can scroll over, read
+        // from the top of that content rather than from the window. A column
+        // centered with `justify-content` instead of an auto margin starts
+        // above the scroll origin once it is taller than the pane, and
+        // nothing can scroll back up to it.
+        scroller.scrollTop = 0;
+        const top =
+          column.getBoundingClientRect().top -
+          scroller.getBoundingClientRect().top;
 
         return {
           viewport: { width: window.innerWidth, height: window.innerHeight },
@@ -529,21 +548,22 @@ test.describe('The window', () => {
             height: document.documentElement.scrollHeight,
           },
           scrolls: getComputedStyle(scroller).overflowY,
-          reachable:
-            scroller.scrollHeight <= scroller.clientHeight ||
-            form.getBoundingClientRect().height < scroller.scrollHeight,
+          columnTop: Math.round(top),
+          columnBottom: Math.round(top + column.getBoundingClientRect().height),
+          scrollHeight: scroller.scrollHeight,
         };
       });
 
       // Nothing clips the window itself, and the pane scrolls where the form
       // and its lead need more than the window is high, so neither the title
-      // nor the button below the form is out of reach.
+      // above the form nor the links below it is out of reach.
       expect(measured.document).toEqual({
         width: measured.viewport.width,
         height: measured.viewport.height,
       });
       expect(measured.scrolls).toBe('auto');
-      expect(measured.reachable).toBe(true);
+      expect(measured.columnTop).toBeGreaterThanOrEqual(0);
+      expect(measured.columnBottom).toBeLessThanOrEqual(measured.scrollHeight);
     });
 
     test(`keeps the first start inside it at the smallest size, in ${language}`, async ({
