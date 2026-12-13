@@ -3355,7 +3355,7 @@ msgstr "Die Feldgruppe {label}"
 
 #: src/renderer/components/cloud-account-forms.tsx
 msgid "The <0>Privacy Policy</0> says what elek.io Cloud does with your data."
-msgstr "Die <0>Datenschutzerklärung</0> sagt, was elek.io Cloud mit deinen Daten macht."
+msgstr "In der <0>Datenschutzerklärung</0> steht, was elek.io Cloud mit deinen Daten macht."
 
 #: src/renderer/components/cloud-account-forms.tsx
 msgid "The account costs nothing. With it, you create or join organizations on elek.io Cloud."

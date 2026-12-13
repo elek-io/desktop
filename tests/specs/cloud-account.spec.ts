@@ -258,7 +258,7 @@ test.describe('Signing in to elek.io Cloud', () => {
     ).toBeVisible();
     await expect(
       mainWindow.getByText(
-        'Die Datenschutzerklärung sagt, was elek.io Cloud mit deinen Daten macht.'
+        'In der Datenschutzerklärung steht, was elek.io Cloud mit deinen Daten macht.'
       )
     ).toBeVisible();
 
