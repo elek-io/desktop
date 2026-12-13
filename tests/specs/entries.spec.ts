@@ -829,10 +829,10 @@ test.describe('Entries', () => {
       // error map cannot do: Core's message arrives with the issue and outranks
       // every map.
       await expectErrorOf(window, 'Related').toBe(
-        "One Entry here is from a Collection this field doesn't take. Choose another one."
+        "One Entry here is from a Collection or Single Entry this field doesn't take. Choose another one."
       );
       await expectErrorOf(window, 'Body').toBe(
-        "One Entry in this text is from a Collection this field doesn't take. Point it somewhere else."
+        "One Entry in this text is from a Collection or Single Entry this field doesn't take. Point it somewhere else."
       );
       await expectErrorOf(window, 'Notes').toBe(
         'This text has too many levels inside it. Take some out to save.'

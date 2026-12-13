@@ -436,6 +436,7 @@ export function CollectionForm({
                 form={collectionForm}
                 definitions={definitions}
                 owner="collection"
+                isSingleEntry={isSingleEntry}
                 // A form field's path, which react-hook-form reads.
                 // eslint-disable-next-line lingui/no-unlocalized-strings
                 ownerNamePath={`name.plural.${language}`}

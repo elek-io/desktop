@@ -39,14 +39,14 @@ export function EntryDefinitionEditor<
   const collectionName = (id: string): string => {
     const collection = collections.find((candidate) => candidate.id === id);
     if (collection === undefined) {
-      return t`A Collection that is gone`;
+      return t`A Collection or Single Entry that is gone`;
     }
     return translateContent({
       key: 'collection.name.plural',
       record: collection.name.plural,
     });
   };
-  const label = t`From Collections`;
+  const label = t`From Collections and Single Entries`;
 
   return (
     <>
@@ -70,11 +70,13 @@ export function EntryDefinitionEditor<
               record: collection.name.plural,
             }),
           }))}
-        addLabel={t`Add Collection`}
-        emptyNote={<Trans>Every Collection is allowed.</Trans>}
+        addLabel={t`Add Collection or Single Entry`}
+        emptyNote={<Trans>Every Collection and Single Entry is allowed.</Trans>}
         nothingToAddNote={
           collections.length === 0 ? (
-            <Trans>This Project holds no other Collection yet.</Trans>
+            <Trans>
+              This Project holds no other Collection or Single Entry yet.
+            </Trans>
           ) : undefined
         }
         onAdd={(id) => set('ofCollections', [...chosenIds, id])}

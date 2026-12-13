@@ -361,6 +361,11 @@ msgstr "A Collection"
 msgid "A Collection or another Component still uses this Component, so it cannot be deleted. Take it out of the Fields that allow it first, then try again."
 msgstr "A Collection or another Component still uses this Component, so it cannot be deleted. Take it out of the Fields that allow it first, then try again."
 
+#: src/renderer/components/fields/entry/definition.tsx
+#: src/renderer/components/fields/markdown/definition.tsx
+msgid "A Collection or Single Entry that is gone"
+msgstr "A Collection or Single Entry that is gone"
+
 #: src/renderer/routes/projects/$projectId/collections/index.tsx
 msgid "A Collection says which fields each of its Entries holds, such as a title, a date and a cover. Create the first one to start writing."
 msgstr "A Collection says which fields each of its Entries holds, such as a title, a date and a cover. Create the first one to start writing."
@@ -368,11 +373,6 @@ msgstr "A Collection says which fields each of its Entries holds, such as a titl
 #: src/renderer/components/sync-dialog.tsx
 msgid "A Collection that can't be read"
 msgstr "A Collection that can't be read"
-
-#: src/renderer/components/fields/entry/definition.tsx
-#: src/renderer/components/fields/markdown/definition.tsx
-msgid "A Collection that is gone"
-msgstr "A Collection that is gone"
 
 #: src/renderer/lib/release.ts
 msgid "A Collection was added"
@@ -574,8 +574,8 @@ msgstr "Add block"
 
 #: src/renderer/components/fields/entry/definition.tsx
 #: src/renderer/components/fields/markdown/definition.tsx
-msgid "Add Collection"
-msgstr "Add Collection"
+msgid "Add Collection or Single Entry"
+msgstr "Add Collection or Single Entry"
 
 #: src/renderer/components/fields/dynamic/definition.tsx
 msgid "Add Component"
@@ -1393,6 +1393,10 @@ msgstr "Define this Collection's fields"
 msgid "Define this Component's fields"
 msgstr "Define this Component's fields"
 
+#: src/renderer/components/forms/field-definitions-editor.tsx
+msgid "Define this Single Entry's fields"
+msgstr "Define this Single Entry's fields"
+
 #. placeholder {0}: lost.length
 #. placeholder {1}: lostEntries.length
 #: src/renderer/components/refused-change-dialog.tsx
@@ -1553,8 +1557,8 @@ msgid "Editors can only choose an Asset of these types. Every type is allowed wh
 msgstr "Editors can only choose an Asset of these types. Every type is allowed while this is empty."
 
 #: src/renderer/components/fields/markdown/definition.tsx
-msgid "Editors can only link an Entry of these Collections. Every Collection is allowed while this is empty."
-msgstr "Editors can only link an Entry of these Collections. Every Collection is allowed while this is empty."
+msgid "Editors can only link an Entry of these Collections and Single Entries. All of them are allowed while this is empty."
+msgstr "Editors can only link an Entry of these Collections and Single Entries. All of them are allowed while this is empty."
 
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "Editors can only place an Asset of these types. Every type is allowed while this is empty."
@@ -1694,8 +1698,8 @@ msgid "Entries deleted"
 msgstr "Entries deleted"
 
 #: src/renderer/components/fields/markdown/definition.tsx
-msgid "Entries from Collections"
-msgstr "Entries from Collections"
+msgid "Entries from Collections and Single Entries"
+msgstr "Entries from Collections and Single Entries"
 
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 msgid "Entries in other Collections still point at Entries in this one, so it can't be deleted. Take those references out first, then try again."
@@ -1755,8 +1759,8 @@ msgstr "Every change is saved on this computer first."
 
 #: src/renderer/components/fields/entry/definition.tsx
 #: src/renderer/components/fields/markdown/definition.tsx
-msgid "Every Collection is allowed."
-msgstr "Every Collection is allowed."
+msgid "Every Collection and Single Entry is allowed."
+msgstr "Every Collection and Single Entry is allowed."
 
 #: src/renderer/components/fields/dynamic/definition.tsx
 msgid "Every Component is allowed."
@@ -1865,8 +1869,8 @@ msgid "Footnotes"
 msgstr "Footnotes"
 
 #: src/renderer/components/fields/entry/definition.tsx
-msgid "From Collections"
-msgstr "From Collections"
+msgid "From Collections and Single Entries"
+msgstr "From Collections and Single Entries"
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Fuel pump"
@@ -2536,12 +2540,12 @@ msgid "Once deleted, it can't be brought back."
 msgstr "Once deleted, it can't be brought back."
 
 #: src/renderer/components/fields/entry/index.tsx
-msgid "One Entry here is from a Collection this field doesn't take. Choose another one."
-msgstr "One Entry here is from a Collection this field doesn't take. Choose another one."
+msgid "One Entry here is from a Collection or Single Entry this field doesn't take. Choose another one."
+msgstr "One Entry here is from a Collection or Single Entry this field doesn't take. Choose another one."
 
 #: src/renderer/components/fields/markdown/index.tsx
-msgid "One Entry in this text is from a Collection this field doesn't take. Point it somewhere else."
-msgstr "One Entry in this text is from a Collection this field doesn't take. Point it somewhere else."
+msgid "One Entry in this text is from a Collection or Single Entry this field doesn't take. Point it somewhere else."
+msgstr "One Entry in this text is from a Collection or Single Entry this field doesn't take. Point it somewhere else."
 
 #: src/renderer/components/forms/project-form.tsx
 msgid "Only here. You can set up sync later in its Settings."
@@ -3830,8 +3834,8 @@ msgstr "This Project holds no Component yet. Create one first, then come back to
 
 #: src/renderer/components/fields/entry/definition.tsx
 #: src/renderer/components/fields/markdown/definition.tsx
-msgid "This Project holds no other Collection yet."
-msgstr "This Project holds no other Collection yet."
+msgid "This Project holds no other Collection or Single Entry yet."
+msgstr "This Project holds no other Collection or Single Entry yet."
 
 #: src/renderer/lib/sync.ts
 msgid "This Project is a copy made for building a site, so it cannot sync. Remove it and download the Project again to work on it."

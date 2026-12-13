@@ -81,6 +81,12 @@ export interface FieldDefinitionsListProps<
   definitions: DefinitionsEditorState;
   owner: FieldDefinitionsOwner;
   /**
+   * Whether the Collection these fields belong to is a Single Entry, which
+   * Core keeps as a Collection that holds one Entry. The list is the same for
+   * both and only names what it edits by what it is.
+   */
+  isSingleEntry?: boolean;
+  /**
    * Where the form holds the name the fields are filled in for, which is the
    * Collection's plural name or the Component's own, in the language on screen.
    */
@@ -148,6 +154,7 @@ export function FieldDefinitionsList<
   form,
   definitions,
   owner,
+  isSingleEntry = false,
   ownerNamePath,
   name,
 }: FieldDefinitionsListProps<TFieldValues, TTransformedValues>): ReactElement {
@@ -193,10 +200,12 @@ export function FieldDefinitionsList<
     <section className="flex flex-col gap-4 border-t px-(--pane-edge) py-6">
       <div>
         <h2 id={headingId} className="text-h4">
-          {owner === 'collection' ? (
-            <Trans>Define this Collection&apos;s fields</Trans>
-          ) : (
+          {owner === 'component' ? (
             <Trans>Define this Component&apos;s fields</Trans>
+          ) : isSingleEntry ? (
+            <Trans>Define this Single Entry&apos;s fields</Trans>
+          ) : (
+            <Trans>Define this Collection&apos;s fields</Trans>
           )}
         </h2>
         <p className="mt-1 text-small text-muted-foreground">

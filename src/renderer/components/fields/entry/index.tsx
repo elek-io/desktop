@@ -61,7 +61,7 @@ export const entryField: FieldTypeModule<'entry'> = {
   // tree too, see the markdown folder.
   coreRefusalText: ({ message }) =>
     message.startsWith(coreRefusals.foreignCollection)
-      ? t`One Entry here is from a Collection this field doesn't take. Choose another one.`
+      ? t`One Entry here is from a Collection or Single Entry this field doesn't take. Choose another one.`
       : null,
   uniquenessNote: () => msg`A reference field can't be unique.`,
   definitionSchema: () => entryFieldDefinitionSchema,
