@@ -43,14 +43,24 @@ For insight on how elek.io Desktop works, please refer to the [contributing fold
 
 ## License
 
-elek.io Desktop is published under the [Functional Source License, Version 1.1, MIT Future License](./LICENSE), `FSL-1.1-MIT`. Every release of it also becomes MIT two years after it was made available.
+elek.io Desktop is published under the [Functional Source License, Version 1.1, MIT Future License](./LICENSE), `FSL-1.1-MIT`. Every release of it also becomes MIT 2 years after it was made available.
 
-What that allows your agency to do for a client:
+What that allows and what it does not:
 
-- **Install elek.io Desktop on the client's computers and set it up for them**, as part of the professional services you provide to them, while that client follows the license too.
-- **Write a client's content with it, and sell that work.** You may charge for it and keep what you deliver closed. The license covers the app, not the content you write with it.
-- **Run elek.io Desktop inside your own agency**, on as many computers as you want, and use it for non-commercial education and research.
+| Who                  | What you want to do                                                                                                                | Does the license allow it?                                                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Agency or freelancer | Install and set up Desktop on a client's computers, and charge for that work                                                       | Yes, if the client follows the license too                                        |
+| Agency or freelancer | Write a client's content with Desktop and charge for it                                                                            | Yes                                                                               |
+| Editor               | Write and publish content with Desktop, at work or for yourself, in a company of any size and on as many computers as you need     | Yes                                                                               |
+| Editor               | Use or sell what you write with Desktop                                                                                            | Yes, the license covers Desktop, not what you write                               |
+| Developer            | Read, change and build the source code for your own use                                                                            | Yes                                                                               |
+| Developer            | Give a changed copy to somebody else                                                                                               | Yes, if it keeps this license and the copyright notice and is not a Competing Use |
+| Anyone               | Use Desktop without paying us                                                                                                      | Yes, Desktop costs nothing                                                        |
+| Anyone               | Offer a commercial product or service built on Desktop's code that replaces Desktop or does much the same, such as a hosted editor | No, that is a Competing Use                                                       |
+| Anyone               | Use the elek.io name or logo for your own product                                                                                  | No, but you can say that it is built on elek.io Desktop                           |
 
-What it does not allow is a Competing Use: making elek.io Desktop available to others in a commercial product or service that substitutes for it, or for another product elek.io offered with it on the day that release came out, or that offers the same or substantially similar functionality. A hosted editor built on it is the example to think of, and the license itself is what decides.
+If this table and the license differ, the license decides.
 
 elek.io Desktop is built on elek.io Core and ships a copy of it. That copy keeps the [elek.io Core license](https://github.com/elek-io/core), which this license does not replace.
+
+elek.io Cloud gets its own terms with its release.
