@@ -49,15 +49,6 @@ window.events.onCloudAccountChanged(() => {
   void refreshCloudAccount(queryClient);
 });
 
-// The main process announces every change to the elek.io Cloud session it
-// sees on its own: a token Core kept or dropped, such as after a 401, and the
-// check of a stored session at start, which may also update the User. Read
-// both again, so the header follows. Subscribed before the app mounts, so a
-// change during the first load is not missed.
-window.events.onCloudAccountChanged(() => {
-  void refreshCloudAccount(queryClient);
-});
-
 // Create a new router instance
 const hashHistory = createHashHistory(); // Use hash based routing since in production electron just loads the index.html via the file protocol
 const router = createRouter({
