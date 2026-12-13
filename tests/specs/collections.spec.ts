@@ -5757,7 +5757,7 @@ test.describe('Collections that hold one Entry', () => {
       exact: true,
     });
     await expect(
-      related.getByRole('group', { name: 'From Collections' })
+      related.getByRole('group', { name: 'From Collections', exact: true })
     ).toBeVisible();
     await expect(addToRelated).toBeVisible();
     await expect(
@@ -5771,6 +5771,7 @@ test.describe('Collections that hold one Entry', () => {
     await expect(
       related.getByRole('button', {
         name: 'Remove Contact details from From Collections',
+        exact: true,
       })
     ).toBeVisible();
 
@@ -5778,7 +5779,7 @@ test.describe('Collections that hold one Entry', () => {
     // link, and names it the same way.
     const body = await chooseFieldDefinition(mainWindow, 'Body');
     await expect(
-      body.getByRole('group', { name: 'Entries from Collections' })
+      body.getByRole('group', { name: 'Entries from Collections', exact: true })
     ).toBeVisible();
     await expect(
       body.getByText(
