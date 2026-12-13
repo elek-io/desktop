@@ -785,7 +785,7 @@ export function screensOf(seed: WalkedThings): Stop[] {
       reach: async (walk) => {
         await navigate(walk.page, at.createSingleEntry);
         await expect(
-          heading(walk.page, walk.say('Create Collection'))
+          heading(walk.page, walk.say('Create Collection with one Entry'))
         ).toBeVisible();
         await waitForTheSidebar(walk);
       },

@@ -60,7 +60,13 @@ function ProjectCollectionCreate(): ReactElement {
   const router = useRouter();
   const { projectId } = Route.useParams();
   const isSingleEntry = Route.useSearch().isSingleEntry === true;
-  useBreadcrumb(Route, t`Create Collection`);
+  // Which of the two this page creates, because both are created from the same
+  // form and only this title, the crumb it writes and the question before
+  // leaving say which one an editor pressed Create for.
+  const title = isSingleEntry
+    ? t`Create Collection with one Entry`
+    : t`Create Collection`;
+  useBreadcrumb(Route, title);
   const {
     projectQuery: { data: project, isPending: isReadingProject },
   } = useProject();
@@ -220,8 +226,6 @@ function ProjectCollectionCreate(): ReactElement {
   if (isReadingProject) {
     return <></>;
   }
-
-  const title = t`Create Collection`;
 
   return (
     <CollectionForm

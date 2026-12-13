@@ -1292,6 +1292,7 @@ msgid "Create Collection"
 msgstr "Sammlung anlegen"
 
 #: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/collections/create.tsx
 msgid "Create Collection with one Entry"
 msgstr "Sammlung mit einem Eintrag anlegen"
 

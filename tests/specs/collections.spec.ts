@@ -5483,7 +5483,10 @@ test.describe('Collections that hold one Entry', () => {
     // Nothing is filled in: both names and both slugs are the editor's to
     // write.
     await expect(
-      mainWindow.getByRole('heading', { name: 'Create Collection' })
+      mainWindow.getByRole('heading', {
+        name: 'Create Collection with one Entry',
+        exact: true,
+      })
     ).toBeVisible();
     const empty = mainWindow.getByRole('main');
     for (const field of [
@@ -5547,6 +5550,53 @@ test.describe('Collections that hold one Entry', () => {
     );
     await expect(mainWindow.getByLabel('Phone', { exact: true })).toBeVisible();
     await expect(mainWindow.getByLabel('Email', { exact: true })).toBeVisible();
+  });
+
+  test('says in its title and its crumb that it holds one Entry', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const lastCrumb = mainWindow
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('listitem')
+      .last();
+
+    // Both groups create a Collection on the same page, so the page says which
+    // of the two it creates. The option it carries cannot change once the
+    // Collection exists, which is why the quietest line of the form is not the
+    // only place that says it.
+    await navigateToSingleEntryCreate(mainWindow, project.id);
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'Create Collection with one Entry',
+        exact: true,
+      })
+    ).toBeVisible();
+    await expect(lastCrumb).toHaveText('Create Collection with one Entry');
+
+    // The button says what it does, which is the same for both: it creates a
+    // Collection.
+    await expect(
+      mainWindow
+        .getByRole('main')
+        .getByRole('button', { name: 'Create Collection', exact: true })
+    ).toBeVisible();
+
+    // And the page of the Collections group says what it creates as before.
+    await navigateToCollectionCreate(mainWindow, project.id);
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'Create Collection',
+        exact: true,
+      })
+    ).toBeVisible();
+    await expect(lastCrumb).toHaveText('Create Collection');
+    await expect(
+      mainWindow
+        .getByRole('main')
+        .getByRole('button', { name: 'Create Collection', exact: true })
+    ).toBeVisible();
   });
 
   test('names what it is a Collection, from its settings to its delete', async ({
@@ -5643,7 +5693,10 @@ test.describe('Collections that hold one Entry', () => {
 
     await navigateToSingleEntryCreate(mainWindow, project.id);
     await expect(
-      mainWindow.getByRole('heading', { name: 'Sammlung anlegen' })
+      mainWindow.getByRole('heading', {
+        name: 'Sammlung mit einem Eintrag anlegen',
+        exact: true,
+      })
     ).toBeVisible();
     const empty = mainWindow.getByRole('main');
     await expect(
