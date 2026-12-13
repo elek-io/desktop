@@ -45,7 +45,7 @@ For insight on how elek.io Desktop works, please refer to the [contributing fold
 
 elek.io Desktop is published under the [Functional Source License, Version 1.1, MIT Future License](./LICENSE), `FSL-1.1-MIT`. Every release of it also becomes MIT 2 years after it was made available.
 
-What that allows and what it does not:
+Common cases and what the license says about each:
 
 | Who                  | What you want to do                                                                                                                | Does the license allow it?                                                        |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
