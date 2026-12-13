@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { Link, useRouter } from '@tanstack/react-router';
+import { Link, type LinkProps, useRouter } from '@tanstack/react-router';
 import { Eye, EyeOff } from 'lucide-react';
 import {
   type ReactElement,
@@ -277,7 +277,10 @@ function AlternativeLink({
   children,
 }: {
   question: ReactNode;
-  to: string;
+  // The router's own addresses, so a wrong one is a compile error here as it is
+  // on every other Link. `NonNullable` because `exactOptionalPropertyTypes`
+  // takes no `undefined` in a required prop.
+  to: NonNullable<LinkProps['to']>;
   children: ReactNode;
 }): ReactElement {
   return (
