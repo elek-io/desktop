@@ -109,12 +109,14 @@ export function UserDropdown({ user }: { user: User }): React.JSX.Element {
   return (
     <DropdownMenu>
       {/* Below the name, where the person works, so the account shows without
-      opening the menu, see ci's docs/desktop.md. */}
+      opening the menu, see ci's docs/desktop.md. Two lines, which is what the
+      trigger takes the taller control height for. */}
       <DropdownMenuTrigger
         render={
           <Button
             variant="ghost"
-            className="h-auto py-1 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+            size="lg"
+            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
           />
         }
       >
@@ -339,7 +341,7 @@ export function UserDropdown({ user }: { user: User }): React.JSX.Element {
 
 export function UserDropdownSkeleton(): React.JSX.Element {
   return (
-    <div className="flex items-center gap-1.5 px-2.5 py-1 text-left text-sm">
+    <div className="flex h-10 items-center gap-1.5 px-2.5 text-left text-sm">
       <UserAvatarSkeleton size="sm" />
       <div className="grid gap-1">
         <Skeleton className="h-3 w-20 rounded" />

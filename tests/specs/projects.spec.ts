@@ -881,8 +881,11 @@ test.describe('Projects', () => {
       ).toBeVisible();
     }
     await expect(mainWindow.getByLabel('Filter Projects')).toBeHidden();
-    // Nothing of elek.io Cloud, which the alpha does not offer.
-    await expect(mainWindow.getByText(/elek\.io Cloud/)).toBeHidden();
+    // Signed out, one line below the buttons leads to the Projects on elek.io
+    // Cloud, see ci's docs/desktop.md.
+    await expect(
+      mainWindow.getByText('Sign in to open your Projects on elek.io Cloud.')
+    ).toBeVisible();
 
     // Seeding a project (over IPC, which skips the renderer cache) and reloading
     // surfaces its card with both name and description, and Welcome goes.

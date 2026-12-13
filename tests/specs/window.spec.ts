@@ -493,6 +493,59 @@ test.describe('The window', () => {
       );
     });
 
+    test(`keeps an account page inside it at the smallest size, in ${language}`, async ({
+      electronApp,
+      mainWindow,
+    }) => {
+      // Sign in, which is the shape every account page takes: ci's column of
+      // 360 px alone on the panel, with its title above it and its links
+      // below. It needs no elek.io Cloud to be drawn, only a User to reach it
+      // from.
+      await readTheAppIn(mainWindow, language);
+      await setTheme(mainWindow, theme);
+      await navigate(mainWindow, '#/projects/sign-in');
+      const say = await appWordsIn(language);
+      await expect(
+        mainWindow.getByRole('heading', {
+          name: say('Sign in to elek.io Cloud'),
+        })
+      ).toBeVisible();
+      await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+      await waitForLayout(mainWindow);
+      expect(await layoutFaultsIn(mainWindow), language).toEqual([]);
+
+      const measured = await mainWindow.evaluate(() => {
+        const form = document.querySelector('form');
+        const scroller = form?.closest('main');
+
+        if (form === null || scroller === null || scroller === undefined) {
+          throw new Error('Sign in has no form inside a pane that scrolls');
+        }
+
+        return {
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          document: {
+            width: document.documentElement.scrollWidth,
+            height: document.documentElement.scrollHeight,
+          },
+          scrolls: getComputedStyle(scroller).overflowY,
+          reachable:
+            scroller.scrollHeight <= scroller.clientHeight ||
+            form.getBoundingClientRect().height < scroller.scrollHeight,
+        };
+      });
+
+      // Nothing clips the window itself, and the pane scrolls where the form
+      // and its lead need more than the window is high, so neither the title
+      // nor the button below the form is out of reach.
+      expect(measured.document).toEqual({
+        width: measured.viewport.width,
+        height: measured.viewport.height,
+      });
+      expect(measured.scrolls).toBe('auto');
+      expect(measured.reachable).toBe(true);
+    });
+
     test(`keeps the first start inside it at the smallest size, in ${language}`, async ({
       electronApp,
       mainWindow,
