@@ -610,8 +610,9 @@ test.describe('Signing in to elek.io Cloud', () => {
     );
     expect(storage).not.toContain(token);
 
-    // It is stored encrypted under Electron's userData, and nowhere in plain
-    // text, Core's data directory included
+    // It is stored encrypted under Electron's userData, and in plain text in
+    // no file the runner can read while the app runs, Core's data directory
+    // included, see filesContaining
     const { dataDir, userDataDir } = testDataDirs(testInfo);
     expect(existsSync(join(userDataDir, tokenFileName))).toBe(true);
     expect(await filesContaining(dataDir, token)).toEqual([]);
