@@ -51,10 +51,6 @@ jobs:
             run: 10
     runs-on: macos-15-intel
     env:
-      # Everything the probe writes stays outside the workspace, so no record can
-      # reach the packaged app through electron-builder's file globs.
-      PROBE_DIR: ${{ runner.temp }}/probe-records
-      RAW_DIR: ${{ runner.temp }}/probe-raw
       PROBE_SPOTLIGHT: ${{ matrix.spotlight }}
       PROBE_RUN: ${{ matrix.run }}
       # The disk image toolset electron-builder 26.18.0 pins, with the file name
@@ -63,8 +59,6 @@ jobs:
       # downloading it, and runs it through a wrapper with more eject tries.
       TOOLSET_URL: https://github.com/electron-userland/electron-builder-binaries/releases/download/dmg-builder@1.2.5/dmgbuild-bundle-x86_64-75c8a6c.tar.gz
       TOOLSET_SHA256: 1664972f9cc2d6e8fce3b63e42cd30078aff602669c5856939c4519921200433
-      TOOLSET_DIR: ${{ runner.temp }}/dmgbuild-toolset
-      CUSTOM_DMGBUILD_PATH: ${{ runner.temp }}/dmgbuild-probe
       # dmgbuild waits 1.5 times longer before each try, so its stock 5 tries end
       # after about 12 seconds and the 12 of the newer toolset after about 4.3
       # minutes. 14 tries reach about 9.7 minutes, which is how far a hold can be
@@ -89,6 +83,19 @@ jobs:
             echo "Spotlight indexing is still on after mdutil -a -i off" >&2
             exit 1
           fi
+
+      # Everything the probe writes stays outside the workspace, so no record can
+      # reach the packaged app through electron-builder's file globs. A job level
+      # env block cannot read the runner context, so these four paths are named
+      # here and every step below reads them from the environment.
+      - name: Name the paths the probe writes to
+        run: |
+          {
+            echo "PROBE_DIR=$RUNNER_TEMP/probe-records"
+            echo "RAW_DIR=$RUNNER_TEMP/probe-raw"
+            echo "TOOLSET_DIR=$RUNNER_TEMP/dmgbuild-toolset"
+            echo "CUSTOM_DMGBUILD_PATH=$RUNNER_TEMP/dmgbuild-probe"
+          } >> "$GITHUB_ENV"
 
       - name: Record the runner and the Spotlight state
         run: |
@@ -229,7 +236,12 @@ jobs:
 
           def main(directory):
               stop = os.path.join(directory, "watcher.stop")
-              out = open(os.path.join(directory, "watcher.ndjson"), "a", buffering=1)
+              # The watcher runs as root and the upload reads as the runner, so
+              # every file it writes carries the mode rather than root's umask.
+              os.umask(0o022)
+              records = os.path.join(directory, "watcher.ndjson")
+              out = open(records, "a", buffering=1)
+              os.chmod(records, 0o644)
 
               def write(record):
                   record["t"] = round(time.time(), 3)
@@ -287,7 +299,9 @@ jobs:
                       time.sleep(left)
               write({"event": "stop"})
               out.close()
-              open(os.path.join(directory, "watcher.done"), "w").close()
+              done = os.path.join(directory, "watcher.done")
+              open(done, "w").close()
+              os.chmod(done, 0o644)
 
 
           main(sys.argv[1])
@@ -535,6 +549,10 @@ jobs:
 
       - name: Start the watcher
         run: |
+          # The redirect is the runner's own, not root's, which is what this
+          # step wants: it keeps the background process from holding the step
+          # open, and the runner owns the directory it writes into.
+          # shellcheck disable=SC2024
           sudo -n nohup "$PROBE_PYTHON" "$RAW_DIR/watcher.py" "$PROBE_DIR" \
             > "$RAW_DIR/watcher.out" 2>&1 &
           for _ in $(seq 1 20); do
@@ -597,7 +615,7 @@ jobs:
             exit 0
           fi
           {
-            ls -l "$image" | awk '{print "bytes: " $5}'
+            echo "bytes: $(stat -f %z "$image")"
             hdiutil imageinfo "$image" | grep -E -i 'format|checksum type|partition-hint|Partition Scheme' || true
           } > "$PROBE_DIR/image.txt" 2>&1
 
