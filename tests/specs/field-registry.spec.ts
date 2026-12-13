@@ -62,7 +62,21 @@ test.describe('The field registry', () => {
       expect(failed.output).toContain(
         "is missing the following properties from type 'FieldTypeRegistry'"
       );
-      expect(failed.output).toContain('textarea');
+      // And the types it names are ones whose folder the probe left out, so a
+      // field type Core adds says what it needs rather than only that
+      // something is wrong. Which of them TypeScript names is its own, since
+      // it names the first few and counts the rest, so none is asserted by
+      // name here.
+      const listed = failed.output
+        .split("from type 'FieldTypeRegistry': ")[1]
+        ?.split('.')[0];
+      const named = (listed ?? '')
+        .replace(/, and \d+ more$/u, '')
+        .split(', ')
+        .filter((type) => type !== '');
+      expect(named.length).toBeGreaterThan(0);
+      expect(named).not.toContain('text');
+      expect(named).not.toContain('markdown');
     } finally {
       await rm(probe);
     }

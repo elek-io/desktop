@@ -1100,9 +1100,10 @@ test.describe('Entries', () => {
     await expect(row).toContainText('vor');
     const deRow = await row.innerText();
 
-    // Switching the User to English re-reads it in the renderer, which
-    // reformats the same Entry for 'en'.
+    // Switch the User to English and reload, so the renderer re-reads the User
+    // and reformats the same Entry for 'en'.
     await setUserViaIpc(mainWindow, { language: 'en' });
+    await reloadWindow(mainWindow);
 
     const enRowLocator = entryRow(mainWindow, 'Temporal entry');
     await expect(enRowLocator).toContainText('ago');
