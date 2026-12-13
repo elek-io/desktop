@@ -31,10 +31,10 @@ function ProjectLayout(): ReactElement {
 
 [`routes/projects/$projectId.tsx`](../../src/renderer/routes/projects/$projectId.tsx) renders the one sidebar a Project has, in [`components/project-sidebar.tsx`](../../src/renderer/components/project-sidebar.tsx), beside the main panel every screen below it sits in. It holds, in this order:
 
-| Part           | What it is                                                                                                                                                                                                                                                  |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Project    | The card: the switcher, what state the Project is in, its last Release, and Sync where the Project has a Git repository                                                                                                                                     |
-| The search     | Disabled until Core can search across a Project, so its place is kept. It carries `aria-disabled` rather than `disabled`, so it stays in the tab order and says why it is disabled                                                                          |
+| Part           | What it is                                                                                                                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The Project    | The card: the switcher, what state the Project is in, its last Release, and Sync where the Project has a Git repository                                                                                                                                                        |
+| The search     | Disabled until Core can search across a Project, so its place is kept. It carries `aria-disabled` rather than `disabled`, so it stays in the tab order and says why it is disabled                                                                                             |
 | The navigation | The Dashboard, Assets and Components, then every Collection by its plural name, then every Collection that holds one Entry by its own, then the History, Releases and Settings. Only this part scrolls, at full row height, and a rule marks each edge its list continues past |
 
 Two rules follow for a screen inside a Project:
