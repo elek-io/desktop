@@ -578,9 +578,10 @@ test.describe("A Project's sidebar", () => {
     await navigateToProjectDashboard(mainWindow, project.id);
 
     // A ghost button on the label, which is a link rather than the create
-    // page's own Create Collection button.
+    // page's own Create Collection button. Exact, because the label of the
+    // second group carries the same words and one Entry more.
     await projectSidebar(mainWindow)
-      .getByRole('link', { name: 'Create Collection' })
+      .getByRole('link', { name: 'Create Collection', exact: true })
       .click();
     await verifyCurrentRouteHash(
       mainWindow,
