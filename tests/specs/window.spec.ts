@@ -497,73 +497,92 @@ test.describe('The window', () => {
       electronApp,
       mainWindow,
     }) => {
-      // Sign in, which is the shape every account page takes: ci's column of
-      // 360 px alone on the panel, with its title above it and its links
-      // below. It needs no elek.io Cloud to be drawn, only a User to reach it
-      // from.
+      // Both account pages: ci's column of 360 px alone on the panel, with its
+      // title above it and its links below. Sign in fits this window and
+      // Create account does not, so the two cover a column the pane centers
+      // and one it scrolls over. Neither needs elek.io Cloud to be drawn, only
+      // a User to reach them from.
       await readTheAppIn(mainWindow, language);
       await setTheme(mainWindow, theme);
-      await navigate(mainWindow, '#/projects/sign-in');
       const say = await appWordsIn(language);
-      await expect(
-        mainWindow.getByRole('heading', {
-          name: say('Sign in to elek.io Cloud'),
-        })
-      ).toBeVisible();
-      await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
-      await waitForLayout(mainWindow);
-      expect(await layoutFaultsIn(mainWindow), language).toEqual([]);
 
-      const measured = await mainWindow.evaluate(() => {
-        const form = document.querySelector('form');
-        const scroller = form?.closest('main');
-        // The column itself, which is the one box the pane holds, rather than
-        // the form inside it: the title and the links are in there too.
-        const column = scroller?.querySelector(':scope > div');
+      for (const { hash, heading } of [
+        { hash: '#/projects/sign-in', heading: 'Sign in to elek.io Cloud' },
+        {
+          hash: '#/projects/create-account',
+          heading: 'Create an elek.io Cloud account',
+        },
+      ]) {
+        await navigate(mainWindow, hash);
+        await expect(
+          mainWindow.getByRole('heading', { name: say(heading) })
+        ).toBeVisible();
+        await resizeWindow(electronApp, mainWindow, MINIMUM_WINDOW_SIZE);
+        await waitForLayout(mainWindow);
+        expect(
+          await layoutFaultsIn(mainWindow),
+          `${hash} in ${language}`
+        ).toEqual([]);
 
-        if (
-          form === null ||
-          scroller === null ||
-          scroller === undefined ||
-          column === null ||
-          column === undefined
-        ) {
-          throw new Error('Sign in has no form inside a pane that scrolls');
-        }
+        const measured = await mainWindow.evaluate(() => {
+          const form = document.querySelector('form');
+          const scroller = form?.closest('main');
+          // The column itself, which is the one box the pane holds, rather
+          // than the form inside it: the title and the links are in there too.
+          const column = scroller?.querySelector(':scope > div');
 
-        // Where the column sits inside what the pane can scroll over, read
-        // from the top of that content rather than from the window. A column
-        // centered with `justify-content` instead of an auto margin starts
-        // above the scroll origin once it is taller than the pane, and
-        // nothing can scroll back up to it.
-        scroller.scrollTop = 0;
-        const top =
-          column.getBoundingClientRect().top -
-          scroller.getBoundingClientRect().top;
+          if (
+            form === null ||
+            scroller === null ||
+            scroller === undefined ||
+            column === null ||
+            column === undefined
+          ) {
+            throw new Error('the page has no form inside a pane that scrolls');
+          }
 
-        return {
-          viewport: { width: window.innerWidth, height: window.innerHeight },
-          document: {
-            width: document.documentElement.scrollWidth,
-            height: document.documentElement.scrollHeight,
-          },
-          scrolls: getComputedStyle(scroller).overflowY,
-          columnTop: Math.round(top),
-          columnBottom: Math.round(top + column.getBoundingClientRect().height),
-          scrollHeight: scroller.scrollHeight,
-        };
-      });
+          // Where the column sits inside what the pane can scroll over, read
+          // from the top of that content rather than from the window. A column
+          // centered with `justify-content` instead of an auto margin starts
+          // above the scroll origin once it is taller than the pane, and
+          // nothing can scroll back up to it.
+          scroller.scrollTop = 0;
+          const top =
+            column.getBoundingClientRect().top -
+            scroller.getBoundingClientRect().top;
 
-      // Nothing clips the window itself, and the pane scrolls where the form
-      // and its lead need more than the window is high, so neither the title
-      // above the form nor the links below it is out of reach.
-      expect(measured.document).toEqual({
-        width: measured.viewport.width,
-        height: measured.viewport.height,
-      });
-      expect(measured.scrolls).toBe('auto');
-      expect(measured.columnTop).toBeGreaterThanOrEqual(0);
-      expect(measured.columnBottom).toBeLessThanOrEqual(measured.scrollHeight);
+          return {
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            document: {
+              width: document.documentElement.scrollWidth,
+              height: document.documentElement.scrollHeight,
+            },
+            scrolls: getComputedStyle(scroller).overflowY,
+            columnTop: Math.round(top),
+            columnBottom: Math.round(
+              top + column.getBoundingClientRect().height
+            ),
+            scrollHeight: scroller.scrollHeight,
+          };
+        });
+
+        // Nothing clips the window itself, and the pane scrolls where the form
+        // and its lead need more than the window is high, so neither the title
+        // above the form nor the links below it is out of reach.
+        expect(measured.document, `${hash} in ${language}`).toEqual({
+          width: measured.viewport.width,
+          height: measured.viewport.height,
+        });
+        expect(measured.scrolls).toBe('auto');
+        expect(
+          measured.columnTop,
+          `${hash} in ${language}`
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          measured.columnBottom,
+          `${hash} in ${language}`
+        ).toBeLessThanOrEqual(measured.scrollHeight);
+      }
     });
 
     test(`keeps the first start inside it at the smallest size, in ${language}`, async ({
