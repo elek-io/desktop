@@ -37,7 +37,7 @@ The renderer never sees the token. The password crosses IPC once, from the sign 
 
 The wrappers are `cloudAccountHandlers()` in [`src/main/cloudSession.ts`](../src/main/cloudSession.ts), typed by `CloudAccountHandlers` in [`src/shared/cloudAccount.ts`](../src/shared/cloudAccount.ts), so the main process and `ContextBridgeApi` agree on what crosses.
 
-The main process also tells the renderer when the session may have changed, on the one channel that runs from main to renderer, `cloud:account:changed`. It sends it when Core keeps or drops a token, which includes a 401 from any call that carried the session, a report too, and after the check of a stored session at start. The preload exposes it as `window.events.onCloudAccountChanged(listener)`, and [`renderer/index.ts`](../src/renderer/index.ts) subscribes before the app mounts and reads the User and `['cloud', 'account']` again.
+The main process also tells the renderer when the session may have changed, on `cloud:account:changed`, one of the two channels that run from main to renderer. It sends it when Core keeps or drops a token, which includes a 401 from any call that carried the session, a report too, and after the check of a stored session at start. The preload exposes it as `window.events.onCloudAccountChanged(listener)`, and [`renderer/index.ts`](../src/renderer/index.ts) subscribes before the app mounts and reads the User and `['cloud', 'account']` again.
 
 ## At every start
 

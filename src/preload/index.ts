@@ -21,9 +21,10 @@ const ipc: ContextBridgeApi = {
         ipcRenderer.invoke('electron:window:setUnsavedChanges', ...args),
       answerClose: async (...args) =>
         ipcRenderer.invoke('electron:window:answerClose', ...args),
-      // The one channel the main process sends on. The channel name is written
-      // here rather than taken from the renderer, so the renderer can listen to
-      // this one thing and to nothing else.
+      // One of the two channels the main process sends on, beside
+      // `cloud:account:changed`. The channel name is written here rather than
+      // taken from the renderer, so the renderer can listen to this one thing
+      // and to nothing else.
       onAskedToClose: (listener) => {
         const handler = (): void => listener();
         ipcRenderer.on('electron:window:askBeforeClose', handler);
