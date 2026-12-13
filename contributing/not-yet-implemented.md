@@ -65,7 +65,7 @@ see [Signing in to elek.io Cloud](./cloud-account.md). What the designs in the
   again, and Create account's Email address says "You get a code there to
   confirm it." A sign up answering `verification` and a sign in answering
   `Conflict` say this version of Desktop can't confirm an address.
-- **Where to start**: `ForgotPasswordLink`, `failureCopy` and the `@todo`s in
+- **Where to start**: `ForgotPasswordLink` and the `@todo`s in
   [`cloud-account-forms.tsx`](../src/renderer/components/cloud-account-forms.tsx).
   The code step and Reset password are designed in `ci`'s `docs/desktop.md`
   under Signing in, with mockups at `?page=account&step=code`, `reset` and
@@ -75,7 +75,7 @@ see [Signing in to elek.io Cloud](./cloud-account.md). What the designs in the
 
 - **Core support**: Core reads a 429's `Retry-After` and names the seconds in
   the message of its `RateLimited`, but passes on no number to count down.
-- **Client today**: the button waits a fixed 10 seconds,
+- **Client today**: the form waits a fixed 10 seconds,
   `RATE_LIMIT_WAIT_SECONDS` in
   [`cloud-account-forms.tsx`](../src/renderer/components/cloud-account-forms.tsx).
 - **Where to start**: count down what Cloud sends once Core passes it on as a
@@ -85,11 +85,11 @@ see [Signing in to elek.io Cloud](./cloud-account.md). What the designs in the
 
 - **Core support**: pending. The calls that list, create, move and download
   Projects on elek.io Cloud, and an organization's step, are not released.
-- **Client today**: none of it. The Projects page is one grid, Create Project
-  keeps Projects on this computer, and the Clone dialog takes a Git address.
-  "Sync paused" shows in the header only, since Desktop cannot tell which
-  Projects are on elek.io Cloud. The Welcome line for a signed in person, the
-  card listing what they can download, is not built either.
+- **Client today**: none of it. The Projects page shows the Projects on this
+  computer, Create Project keeps a Project there, and the Download dialog takes
+  a Git address. "Sync paused" shows in the header only, since Desktop cannot
+  tell which Projects are on elek.io Cloud. Signed out, Welcome leads to Sign
+  in, and the card listing what a signed in person can download is not built.
 - **Where to start**: `ci`'s `docs/desktop.md` under Screens and Sync.
 
 ### git to elek.io Cloud's hosts

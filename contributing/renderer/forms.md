@@ -1116,17 +1116,6 @@ follow:
   one object is concrete over that object's values instead, which is what checks
   the names it binds, see below.
 
-### Saying which field is empty
-
-Core's field schemas carry their own messages, and in zod 4 a schema's message
-wins over an error map passed to the resolver. An empty name therefore reads as
-breaking Core's rule against `|`. Where a form should say what an empty field
-asks for, put `requiredField(schema, message)` from
-[`lib/requiredField.ts`](../../src/renderer/lib/requiredField.ts) in front of
-Core's field schema with `.extend()`. It checks for a value, `null` included,
-then pipes into Core's schema, so Core still checks everything else. The First
-start and the account forms use it.
-
 ### Resolve against Core's language-aware schema, not the wire schema
 
 Core exports two flavours of each Collection/Component/Entry schema. The bare

@@ -2,7 +2,7 @@
 
 How Desktop signs in to an elek.io Cloud account through Core's `core.cloud.account`, where it keeps the session, what the renderer may see of it, and what each screen does. Core took its elek.io Cloud pages out of its published docs in 0.26, so the calls and the errors they throw are documented on `cloud.account` itself, in the types the package ships. This doc covers what Desktop builds on top.
 
-The rules for the screens and their copy come from the `ci` repository's `docs/desktop.md` (Header, Screens, Signing in, Messages and Sync) and `docs/voice.md`. Desktop builds them in its current design. The ci redesign is applied to Desktop all at once later, as Nils decided on 2026-10-19.
+The rules for the screens and their copy come from the `ci` repository's `docs/desktop.md` (Header, Screens, Signing in, Messages and Sync) and `docs/voice.md`. Every one of these screens is built on the app's own form layer and its message catalog, see [forms](./renderer/forms.md) and [internationalization](./renderer/internationalization.md), so none of them words a sentence or draws a field of its own.
 
 ## Where the session lives
 
@@ -55,27 +55,28 @@ An unreachable Cloud keeps the token, since only Cloud can say a session ended.
 
 [`useCloudAccount()`](../src/renderer/hooks/useCloudAccount.ts) derives where the person works from the User's type and `hasToken`:
 
-| State    | User                 | Header line, with its icon           | User menu                   |
-| -------- | -------------------- | ------------------------------------ | --------------------------- |
-| `local`  | `local`              | On this computer, `hard-drive`       | Sign in to elek.io Cloud    |
-| `cloud`  | `cloud` with a token | elek.io Cloud, `cloud`               | Sign out                    |
-| `paused` | `cloud` without one  | Sync paused, `triangle-alert`, amber | Sign in again, and Sign out |
+| State    | User                 | Header line, with its icon             | User menu                   |
+| -------- | -------------------- | -------------------------------------- | --------------------------- |
+| `local`  | `local`              | On this computer, `hard-drive`         | Sign in to elek.io Cloud    |
+| `cloud`  | `cloud` with a token | elek.io Cloud, `cloud`                 | Sign out                    |
+| `paused` | `cloud` without one  | Sync paused, `triangle-alert`, warning | Sign in again, and Sign out |
 
-The line stands under the name in the header's user menu trigger, in place of the address, so it shows without opening the menu. The menu's label keeps the name and the address. Today's theme has no warning token, so amber stands in for it.
+The line stands under the name in the header's user menu trigger, in place of the address, so it shows without opening the menu. The menu's label keeps the name and the address. `AccountLine` draws it, and the paused state takes the warning color, which is the token ci asks for.
 
 ## The screens
 
-| Screen         | Route                                                 | What it does                                                                                                                                                                                                                                                                                                                   |
-| -------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| First start    | `/welcome`                                            | Before any User exists. "Work on this computer" sets a local User with Name and Email address, and Continue is the screen's one primary button. The elek.io Cloud side, marked Optional, leads to Sign in and Create account. The root sends a start without a User here, see [routing](./renderer/routing.md#the-first-start) |
-| Sign in        | `/projects/sign-in`, `/welcome/sign-in`               | Email address, filled from a local User, and Password. Only for a local User or none, so a signed in person lands on the Projects page and one whose session ended on Sign in again                                                                                                                                            |
-| Create account | `/projects/create-account`, `/welcome/create-account` | Name and Email address, filled from a local User, and Password with its rule "12 to 128 characters". Below the button the notice of the Terms of Service and the Privacy Policy                                                                                                                                                |
-| Sign in again  | `/projects/sign-in-again`                             | Only after a session ended. The account shows read-only, and only the password is asked for. Switching to another account goes through Sign out                                                                                                                                                                                |
-| Profile        | `/user/profile`                                       | For a cloud User, Full name and Email are read-only with "Your name and email address come from your elek.io Cloud account.", since `read()` brings them back from the account at every start. Language and Local API stay editable, and saving keeps the cloud User and its id. Decided by Nils on 2026-10-19                 |
+| Screen         | Route                                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First start    | `/welcome/`                                           | Before any User exists. It stands on the one gradient, with a card of two columns on it: "Work on this computer" sets a local User with the two fields and the note the Profile shows too, and Continue is the screen's one primary button. The elek.io Cloud column, marked Optional, leads to Sign in and Create account. The gate sends a start without a User here, see [routing](./renderer/routing.md#the-first-start) |
+| Sign in        | `/projects/sign-in`, `/welcome/sign-in`               | Email address, filled from a local User, and Password. Only for a local User or none, so a signed in person lands on the Projects page and one whose session ended on Sign in again                                                                                                                                                                                                                                          |
+| Create account | `/projects/create-account`, `/welcome/create-account` | Name and Email address, filled from a local User, and Password with its rule "12 to 128 characters". Below the button the notice of the Terms of Service and the Privacy Policy                                                                                                                                                                                                                                              |
+| Sign in again  | `/projects/sign-in-again`                             | Only after a session ended. The account shows read-only, and only the password is asked for. Switching to another account goes through Sign out                                                                                                                                                                                                                                                                              |
+| Profile        | `/user/profile`                                       | For a cloud User, Name and Email address are read-only with "Your name and email address come from your elek.io Cloud account.", since `read()` brings them back from the account at every start. The Local API's port stays editable, and saving keeps the cloud User and its id. Decided by Nils on 2026-10-19                                                                                                             |
 
-- Every account page is a narrow card in today's `Page`, its primary button across the form and its links centered below. The breadcrumb names it after Projects, or after Welcome from the First start, which is why the routes nest there.
-- A password has a button that shows it, [`FormPasswordField`](./renderer/forms.md#typed-field-wrappers-and-their-value-contracts).
-- An empty field says what it asks for, such as "Enter your password.", through `requiredField()` in [`lib/requiredField.ts`](../src/renderer/lib/requiredField.ts). It puts a presence check in front of Core's own field schema, because Core's messages win over an error map, and an empty name would otherwise read as breaking Core's rule against `|`.
+- Every account page is ci's column of 360 px, alone on the main panel with no card of its own, its title and description centered above it, its primary button across the form and its links centered below. It is the column the Profile stands in, see [`AccountPage`](../src/renderer/components/cloud-account-forms.tsx). The breadcrumb names it after Projects, or after Welcome from the First start, which is why the routes nest there.
+- A password has a button that shows it, `PasswordControl` in the same file. Its value stays a string, since Core's account schemas take no `null`.
+- An empty field keeps the form from being sent and says so below its button, which is what every hand-written form answers, see [Save's block](./renderer/forms.md#saves-block). A wait after a `RateLimited` is said the same way, because it is the same fact: the form cannot be sent yet.
+- A refusal of the whole send stands in one line above the button, which `FormActions` draws from a refusal on the form's root, see [when an error has no field to land on](./renderer/forms.md#when-an-error-has-no-field-to-land-on).
 - Signing in shows the toast "Signed in to elek.io Cloud", and so does creating an account that signed in. Signing out asks nothing, keeps every copy on this computer and the User's name and address, and shows "Signed out of elek.io Cloud".
 - Signed out, the empty Projects page adds "Sign in to open your Projects on elek.io Cloud." below its text, with Sign in as the link.
 
@@ -83,7 +84,7 @@ The line stands under the name in the header's user menu trigger, in place of th
 
 elek.io Cloud sends no code yet, and Core has no calls for a code or a new password. Nils decided on 2026-10-19 that the pages show these anyway, without a function, until both can:
 
-- "Forgot your password?" stands at the top right of Password on Sign in and Sign in again, disabled.
+- "Forgot your password?" stands below Password on Sign in and Sign in again, disabled, where the field's own rules hold the place ci draws it in.
 - Create account's Email address says "You get a code there to confirm it."
 
 They are listed in [not-yet-implemented](./not-yet-implemented.md#codes-and-a-new-password) to be made to work.
@@ -100,11 +101,11 @@ Every account form builds its mutation with `useAppMutation`, see [error handlin
 | -------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
 | `Unauthorized`       | A wrong address or password                          | Under Password: "The email address or the password is wrong."                                       | not expected                                                                              | "The password is wrong." |
 | `Conflict`           | Signing in: address not confirmed. Signing up: taken | Above the button: "This account isn't confirmed yet, and this version of Desktop can't confirm it." | Under Email address: "An account uses this email address already." and "Sign in instead." | as Sign in               |
-| `RateLimited`        | Too many attempts                                    | The button waits "Try again in 10 seconds", counting down                                           | the same                                                                                  | the same                 |
+| `RateLimited`        | Too many attempts                                    | The form waits: "Try again in 10 seconds" below the button, counting down                           | the same                                                                                  | the same                 |
 | `PreconditionFailed` | Cloud can't be reached                               | Above the button: "Can't reach elek.io Cloud. Check your internet connection and try again."        | the same                                                                                  | the same                 |
 | `BadRequest`         | Input Core or Cloud refused                          | Above the button: "elek.io Cloud didn't accept this. Check each field and try again."               | the same                                                                                  | the same                 |
 
-- Core names a 429's `Retry-After` in the message of its `RateLimited` and passes on no number, so the wait is a fixed 10 seconds, decided by Nils on 2026-10-19.
+- Core names a 429's `Retry-After` in the message of its `RateLimited` and passes on no number, so the wait is a fixed 10 seconds, decided by Nils on 2026-10-19. While it runs, Save carries `aria-disabled` and points at the line that says it, and the form takes no submit however it is raised.
 - A sign up that answers `verification` keeps the form with "Your account needs a confirmed email address, and this version of Desktop can't confirm one yet. Sign in once an update can." It does not happen while Cloud sends no code, and `Conflict` on signing in does not either.
 - The copy that `docs/desktop.md` does not word was approved by Nils on 2026-10-19.
 
