@@ -119,6 +119,22 @@
     "jsdoc/require-throws-description": "error",
 
     "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-case-declarations": "error",
+    "no-empty": "error",
+    "no-empty-function": ["error", { "allow": ["arrowFunctions"] }],
+    "no-prototype-builtins": "error",
+    "no-regex-spaces": "error",
+    "no-useless-assignment": "error",
+    "preserve-caught-error": "error",
+    "typescript/explicit-function-return-type": [
+      "error",
+      {
+        "allowExpressions": true,
+        "allowTypedFunctionExpressions": true,
+        "allowHigherOrderFunctions": true,
+        "allowIIFEs": true
+      }
+    ],
     "no-duplicate-imports": "error",
     "no-new-func": "error",
     "typescript/consistent-type-exports": "error",

@@ -181,12 +181,11 @@ export function EntryControl<TFieldValues extends FieldValues>({
    */
   function chosen(entries: PickableEntry[]): void {
     field.onChange(
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's value type on a form typed over its caller's values.
       entries.map((pickable) => ({
         id: pickable.entry.id,
         objectType: 'entry' as const,
         collectionId: pickable.collection.id,
-      })) as typeof field.value
+      }))
     );
   }
 
