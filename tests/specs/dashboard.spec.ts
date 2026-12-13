@@ -130,7 +130,7 @@ test.describe('The Dashboard', () => {
     expect(ruled.bottom).toBe('1px');
   });
 
-  test('counts Single Entries by their own word, beside the Collections', async ({
+  test('counts a Collection that holds one Entry among the Collections', async ({
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
@@ -143,8 +143,8 @@ test.describe('The Dashboard', () => {
       mainWindow.getByText('No Collections yet', { exact: true })
     ).toBeVisible();
 
-    // A Single Entry alone is no Collection, so the line counts it as what it
-    // is.
+    // A Collection that holds one Entry is a Collection, so the line counts it
+    // as one.
     const singleEntry = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
       name: {
@@ -167,11 +167,11 @@ test.describe('The Dashboard', () => {
       expect((await factsOf(mainWindow))[0]).toEqual([
         'Entries',
         '1',
-        'in 1 Single Entry',
+        'in 1 Collection',
       ]);
     }).toPass({ timeout: 8000 });
 
-    // And both kinds stand in one line once the Project holds each.
+    // And a Collection beside it is counted in the same number.
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
     });
@@ -185,7 +185,7 @@ test.describe('The Dashboard', () => {
       expect((await factsOf(mainWindow))[0]).toEqual([
         'Entries',
         '2',
-        'in 1 Collection and 1 Single Entry',
+        'in 2 Collections',
       ]);
     }).toPass({ timeout: 8000 });
   });

@@ -744,8 +744,8 @@ test.describe('Leaving a page with changes nobody saved', () => {
       },
       {
         // A form that creates asks as one that edits does: what was typed is
-        // lost either way, and this one is the form a Single Entry that holds
-        // nothing opens on as well.
+        // lost either way, and this one is the form a Collection that holds
+        // one Entry and holds none opens on as well.
         open: async () =>
           navigateToEntryCreate(mainWindow, {
             projectId: project.id,

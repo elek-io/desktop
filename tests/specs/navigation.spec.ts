@@ -226,7 +226,7 @@ test.describe('Navigation', () => {
  * Collections screens now rely on.
  */
 test.describe("A Project's sidebar", () => {
-  test('lists every page of the Project, every Collection and every Single Entry in one order', async ({
+  test('lists every page of the Project and every Collection of both groups in one order', async ({
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
@@ -239,8 +239,8 @@ test.describe("A Project's sidebar", () => {
       name: { singular: { en: 'Event' }, plural: { en: 'Events' } },
       slug: { singular: 'event', plural: 'events' },
     });
-    // A Single Entry stands in a group of its own, between the Collections and
-    // the rule that ends them.
+    // A Collection that holds one Entry stands in a group of its own, between
+    // the Collections and the rule that ends them.
     await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
       name: {
@@ -280,7 +280,7 @@ test.describe("A Project's sidebar", () => {
         .evaluateAll((labels) =>
           labels.map((label) => label.textContent?.trim() ?? '')
         )
-    ).toEqual(['Collections', 'Single Entries']);
+    ).toEqual(['Collections', 'With one Entry']);
 
     const measured = await mainWindow.evaluate(() => {
       const sidebar = document.querySelector('[data-slot="sidebar"]');
@@ -347,7 +347,7 @@ test.describe("A Project's sidebar", () => {
 
     // The rule ends what the Project holds: every row below it is one of the
     // three that must not read as one of them, and the last row above it is
-    // the Single Entry that stands after the Collections.
+    // the Collection that holds one Entry, which stands after the others.
     const above = measured.rows.filter((row) => row.bottom <= measured.ruleTop);
     const below = measured.rows.filter((row) => row.top >= measured.ruleTop);
     expect(below.map((row) => row.label)).toEqual([

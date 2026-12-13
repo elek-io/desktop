@@ -763,8 +763,9 @@ export async function navigateToCollectionCreate(
 }
 
 /**
- * Route to the same form for a Single Entry, which is the address the sidebar's
- * own Create Single Entry opens.
+ * Route to the same form with the option that makes a Collection hold one
+ * Entry, which is the address the sidebar's own Create Collection with one
+ * Entry opens.
  */
 export async function navigateToSingleEntryCreate(
   page: Page,
@@ -802,27 +803,22 @@ export async function fillCollectionForm(
     description: string;
     slugPlural: string;
     slugSingular: string;
-    /**
-     * Whether the page edits a Single Entry, whose two fields for the thing
-     * itself are labeled after it rather than after a Collection.
-     */
-    isSingleEntry?: boolean;
   }
 ): Promise<void> {
   const settings = page.getByRole('main');
-  const name =
-    props.isSingleEntry === true ? 'Single Entry name' : 'Collection name';
-  const slug =
-    props.isSingleEntry === true ? 'Single Entry slug' : 'Collection slug';
 
-  await settings.getByLabel(name, { exact: true }).fill(props.namePlural);
+  await settings
+    .getByLabel('Collection name', { exact: true })
+    .fill(props.namePlural);
   await settings
     .getByLabel('Entry name', { exact: true })
     .fill(props.nameSingular);
   await settings
     .getByLabel('Description', { exact: true })
     .fill(props.description);
-  await settings.getByLabel(slug, { exact: true }).fill(props.slugPlural);
+  await settings
+    .getByLabel('Collection slug', { exact: true })
+    .fill(props.slugPlural);
   await settings
     .getByLabel('Entry slug', { exact: true })
     .fill(props.slugSingular);
@@ -1070,10 +1066,11 @@ export async function createCollection(
 }
 
 /**
- * Create a Single Entry through the same form and wait for the form that
- * writes its first Entry, which is where its own address leads while it holds
- * none. Starts on the create route the sidebar's Create Single Entry opens,
- * and returns the new Single Entry's id parsed from the resulting route.
+ * Create a Collection that holds one Entry through the same form and wait for
+ * the form that writes its first Entry, which is where its own address leads
+ * while it holds none. Starts on the create route the sidebar's Create
+ * Collection with one Entry opens, and returns the new Collection's id parsed
+ * from the resulting route.
  */
 export async function createSingleEntry(
   page: Page,
@@ -1086,15 +1083,15 @@ export async function createSingleEntry(
     field: { label: string; description: string };
   }
 ): Promise<string> {
-  await fillCollectionForm(page, { ...props, isSingleEntry: true });
+  await fillCollectionForm(page, props);
   await addFieldDefinition(page, props.field);
   await chooseEntryTitleField(page, props.field.label);
 
   await page
     .getByRole('main')
-    .getByRole('button', { name: 'Create Single Entry' })
+    .getByRole('button', { name: 'Create Collection' })
     .click();
-  // The uuid segment of the new Single Entry, followed by the form for its
+  // The uuid segment of the new Collection, followed by the form for its
   // first Entry. The `create` segment of the page this started on carries no
   // uuid before it, so a form that never submits cannot satisfy this.
   await expect(page).toHaveURL(

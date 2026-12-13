@@ -81,11 +81,11 @@ export interface WalkedThings {
   project: { id: string };
   collection: { id: string };
   entry: { id: string };
-  /** The Single Entry that holds its one Entry, with that Entry. */
+  /** The Collection that holds its one Entry, with that Entry. */
   singleEntry: { id: string; entry: { id: string } };
   /**
-   * A second Single Entry, which holds none, because one that holds its Entry
-   * leads on to the editor from every address it has.
+   * A second Collection that holds one Entry and holds none yet, because one
+   * that holds its Entry leads on to the editor from every address it has.
    */
   emptySingleEntry: { id: string };
   component: { id: string };
@@ -416,9 +416,9 @@ export async function seedTheApp(page: Page, filePath: string): Promise<Seed> {
       }),
     ],
   });
-  // The two Single Entries, which Core keeps as Collections that hold one
-  // Entry: the one that holds its Entry opens that Entry's editor, and the one
-  // that holds none opens the form that writes the first.
+  // The two Collections that hold one Entry: the one that holds its Entry
+  // opens that Entry's editor, and the one that holds none opens the form that
+  // writes the first.
   const address = textFieldDefinition({
     slug: 'address',
     label: both('Address', 'Anschrift'),
@@ -780,18 +780,18 @@ export function screensOf(seed: WalkedThings): Stop[] {
       },
     },
     {
-      name: 'Create Single Entry',
+      name: 'Create Collection with one Entry',
       route: '/projects/$projectId/collections/create',
       reach: async (walk) => {
         await navigate(walk.page, at.createSingleEntry);
         await expect(
-          heading(walk.page, walk.say('Create Single Entry'))
+          heading(walk.page, walk.say('Create Collection'))
         ).toBeVisible();
         await waitForTheSidebar(walk);
       },
     },
     {
-      name: "a Single Entry's Entry, with no list beside it",
+      name: 'the Entry of a Collection that holds one, with no list beside it',
       route: '/projects/$projectId/collections/$collectionId/$entryId/update',
       reach: async (walk) => {
         await navigate(walk.page, at.singleEntry);
@@ -802,14 +802,14 @@ export function screensOf(seed: WalkedThings): Stop[] {
       },
     },
     {
-      name: "a Single Entry's settings",
+      name: 'the settings of a Collection that holds one Entry',
       route: '/projects/$projectId/collections/$collectionId/update',
       reach: async (walk) => {
         await navigate(walk.page, at.singleEntrySettings);
         await expect(
           heading(
             walk.page,
-            walk.say('Settings of the {collectionName} Single Entry', {
+            walk.say('Settings of the {collectionName} Collection', {
               collectionName: WALKED.singleEntry.plural,
             })
           )
@@ -818,7 +818,7 @@ export function screensOf(seed: WalkedThings): Stop[] {
       },
     },
     {
-      name: 'the form for a Single Entry that holds no Entry yet',
+      name: 'the form for a Collection that holds no Entry yet',
       route: '/projects/$projectId/collections/$collectionId/create',
       reach: async (walk) => {
         await navigate(walk.page, at.firstEntry);

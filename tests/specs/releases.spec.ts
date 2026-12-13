@@ -1219,14 +1219,14 @@ test.describe('Releases', () => {
     await expect(createRelease).toBeEnabled();
   });
 
-  test('names an added Single Entry as one, rather than as a Collection', async ({
+  test('names an added Collection that holds one Entry a Collection', async ({
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow);
-    // A real Single Entry rather than a stubbed diff, since what the dialog
-    // reads is Core's own answer: an added Collection carries whether it is
-    // one.
+    // A real Collection that holds one Entry rather than a stubbed diff, since
+    // what the dialog reads is Core's own answer, which says of an added
+    // Collection whether it holds one Entry.
     await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
       name: {
@@ -1243,13 +1243,13 @@ test.describe('Releases', () => {
 
     await expect(
       dialog.getByText(
-        'Desktop sets the version from what changed. This is a minor Release, because a Single Entry was added.'
+        'Desktop sets the version from what changed. This is a minor Release, because a Collection was added.'
       )
     ).toBeVisible();
-    await expect(dialog.getByText('a Collection was added')).toHaveCount(0);
+    await expect(dialog.getByText(/Single Entr/u)).toHaveCount(0);
   });
 
-  test('names a deleted Single Entry as one, rather than as a Collection', async ({
+  test('names a deleted Collection that holds one Entry a Collection', async ({
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
@@ -1275,14 +1275,14 @@ test.describe('Releases', () => {
     await openReleaseDialog(mainWindow);
     const dialog = mainWindow.getByRole('dialog');
 
-    // A deleted Single Entry breaks what a site reads, as a deleted Collection
-    // does, and Core says which of the two was deleted on the change itself.
+    // Such a Collection breaks what a site reads as every other does, so the
+    // Release says the same of both.
     await expect(
       dialog.getByText(
-        'Desktop sets the version from what changed. This is a major Release, because a Single Entry was deleted.'
+        'Desktop sets the version from what changed. This is a major Release, because a Collection was deleted.'
       )
     ).toBeVisible();
-    await expect(dialog.getByText('a Collection was deleted')).toHaveCount(0);
+    await expect(dialog.getByText(/Single Entr/u)).toHaveCount(0);
   });
 
   test('shows a renamed Component as a major Release', async ({
