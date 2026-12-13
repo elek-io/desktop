@@ -464,7 +464,7 @@ test.describe('The message catalog', () => {
     expect(naming).toEqual([]);
   });
 
-  test('a deleted Entry, Collection, Component or Asset is said to be deleted, in both languages', async () => {
+  test('a deleted Entry, Collection, Single Entry, Component or Asset is said to be deleted, in both languages', async () => {
     const messages = await germanMessages();
 
     // One sentence per kind of object a Release can carry the deletion of.
@@ -473,6 +473,7 @@ test.describe('The message catalog', () => {
     // Project no longer supports, so neither word stands in for the other.
     for (const object of [
       'A Collection',
+      'A Single Entry',
       'A Component',
       'An Asset',
       'An Entry',
@@ -488,7 +489,9 @@ test.describe('The message catalog', () => {
     const removed = messages
       .map((message) => message.id)
       .filter((id) =>
-        /^(A Collection|A Component|An Asset|An Entry) was removed$/.test(id)
+        /^(A Collection|A Single Entry|A Component|An Asset|An Entry) was removed$/.test(
+          id
+        )
       );
     expect(removed).toEqual([]);
   });

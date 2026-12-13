@@ -1219,6 +1219,36 @@ test.describe('Releases', () => {
     await expect(createRelease).toBeEnabled();
   });
 
+  test('names an added Single Entry as one, rather than as a Collection', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    // A real Single Entry rather than a stubbed diff, since what the dialog
+    // reads is Core's own answer: an added Collection carries whether it is
+    // one.
+    await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Contact details' },
+        plural: { en: 'Contact details' },
+      },
+      slug: { singular: 'contact-detail', plural: 'contact-details' },
+      isSingleEntry: true,
+    });
+
+    await navigateToReleases(mainWindow, project.id);
+    await openReleaseDialog(mainWindow);
+    const dialog = mainWindow.getByRole('dialog');
+
+    await expect(
+      dialog.getByText(
+        'Desktop sets the version from what changed. This is a minor Release, because a Single Entry was added.'
+      )
+    ).toBeVisible();
+    await expect(dialog.getByText('a Collection was added')).toHaveCount(0);
+  });
+
   test('shows a renamed Component as a major Release', async ({
     mainWindow,
     electronApp,

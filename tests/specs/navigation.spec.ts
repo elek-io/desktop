@@ -226,7 +226,7 @@ test.describe('Navigation', () => {
  * Collections screens now rely on.
  */
 test.describe("A Project's sidebar", () => {
-  test('lists every page of the Project and every Collection in one order', async ({
+  test('lists every page of the Project, every Collection and every Single Entry in one order', async ({
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
@@ -238,6 +238,17 @@ test.describe("A Project's sidebar", () => {
       projectId: project.id,
       name: { singular: { en: 'Event' }, plural: { en: 'Events' } },
       slug: { singular: 'event', plural: 'events' },
+    });
+    // A Single Entry stands in a group of its own, between the Collections and
+    // the rule that ends them.
+    await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Contact details' },
+        plural: { en: 'Contact details' },
+      },
+      slug: { singular: 'contact-detail', plural: 'contact-details' },
+      isSingleEntry: true,
     });
 
     await navigateToProjectDashboard(mainWindow, project.id);
@@ -254,11 +265,13 @@ test.describe("A Project's sidebar", () => {
     // order ci draws.
     const rows = await navigationRows(mainWindow);
     expect(rows.slice(0, 3)).toEqual(['Dashboard', 'Assets', 'Components']);
-    expect(rows.slice(3, -3).sort()).toEqual(['Articles', 'Events']);
+    expect(rows.slice(3, -4).sort()).toEqual(['Articles', 'Events']);
+    expect(rows.at(-4)).toBe('Contact details');
     expect(rows.slice(-3)).toEqual(['History', 'Releases', 'Settings']);
 
-    // One label, and it heads the Collections. Nothing heads the Project's own
-    // pages, since every row of the navigation belongs to the Project.
+    // Two labels, one per group of what the Project holds. Nothing heads the
+    // Project's own pages, since every row of the navigation belongs to the
+    // Project.
     expect(
       await mainWindow
         .locator(
@@ -267,7 +280,7 @@ test.describe("A Project's sidebar", () => {
         .evaluateAll((labels) =>
           labels.map((label) => label.textContent?.trim() ?? '')
         )
-    ).toEqual(['Collections']);
+    ).toEqual(['Collections', 'Single Entries']);
 
     const measured = await mainWindow.evaluate(() => {
       const sidebar = document.querySelector('[data-slot="sidebar"]');
@@ -276,6 +289,10 @@ test.describe("A Project's sidebar", () => {
       const rule = content?.querySelector('[data-slot="sidebar-separator"]');
       const label = content?.querySelector(
         '[data-slot="sidebar-group-label"] span'
+      );
+      const labels = Array.from(
+        content?.querySelectorAll('[data-slot="sidebar-group-label"] span') ??
+          []
       );
       if (
         content === null ||
@@ -287,12 +304,17 @@ test.describe("A Project's sidebar", () => {
         label === null ||
         label === undefined
       ) {
-        throw new Error('The navigation has no rule ending the Collections');
+        throw new Error(
+          'The navigation has no rule ending what the Project holds'
+        );
       }
 
       return {
         headerBottom: Math.round(header.getBoundingClientRect().bottom),
         labelLeft: Math.round(label.getBoundingClientRect().x),
+        labelLefts: labels.map((one) =>
+          Math.round(one.getBoundingClientRect().x)
+        ),
         ruleTop: Math.round(rule.getBoundingClientRect().y),
         ruleBottom: Math.round(rule.getBoundingClientRect().bottom),
         ruleLeft: Math.round(rule.getBoundingClientRect().x),
@@ -323,8 +345,9 @@ test.describe("A Project's sidebar", () => {
       };
     });
 
-    // The rule ends the Collections: every row below it is one of the three
-    // that must not read as a Collection, and the last row above it is one.
+    // The rule ends what the Project holds: every row below it is one of the
+    // three that must not read as one of them, and the last row above it is
+    // the Single Entry that stands after the Collections.
     const above = measured.rows.filter((row) => row.bottom <= measured.ruleTop);
     const below = measured.rows.filter((row) => row.top >= measured.ruleTop);
     expect(below.map((row) => row.label)).toEqual([
@@ -332,7 +355,7 @@ test.describe("A Project's sidebar", () => {
       'Releases',
       'Settings',
     ]);
-    expect(['Articles', 'Events']).toContain(above.at(-1)?.label);
+    expect(above.at(-1)?.label).toBe('Contact details');
 
     // The rule stands as far from the row below it as from the row above it,
     // as every rule of an aside does on the website too.
@@ -369,8 +392,8 @@ test.describe("A Project's sidebar", () => {
       measured.rows[0]?.top ?? 0
     );
 
-    // One column carries the search's icon, every row's icon, the Collections
-    // label and the rule, and it is the column the header lockup already
+    // One column carries the search's icon, every row's icon, the label of
+    // each group and the rule, and it is the column the header lockup already
     // stands on, rather than one of ci's three.
     const column = Math.round(lockup.x);
     expect(Math.round(searchIcon.x)).toBe(column);
@@ -378,6 +401,7 @@ test.describe("A Project's sidebar", () => {
       column,
     ]);
     expect(measured.labelLeft).toBe(column);
+    expect([...new Set(measured.labelLefts)]).toEqual([column]);
     expect(measured.ruleLeft).toBe(column);
 
     // A Collection opens its Entries from this one sidebar, which is what the
