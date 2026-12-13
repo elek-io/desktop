@@ -171,6 +171,38 @@ export async function launchApp(
 }
 
 /**
+ * How long each step of a close is given before the app is killed instead.
+ *
+ * An app whose first window never opened answers neither step, and a teardown
+ * that waits on them runs past the test timeout. Playwright reports that as an
+ * error outside every test, which exits the run 1 even where the test itself
+ * passed on its retry. Two steps of this fit inside the 30s test timeout, and a
+ * healthy close takes well under a second.
+ */
+const CLOSE_STEP_TIMEOUT = 10000;
+
+/**
+ * Whether `work` settled inside the close budget. A rejection counts as
+ * settled, since an app that is already gone rejects both steps of a close.
+ */
+async function settles(work: Promise<unknown>): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      work.then(
+        () => true,
+        () => true
+      ),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), CLOSE_STEP_TIMEOUT);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Close a running app, whatever its windows hold.
  *
  * A window that holds changes nobody saved refuses to close until the question
@@ -180,15 +212,22 @@ export async function launchApp(
  * see contributing/renderer/forms.md#leaving-unsaved-changes.
  *
  * Both steps tolerate an app that is already gone, so a spec that closed it
- * itself does not fail here.
+ * itself does not fail here, and a step that does not answer inside
+ * `CLOSE_STEP_TIMEOUT` leaves the process to be killed, so this always returns.
  */
 export async function closeApp(app: ElectronApplication): Promise<void> {
-  await app
-    .evaluate(({ BrowserWindow }) => {
+  const destroyed = await settles(
+    app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows().forEach((window) => window.destroy());
     })
-    .catch(() => {});
-  await app.close().catch(() => {});
+  );
+  // Only where the app still answers, since a close waits on the same channel
+  // the step above gave up on.
+  const closed = destroyed && (await settles(app.close()));
+
+  if (closed === false) {
+    app.process().kill();
+  }
 }
 
 /**
