@@ -28,7 +28,7 @@ Two rules follow:
 - `pnpm build:unpack` - build without packaging, faster for local testing
 - `pnpm build:win` / `pnpm build:mac` / `pnpm build:linux` - package for a specific platform
 - `pnpm check-types` - type-check both processes with tsc, no emit (`check-types:node` and `check-types:web` cover one process each)
-- `pnpm lint` - run oxlint with Core's rule set, then eslint for the rules oxlint cannot run, see [`contributing/linting.md`](./contributing/linting.md)
+- `pnpm lint` - run oxlint with Core's rule set, then eslint for the rules oxlint cannot run. eslint reports nothing until oxlint is green, so `pnpm exec eslint` on its own is how to read its half beside an oxlint error, see [`contributing/linting.md`](./contributing/linting.md)
 - `pnpm i18n:extract` - write the message catalogs from the code, after adding or rewording a string
 - `pnpm i18n:check` - fail when a catalog is out of step with the code, or a translation is missing
 - `pnpm format` - format with prettier

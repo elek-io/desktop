@@ -7,7 +7,9 @@ What `pnpm lint` reads, which rules Desktop adds on top of Core's rule set, whic
 `pnpm lint` runs `oxlint && eslint`.
 
 - **oxlint** carries the whole rule set. It reads every file of both processes and the tests.
-- **eslint** runs after it, and only for the rules oxlint has no answer for: `no-restricted-syntax`, lingui's own set and `react/jsx-no-leaked-render`. [`linting.spec.ts`](../tests/specs/linting.spec.ts) reads the configuration back and fails on a rule added there that oxlint has. Its rules and oxlint's do not overlap, so a run that stops at oxlint has shown every error oxlint owns.
+- **eslint** runs after it, and only for the rules oxlint has no answer for: `no-restricted-syntax`, lingui's own set and `react/jsx-no-leaked-render`. [`linting.spec.ts`](../tests/specs/linting.spec.ts) reads the configuration back and fails on a rule added there that oxlint has.
+
+`pnpm lint` is `oxlint && eslint`, so **eslint reports nothing until oxlint is green**. A form guardrail, an i18n selector or a leaked render stands unreported while one error of oxlint's does, and the run that follows the oxlint fix is the one that names it. Run `pnpm exec eslint` on its own to read eslint's half beside an oxlint error.
 
 ## The rule set is Core's
 
