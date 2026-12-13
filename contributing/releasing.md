@@ -41,7 +41,7 @@ The [publish workflow](../.github/workflows/publish-release.yml) runs on the `re
 1. Refuses a version that is not a plain `x.y.z`, so a pre-release takes no stable address.
 2. Reads every file of that version from the download server itself, the way a person downloads it.
 3. Writes nothing and names every file that does not answer whole, so a publish of a version the upload did not finish changes nothing an app or the website reads.
-4. Writes each file to its stable address, and the two feeds last, so the download page never offers a version the feed does not name yet.
+4. Writes each file to its stable address, and the two feeds last, so the feed never names a version before the download page offers it.
 
 A pre-release fires `prereleased` rather than `released` ([release events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)), so it reaches no installed app and no download button. Its files sit in their version folder, which nothing links, and one tester gets them from the pre-release itself.
 
