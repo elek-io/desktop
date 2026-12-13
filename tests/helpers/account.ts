@@ -74,6 +74,10 @@ export async function createAccount(
 /**
  * Every file below `directory` whose contents hold `needle`, read on the
  * runner. Used to prove a session token was never written in plain text.
+ *
+ * Only a file that is gone by the time it is read is skipped, since the app
+ * keeps running while this reads. Every other failure is thrown, so a file
+ * this could not read never passes as a file without the token in it.
  */
 export async function filesContaining(
   directory: string,
@@ -89,7 +93,16 @@ export async function filesContaining(
       continue;
     }
     const path = join(entry.parentPath, entry.name);
-    const contents = await readFile(path).catch(() => null);
+    const contents = await readFile(path).catch((error: unknown) => {
+      if (
+        error instanceof Error &&
+        'code' in error &&
+        error.code === 'ENOENT'
+      ) {
+        return null;
+      }
+      throw error;
+    });
     if (contents?.includes(needle) === true) {
       found.push(path);
     }
