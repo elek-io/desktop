@@ -28,11 +28,20 @@ export const Route = createFileRoute('/projects/$projectId/collections/')({
  * what to do next: pick one. A Project with no Collection at all has nothing
  * to pick, so it gets ci's empty state with the way to create the first one,
  * which is the same page the sidebar's own Create Collection opens.
+ *
+ * A Single Entry is one of the Project's Collections to Core, and its own
+ * group in the sidebar to an editor, so it is left out of both: a Project with
+ * Single Entries alone still has no Collection yet.
  */
 function ProjectCollectionsIndexPage(): ReactElement {
   const { projectId } = Route.useParams();
   const { data: collections, isPending: isListingCollections } =
     useQueryNoError(queryOptions.collections.list({ projectId, limit: 0 }));
+  const collectionList = isListingCollections
+    ? []
+    : collections.list.filter(
+        (collection) => collection.isSingleEntry === false
+      );
 
   if (isListingCollections) {
     return (
@@ -42,7 +51,7 @@ function ProjectCollectionsIndexPage(): ReactElement {
     );
   }
 
-  if (collections.total === 0) {
+  if (collectionList.length === 0) {
     return (
       <Empty>
         <EmptyMedia>

@@ -3,8 +3,8 @@ import { type MessageDescriptor } from '@lingui/core';
 import { msg, plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
-import { createFileRoute } from '@tanstack/react-router';
-import { Check, Ellipsis, History, Trash2 } from 'lucide-react';
+import { Link, createFileRoute } from '@tanstack/react-router';
+import { Check, Ellipsis, History, Settings, Trash2 } from 'lucide-react';
 import { useId, useMemo, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
@@ -44,6 +44,7 @@ import {
 import { languagesWithErrors } from '@renderer/lib/formErrors';
 import { entryFormValuesOf } from '@renderer/lib/formValues';
 import { languageName } from '@renderer/lib/utils';
+import { buttonVariants } from '@renderer/lib/variants';
 import { queryOptions } from '@renderer/queries';
 
 import {
@@ -295,6 +296,16 @@ function UpdateEntryPage(): ReactElement {
         key: 'currentCollection.name.singular',
         record: collection.name.singular,
       });
+  // A Single Entry has no list beside its Entry, so the way to its settings
+  // stands in this head rather than at the head of that list.
+  const isSingleEntry =
+    isReadingCollection === false && collection.isSingleEntry;
+  const collectionName = isReadingCollection
+    ? ''
+    : translateContent({
+        key: 'collection.name.plural',
+        record: collection.name.plural,
+      });
   // The languages the Entry goes in, joined the way the language the app is
   // read in joins a list. Each name comes from the system's own language data,
   // which is why it is a placeholder in the sentence that words it.
@@ -353,6 +364,16 @@ function UpdateEntryPage(): ReactElement {
         <main className="flex min-h-0 flex-1 flex-col">
           <PaneHead className="pb-1.5">
             <h1 className="min-w-0 flex-1 truncate text-h3">{title}</h1>
+            {isSingleEntry ? (
+              <Link
+                to="/projects/$projectId/collections/$collectionId/update"
+                params={{ projectId, collectionId }}
+                aria-label={t`Settings of the ${collectionName} Single Entry`}
+                className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+              >
+                <Settings />
+              </Link>
+            ) : null}
             {isHistoryOpen ? null : (
               <Button
                 variant="ghost"

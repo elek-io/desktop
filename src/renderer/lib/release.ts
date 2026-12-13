@@ -79,6 +79,19 @@ const COLLECTION_CHANGES: Record<
   slugChanged: msg`A Collection was renamed`,
 };
 
+// The same for a Single Entry, which Core keeps as a Collection that holds one
+// Entry and says so on the change itself. It says that on an added and on a
+// deleted one alone, because a renamed one stands on both sides of the Release
+// and carries no flag, see node_modules/@elek-io/core/docs/releases.md.
+const SINGLE_ENTRY_CHANGES: Record<
+  CollectionChange['changeType'],
+  MessageDescriptor
+> = {
+  added: msg`A Single Entry was added`,
+  deleted: msg`A Single Entry was deleted`,
+  slugChanged: msg`A Collection was renamed`,
+};
+
 const COMPONENT_CHANGES: Record<
   ComponentChange['changeType'],
   MessageDescriptor
@@ -152,7 +165,11 @@ export function describeReleaseChanges(
     })),
     ...diff.collectionChanges.map((change) => ({
       key: `collection-${change.collectionId}-${change.changeType}`,
-      description: i18n._(COLLECTION_CHANGES[change.changeType]),
+      description: i18n._(
+        change.isSingleEntry === true
+          ? SINGLE_ENTRY_CHANGES[change.changeType]
+          : COLLECTION_CHANGES[change.changeType]
+      ),
       bump: change.bump,
     })),
     ...diff.fieldChanges.map((change) => ({

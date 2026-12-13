@@ -76,6 +76,15 @@ const deleteErrorDescriptions: Partial<
 
 const deleteErrorFallback = msg`This Collection could not be deleted. Please try again.`;
 
+// The same for a Single Entry, which holds the one Entry others point at.
+const singleEntryDeleteErrorDescriptions: Partial<
+  Record<CoreErrorType, MessageDescriptor>
+> = {
+  Conflict: msg`Entries in other Collections still point at the Entry of this Single Entry, so it can't be deleted. Take those references out first, then try again.`,
+};
+
+const singleEntryDeleteErrorFallback = msg`This Single Entry could not be deleted. Please try again.`;
+
 function ProjectCollectionUpdate(): ReactElement {
   const { t } = useLingui();
 
@@ -197,7 +206,7 @@ function ProjectCollectionUpdate(): ReactElement {
           if (entryIssuesOf(error).length === 0) {
             updateCollectionForm.setError('slug.plural', {
               type: 'conflict',
-              message: t`Another Collection in this Project already uses this slug. Choose another one.`,
+              message: t`Another Collection or Single Entry in this Project already uses this slug. Choose another one.`,
             });
           }
         },
@@ -212,9 +221,12 @@ function ProjectCollectionUpdate(): ReactElement {
       : project.settings.language.supported,
   });
 
-  // The Collection's name in plural, or the domain term while it is still
-  // loading, so the title takes one placeholder rather than being assembled
-  // around it.
+  // Which of the two these settings belong to, read from the Collection Core
+  // keeps either as, so nothing here counts an Entry or copies the flag.
+  const isSingleEntry =
+    isReadingCollection === false && collection.isSingleEntry;
+  // Its name in plural, or the domain term while it is still loading, so the
+  // title takes one placeholder rather than being assembled around it.
   const collectionName =
     isReadingCollection === false
       ? translateContent({
@@ -222,7 +234,9 @@ function ProjectCollectionUpdate(): ReactElement {
           record: collection.name.plural,
         })
       : t`Collection`;
-  const title = t`Settings of the ${collectionName} Collection`;
+  const title = isSingleEntry
+    ? t`Settings of the ${collectionName} Single Entry`
+    : t`Settings of the ${collectionName} Collection`;
 
   // What keeps this Collection from being saved, in the words below Save. Core
   // takes it only once every one of its names, labels and descriptions holds a
@@ -354,6 +368,7 @@ function ProjectCollectionUpdate(): ReactElement {
         collectionForm={updateCollectionForm}
         project={project}
         definitions={definitions}
+        isSingleEntry={isSingleEntry}
         title={title}
         language={shownLanguage}
         onLanguageChange={setLanguage}
@@ -385,7 +400,11 @@ function ProjectCollectionUpdate(): ReactElement {
                   onClick={() => setIsDeleteConfirmOpen(true)}
                 >
                   <Trash2 />
-                  <Trans>Delete Collection</Trans>
+                  {isSingleEntry ? (
+                    <Trans>Delete Single Entry</Trans>
+                  ) : (
+                    <Trans>Delete Collection</Trans>
+                  )}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenuPortal>
@@ -398,21 +417,32 @@ function ProjectCollectionUpdate(): ReactElement {
         onOpenChange={setIsDeleteConfirmOpen}
         question={t`Delete ${collectionName}?`}
         reach={
-          <Trans>
-            Every Entry of this Collection goes with it, in every language, and
-            for everyone on this Project once you sync.
-          </Trans>
+          isSingleEntry ? (
+            <Trans>
+              The Entry of this Single Entry goes with it, in every language,
+              and for everyone on this Project once you sync.
+            </Trans>
+          ) : (
+            <Trans>
+              Every Entry of this Collection goes with it, in every language,
+              and for everyone on this Project once you sync.
+            </Trans>
+          )
         }
-        confirm={t`Delete Collection`}
+        confirm={isSingleEntry ? t`Delete Single Entry` : t`Delete Collection`}
         onConfirm={() => void onDelete()}
         refusal={{
           open: isDeleteErrorDialogOpen,
           onOpenChange: setIsDeleteErrorDialogOpen,
-          title: t`Could not delete this Collection`,
+          title: isSingleEntry
+            ? t`Could not delete this Single Entry`
+            : t`Could not delete this Collection`,
           says: describeCoreError(
             deleteErrorType,
-            deleteErrorDescriptions,
-            deleteErrorFallback
+            isSingleEntry
+              ? singleEntryDeleteErrorDescriptions
+              : deleteErrorDescriptions,
+            isSingleEntry ? singleEntryDeleteErrorFallback : deleteErrorFallback
           ),
         }}
       />
@@ -421,7 +451,11 @@ function ProjectCollectionUpdate(): ReactElement {
       delete, and the Values it needs, which are filled in right there. */}
       <RefusedChangeDialog
         open={refused !== null}
-        question={t`Save the changes to the ${collectionName} Collection?`}
+        question={
+          isSingleEntry
+            ? t`Save the changes to the ${collectionName} Single Entry?`
+            : t`Save the changes to the ${collectionName} Collection?`
+        }
         issues={refused?.issues ?? []}
         storedFieldDefinitions={
           isReadingCollection

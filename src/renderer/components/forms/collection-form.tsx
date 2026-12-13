@@ -70,6 +70,12 @@ interface CollectionFormProps {
   schema: unknown;
   /** The field definitions of this form, with which of them is open. */
   definitions: DefinitionsEditorState;
+  /**
+   * Whether these settings belong to a Single Entry, which Core keeps as a
+   * Collection that holds one Entry. The form serves both the same way and
+   * only names what it edits by what it is.
+   */
+  isSingleEntry: boolean;
   /** The page's title, which the question before losing changes names too. */
   title: string;
   /** The screen's one primary button. */
@@ -97,6 +103,7 @@ export function CollectionForm({
   project,
   schema,
   definitions,
+  isSingleEntry,
   title,
   submit,
   more,
@@ -234,7 +241,11 @@ export function CollectionForm({
                   // a rule nobody can break, see `lib/fieldRules.ts`.
                   rules={alwaysFilledFieldRules()}
                   description={
-                    <Trans>Shown wherever this Collection appears.</Trans>
+                    isSingleEntry ? (
+                      <Trans>Shown wherever this Single Entry appears.</Trans>
+                    ) : (
+                      <Trans>Shown wherever this Collection appears.</Trans>
+                    )
                   }
                   className="col-span-12 @min-[528px]:col-span-4"
                 >
@@ -251,7 +262,13 @@ export function CollectionForm({
                 <AppField
                   form={collectionForm}
                   name={`name.plural.${language}`}
-                  label={<Trans>Collection name</Trans>}
+                  label={
+                    isSingleEntry ? (
+                      <Trans>Single Entry name</Trans>
+                    ) : (
+                      <Trans>Collection name</Trans>
+                    )
+                  }
                   description={
                     <Trans>In plural, such as &quot;Blog posts&quot;.</Trans>
                   }
@@ -281,12 +298,24 @@ export function CollectionForm({
                 <AppField
                   form={collectionForm}
                   name="slug.plural"
-                  label={<Trans>Collection slug</Trans>}
+                  label={
+                    isSingleEntry ? (
+                      <Trans>Single Entry slug</Trans>
+                    ) : (
+                      <Trans>Collection slug</Trans>
+                    )
+                  }
                   notes={unique}
                   description={
-                    <Trans>
-                      Names this Collection in your code and in API paths.
-                    </Trans>
+                    isSingleEntry ? (
+                      <Trans>
+                        Names this Single Entry in your code and in API paths.
+                      </Trans>
+                    ) : (
+                      <Trans>
+                        Names this Collection in your code and in API paths.
+                      </Trans>
+                    )
                   }
                   className="col-span-12 @min-[344px]:col-span-6"
                 >
@@ -305,7 +334,13 @@ export function CollectionForm({
                   name="slug.singular"
                   label={<Trans>Entry slug</Trans>}
                   notes={unique}
-                  description={<Trans>The Collection slug in singular.</Trans>}
+                  description={
+                    isSingleEntry ? (
+                      <Trans>The Single Entry slug in singular.</Trans>
+                    ) : (
+                      <Trans>The Collection slug in singular.</Trans>
+                    )
+                  }
                   className="col-span-12 @min-[344px]:col-span-6"
                 >
                   {({ field, controlProps }) => (
@@ -323,7 +358,13 @@ export function CollectionForm({
                   name={`description.${language}`}
                   label={<Trans>Description</Trans>}
                   description={
-                    <Trans>What this Collection holds, for your team.</Trans>
+                    isSingleEntry ? (
+                      <Trans>
+                        What this Single Entry holds, for your team.
+                      </Trans>
+                    ) : (
+                      <Trans>What this Collection holds, for your team.</Trans>
+                    )
                   }
                   className="col-span-12"
                 >

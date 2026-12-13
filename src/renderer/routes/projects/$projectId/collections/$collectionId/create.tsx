@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { createFileRoute, useRouter } from '@tanstack/react-router';
-import { Check } from 'lucide-react';
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router';
+import { Check, Settings } from 'lucide-react';
 import React, { useId, useMemo } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
@@ -27,6 +27,7 @@ import {
 } from '@renderer/lib/entryLanguage';
 import { languagesWithErrors } from '@renderer/lib/formErrors';
 import { languageName } from '@renderer/lib/utils';
+import { buttonVariants } from '@renderer/lib/variants';
 import { queryOptions } from '@renderer/queries';
 
 import {
@@ -194,6 +195,16 @@ function CreateEntryPage(): React.JSX.Element {
         record: collection.name.singular,
       })
     : t`Entry`;
+  // A Single Entry that holds none opens this form, and has no list beside it
+  // either, so the way to its settings stands in this head.
+  const isSingleEntry =
+    isReadingCollection === false && collection.isSingleEntry;
+  const collectionName = isReadingCollection
+    ? ''
+    : translateContent({
+        key: 'collection.name.plural',
+        record: collection.name.plural,
+      });
 
   if (isReadingProject || isReadingCollection || isReadingComponents) {
     return <></>;
@@ -205,6 +216,16 @@ function CreateEntryPage(): React.JSX.Element {
         <h1 className="min-w-0 flex-1 truncate text-h3">
           <Trans>Create a new {entryName}</Trans>
         </h1>
+        {isSingleEntry ? (
+          <Link
+            to="/projects/$projectId/collections/$collectionId/update"
+            params={{ projectId, collectionId }}
+            aria-label={t`Settings of the ${collectionName} Single Entry`}
+            className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+          >
+            <Settings />
+          </Link>
+        ) : null}
         <FormActions form={createEntryForm} id={formId} blockedBy={blockedBy}>
           <SubmitButton requireDirty Icon={Check}>
             <Trans>Create {entryName}</Trans>

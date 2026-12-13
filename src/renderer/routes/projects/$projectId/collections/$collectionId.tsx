@@ -57,6 +57,9 @@ const SETTINGS_ROUTE = '/projects/$projectId/collections/$collectionId/update';
  * It is a layout route, so the list stays as it is while an Entry opens, is
  * saved or is left, which is what keeps a filter somebody typed and the place
  * they had scrolled to.
+ *
+ * A Single Entry holds one Entry, so it gets no list beside it and its index
+ * opens that Entry itself, see `$collectionId/index.tsx`.
  */
 function ProjectCollectionLayout(): ReactElement {
   const { t } = useLingui();
@@ -99,20 +102,28 @@ function ProjectCollectionLayout(): ReactElement {
     return <Outlet />;
   }
 
+  // A Single Entry has one Entry, so there is no list to put beside it: the
+  // pane the list would take goes to the Entry itself. The flag comes from the
+  // Collection Core keeps it as, so nothing here counts its Entries.
+  const isSingleEntry =
+    isReadingCollection === false && collection.isSingleEntry;
+
   return (
     <CollectionScreenContext value={{ onEntryDeleted: setDeletedEntry }}>
       <Panes>
-        <Pane width="list" name={t`the Entries of this Collection`}>
-          {isReadingProject ? null : (
-            <EntryListPane
-              project={project}
-              collection={isReadingCollection ? undefined : collection}
-              entries={isListingEntries ? undefined : entries.list}
-              deletedEntry={deletedEntry}
-              onDeletedEntryLeft={() => setDeletedEntry(null)}
-            />
-          )}
-        </Pane>
+        {isSingleEntry ? null : (
+          <Pane width="list" name={t`the Entries of this Collection`}>
+            {isReadingProject ? null : (
+              <EntryListPane
+                project={project}
+                collection={isReadingCollection ? undefined : collection}
+                entries={isListingEntries ? undefined : entries.list}
+                deletedEntry={deletedEntry}
+                onDeletedEntryLeft={() => setDeletedEntry(null)}
+              />
+            )}
+          </Pane>
+        )}
         <Outlet />
       </Panes>
     </CollectionScreenContext>

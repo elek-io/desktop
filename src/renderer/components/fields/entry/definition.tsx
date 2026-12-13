@@ -56,8 +56,8 @@ export function EntryDefinitionEditor<
         label={label}
         description={
           <Trans>
-            Editors can only point at an Entry of these Collections. Every
-            Collection is allowed while this is empty.
+            Editors can only point at an Entry of these Collections and Single
+            Entries. All of them are allowed while this is empty.
           </Trans>
         }
         chosen={chosenIds.map((id) => ({ key: id, title: collectionName(id) }))}

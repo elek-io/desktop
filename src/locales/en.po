@@ -109,6 +109,10 @@ msgstr "{chosenCount} chosen."
 msgid "{collections, plural, one {in # Collection} other {in # Collections}}"
 msgstr "{collections, plural, one {in # Collection} other {in # Collections}}"
 
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "{collections, plural, one {in # Collection} other {in # Collections}} and {singleEntries, plural, one {# Single Entry} other {# Single Entries}}"
+msgstr "{collections, plural, one {in # Collection} other {in # Collections}} and {singleEntries, plural, one {# Single Entry} other {# Single Entries}}"
+
 #: src/renderer/components/fields/asset/index.tsx
 msgid "{count, plural, one {# Asset} other {# Assets}}"
 msgstr "{count, plural, one {# Asset} other {# Assets}}"
@@ -313,6 +317,10 @@ msgstr "{removed, plural, one {# field removed} other {# fields removed}}"
 msgid "{section}, section {position} of {total} in {field}"
 msgstr "{section}, section {position} of {total} in {field}"
 
+#: src/renderer/routes/projects/$projectId/dashboard.tsx
+msgid "{singleEntries, plural, one {in # Single Entry} other {in # Single Entries}}"
+msgstr "{singleEntries, plural, one {in # Single Entry} other {in # Single Entries}}"
+
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{step} of {outward}"
 msgstr "{step} of {outward}"
@@ -485,6 +493,14 @@ msgstr "A Release is a version of the whole Project that your website and apps b
 #: src/renderer/lib/coreErrorText.ts
 msgid "A required condition was not met, so the action was stopped."
 msgstr "A required condition was not met, so the action was stopped."
+
+#: src/renderer/lib/release.ts
+msgid "A Single Entry was added"
+msgstr "A Single Entry was added"
+
+#: src/renderer/lib/release.ts
+msgid "A Single Entry was deleted"
+msgstr "A Single Entry was deleted"
 
 #: src/renderer/lib/settingsRefusals.ts
 msgid "A slug can only be written from a text field."
@@ -695,8 +711,8 @@ msgstr "Another Asset in this Project already uses this slug. Choose another one
 
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 #: src/renderer/routes/projects/$projectId/collections/create.tsx
-msgid "Another Collection in this Project already uses this slug. Choose another one."
-msgstr "Another Collection in this Project already uses this slug. Choose another one."
+msgid "Another Collection or Single Entry in this Project already uses this slug. Choose another one."
+msgstr "Another Collection or Single Entry in this Project already uses this slug. Choose another one."
 
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 #: src/renderer/routes/projects/$projectId/components/create.tsx
@@ -1170,6 +1186,10 @@ msgstr "Could not create the Entry"
 msgid "Could not create the Project"
 msgstr "Could not create the Project"
 
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Could not create the Single Entry"
+msgstr "Could not create the Single Entry"
+
 #: src/renderer/routes/projects/$projectId/components/create.tsx
 msgid "Could not create this Component"
 msgstr "Could not create this Component"
@@ -1194,6 +1214,10 @@ msgstr "Could not delete the Entry"
 msgid "Could not delete the Project"
 msgstr "Could not delete the Project"
 
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Could not delete the Single Entry"
+msgstr "Could not delete the Single Entry"
+
 #: src/renderer/components/asset-pane.tsx
 msgid "Could not delete this Asset"
 msgstr "Could not delete this Asset"
@@ -1209,6 +1233,10 @@ msgstr "Could not delete this Component"
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "Could not delete this Entry"
 msgstr "Could not delete this Entry"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Could not delete this Single Entry"
+msgstr "Could not delete this Single Entry"
 
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Could not save the Asset"
@@ -1237,6 +1265,10 @@ msgstr "Could not save the Git repository"
 #: src/renderer/queries/options/projectOptions.ts
 msgid "Could not save the Project"
 msgstr "Could not save the Project"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Could not save the Single Entry"
+msgstr "Could not save the Single Entry"
 
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "Could not save this Component"
@@ -1306,6 +1338,11 @@ msgstr "Create Project"
 #: src/renderer/routes/projects/$projectId/releases.tsx
 msgid "Create Release"
 msgstr "Create Release"
+
+#: src/renderer/components/project-sidebar.tsx
+#: src/renderer/routes/projects/$projectId/collections/create.tsx
+msgid "Create Single Entry"
+msgstr "Create Single Entry"
 
 #: src/renderer/routes/projects/index.tsx
 msgid "Create your first Project"
@@ -1398,6 +1435,10 @@ msgstr "Delete Component"
 #: src/renderer/routes/projects/$projectId/settings/general.tsx
 msgid "Delete Project"
 msgstr "Delete Project"
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Delete Single Entry"
+msgstr "Delete Single Entry"
 
 #: src/renderer/components/forms/project-form.tsx
 msgid "Deleting the default language"
@@ -1520,8 +1561,8 @@ msgid "Editors can only place an Asset of these types. Every type is allowed whi
 msgstr "Editors can only place an Asset of these types. Every type is allowed while this is empty."
 
 #: src/renderer/components/fields/entry/definition.tsx
-msgid "Editors can only point at an Entry of these Collections. Every Collection is allowed while this is empty."
-msgstr "Editors can only point at an Entry of these Collections. Every Collection is allowed while this is empty."
+msgid "Editors can only point at an Entry of these Collections and Single Entries. All of them are allowed while this is empty."
+msgstr "Editors can only point at an Entry of these Collections and Single Entries. All of them are allowed while this is empty."
 
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Editors can't save an Entry without it."
@@ -1659,6 +1700,10 @@ msgstr "Entries from Collections"
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 msgid "Entries in other Collections still point at Entries in this one, so it can't be deleted. Take those references out first, then try again."
 msgstr "Entries in other Collections still point at Entries in this one, so it can't be deleted. Take those references out first, then try again."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Entries in other Collections still point at the Entry of this Single Entry, so it can't be deleted. Take those references out first, then try again."
+msgstr "Entries in other Collections still point at the Entry of this Single Entry, so it can't be deleted. Take those references out first, then try again."
 
 #: src/renderer/components/markdown/plugins/entry-reference.ts
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
@@ -2255,6 +2300,10 @@ msgstr "Names this Collection in your code and in API paths."
 msgid "Names this Component in your code."
 msgstr "Names this Component in your code."
 
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Names this Single Entry in your code and in API paths."
+msgstr "Names this Single Entry in your code and in API paths."
+
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "Needs a Value"
 msgstr "Needs a Value"
@@ -2317,8 +2366,8 @@ msgid "No Entry matches the filter."
 msgstr "No Entry matches the filter."
 
 #: src/renderer/components/pickers/entry-picker-dialog.tsx
-msgid "No Entry yet in the Collections this field allows. Create one first."
-msgstr "No Entry yet in the Collections this field allows. Create one first."
+msgid "No Entry yet in the Collections and Single Entries this field allows. Create one first."
+msgstr "No Entry yet in the Collections and Single Entries this field allows. Create one first."
 
 #: src/renderer/components/fields/field-from-definition.tsx
 #: src/renderer/components/forms/field-definitions-editor.tsx
@@ -2941,6 +2990,10 @@ msgstr "Save a copy of {fileName}"
 msgid "Save the changes to the {collectionName} Collection?"
 msgstr "Save the changes to the {collectionName} Collection?"
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Save the changes to the {collectionName} Single Entry?"
+msgstr "Save the changes to the {collectionName} Single Entry?"
+
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "Save the changes to the {name} Component?"
 msgstr "Save the changes to the {name} Component?"
@@ -3015,6 +3068,12 @@ msgstr "Settings"
 msgid "Settings of the {collectionName} Collection"
 msgstr "Settings of the {collectionName} Collection"
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "Settings of the {collectionName} Single Entry"
+msgstr "Settings of the {collectionName} Single Entry"
+
 #: src/renderer/components/fields/field-from-definition.tsx
 msgid "Settings of the {label} field"
 msgstr "Settings of the {label} field"
@@ -3075,6 +3134,34 @@ msgstr "Shown below the name on the Projects page."
 #: src/renderer/components/forms/collection-form.tsx
 msgid "Shown wherever this Collection appears."
 msgstr "Shown wherever this Collection appears."
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Shown wherever this Single Entry appears."
+msgstr "Shown wherever this Single Entry appears."
+
+#: src/renderer/components/project-sidebar.tsx
+msgid "Single Entries"
+msgstr "Single Entries"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Single Entry {name} created"
+msgstr "Single Entry {name} created"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Single Entry {name} deleted"
+msgstr "Single Entry {name} deleted"
+
+#: src/renderer/queries/options/collectionOptions.ts
+msgid "Single Entry {name} saved"
+msgstr "Single Entry {name} saved"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Single Entry name"
+msgstr "Single Entry name"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "Single Entry slug"
+msgstr "Single Entry slug"
 
 #: src/renderer/components/forms/asset-form.tsx
 #: src/renderer/components/forms/field-definition-editor.tsx
@@ -3277,6 +3364,10 @@ msgstr "the Entries of this Collection"
 #: src/renderer/components/fields/entry/control.tsx
 msgid "The Entries this field allows."
 msgstr "The Entries this field allows."
+
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "The Entry of this Single Entry goes with it, in every language, and for everyone on this Project once you sync."
+msgstr "The Entry of this Single Entry goes with it, in every language, and for everyone on this Project once you sync."
 
 #: src/renderer/lib/release.ts
 msgid "The Field {slug} allows less than before"
@@ -3493,6 +3584,10 @@ msgstr "The same text was changed here and on another computer, so the two canno
 #: src/renderer/components/forms/component-form.tsx
 msgid "the settings of the chosen field"
 msgstr "the settings of the chosen field"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "The Single Entry slug in singular."
+msgstr "The Single Entry slug in singular."
 
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "The slug is written from these fields, in this order, while an Entry is created."
@@ -3767,6 +3862,10 @@ msgstr "This repository holds no Project, or one made with an older version of e
 msgid "This screen does not exist"
 msgstr "This screen does not exist"
 
+#: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
+msgid "This Single Entry could not be deleted. Please try again."
+msgstr "This Single Entry could not be deleted. Please try again."
+
 #: src/renderer/components/fields/markdown/index.tsx
 msgid "This text has too many levels inside it. Take some out to save."
 msgstr "This text has too many levels inside it. Take some out to save."
@@ -3973,6 +4072,10 @@ msgstr "What this group of fields is, in singular, such as \"Teaser\"."
 #: src/renderer/routes/welcome.tsx
 msgid "what this screen shows"
 msgstr "what this screen shows"
+
+#: src/renderer/components/forms/collection-form.tsx
+msgid "What this Single Entry holds, for your team."
+msgstr "What this Single Entry holds, for your team."
 
 #: src/renderer/components/report-dialog.tsx
 msgid "What went wrong?"

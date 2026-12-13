@@ -317,8 +317,8 @@ export function EntryPickerDialog({
           ) : everyEntry.length === 0 ? (
             <p className="px-4 py-2.5 text-sm text-muted-foreground">
               <Trans>
-                No Entry yet in the Collections this field allows. Create one
-                first.
+                No Entry yet in the Collections and Single Entries this field
+                allows. Create one first.
               </Trans>
             </p>
           ) : shownGroups.length === 0 ? (

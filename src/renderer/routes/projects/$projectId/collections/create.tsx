@@ -5,6 +5,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { Check } from 'lucide-react';
 import { useCallback, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
+import { z } from 'zod';
 
 import { CollectionForm } from '@renderer/components/forms/collection-form';
 import { SubmitButton } from '@renderer/components/ui/app-form';
@@ -31,10 +32,24 @@ import {
   type SupportedLanguage,
 } from '@elek-io/core';
 
+/**
+ * What this page accepts in its address: the language its texts are written
+ * in, and whether a Single Entry is being created.
+ *
+ * Core keeps a Single Entry as a Collection that holds one Entry, so both are
+ * created from this one form, and which of the two it is comes from the group
+ * of the sidebar the editor pressed Create in. Anything else than `true` reads
+ * as a Collection, so a hand-written address only ever opens this page rather
+ * than taking the screen to the error screen.
+ */
+const createCollectionSearchSchema = entryLanguageSearchSchema.extend({
+  isSingleEntry: z.boolean().optional().catch(undefined),
+});
+
 export const Route = createFileRoute('/projects/$projectId/collections/create')(
   {
     component: ProjectCollectionCreate,
-    validateSearch: entryLanguageSearchSchema,
+    validateSearch: createCollectionSearchSchema,
   }
 );
 
@@ -43,7 +58,11 @@ function ProjectCollectionCreate(): ReactElement {
 
   const router = useRouter();
   const { projectId } = Route.useParams();
-  useBreadcrumb(Route, t`Create Collection`);
+  const isSingleEntry = Route.useSearch().isSingleEntry === true;
+  useBreadcrumb(
+    Route,
+    isSingleEntry ? t`Create Single Entry` : t`Create Collection`
+  );
   const {
     projectQuery: { data: project, isPending: isReadingProject },
   } = useProject();
@@ -79,6 +98,9 @@ function ProjectCollectionCreate(): ReactElement {
       // added a field and chosen it, which Core requires.
       entryTitleFieldDefinitionId: '',
       fieldDefinitions: [],
+      // Which of the two is being created, which Core takes once and never
+      // again: a Collection never turns into a Single Entry or back.
+      isSingleEntry,
     },
     // A key per Project language, filled from the query rather than reset in an
     // effect, so what is already typed survives a refetch.
@@ -108,6 +130,7 @@ function ProjectCollectionCreate(): ReactElement {
             },
             entryTitleFieldDefinitionId: '',
             fieldDefinitions: [],
+            isSingleEntry,
           },
         }),
     disabled: isReadingProject,
@@ -123,7 +146,7 @@ function ProjectCollectionCreate(): ReactElement {
         Conflict: () => {
           createCollectionForm.setError('slug.plural', {
             type: 'conflict',
-            message: t`Another Collection in this Project already uses this slug. Choose another one.`,
+            message: t`Another Collection or Single Entry in this Project already uses this slug. Choose another one.`,
           });
         },
       },
@@ -200,7 +223,7 @@ function ProjectCollectionCreate(): ReactElement {
     return <></>;
   }
 
-  const title = t`Create Collection`;
+  const title = isSingleEntry ? t`Create Single Entry` : t`Create Collection`;
 
   return (
     <CollectionForm
@@ -208,6 +231,7 @@ function ProjectCollectionCreate(): ReactElement {
       collectionForm={createCollectionForm}
       project={project}
       definitions={definitions}
+      isSingleEntry={isSingleEntry}
       title={title}
       language={shownLanguage}
       onLanguageChange={setLanguage}
@@ -217,7 +241,11 @@ function ProjectCollectionCreate(): ReactElement {
       unsavedChangesTitle={title}
       submit={
         <SubmitButton Icon={Check}>
-          <Trans>Create Collection</Trans>
+          {isSingleEntry ? (
+            <Trans>Create Single Entry</Trans>
+          ) : (
+            <Trans>Create Collection</Trans>
+          )}
         </SubmitButton>
       }
     />
