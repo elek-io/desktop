@@ -1,3 +1,5 @@
+import { isRecord } from '@root/src/shared/narrow';
+
 import { fieldModule } from '@renderer/components/fields';
 import { isSectionItem } from '@renderer/components/fields/dynamic/sections';
 import { contentInLanguage } from '@renderer/components/fields/value-contracts';
@@ -44,10 +46,7 @@ function sectionsOf(
 
 /** The Values of one object, keyed by their field's slug. */
 function valuesOf(values: unknown): Record<string, unknown> {
-  if (values === null || typeof values !== 'object') {
-    return {};
-  }
-  return values as Record<string, unknown>;
+  return isRecord(values) ? values : {};
 }
 
 export interface MissingValuesProps {

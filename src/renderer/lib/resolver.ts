@@ -1,3 +1,4 @@
+import { isRecord } from '@root/src/shared/narrow';
 import type { FieldValues, Resolver } from 'react-hook-form';
 
 /**
@@ -69,10 +70,10 @@ function holdsNoText(record: unknown): boolean {
  * no group hold a group, so that is as deep as it goes.
  */
 function withoutBlankDescription(definition: unknown): unknown {
-  if (typeof definition !== 'object' || definition === null) {
+  if (isRecord(definition) === false) {
     return definition;
   }
-  const record = definition as Record<string, unknown>;
+  const record: Record<string, unknown> = definition;
   const members: unknown = record['fieldDefinitions'];
   const own = holdsNoText(record['description'])
     ? { ...record, description: null }

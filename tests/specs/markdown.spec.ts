@@ -1092,8 +1092,8 @@ test.describe('The markdown field', () => {
       // Milkdown puts the whole node it could not read into the message it
       // throws, and a stack starts with that message, so neither crosses.
       const logs = await recordedLogs(app);
-      const record = logs.find((entry) =>
-        entry.message.startsWith('Markdown editor could not read')
+      const record = logs.find((candidate) =>
+        candidate.message.startsWith('Markdown editor could not read')
       );
       expect(record?.level).toBe('error');
       expect(record?.source).toBe('desktop');

@@ -473,7 +473,7 @@ test.describe('Assets', () => {
       projectId: project.id,
     });
     expect(
-      added.list.map((asset) => `${asset.name}/${asset.slug}`).sort()
+      added.list.map((asset) => `${asset.name}/${asset.slug}`).toSorted()
     ).toEqual(['Showroom at dusk/showroom-night', 'company-logo/company-logo']);
   });
 
@@ -1199,13 +1199,13 @@ test.describe('Assets', () => {
           document.querySelectorAll('[data-slot="asset-card"]')
         );
         const names = cards.map((card) => card.querySelector('.truncate'));
-        const save = document.querySelector(
+        const saveButton = document.querySelector(
           '[data-slot="asset-pane"] [type="submit"]'
         );
         const paneBody = document.querySelector(
           '[data-slot="asset-pane"] [data-slot="scroll-area-viewport"]'
         );
-        if (panel === null || pane === null || save === null) {
+        if (panel === null || pane === null || saveButton === null) {
           throw new Error('The screen draws no panel, pane or Save');
         }
 
@@ -1222,7 +1222,7 @@ test.describe('Assets', () => {
           columns: cards
             .slice(0, 4)
             .map((card) => Math.round(card.getBoundingClientRect().width)),
-          save: save.getBoundingClientRect(),
+          save: saveButton.getBoundingClientRect(),
           cutName:
             longest === null
               ? null
@@ -1457,20 +1457,25 @@ test.describe('Assets', () => {
 
       const measured = await mainWindow.evaluate(() => {
         const panel = document.querySelector('[data-slot="panel"]');
-        const pane = document.querySelector('[data-slot="asset-pane"]');
+        const paneBox = document.querySelector('[data-slot="asset-pane"]');
         const add = document.querySelector(
           '[data-slot="asset-pane"] [type="submit"]'
         );
         const rows = document.querySelector(
           '[data-slot="asset-pane"] [data-slot="scroll-area-viewport"]'
         );
-        if (panel === null || pane === null || add === null || rows === null) {
+        if (
+          panel === null ||
+          paneBox === null ||
+          add === null ||
+          rows === null
+        ) {
           throw new Error('The pane draws no panel, pane, button or rows');
         }
 
         return {
           panel: panel.getBoundingClientRect(),
-          pane: pane.getBoundingClientRect(),
+          pane: paneBox.getBoundingClientRect(),
           add: add.getBoundingClientRect(),
           rowsScroll: rows.scrollHeight > rows.clientHeight,
         };

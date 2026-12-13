@@ -185,7 +185,7 @@ export function EntryControl<TFieldValues extends FieldValues>({
         id: pickable.entry.id,
         objectType: 'entry' as const,
         collectionId: pickable.collection.id,
-      })) as typeof field.value
+      }))
     );
   }
 
@@ -196,13 +196,14 @@ export function EntryControl<TFieldValues extends FieldValues>({
    */
   function remove(entryId: string): void {
     const staying = chosenRefs.filter((reference) => reference.id !== entryId);
-    field.onChange(staying as typeof field.value);
+    field.onChange(staying);
     focus.afterRemoval(
       chosenRefs.findIndex((reference) => reference.id === entryId)
     );
   }
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The blur is react-hook-form's own, which the group takes for the rows it holds.
     <div
       {...controlProps}
       className={cn('flex flex-col gap-2', className)}

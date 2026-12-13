@@ -1,11 +1,10 @@
-import eslintConfigPrettier from '@electron-toolkit/eslint-config-prettier';
+// oxlint lints this repository, with Core's rule set and what Desktop adds on
+// top, see contributing/linting.md. eslint runs after it for the rules oxlint
+// has no answer for: `no-restricted-syntax`, which carries every selector
+// below, lingui's own set, and `react/jsx-no-leaked-render`.
 import tseslint from '@electron-toolkit/eslint-config-ts';
-import jsxA11y from 'eslint-plugin-jsx-a11y';
 import pluginLingui from 'eslint-plugin-lingui';
 import eslintPluginReact from 'eslint-plugin-react';
-import eslintPluginReactHooks from 'eslint-plugin-react-hooks';
-import eslintPluginReactRefresh from 'eslint-plugin-react-refresh';
-import globals from 'globals';
 
 // Form guardrails. These make the fixed bug classes hard to
 // reintroduce; see contributing/renderer/forms.md. They are wired as
@@ -286,160 +285,41 @@ function exceptFor(...dropped) {
 }
 
 export default [
-  // Global ignores
+  // Global ignores. `routeTree.gen.ts` is written by TanStack Router's own
+  // plugin, which puts a blanket disable at its top, so neither linter reads
+  // it, see contributing/linting.md.
   {
-    ignores: ['dist/', 'out/', '.changeset/', '.vite/', '.tanstack/'],
+    ignores: [
+      'dist/',
+      'out/',
+      '.changeset/',
+      '.vite/',
+      '.tanstack/',
+      'src/renderer/routeTree.gen.ts',
+    ],
   },
 
-  // Base config for all files
-  ...tseslint.configs.recommended,
-
-  // Type-checked rules for all source and test files. Covering tests means
-  // no-floating-promises catches an unawaited Playwright assertion, the
-  // classic E2E bug that tsc alone does not flag
+  // The parser every rule below needs, with the type information the catalog
+  // guard reads each prop's type from. No rule set comes with it: oxlint owns
+  // every rule it can run. The enum ban holds in both processes and in the
+  // tests, and each block below re-lists it, because a rule's options replace
+  // an earlier block's rather than merge with them.
   {
     files: ['src/**/*.{ts,tsx}', 'tests/**/*.ts'],
-    ...tseslint.configs.recommendedTypeChecked[0],
     languageOptions: {
-      ...tseslint.configs.recommendedTypeChecked[0].languageOptions,
+      parser: tseslint.parser,
       parserOptions: {
         projectService: true,
       },
     },
     rules: {
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        {
-          argsIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-          caughtErrorsIgnorePattern: '^_',
-        },
-      ],
-      '@typescript-eslint/no-floating-promises': 'error',
-      '@typescript-eslint/await-thenable': 'error',
-      '@typescript-eslint/no-misused-promises': 'error',
-      // Additional TypeScript strictness
-      '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unnecessary-condition': 'error',
-      '@typescript-eslint/strict-boolean-expressions': 'warn',
-      '@typescript-eslint/switch-exhaustiveness-check': 'error',
-      '@typescript-eslint/consistent-type-imports': [
-        'error',
-        {
-          prefer: 'type-imports',
-          fixStyle: 'inline-type-imports',
-        },
-      ],
-      '@typescript-eslint/consistent-type-exports': 'error',
-      // Additional async/promise handling
-      '@typescript-eslint/promise-function-async': 'error',
-      '@typescript-eslint/require-await': 'error',
-      'no-async-promise-executor': 'error',
-      // Import organization
-      'no-duplicate-imports': 'error',
-      // Code quality
-      'prefer-const': 'error',
-      'no-var': 'error',
-      eqeqeq: ['error', 'always', { null: 'ignore' }], // Enforces strict equality operators
-      // Discourage enums in favor of const objects
       'no-restricted-syntax': ['error', noEnumDeclaration],
-    },
-  },
-
-  // Main process (Node.js only)
-  {
-    files: ['src/main/**/*.{ts,tsx}'],
-    languageOptions: {
-      globals: {
-        ...globals.node,
-      },
-    },
-    rules: {
-      // Node-specific rules
-      '@typescript-eslint/no-var-requires': 'error',
-      // Security rules for Electron main process
-      'no-eval': 'error',
-      'no-implied-eval': 'error',
-      'no-new-func': 'error',
-      // No console output in main process
-      'no-console': 'error',
-    },
-  },
-
-  // Preload scripts (Node.js & Browser)
-  {
-    files: ['src/preload/**/*.{ts,tsx}'],
-    languageOptions: {
-      globals: {
-        ...globals.node,
-        ...globals.browser,
-      },
-    },
-  },
-
-  // Renderer (Browser / React)
-  {
-    files: ['src/renderer/**/*.{ts,tsx}'],
-    ...eslintPluginReact.configs.flat.recommended,
-    ...eslintPluginReact.configs.flat['jsx-runtime'],
-    ...jsxA11y.flatConfigs.recommended,
-    languageOptions: {
-      globals: {
-        ...globals.browser,
-        ...globals.es2021,
-      },
-    },
-    plugins: {
-      react: eslintPluginReact,
-      'react-hooks': eslintPluginReactHooks,
-      'react-refresh': eslintPluginReactRefresh,
-    },
-    settings: {
-      react: {
-        // Not 'detect': eslint-plugin-react's version detection calls an API
-        // removed in eslint 10 and crashes. Pin until the fix from
-        // https://github.com/jsx-eslint/eslint-plugin-react/pull/3979 ships.
-        version: '19.3',
-      },
-    },
-    rules: {
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
-      'react-refresh/only-export-components': [
-        'warn',
-        {
-          allowConstantExport: true,
-          // TanStack Router's route factories wrap the route component
-          // and handle HMR for it themselves
-          extraHOCs: ['createFileRoute', 'createRootRoute'],
-        },
-      ],
-      // React 19 optimizations
-      'react/prop-types': 'off', // Not needed with TypeScript
-      'react/no-array-index-key': 'warn',
-      'react/jsx-no-leaked-render': 'warn',
-      'react/jsx-key': ['error', { checkFragmentShorthand: true }],
-      'react/self-closing-comp': 'error',
-      'react/jsx-curly-brace-presence': [
-        'error',
-        { props: 'never', children: 'never' },
-      ],
-      'react/jsx-boolean-value': ['error', 'never'],
-      // Allow async event handlers (common with React Query)
-      '@typescript-eslint/no-misused-promises': [
-        'error',
-        { checksVoidReturn: { attributes: false } },
-      ],
-      // No console output in renderer
-      'no-console': 'error',
     },
   },
 
   // Form guardrails for the renderer (see the constants above and
   // contributing/renderer/forms.md). Every ban applies everywhere in the
-  // renderer, and the three blessed files below each drop exactly what it
-  // needs. These options replace a previous block's rather than merge with it,
-  // which is why each of them reads the whole list through `exceptFor`.
+  // renderer, and the blessed files below each drop exactly what it needs.
   {
     files: ['src/renderer/**/*.{ts,tsx}'],
     rules: {
@@ -502,6 +382,27 @@ export default [
   // something else any more. ProjectForm is typed over the keys a person edits,
   // and a body that has to stay generic over its caller's values asserts only
   // the field name (`as FieldPath<T>`).
+
+  // A value that is only sometimes drawn says so with a ternary, so a `0` or an
+  // empty string never reaches the screen as itself. oxlint has no rule of this
+  // name.
+  {
+    files: ['src/renderer/**/*.{ts,tsx}'],
+    plugins: {
+      react: eslintPluginReact,
+    },
+    settings: {
+      react: {
+        // Not 'detect': eslint-plugin-react's version detection calls an API
+        // removed in eslint 10 and crashes. Pin until the fix from
+        // https://github.com/jsx-eslint/eslint-plugin-react/pull/3979 ships.
+        version: '19.3',
+      },
+    },
+    rules: {
+      'react/jsx-no-leaked-render': 'warn',
+    },
+  },
 
   // Every string a person reads comes from the message catalog, see
   // contributing/renderer/internationalization.md. Lingui's own rule flags a
@@ -733,7 +634,4 @@ export default [
       ],
     },
   },
-
-  // Prettier must be last
-  eslintConfigPrettier,
 ];

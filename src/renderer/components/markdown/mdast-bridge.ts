@@ -6,6 +6,7 @@ import {
   SerializerState,
   type MarkdownNode,
 } from '@milkdown/kit/transformer';
+import { isList } from '@root/src/shared/narrow';
 
 import {
   isEmptyParagraphOnly,
@@ -45,6 +46,7 @@ export function mdastToDoc(ctx: Ctx, root: MdAstRoot): Node {
   const remark = ctx.get(remarkCtx);
   // runSync types its result as unified's plain Node, structurally the same
   // mdast tree Milkdown's MarkdownNode describes
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- runSync answers unified's plain Node, which is the mdast tree MarkdownNode describes.
   const tree = remark.runSync(structuredClone(root)) as MarkdownNode;
   return new ParserState(schema).next(tree).toDoc();
 }
@@ -116,8 +118,8 @@ function headingDepth(node: LooseNode): MdAstHeading['depth'] {
 }
 
 function tableAlign(node: LooseNode): MdAstTable['align'] {
-  const align = node['align'];
-  if (!Array.isArray(align)) {
+  const align: unknown = node['align'];
+  if (isList(align) === false) {
     return [];
   }
   return align.map((entry) =>

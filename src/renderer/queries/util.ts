@@ -104,7 +104,7 @@ export function customMutationOptions<
     variables: TVariables,
     result: TOnMutateResult,
     context: MutationFunctionContext
-  ) => Promise<unknown> | unknown;
+  ) => unknown;
   meta: LogableMutationMeta;
   toasts: {
     /**

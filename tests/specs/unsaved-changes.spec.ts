@@ -301,6 +301,7 @@ test.describe('A form while its own save runs', () => {
       for (let round = 0; round < 60; round++) {
         const hog: number[][] = [];
         for (let piece = 0; piece < 40; piece++) {
+          // oxlint-disable-next-line unicorn/no-new-array -- Measured at 2.3s against 23.8s for `Array.from` with a mapper, which puts this churn past the test's own budget.
           hog.push(new Array<number>(200000).fill(round));
         }
         pieces += hog.length;

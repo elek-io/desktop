@@ -93,11 +93,23 @@ export const entryReferenceSchema = $nodeSchema('entry_reference', () => ({
   toMarkdown: {
     match: (node) => node.type.name === 'entry_reference',
     runner: (state, node) => {
+      // Each attribute is read the way the parse above reads it off the
+      // mdast node, because ProseMirror types an attribute as `any`.
       state.openNode('entryReference', undefined, {
-        collectionId: node.attrs['collectionId'] as string,
-        entryId: node.attrs['entryId'] as string,
+        collectionId:
+          typeof node.attrs['collectionId'] === 'string'
+            ? node.attrs['collectionId']
+            : '',
+        entryId:
+          typeof node.attrs['entryId'] === 'string'
+            ? node.attrs['entryId']
+            : '',
       });
-      state.addNode('text', undefined, node.attrs['label'] as string);
+      state.addNode(
+        'text',
+        undefined,
+        typeof node.attrs['label'] === 'string' ? node.attrs['label'] : ''
+      );
       state.closeNode();
     },
   },

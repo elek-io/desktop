@@ -72,7 +72,8 @@ export function SlugControl<TFieldValues extends FieldValues>({
     () =>
       fieldDefinitions === null
         ? []
-        : (fieldDefinition.ofFieldDefinitions.flatMap((id) => {
+        : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's path on a form typed over its caller's values.
+          (fieldDefinition.ofFieldDefinitions.flatMap((id) => {
             const source = fieldDefinitions.find(
               (definition) => definition.id === id
             );

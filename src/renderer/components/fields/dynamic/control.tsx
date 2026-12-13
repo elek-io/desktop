@@ -50,9 +50,12 @@ function sectionValuePath<TFieldValues extends FieldValues>(
 ): FieldPath<TFieldValues> {
   // Provably a key of the item's `values` record, but FieldPath cannot reduce
   // that for an unresolved generic, so it is asserted once here. A form field's
-  // path, which react-hook-form reads, rather than words.
-  // eslint-disable-next-line lingui/no-unlocalized-strings
-  return `${baseName}.${String(index)}.values.${fieldDefinition.slug}.content` as FieldPath<TFieldValues>;
+  // path, which react-hook-form reads, rather than words, which is why the
+  // catalog guard exempts a string under `path`.
+  const path = `${baseName}.${String(index)}.values.${fieldDefinition.slug}.content`;
+
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's path on a form typed over its caller's values.
+  return path as FieldPath<TFieldValues>;
 }
 
 /**
@@ -159,7 +162,7 @@ export function DynamicControl<TFieldValues extends FieldValues>({
     fieldDefinition,
     components.map((component) => component.id)
   )
-    .map((id) => componentsById.get(id))
+    .map((componentId) => componentsById.get(componentId))
     .filter((component): component is Component => component !== undefined);
 
   const maxReached =
@@ -190,6 +193,7 @@ export function DynamicControl<TFieldValues extends FieldValues>({
    */
   function sections(): ComponentItemDraft[] {
     const value: unknown = form.getValues(field.name);
+    // oxlint-disable-next-line typescript/no-unsafe-return -- The form holds this field's own sections, which `getValues` answers untyped for a path on an unresolved generic form.
     return Array.isArray(value) ? value : [];
   }
 

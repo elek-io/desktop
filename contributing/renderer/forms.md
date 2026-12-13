@@ -1522,8 +1522,14 @@ fire on an intentional violation.
   navigations count as leaving, including the search-only change a language
   switch makes, which no route takes yet.
 
-Every lint rule lives in [`eslint.config.mjs`](../../eslint.config.mjs). A
-rule's options replace rather than merge with an earlier config block's, so the
+Every guardrail above that is a lint error is a `no-restricted-syntax` selector
+in [`eslint.config.mjs`](../../eslint.config.mjs). The others above are a
+compile error or a spec, which say so themselves. `no-restricted-syntax` is one
+of the rules eslint still runs after oxlint, beside lingui's own set and
+`react/jsx-no-leaked-render`, which that same file holds. Every other lint rule
+lives in [`.oxlintrc.json`](../../.oxlintrc.json), see
+[`linting.md`](../linting.md). A rule's options replace rather than merge with
+an earlier config block's, so the
 renderer's whole `no-restricted-syntax` list is declared once as
 `rendererRestrictedSyntax` and each blessed file reads it back through
 `exceptFor`, naming only what it drops: `app-form.tsx` drops the raw `<form>`

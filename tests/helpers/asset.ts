@@ -213,8 +213,8 @@ export async function assetGridOrder(
   cards: number
 ): Promise<string[]> {
   const read = async (): Promise<string[]> =>
-    assetGrid(page).evaluateAll((cards) =>
-      cards.map(
+    assetGrid(page).evaluateAll((drawn) =>
+      drawn.map(
         (card) =>
           card
             .querySelector('[data-slot="asset-card-name"]')

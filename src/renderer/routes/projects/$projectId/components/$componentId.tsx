@@ -8,7 +8,7 @@ import {
   type ErrorComponentProps,
 } from '@tanstack/react-router';
 import { Check, Ellipsis, Trash2 } from 'lucide-react';
-import { useCallback, useRef, useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
 import { DeleteDialog } from '@renderer/components/delete-dialog';
@@ -294,7 +294,7 @@ function ProjectComponentUpdate(): ReactElement {
   const languages = isReadingProject ? undefined : project.settings.language;
   const missingByLanguage = useMissingTranslations({
     form: updateComponentForm,
-    textsOf: useCallback(componentTranslatableTexts, []),
+    textsOf: componentTranslatableTexts,
     languages: isReadingComponent ? undefined : languages,
   });
   const [missingLanguage, missingTexts] = [...missingByLanguage.entries()].find(

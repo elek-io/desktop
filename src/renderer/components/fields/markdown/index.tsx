@@ -51,6 +51,7 @@ export const markdownField: FieldTypeModule<'markdown'> = {
             : structuredClone(fieldDefinition.defaultValue);
         return content;
       },
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The record is filled over the languages handed in, which is every language the Project has.
       {} as Record<SupportedLanguage, MdAstRoot | null>
     ),
   previewContent: emptyPreview,
@@ -61,7 +62,8 @@ export const markdownField: FieldTypeModule<'markdown'> = {
     const tree = contentInLanguage(content, language);
     return tree === null || tree === undefined
       ? null
-      : extractText(tree as MdAstRoot);
+      : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Core stores this Value as the tree the field writes, which `extractText` walks.
+        extractText(tree as MdAstRoot);
   },
   titleText: noTitle,
   // Core refuses a tree that is stored as empty rather than as nothing, one

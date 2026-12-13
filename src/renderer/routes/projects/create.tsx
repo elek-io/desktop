@@ -95,16 +95,6 @@ function CreateProjectPage(): ReactElement {
   const values = createProjectForm.watch();
   const blockedBy = emptyFieldsReason(missingProjectValues(values));
 
-  function Actions(): ReactElement {
-    return (
-      <FormActions form={createProjectForm} id={formId} blockedBy={blockedBy}>
-        <SubmitButton Icon={Plus}>
-          <Trans>Create Project</Trans>
-        </SubmitButton>
-      </FormActions>
-    );
-  }
-
   const openProject = async (projectId: string): Promise<void> => {
     await router.navigate({
       to: '/projects/$projectId',
@@ -115,11 +105,11 @@ function CreateProjectPage(): ReactElement {
     });
   };
 
-  const onCreate: SubmitHandler<ProjectFormValues> = async (values) => {
+  const onCreate: SubmitHandler<ProjectFormValues> = async (entered) => {
     const newProject = await createProject({
-      name: values.name,
-      description: values.description,
-      settings: values.settings,
+      name: entered.name,
+      description: entered.description,
+      settings: entered.settings,
     });
 
     // Core's create takes no remote, so a Project on another Git host takes two
@@ -181,7 +171,23 @@ function CreateProjectPage(): ReactElement {
     <>
       <Panel>
         <Pane name={t`what this screen shows`}>
-          <Page title={title} actions={<Actions />}>
+          <Page
+            title={title}
+            actions={
+              // The buttons as an element rather than a component of this
+              // render, which would be a new component on every one of them
+              // and would remount what it draws.
+              <FormActions
+                form={createProjectForm}
+                id={formId}
+                blockedBy={blockedBy}
+              >
+                <SubmitButton Icon={Plus}>
+                  <Trans>Create Project</Trans>
+                </SubmitButton>
+              </FormActions>
+            }
+          >
             <ProjectForm
               schema={projectFormSchema}
               id={formId}

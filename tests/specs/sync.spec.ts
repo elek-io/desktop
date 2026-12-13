@@ -1430,11 +1430,13 @@ test.describe('Sync', () => {
         links.map((link) => link.getAttribute('href') ?? '')
       );
     expect(new Set(hrefs).size).toBe(2);
-    expect(hrefs.map((href) => href.slice(href.indexOf('#'))).sort()).toEqual(
+    expect(
+      hrefs.map((href) => href.slice(href.indexOf('#'))).toSorted()
+    ).toEqual(
       [
         `#/projects/${project.id}/assets/${asset.id}`,
         `#/projects/${project.id}/assets/${twin}`,
-      ].sort()
+      ].toSorted()
     );
     // The one this computer added is the one followed, because the other's
     // binary never arrived with the refused sync, so its pane would draw a

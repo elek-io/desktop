@@ -12,7 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@renderer/components/ui/tooltip';
-import { cn } from '@renderer/lib/utils';
+import { cn, type StyleWithVariables } from '@renderer/lib/utils';
 import { sidebarMenuButtonVariants } from '@renderer/lib/variants';
 
 // Desktop's sidebar stands on the ground beside the main panel, never
@@ -248,6 +248,7 @@ function SidebarMenuSkeleton({
   const [width] = React.useState(() => {
     return `${Math.floor(Math.random() * 40) + 50}%`;
   });
+  const style: StyleWithVariables = { '--skeleton-width': width };
 
   return (
     <div
@@ -265,11 +266,7 @@ function SidebarMenuSkeleton({
       <Skeleton
         className="h-4 max-w-(--skeleton-width) flex-1"
         data-sidebar="menu-skeleton-text"
-        style={
-          {
-            '--skeleton-width': width,
-          } as React.CSSProperties
-        }
+        style={style}
       />
     </div>
   );

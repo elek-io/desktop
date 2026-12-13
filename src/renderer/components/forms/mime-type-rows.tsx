@@ -53,7 +53,7 @@ export function MimeTypeRows<
   );
   const inProject = isReadingAssets
     ? []
-    : [...new Set(assetList.list.map((asset) => asset.mimeType))].sort();
+    : [...new Set(assetList.list.map((asset) => asset.mimeType))].toSorted();
   const row = (mimeType: string): DefinitionChoice => ({
     key: mimeType,
     title: mimeType,

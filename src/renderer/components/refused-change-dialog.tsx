@@ -449,9 +449,9 @@ function RefusedChange({
   function sectionPlace(issue: SchemaChangeIssue): string | null {
     const path = sectionPath(issue);
     const collection = collectionOf(issue);
-    const plural = collectionName(issue);
+    const holder = collectionName(issue);
 
-    if (path === null || collection === undefined || plural === null) {
+    if (path === null || collection === undefined || holder === null) {
       return null;
     }
 
@@ -485,7 +485,7 @@ function RefusedChange({
     );
 
     return steps.length === path.length
-      ? steps.reduceRight((outward, step) => t`${step} of ${outward}`, plural)
+      ? steps.reduceRight((outward, step) => t`${step} of ${outward}`, holder)
       : null;
   }
 

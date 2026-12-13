@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro';
 import { clsx, type ClassValue } from 'clsx';
 import { type Locale } from 'date-fns';
 import type {
+  CSSProperties,
   ForwardRefExoticComponent,
   PropsWithoutRef,
   RefAttributes,
@@ -11,6 +12,15 @@ import type {
 import { extendTailwindMerge } from 'tailwind-merge';
 
 import { type SupportedLanguage } from '@elek-io/core';
+
+/**
+ * A style that carries CSS custom properties beside React's own keys.
+ *
+ * `CSSProperties` names no custom property, so a style that sets one is typed
+ * with this rather than asserted into React's shape.
+ */
+export type StyleWithVariables = CSSProperties &
+  Record<`--${string}`, string | number | undefined>;
 
 /**
  * The type roles the brand package adds on top of Tailwind's own scale.
@@ -249,7 +259,8 @@ export function fieldWidth(
  * Generates a translatable default object with all supported languages set to the given default value
  * e.g. { en: null, de: null, fr: null }
  *
- * @note This is used to initialize forms with the default value for every supported language
+ * A form is initialized with it, so every supported language opens on the
+ * given default value.
  */
 export function translatableDefault<T = null | string | number | boolean | []>({
   supportedLanguages,
@@ -263,6 +274,7 @@ export function translatableDefault<T = null | string | number | boolean | []>({
       acc[language] = defaultValue;
       return acc;
     },
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The record is filled over the languages handed in, which is every language the Project has.
     {} as Record<SupportedLanguage, T>
   );
 }

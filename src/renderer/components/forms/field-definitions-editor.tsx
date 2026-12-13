@@ -9,7 +9,7 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { useId, type ReactElement } from 'react';
+import { useCallback, useId, useMemo, type ReactElement } from 'react';
 import {
   useWatch,
   type FieldPath,
@@ -162,8 +162,11 @@ export function FieldDefinitionsList<
   // What the drag calls each row, which is the label somebody gave it. A row
   // nobody has named yet reads as what it is, since a sentence about nothing
   // tells a screen reader nothing.
-  const rowLabel = (row: FieldDefinitionOrGroup): string =>
-    'isGroup' in row ? groupLabel(row) : fieldLabel(row);
+  const rowLabel = useCallback(
+    (row: FieldDefinitionOrGroup): string =>
+      'isGroup' in row ? groupLabel(row) : fieldLabel(row),
+    [groupLabel, fieldLabel]
+  );
   // Every row by its id, which is how a row the drag draws somewhere else is
   // found again: the drag knows ids and labels, the list draws definitions.
   const definitionOf = new Map<string, FieldDefinitionOrGroup>(
@@ -176,18 +179,32 @@ export function FieldDefinitionsList<
         : []),
     ])
   );
-  const items: SortableRow[] = definitions.list.map((row) => ({
-    id: row.id,
-    label: rowLabel(row),
-    ...('isGroup' in row
-      ? {
-          fields: row.fieldDefinitions.map((member) => ({
-            id: member.id,
-            label: rowLabel(member),
-          })),
-        }
-      : {}),
-  }));
+  // The rows the drag is handed, held while the definitions and their labels
+  // stand, since the scope it builds depends on them, see `drag-and-drop.tsx`.
+  const items: SortableRow[] = useMemo(
+    () =>
+      definitions.list.map((row) => ({
+        id: row.id,
+        label: rowLabel(row),
+        ...('isGroup' in row
+          ? {
+              fields: row.fieldDefinitions.map((member) => ({
+                id: member.id,
+                label: rowLabel(member),
+              })),
+            }
+          : {}),
+      })),
+    [definitions.list, rowLabel]
+  );
+  // Core lets no group hold a group, so a group is dragged among the fields and
+  // never into one. Held beside the rows, for the same reason.
+  const canEnterGroup = useCallback(
+    (id: string): boolean =>
+      definitions.list.some((row) => row.id === id && 'isGroup' in row) ===
+      false,
+    [definitions.list]
+  );
 
   return (
     <section className="flex flex-col gap-4 border-t px-(--pane-edge) py-6">
@@ -229,13 +246,7 @@ export function FieldDefinitionsList<
         <SortableFieldArray
           items={items}
           onMove={definitions.moveTo}
-          // Core lets no group hold a group, so a group is dragged among the
-          // fields and never into one.
-          canEnterGroup={(id) =>
-            definitions.list.some(
-              (row) => row.id === id && 'isGroup' in row
-            ) === false
-          }
+          canEnterGroup={canEnterGroup}
         >
           {/* The rows as the drag draws them, which is where a dragged row
           would land: its own list while nothing is dragged, and the list a

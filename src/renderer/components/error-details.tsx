@@ -141,6 +141,7 @@ export function ErrorDetails({ error }: { error: unknown }): ReactElement {
             */
             <pre
               data-slot="error-details-text"
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scrolling region has to take the keyboard, which axe's scrollable-region-focusable asks for, see above.
               tabIndex={0}
               role="region"
               aria-labelledby={summaryId}

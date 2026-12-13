@@ -47,7 +47,7 @@ export type UseQueryResultNoError<
  */
 export function useQueryNoError<
   TQueryFnData = unknown,
-  TError = DefaultError,
+  TError extends Error = DefaultError,
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 >(

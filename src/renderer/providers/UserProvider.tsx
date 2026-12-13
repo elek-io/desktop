@@ -150,26 +150,29 @@ export function UserProvider({
 
       // The language the app is in, which is the User's, with Intl's own
       // fallback while the User is still being read.
-      const format = new Intl.RelativeTimeFormat(language, {
+      const relative = new Intl.RelativeTimeFormat(language, {
         numeric: 'always',
         style: 'short',
       });
 
-      return format.format(-Math.floor(distance / unit.ms), unit.unit);
+      return relative.format(-Math.floor(distance / unit.ms), unit.unit);
     },
     [language]
   );
 
-  return (
-    <UserContext.Provider
-      value={{
-        userQuery,
-        formatDatetime,
-        formatInUserLocale,
-        formatRelativeShort,
-      }}
-    >
-      {children}
-    </UserContext.Provider>
+  // One object per render, built here rather than in the element below, which
+  // is where `react/jsx-no-constructed-context-values` wants it. It does not
+  // hold across a render of this provider: a react-query read answers with a
+  // new result object each time, and the User's read is what this starts from.
+  const value = React.useMemo(
+    () => ({
+      userQuery,
+      formatDatetime,
+      formatInUserLocale,
+      formatRelativeShort,
+    }),
+    [userQuery, formatDatetime, formatInUserLocale, formatRelativeShort]
   );
+
+  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 }

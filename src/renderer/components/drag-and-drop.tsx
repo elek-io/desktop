@@ -468,6 +468,20 @@ function SortableFieldArray({
     drag === null || landing === null || intoAnEmptyGroup
       ? items
       : rowsWithMove(items, drag.id, landing);
+  // One object per render, built here rather than in the element below, which
+  // is where `react/jsx-no-constructed-context-values` wants it. It holds
+  // while the rows and the group check stand, which the group check does. The
+  // rows are built from labels the editor reads fresh on every render, so a
+  // render of the editor still changes this, see
+  // forms/field-definitions-editor.tsx.
+  const dragScope = React.useMemo(
+    () => ({
+      entersGroups: drag === null || canEnterGroup(drag.id),
+      entering,
+      rows: items,
+    }),
+    [drag, canEnterGroup, entering, items]
+  );
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
     useSensor(TouchSensor, {}),
@@ -806,13 +820,7 @@ function SortableFieldArray({
       }}
       sensors={sensors}
     >
-      <DragScope
-        value={{
-          entersGroups: drag === null || canEnterGroup(drag.id),
-          entering,
-          rows: items,
-        }}
-      >
+      <DragScope value={dragScope}>
         <SortableContext
           items={drawn}
           strategy={drawn === items ? verticalListSortingStrategy : stays}

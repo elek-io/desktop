@@ -220,7 +220,7 @@ class Main {
    * it is here, since this only runs from the `ready` handler.
    */
   private async onAppReadyFailed(error: unknown): Promise<void> {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console -- Core may be what failed, and a packaged app has no console anybody reads, see contributing/error-handling.md.
     console.error('Failed to initialize the app', error);
 
     activateAppLocale(app.getLocale());
@@ -585,7 +585,7 @@ class Main {
     protocol.handle(this.customFileProtocol, async (request) => {
       if (!this.core) {
         // Not using Core's logger here, since Core is what is missing
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console -- Core's logger is what is missing here, see contributing/error-handling.md.
         console.error(
           'Trying to handle custom file protocol but Core is not initialized.'
         );
@@ -899,7 +899,9 @@ class Main {
 
     type Channel = keyof typeof channelToHandlerMap;
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.keys answers plain strings, and the map is a const whose keys Channel names.
     (Object.keys(channelToHandlerMap) as Channel[]).forEach((channel) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Every handler takes what its own channel declares, which the arguments crossing IPC are not typed as.
       const handler = channelToHandlerMap[channel] as (
         ...args: unknown[]
       ) => unknown;

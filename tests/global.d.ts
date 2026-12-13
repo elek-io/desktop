@@ -83,6 +83,15 @@ interface ProbedElement {
    * end, since the card fades a control in once its check has answered.
    */
   getAnimations(options?: { subtree?: boolean }): ArrayLike<ProbedAnimation>;
+  /**
+   * An image's own width in pixels, which is 0 until its bytes have arrived.
+   * One spec reads it to say a preview loaded over the local file protocol.
+   * It stands on this shape rather than an image shape of its own, because a
+   * spec asks an element for what it knows that element draws.
+   */
+  readonly naturalWidth: number;
+  /** The document the element is in, which one spec moves the caret through. */
+  readonly ownerDocument: ProbedDocument;
 }
 
 /**
@@ -169,9 +178,21 @@ interface ProbedRange {
   selectNodeContents(node: ProbedElement): void;
   /** One box per line the text takes. */
   getClientRects(): ArrayLike<unknown>;
+  /** Puts the range on one of its own ends, the last one with `false`. */
+  collapse(toStart?: boolean): void;
 }
 
-declare const document: {
+/**
+ * What is selected in the document, which one spec sets to put the caret at
+ * the end of a markdown surface before it types into it.
+ */
+interface ProbedSelection {
+  removeAllRanges(): void;
+  addRange(range: ProbedRange): void;
+}
+
+/** The document shape the specs read, named so an element can point at it. */
+interface ProbedDocument {
   body: { scrollWidth: number };
   createRange(): ProbedRange;
   getElementById(id: string): ProbedElement | null;
@@ -183,7 +204,16 @@ declare const document: {
   };
   querySelector(selectors: string): ProbedElement | null;
   querySelectorAll(selectors: string): ArrayLike<ProbedElement>;
-};
+  /** What the document selects now, which one spec waits for a change of. */
+  addEventListener(
+    type: 'selectionchange',
+    listener: () => void,
+    options?: { once?: boolean }
+  ): void;
+  getSelection(): ProbedSelection | null;
+}
+
+declare const document: ProbedDocument;
 
 /**
  * What a spec touches on `navigator`.
@@ -224,7 +254,7 @@ interface RecordedLog {
   meta: Record<string, unknown>;
 }
 
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var recordedLogs: RecordedLog[] | undefined;
 
 /**
@@ -239,7 +269,7 @@ interface RecordedTitleBarOverlay {
   height?: number;
 }
 
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var titleBarOverlayCalls: RecordedTitleBarOverlay[] | undefined;
 
 /**
@@ -247,7 +277,7 @@ declare var titleBarOverlayCalls: RecordedTitleBarOverlay[] | undefined;
  * main process the same way. The held handler reads it on every turn, and a
  * spec flips it to let them through. See tests/helpers/ipc.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var heldCoreCalls: boolean | undefined;
 
 /**
@@ -256,21 +286,21 @@ declare var heldCoreCalls: boolean | undefined;
  * call hangs off that promise alone, and a collected reply answers the call.
  * See tests/helpers/ipc.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var hangingCoreCalls: Promise<unknown>[] | undefined;
 
 /**
  * Every address the app asked the system to open, kept in the main process the
  * same way. See tests/helpers/external.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var openedExternally: string[] | undefined;
 
 /**
  * Every call a recorded Core channel took, by its channel name, kept in the
  * main process the same way. See tests/helpers/ipc.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var recordedCoreCalls: string[] | undefined;
 
 /**
@@ -278,7 +308,7 @@ declare var recordedCoreCalls: string[] | undefined;
  * process took them, kept in the main process the same way. A spec waits on it
  * before it drives a close. See tests/helpers/window.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var unsavedChangesClaims: unknown[] | undefined;
 
 /**
@@ -287,7 +317,7 @@ declare var unsavedChangesClaims: unknown[] | undefined;
  * a load the hold has from one that never reached it. See
  * tests/specs/app-initialization.spec.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var heldFileRequests: string[] | undefined;
 
 /**
@@ -301,7 +331,7 @@ interface RecordedErrorBox {
   content: string;
 }
 
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var shownErrorBoxes: RecordedErrorBox[] | undefined;
 
 /**
@@ -314,7 +344,7 @@ interface RecordedFileDialogCall {
   options: unknown;
 }
 
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var fileDialogCalls: RecordedFileDialogCall[] | undefined;
 
 /**
@@ -322,5 +352,18 @@ declare var fileDialogCalls: RecordedFileDialogCall[] | undefined;
  * process the same way. A spec reads it to say what the app asked Core for,
  * such as a save that carried no new file. See tests/helpers/ipc.ts.
  */
-// eslint-disable-next-line no-var
+// oxlint-disable-next-line no-var -- A global of the process is declared with `var`, which is the one form `declare` takes here.
 declare var recordedCoreCallProps: unknown[] | undefined;
+
+/**
+ * The DOM names Playwright writes its callbacks in. `evaluate` hands the
+ * callback an `SVGElement | HTMLElement`, and `Element` and `Node` appear
+ * where a locator takes one, so each of them stands for the element shape
+ * above. Without them the DOM lib is missing, Playwright's own generic
+ * resolves to nothing, and every read inside a callback is untyped, which
+ * `pnpm lint` reports as unsafe rather than as the missing name it is.
+ */
+type Element = ProbedElement;
+type HTMLElement = ProbedElement;
+type SVGElement = ProbedElement;
+type Node = ProbedElement;

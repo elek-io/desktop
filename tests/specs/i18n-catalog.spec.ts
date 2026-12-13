@@ -31,7 +31,10 @@ const linguiCli = fileURLToPath(
 );
 
 /** The two rules that keep a string a person reads out of the code. */
-const guards = ['lingui/no-unlocalized-strings', 'no-restricted-syntax'];
+const guards = new Set([
+  'lingui/no-unlocalized-strings',
+  'no-restricted-syntax',
+]);
 
 /**
  * What the catalog layer answers for, checked without the app.
@@ -153,7 +156,7 @@ test.describe('The message catalog', () => {
       const eslint = new ESLint({ cwd: root });
       const [result] = await eslint.lintFiles([probe]);
       const flagged = (result?.messages ?? []).filter((message) =>
-        guards.includes(message.ruleId ?? '')
+        guards.has(message.ruleId ?? '')
       );
 
       // One per surface the criterion names, by the line it sits on: `title`
@@ -164,9 +167,11 @@ test.describe('The message catalog', () => {
       // through on a native element, and the placeholder by the rule against
       // placeholder text as well, see
       // contributing/renderer/forms.md#placeholder-text.
-      expect(flagged.map((message) => message.line).sort()).toEqual([
-        3, 3, 5, 5, 6, 7, 7, 8, 9,
-      ]);
+      expect(
+        flagged
+          .map((message) => message.line)
+          .toSorted((one, other) => one - other)
+      ).toEqual([3, 3, 5, 5, 6, 7, 7, 8, 9]);
     } finally {
       await rm(probe);
     }
@@ -232,7 +237,7 @@ test.describe('The message catalog', () => {
 
     // Every id the code uses is in the compiled catalog, filled from English,
     // rather than left out for the runtime to answer with the id.
-    expect(Object.keys(fallenBack).sort()).toEqual(ids.sort());
+    expect(Object.keys(fallenBack).toSorted()).toEqual(ids.toSorted());
 
     const { source: compiled } = createCompiledCatalog(
       'xx',
@@ -283,7 +288,7 @@ test.describe('The message catalog', () => {
   });
 
   test('a message without its German fails the check', async (// No fixture of its own, since this runs the check rather than the app.
-  // eslint-disable-next-line no-empty-pattern
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads a fixture it takes nothing from off the empty pattern.
   {}, testInfo) => {
     // What a message added without a translation looks like in the catalog:
     // extraction writes it with an empty one. The first German message stands
@@ -539,7 +544,7 @@ test.describe('The message catalog', () => {
 
     const messages = await germanMessages();
     for (const id of ids) {
-      const message = messages.find((message) => message.id === id);
+      const message = messages.find((candidate) => candidate.id === id);
       expect(message, id).toBeDefined();
       expect(english, id).toContain(openingWord(id));
       expect(german, message?.german).toContain(

@@ -28,7 +28,7 @@ import type { UseQueryResultNoError } from './useQueryNoError';
  */
 export function useQueriesNoError<
   TQueryFnData = unknown,
-  TError = DefaultError,
+  TError extends Error = DefaultError,
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 >(
@@ -40,9 +40,14 @@ export function useQueriesNoError<
 
   for (const query of queries) {
     if (query.isError) {
-      throw query.error;
+      // `useQueries` types the error of a list it was handed as a condition
+      // over `TError`, which is an Error either way, so it is named here.
+      const failure: Error = query.error;
+
+      throw failure;
     }
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Every error was thrown above, which react-query's own result type cannot say.
   return queries as Array<UseQueryResultNoError<TQueryFnData, TError, TData>>;
 }

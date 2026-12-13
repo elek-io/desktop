@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { ThemeProviderContext, type Theme } from '@renderer/hooks/useTheme';
+import {
+  resolveTheme,
+  ThemeProviderContext,
+  type Theme,
+} from '@renderer/hooks/useTheme';
 
 type ThemeProviderProps = {
   children: React.ReactNode;
@@ -15,11 +19,13 @@ export function ThemeProvider({
   children,
   ...props
 }: ThemeProviderProps): React.ReactElement {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
-    // The system's theme until the person picks one of their own.
-    return stored ?? 'system';
-  });
+  const [theme, setTheme] = useState<Theme>(() =>
+    // The system's theme until the person picks one of their own, which is
+    // what `resolveTheme` answers for anything the store does not hold. The
+    // name is what the app stores, not a word anybody reads.
+    // eslint-disable-next-line lingui/no-unlocalized-strings
+    resolveTheme(localStorage.getItem(STORAGE_KEY) ?? 'system')
+  );
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -53,13 +59,18 @@ export function ThemeProvider({
     };
   }, [theme]);
 
-  const value = {
-    theme,
-    setTheme: (theme: Theme) => {
-      localStorage.setItem(STORAGE_KEY, theme);
-      setTheme(theme);
-    },
-  };
+  // One value per render would re-render every part that reads the theme.
+  // `setTheme` from `useState` is stable, so the theme is the only dependency.
+  const value = useMemo(
+    () => ({
+      theme,
+      setTheme: (next: Theme) => {
+        localStorage.setItem(STORAGE_KEY, next);
+        setTheme(next);
+      },
+    }),
+    [theme]
+  );
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>

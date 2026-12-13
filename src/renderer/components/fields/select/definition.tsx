@@ -103,6 +103,7 @@ function OptionRow<
   useEffect(() => {
     if (derivesValue && form.getValues(valueName) === valueFromLabel.current) {
       valueFromLabel.current = derived;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- This form's own value, which react-hook-form cannot reduce from a path on an unresolved generic form.
       form.setValue(valueName, derived as never, { shouldDirty: true });
     }
   }, [form, valueName, derived, derivesValue]);
@@ -279,7 +280,7 @@ export function SelectDefinitionEditor<
                 // The row stands for the option at this place of the list,
                 // which is also what the paths inside it are bound to, so the
                 // place is what identifies it.
-                // eslint-disable-next-line react/no-array-index-key
+                // oxlint-disable-next-line react/no-array-index-key -- The place is what identifies the row, see above.
                 key={index}
                 form={form}
                 labelName={path(`options.${index}.label.${language}`)}

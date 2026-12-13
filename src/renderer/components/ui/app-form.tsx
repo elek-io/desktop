@@ -882,17 +882,20 @@ export function FormActions<
   const generatedId = useId();
   const blockedById = blockedBy === undefined ? undefined : generatedId;
 
+  const actions = useMemo(
+    () => ({
+      formId,
+      isDirty,
+      isSubmitting,
+      isDisabled,
+      blockedBy,
+      blockedById,
+    }),
+    [formId, isDirty, isSubmitting, isDisabled, blockedBy, blockedById]
+  );
+
   return (
-    <FormActionsContext
-      value={{
-        formId,
-        isDirty,
-        isSubmitting,
-        isDisabled,
-        blockedBy,
-        blockedById,
-      }}
-    >
+    <FormActionsContext value={actions}>
       {/* A form with nothing to say lays this area out exactly as before, by
       a box that is no box: `display: contents` leaves the row of buttons every
       other form renders here to the area around it. The box stands either way,
