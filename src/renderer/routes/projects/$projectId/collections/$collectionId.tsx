@@ -5,7 +5,7 @@ import {
   useMatches,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
-import { useState, type ReactElement } from 'react';
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
 
 import { EntryListPane } from '@renderer/components/entry-list';
 import { NoLongerExists } from '@renderer/components/no-longer-exists';
@@ -88,9 +88,21 @@ function ProjectCollectionLayout(): ReactElement {
         })
   );
   // The Entry a delete took, which the list beside the editor reads to take
-  // the focus back to the row that stands where it stood. It is kept here
-  // rather than in the editor, because the editor is gone by then.
+  // the focus back to the row that stands where it stood, and which the form
+  // for a Single Entry's first Entry reads where there is no list. It is kept
+  // here rather than in the editor, because the editor is gone by then.
   const [deletedEntry, setDeletedEntry] = useState<string | null>(null);
+  const onDeletedEntryLeft = useCallback(() => setDeletedEntry(null), []);
+  // What those two read, as one value, so a render of this layout draws
+  // neither of them again on its own.
+  const screen = useMemo(
+    () => ({
+      onEntryDeleted: setDeletedEntry,
+      deletedEntry,
+      onDeletedEntryLeft,
+    }),
+    [deletedEntry, onDeletedEntryLeft]
+  );
   // The settings take the whole panel, so the list of Entries stands beside
   // the screens it belongs to and nothing else.
   const isSettingsOpen = useMatches({
@@ -109,7 +121,7 @@ function ProjectCollectionLayout(): ReactElement {
     isReadingCollection === false && collection.isSingleEntry;
 
   return (
-    <CollectionScreenContext value={{ onEntryDeleted: setDeletedEntry }}>
+    <CollectionScreenContext value={screen}>
       <Panes>
         {isSingleEntry ? null : (
           <Pane width="list" name={t`the Entries of this Collection`}>
@@ -119,7 +131,7 @@ function ProjectCollectionLayout(): ReactElement {
                 collection={isReadingCollection ? undefined : collection}
                 entries={isListingEntries ? undefined : entries.list}
                 deletedEntry={deletedEntry}
-                onDeletedEntryLeft={() => setDeletedEntry(null)}
+                onDeletedEntryLeft={onDeletedEntryLeft}
               />
             )}
           </Pane>

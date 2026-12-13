@@ -709,7 +709,7 @@ test.describe('Leaving a page with changes nobody saved', () => {
     await expect(discardDialog(mainWindow)).toBeHidden();
   });
 
-  test('asks on every page form that edits something today', async ({
+  test('asks on every page form that writes something today', async ({
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
@@ -741,6 +741,18 @@ test.describe('Leaving a page with changes nobody saved', () => {
           }),
         label: 'Title',
         question: 'Discard your changes to The stored title?',
+      },
+      {
+        // A form that creates asks as one that edits does: what was typed is
+        // lost either way, and this one is the form a Single Entry that holds
+        // nothing opens on as well.
+        open: async () =>
+          navigateToEntryCreate(mainWindow, {
+            projectId: project.id,
+            collectionId: collection.id,
+          }),
+        label: 'Title',
+        question: 'Discard your changes to Create a new Article?',
       },
       {
         open: async () =>

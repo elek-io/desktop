@@ -28,10 +28,12 @@ import {
   createCollection,
   createCollectionViaIpc,
   createSingleEntry,
+  deleteCollectionViaIpc,
   fieldDefinitionGroup,
   expectFieldDefinitionRows,
   fieldDefinitionRows,
   fillCollectionForm,
+  markdownFieldDefinition,
   navigateToCollection,
   navigateToCollectionCreate,
   navigateToCollectionSettings,
@@ -49,6 +51,7 @@ import {
   chooseLanguage,
   componentValue,
   createEntryViaIpc,
+  deleteOpenEntry,
   entryReferencesValue,
   entryRow,
   navigateToEntryUpdate,
@@ -5312,6 +5315,152 @@ test.describe('Single Entries', () => {
     ).toBeVisible();
   });
 
+  test('leads to the Entry it holds where the form for the first one was', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const singleEntry = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      ...contactDetails,
+      fieldDefinitions: [textFieldDefinition({ slug: 'title' })],
+    });
+
+    // The form for the first Entry, at its own address, written.
+    await bootOnHash(
+      mainWindow,
+      `#/projects/${project.id}/collections/${singleEntry.id}/create`
+    );
+    await mainWindow
+      .getByLabel('Title', { exact: true })
+      .fill('08:00 to 18:00');
+    await mainWindow
+      .getByRole('button', { name: 'Create Contact details' })
+      .click();
+    await expect(
+      mainWindow.getByRole('heading', { name: '08:00 to 18:00', level: 1 })
+    ).toBeVisible();
+
+    // Go back lands where that form stood, which now holds the Entry it
+    // wrote, so the editor opens there rather than a form for a second Entry
+    // that Core refuses.
+    await goBack(mainWindow);
+    await expect(mainWindow).toHaveURL(
+      new RegExp(
+        `#/projects/[^/]+/collections/${singleEntry.id}/[0-9a-f-]{36}/update$`
+      )
+    );
+    await expect(
+      mainWindow.getByRole('heading', { name: '08:00 to 18:00', level: 1 })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('button', { name: 'Create Contact details' })
+    ).toHaveCount(0);
+    await expect(errorScreenTitle(mainWindow)).toHaveCount(0);
+  });
+
+  test('takes the focus into the form for the first Entry once the one it held is deleted', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const singleEntry = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      ...contactDetails,
+      fieldDefinitions: [textFieldDefinition({ slug: 'title' })],
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: singleEntry.id,
+      values: { title: stringValue({ en: '08:00 to 18:00' }) },
+    });
+
+    await bootOnHash(
+      mainWindow,
+      `#/projects/${project.id}/collections/${singleEntry.id}/${entry.id}/update`
+    );
+    await deleteOpenEntry(mainWindow, {
+      title: '08:00 to 18:00',
+      entryName: 'Contact details',
+    });
+
+    // The Single Entry holds nothing again, so its address leads to the form
+    // for the first Entry. A Collection's list takes the focus back to a row
+    // after a delete, and this screen has no list, so its own heading takes
+    // it rather than leaving a keyboard user on the body.
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${singleEntry.id}/create$`)
+    );
+    const heading = mainWindow.getByRole('heading', {
+      name: 'Create a new Contact details',
+      level: 1,
+    });
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+  });
+
+  test('asks before what was typed into the first Entry is lost', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const singleEntry = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      ...contactDetails,
+      fieldDefinitions: [textFieldDefinition({ slug: 'title' })],
+    });
+    const settingsLink = mainWindow.getByRole('link', {
+      name: 'Settings of the Contact details Single Entry',
+    });
+    const dialog = mainWindow.locator('[data-slot="discard-changes-dialog"]');
+
+    await bootOnHash(
+      mainWindow,
+      `#/projects/${project.id}/collections/${singleEntry.id}/create`
+    );
+
+    // Nothing was typed, so the way to the settings asks nothing.
+    await settingsLink.click();
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'Settings of the Contact details Single Entry',
+      })
+    ).toBeVisible();
+    await expect(dialog).toBeHidden();
+
+    await bootOnHash(
+      mainWindow,
+      `#/projects/${project.id}/collections/${singleEntry.id}/create`
+    );
+    const title = mainWindow.getByLabel('Title', { exact: true });
+    await title.fill('08:00 to 18:00');
+
+    // The settings are the one way out this form's own head carries, so it
+    // asks by the name of the page before what was typed is lost.
+    await settingsLink.click();
+    await expect(
+      dialog.getByRole('heading', {
+        name: 'Discard your changes to Create a new Contact details?',
+      })
+    ).toBeVisible();
+    await dialog.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(dialog).toBeHidden();
+    await verifyCurrentRouteHash(
+      mainWindow,
+      `#/projects/${project.id}/collections/${singleEntry.id}/create`
+    );
+    await expect(title).toHaveValue('08:00 to 18:00');
+
+    // And Discard lets go of it and carries on to the settings.
+    await settingsLink.click();
+    await dialog.getByRole('button', { name: 'Discard' }).click();
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'Settings of the Contact details Single Entry',
+      })
+    ).toBeVisible();
+  });
+
   test('creates one from the sidebar and sets its fields on its settings page', async ({
     mainWindow,
   }) => {
@@ -5424,6 +5573,17 @@ test.describe('Single Entries', () => {
       settings.getByLabel('Collection slug', { exact: true })
     ).toHaveCount(0);
 
+    // The fields below the rule are headed by what they belong to, which is
+    // the heading the page's own fields stand under.
+    await expect(
+      settings.getByRole('heading', {
+        name: "Define this Single Entry's fields",
+      })
+    ).toBeVisible();
+    await expect(
+      settings.getByRole('heading', { name: "Define this Collection's fields" })
+    ).toHaveCount(0);
+
     // Delete names it as one, in the menu, in the question and on the button
     // that carries it out.
     await mainWindow
@@ -5489,6 +5649,14 @@ test.describe('Single Entries', () => {
         name: 'Einstellungen des Einzel-Eintrags Contact details',
       })
     ).toBeVisible();
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: 'Lege die Felder dieses Einzel-Eintrags fest',
+      })
+    ).toBeVisible();
+    await expect(
+      mainWindow.getByText('Lege die Felder dieser Sammlung fest')
+    ).toHaveCount(0);
     await mainWindow
       .getByRole('button', { name: 'Mehr für Contact details' })
       .click();
@@ -5533,6 +5701,124 @@ test.describe('Single Entries', () => {
         .getByRole('main')
         .getByLabel('Single Entry slug', { exact: true })
     ).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('names a Single Entry a field may point at as what it is', async ({
+    mainWindow,
+  }) => {
+    // It drives two fields' settings, a save, a delete and a fresh boot after
+    // it, which is more than one test's own budget.
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const singleEntry = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      ...contactDetails,
+      fieldDefinitions: [textFieldDefinition({ slug: 'title' })],
+    });
+    // The two fields that let an Entry point at another one, which is where
+    // the Single Entry is offered beside the Collections.
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition({ slug: 'title' }),
+        referenceFieldDefinition(),
+        markdownFieldDefinition({
+          features: {
+            ...markdownFieldDefinition().features,
+            entryReferences: true,
+          },
+        }),
+      ],
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+
+    // The entry field's own settings: the list, the way to add to it and the
+    // note that stands while it is empty all name both kinds, since both are
+    // offered in the same menu.
+    const related = await chooseFieldDefinition(mainWindow, 'Related');
+    const addToRelated = related.getByRole('button', {
+      name: 'Add Collection or Single Entry',
+    });
+    await expect(
+      related.getByRole('group', {
+        name: 'From Collections and Single Entries',
+      })
+    ).toBeVisible();
+    await expect(addToRelated).toBeVisible();
+    await expect(
+      related.getByText('Every Collection and Single Entry is allowed.')
+    ).toBeVisible();
+    await expect(
+      related.getByText('From Collections', { exact: true })
+    ).toHaveCount(0);
+    await expect(
+      related.getByRole('button', { name: 'Add Collection', exact: true })
+    ).toHaveCount(0);
+    await expect(
+      related.getByText('Every Collection is allowed.', { exact: true })
+    ).toHaveCount(0);
+
+    // The Single Entry stands in that menu by its own name, and the row it
+    // becomes says what it was added to.
+    await addToRelated.click();
+    await mainWindow.getByRole('menuitem', { name: 'Contact details' }).click();
+    await expect(
+      related.getByRole('button', {
+        name: 'Remove Contact details from From Collections and Single Entries',
+      })
+    ).toBeVisible();
+
+    // The markdown field draws the same list for the Entries its text may
+    // link, and names it the same way.
+    const body = await chooseFieldDefinition(mainWindow, 'Body');
+    await expect(
+      body.getByRole('group', {
+        name: 'Entries from Collections and Single Entries',
+      })
+    ).toBeVisible();
+    await expect(
+      body.getByText(
+        'Editors can only link an Entry of these Collections and Single Entries. All of them are allowed while this is empty.'
+      )
+    ).toBeVisible();
+    await expect(
+      body.getByRole('button', { name: 'Add Collection or Single Entry' })
+    ).toBeVisible();
+    await expect(
+      body.getByText('Entries from Collections', { exact: true })
+    ).toHaveCount(0);
+    await expect(
+      body.getByText('Every Collection is allowed.', { exact: true })
+    ).toHaveCount(0);
+
+    // What the field points at once the Single Entry itself is gone: the read
+    // of it failed, so the row says it was either kind rather than calling it
+    // a Collection.
+    await mainWindow.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(
+      mainWindow.getByText('Collection Articles saved')
+    ).toBeVisible();
+    await deleteCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: singleEntry.id,
+    });
+    // A fresh boot on the same address, so nothing of the deleted Single Entry
+    // is left in what the screen reads.
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const gone = await chooseFieldDefinition(mainWindow, 'Related');
+    await expect(
+      gone.getByText('A Collection or Single Entry that is gone', {
+        exact: true,
+      })
+    ).toBeVisible();
   });
 
   test('keeps a Collection listing its Entries beside a Single Entry', async ({

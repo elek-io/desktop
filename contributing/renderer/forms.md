@@ -351,6 +351,11 @@ that deleted the object says which one it was, through the context its screen
 shares with its list, since the pane the delete was pressed in is gone by
 then.
 
+A Single Entry has no list to give the focus to, so the screen its address
+leads to once its Entry is gone takes it instead: the form for the first Entry,
+on its own heading, which says where the delete left the editor. It reads the
+same context, and says the focus was placed the way the list does.
+
 A list registers what the focus can land on and says when a row went:
 
 - `rowRef` on every row, one ref for all of them.
@@ -1013,11 +1018,11 @@ A page opts in by passing its own title:
 <AppForm form={form} onSubmit={onSave} unsavedChangesTitle={title}>
 ```
 
-Every page form that edits something does: the Entry, a Collection's settings, a
-Component, the General and the Sync page of a Project's Settings, and the
-Profile. A
-form that passes no title asks nothing, which is every dialog, sheet and create
-form.
+These page forms pass one, whether they edit or create: an Entry and a new one,
+a Collection, a Component, a Project, the General and the Sync page of a
+Project's Settings, and the Profile. Both panes of the Assets grid pass one
+too, the one that adds files and the one that edits an Asset. A form that
+passes no title asks nothing, which is every dialog and the welcome screen.
 
 **The parts**
 
