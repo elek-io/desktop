@@ -87,6 +87,34 @@ When in doubt, ask whether the packaged app will `require()` it from disk. The r
 
 [pnpm-workspace.yaml](../pnpm-workspace.yaml) sets `sideEffectsCache: false`. Since pnpm 8.7 the content addressable store keeps files produced by postinstall scripts as plain copies rather than symlinks. `dugite`'s postinstall lays down a git distribution whose `git-core` directory is well over a hundred symlinks to one binary, and the count grows with each git it embeds. Restoring that from a warm store (the CI pnpm cache) flattens every one of them into a full copy, which roughly doubled the packaged macOS app. With the setting off, `dugite` re-extracts git on each install and the symlinks survive. This is reported upstream as [pnpm/pnpm#12859](https://github.com/pnpm/pnpm/issues/12859) and the setting can be removed once that is fixed.
 
+## The patched dmgbuild toolset
+
+[pnpm-workspace.yaml](../pnpm-workspace.yaml) patches `dmg-builder` 26.18.0 through `patchedDependencies`. It is the only patched dependency in this repository, so this section says what it fixes and when it can go.
+
+### What holds the disk image
+
+electron-builder builds the macOS `.dmg` with [dmgbuild](https://github.com/dmgbuild/dmgbuild), a Python toolset it downloads by release name and sha256 checksum from `electron-builder-binaries`. dmgbuild creates a writable image, attaches it, copies the app in with `ditto`, unmounts the volume and then ejects the device. The unmount is not the problem: it succeeded in all 546 unmounts of the measurement below. The **eject** is the step that fails, with `hdiutil: couldn't eject "diskN" - Resource busy`, and that failure ends the whole build.
+
+A measurement of 154 disk image builds on `macos-15-intel`, in December 2026, named the last process to hold the device: `diskimages-helper`, macOS's own disk image service. It takes a DiskArbitration claim on the device before the volume is unmounted, and keeps that claim across the whole retry window. Two of the 154 builds hit the race. In both, the eject was refused with errno 16 and then went through, after 12.6 and 7.6 seconds of tries. The helper's claim session was removed one millisecond after that success.
+
+The claim's presence is not the refusal. The same claim stood through the successful try, and the longer of the two lasted 47.9 seconds, past its build's last refusal. So the records name the last holder of the device and no more than that.
+
+The same measurement rules out two readings of the error. Spotlight is not the cause, because the worse of the two builds ran with Spotlight indexing off, and `mds` held the volume in all 154 builds, including the 152 that ejected at once. A process holding a file on the volume is not the cause either, because the volume was already gone. Every unmount succeeded, and the first refusal of each build came 21 and 22 milliseconds after its own unmount. `lsof` answers nothing here: the measurement sampled it only while a volume was mounted, so no sample falls inside a refusal. Other projects report the same error on GitHub's runners in [dmgbuild #26](https://github.com/dmgbuild/dmgbuild/issues/26), where nobody named the holder.
+
+### What the patch does
+
+dmgbuild retries the eject, and the pause before each try grows by half. Toolset 1.2.5, which electron-builder 26.18.0 pins, makes 5 tries, the last at about 12 seconds, and gives up at about 20. Toolset 1.2.7 carries [dmgbuild #294](https://github.com/dmgbuild/dmgbuild/pull/294), which raised the command line default to the 12 of its own Python API, so it makes 12 tries, the last at about 4.3 minutes, and gives up at about 6.4. The patch changes four lines of `dmg-builder/out/dmgUtil.js`: the release name, the bundle file name and the two sha256 checksums.
+
+Nothing about the image a person downloads changes. The two bundles differ in 206 files, and 169 of them belong to the interpreter, which moves from Python 3.14.2 to 3.14.10. Of the 23 files under `site-packages`, 16 are pyobjc extensions rebuilt against it, and `ds_store` moves from 1.3.2 to 1.3.3. Only `dmgbuild` and `ds_store` differ in their Python sources: the retry default, lint, and two `ds_store` dump helpers that nothing calls. Both bundles carry dmgbuild 1.6.7 and default `filesystem` to `HFS+` at `core.py:181`. So the image stays an HFS+ volume in a zlib compressed UDIF with a CRC32 checksum.
+
+The patch hides no real failure. Every other failure of the build still fails at once, and an eject that never succeeds still fails, after about 6.4 minutes rather than 20 seconds. The cap in [cd.yml](../.github/workflows/cd.yml) leaves room for that wait.
+
+One thing the measurement does not show is that this patch would have saved the two red builds that came before it. Those two exhausted the 5 tries of the stock toolset, while both measured holds ended inside 5 tries. What the patch buys is a window about 20 times wider for a holder that is now named.
+
+### When the patch goes
+
+The patch is keyed to the package name alone, not to a version. A release inside electron-builder 26 keeps it, and a release that changes the toolset pin makes `pnpm install` fail with `ERR_PNPM_PATCH_FAILED`. That failure is the signal to delete the patch, which is also the right move once this app runs an electron-builder that pins toolset 1.2.6 or later. Its 27 prereleases pin 1.2.7 from `27.0.0-alpha.15` on, while `26.18.1`, the newest of the 26 line, still pins 1.2.5.
+
 ## Where the size goes
 
 An uncompressed app is roughly two halves:
