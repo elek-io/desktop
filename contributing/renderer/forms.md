@@ -351,8 +351,8 @@ that deleted the object says which one it was, through the context its screen
 shares with its list, since the pane the delete was pressed in is gone by
 then.
 
-A Single Entry has no list to give the focus to, so the screen its address
-leads to once its Entry is gone takes it instead: the form for the first Entry,
+A Collection that holds one Entry has no list to give the focus to, so the
+screen its address leads to once that Entry is gone takes it instead: the form for the first Entry,
 on its own heading, which says where the delete left the editor. It reads the
 same context, and says the focus was placed the way the list does.
 
