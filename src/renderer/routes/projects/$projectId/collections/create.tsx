@@ -61,8 +61,8 @@ function ProjectCollectionCreate(): ReactElement {
   const { projectId } = Route.useParams();
   const isSingleEntry = Route.useSearch().isSingleEntry === true;
   // Which of the two this page creates, because both are created from the same
-  // form and only this title, the crumb it writes and the question before
-  // leaving say which one an editor pressed Create for.
+  // form. The title, the crumb it writes and the question before what was
+  // typed is lost all read it.
   const title = isSingleEntry
     ? t`Create Collection with one Entry`
     : t`Create Collection`;
