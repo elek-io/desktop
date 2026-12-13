@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { Link, Navigate, useRouter } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import { Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import {
   type ReactElement,
@@ -69,6 +69,10 @@ const accountPaths = {
     createAccount: '/welcome/create-account',
   },
 } as const;
+
+/** Where an account page sends somebody who cannot use it. */
+const PROJECTS_PAGE = '/projects';
+const SIGN_IN_AGAIN_PAGE = '/projects/sign-in-again';
 /* eslint-enable lingui/no-unlocalized-strings */
 
 /**
@@ -217,6 +221,32 @@ function useAccountBlock(
     })}`;
   }
   return emptyFieldsReason(missing);
+}
+
+type AccountRedirect = typeof PROJECTS_PAGE | typeof SIGN_IN_AGAIN_PAGE;
+
+/**
+ * Sends somebody who cannot use the page they are on where they belong, and
+ * answers whether the page is giving way.
+ *
+ * One navigation from an effect rather than a `<Navigate>`, which navigates
+ * again on every render of the page it stands in. The gate on the root route
+ * reads the User on every navigation, and signing in makes that read stale, so
+ * a page that re-renders while the read is running cancels its own navigation
+ * and starts another, over and over. The address is replaced, so the way back
+ * does not lead into a page that sends the person away again.
+ */
+function useSendAway(to: AccountRedirect | null): boolean {
+  const router = useRouter();
+
+  useEffect(() => {
+    if (to === null) {
+      return;
+    }
+    void router.navigate({ to, replace: true });
+  }, [router, to]);
+
+  return to !== null;
 }
 
 /**
@@ -647,17 +677,21 @@ export function SignInPage({
   origin,
 }: {
   origin: AccountPageOrigin;
-}): ReactElement {
+}): ReactElement | null {
   const {
     userQuery: { data: user, isPending: isGettingUser },
   } = useUser();
   const account = useCloudAccount();
+  const isSentAway = useSendAway(
+    account === 'cloud'
+      ? PROJECTS_PAGE
+      : account === 'paused'
+        ? SIGN_IN_AGAIN_PAGE
+        : null
+  );
 
-  if (account === 'cloud') {
-    return <Navigate to="/projects" />;
-  }
-  if (account === 'paused') {
-    return <Navigate to="/projects/sign-in-again" />;
+  if (isSentAway) {
+    return null;
   }
 
   return (
@@ -677,14 +711,17 @@ export function CreateAccountPage({
   origin,
 }: {
   origin: AccountPageOrigin;
-}): ReactElement {
+}): ReactElement | null {
   const {
     userQuery: { data: user, isPending: isGettingUser },
   } = useUser();
   const account = useCloudAccount();
+  const isSentAway = useSendAway(
+    account === 'cloud' || account === 'paused' ? PROJECTS_PAGE : null
+  );
 
-  if (account === 'cloud' || account === 'paused') {
-    return <Navigate to="/projects" />;
+  if (isSentAway) {
+    return null;
   }
 
   return (
@@ -713,12 +750,14 @@ export function SignInAgainPage(): ReactElement | null {
     userQuery: { data: user, isPending: isGettingUser },
   } = useUser();
   const account = useCloudAccount();
+  const isSentAway = useSendAway(
+    account !== null && (account !== 'paused' || user === null)
+      ? PROJECTS_PAGE
+      : null
+  );
 
-  if (isGettingUser || account === null) {
+  if (isGettingUser || account === null || isSentAway || user === null) {
     return null;
-  }
-  if (account !== 'paused' || user === null) {
-    return <Navigate to="/projects" />;
   }
 
   return (
