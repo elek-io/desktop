@@ -87,21 +87,14 @@ export async function createAccount(
 }
 
 /**
- * The codes of a file this cannot read while the app it belongs to runs:
- * `ENOENT` for one the app deleted between the walk and the read, and `EBUSY`
- * for one Windows holds open. Both are skipped, every other failure is thrown,
- * so a file this could not read for any other reason never passes as a file
- * without the token in it.
- */
-const UNREADABLE_WHILE_RUNNING = ['ENOENT', 'EBUSY'];
-
-/**
  * Every file below `directory` whose contents hold `needle`, read on the
  * runner. Used to prove a session token was never written in plain text.
  *
- * Only a file that is gone or locked by the time it is read is skipped, since
- * the app keeps running while this reads, see
- * `UNREADABLE_WHILE_RUNNING`.
+ * Every file is read and none is skipped, so a file that cannot be read fails
+ * the test it is in rather than passing as a file without the token. The app
+ * the directory belongs to has to be closed first: a running one holds files
+ * of its own profile open, which is where a plain token would sit and which
+ * Windows then refuses to read, see `closeApp`.
  */
 export async function filesContaining(
   directory: string,
@@ -117,18 +110,8 @@ export async function filesContaining(
       continue;
     }
     const path = join(entry.parentPath, entry.name);
-    const contents = await readFile(path).catch((error: unknown) => {
-      if (
-        error instanceof Error &&
-        'code' in error &&
-        typeof error.code === 'string' &&
-        UNREADABLE_WHILE_RUNNING.includes(error.code)
-      ) {
-        return null;
-      }
-      throw error;
-    });
-    if (contents?.includes(needle) === true) {
+    const contents = await readFile(path);
+    if (contents.includes(needle)) {
       found.push(path);
     }
   }
