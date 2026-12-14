@@ -9,6 +9,7 @@ import {
 } from '@playwright/test';
 import { parseElectronApp } from 'electron-playwright-helpers';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -171,13 +172,15 @@ export async function launchApp(
 }
 
 /**
- * How long each step of a close is given before the app is killed instead.
+ * How long each step of a close is given before the app is killed instead, and
+ * how long the process is then given to go.
  *
  * An app whose first window never opened answers neither step, and a teardown
  * that waits on them runs past the test timeout. Playwright reports that as an
  * error outside every test, which exits the run 1 even where the test itself
- * passed on its retry. Two steps of this fit inside the 30s test timeout, and a
- * healthy close takes well under a second.
+ * passed on its retry. A step that gave up skips the step after it, so one step
+ * and the process are all a close ever waits out, which keeps it under the 30s
+ * test timeout. A healthy close takes well under a second.
  */
 const CLOSE_STEP_TIMEOUT = 10000;
 
@@ -203,7 +206,37 @@ async function settles(work: Promise<unknown>): Promise<boolean> {
 }
 
 /**
- * Close a running app, whatever its windows hold.
+ * Whether the app's process is gone, waited out for `CLOSE_STEP_TIMEOUT`.
+ *
+ * A process that has already exited answers at once, which is what a close the
+ * app itself answered leaves behind, so that close waits for nothing here.
+ */
+async function exits(app: ElectronApplication): Promise<boolean> {
+  const child = app.process();
+
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return true;
+  }
+
+  return once(child, 'exit', {
+    signal: AbortSignal.timeout(CLOSE_STEP_TIMEOUT),
+  }).then(
+    () => true,
+    () => false
+  );
+}
+
+/** How a close ended, which is what `closeApp` answers. */
+export type CloseOutcome =
+  /** The app answered the close itself and its process is gone. */
+  | 'closed'
+  /** A step of the close gave up, and the kill took the process away. */
+  | 'killed'
+  /** The process is still there, the kill included. */
+  | 'alive';
+
+/**
+ * Close a running app, whatever its windows hold, and say how that ended.
  *
  * A window that holds changes nobody saved refuses to close until the question
  * in it is answered, and nothing that closes an app from the outside can answer
@@ -214,8 +247,14 @@ async function settles(work: Promise<unknown>): Promise<boolean> {
  * Both steps tolerate an app that is already gone, so a spec that closed it
  * itself does not fail here, and a step that does not answer inside
  * `CLOSE_STEP_TIMEOUT` leaves the process to be killed, so this always returns.
+ * It returns once the process is gone, because the teardown deletes the test's
+ * data directories next and a relaunch starts a second app against the same
+ * ones, which the single instance lock of a process still running turns away,
+ * see src/main/index.ts.
  */
-export async function closeApp(app: ElectronApplication): Promise<void> {
+export async function closeApp(
+  app: ElectronApplication
+): Promise<CloseOutcome> {
   const destroyed = await settles(
     app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows().forEach((window) => window.destroy());
@@ -231,6 +270,12 @@ export async function closeApp(app: ElectronApplication): Promise<void> {
     // Playwright waiting for the process to exit.
     app.process().kill('SIGKILL');
   }
+
+  if ((await exits(app)) === false) {
+    return 'alive';
+  }
+
+  return closed ? 'closed' : 'killed';
 }
 
 /**
