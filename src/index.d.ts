@@ -8,6 +8,7 @@ import type {
 
 import type ElekIoCore from '@elek-io/core';
 
+import type { UpdateState } from './shared/updateState.js';
 import type { WindowCloseAnswer } from './shared/windowClose.js';
 import type { WindowTheme } from './shared/windowTheme.js';
 
@@ -64,6 +65,24 @@ declare global {
          * returns the function that stops listening.
          */
         onAskedToClose: (listener: () => void) => () => void;
+      };
+      update: {
+        /**
+         * Where an update of elek.io Desktop stands, which the main process
+         * parsed from the feed. See `shared/updateState.ts`.
+         */
+        getState: () => Promise<UpdateState>;
+        /**
+         * Installs the downloaded update and starts the app again. While the
+         * window holds something nobody saved, it first asks the question a
+         * close asks, and installs nothing when the answer keeps the changes.
+         */
+        install: () => Promise<void>;
+        /**
+         * Listens for each change of where the update stands, and returns the
+         * function that stops listening.
+         */
+        onStateChanged: (listener: (state: UpdateState) => void) => () => void;
       };
     };
     core: AsyncifyMethods<{

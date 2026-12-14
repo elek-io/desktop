@@ -24,13 +24,14 @@ import { activateAppLocale } from '../shared/i18n.js';
 import { serializeCoreError } from '../shared/ipcError.js';
 import { errorLogAttributes } from '../shared/logError.js';
 import { maskableTextSchema } from '../shared/maskText.js';
+import { type UpdateState } from '../shared/updateState.js';
 import {
   unsavedChangesSchema,
   windowCloseAnswerSchema,
+  type WindowCloseAnswer,
 } from '../shared/windowClose.js';
 import { windowThemeSchema, type WindowTheme } from '../shared/windowTheme.js';
-
-// import { updateElectronApp } from 'update-electron-app';
+import { Updater, updateFeedUrl } from './updater.js';
 
 /**
  * The smallest window elek.io Desktop supports, in CSS pixels at 100% zoom.
@@ -103,6 +104,16 @@ class Main {
    * editing.
    */
   private isQuitting = false;
+  /**
+   * Hands the answer to the question an install asked back to that install,
+   * or `null` while no install waits for one.
+   *
+   * An install asks the same question a close does, before anything else
+   * happens, because electron-updater starts the installer before the app
+   * quits. Once the installer runs, a question that keeps the window would
+   * come too late.
+   */
+  private answerInstall: ((answer: WindowCloseAnswer) => void) | null = null;
 
   constructor() {
     // Allow the vite dev server to do HMR in development
@@ -133,10 +144,6 @@ class Main {
     app.on('web-contents-created', (event, webContents) =>
       this.onAppWebContentsCreated(event, webContents)
     );
-
-    // Enable auto-updates
-    // @see https://github.com/electron/update-electron-app
-    // updateElectronApp();
   }
 
   /**
@@ -161,6 +168,9 @@ class Main {
       },
     });
     this.logIdentity(this.core);
+    const updater = new Updater(this.core.logger, (state) => {
+      this.sendUpdateState(state);
+    });
     const user = await this.core.user.get();
 
     if (user && user.localApi.isEnabled) {
@@ -194,8 +204,48 @@ class Main {
     // boundary on launch. They are registered once for the process and hold no
     // window of their own, so every window the app goes on to create is served
     // by them, see `windowOf`.
-    this.registerIpcMain(this.core);
+    this.registerIpcMain(this.core, updater);
+
+    // A release build asks its fixed feed, the way `cloudUrl` reads the
+    // release flag, and any other build only a feed the variable names. Started
+    // before the window loads, so the window reads where the check stands
+    // rather than the moment before it began. See `updater.ts`.
+    const feedUrl = updateFeedUrl({
+      isRelease: import.meta.env.MAIN_VITE_IS_RELEASE === 'true',
+      platform: process.platform,
+      environment: process.env,
+    });
+    if (feedUrl !== null) {
+      updater.start(feedUrl);
+    }
+
     await this.loadWindow(this.createWindow());
+  }
+
+  /** Tells every window where the update stands, once it changed. */
+  private sendUpdateState(state: UpdateState): void {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (window.isDestroyed() === false) {
+        window.webContents.send('electron:update:stateChanged', state);
+      }
+    }
+  }
+
+  /**
+   * Asks the question a close asks before an install, and answers what the
+   * editor chose.
+   *
+   * The renderer that asked to install is the one that shows the question, and
+   * its answer comes back over `electron:window:answerClose`, see
+   * `answerInstall`.
+   */
+  private async askBeforeInstalling(
+    sender: Electron.WebContents
+  ): Promise<WindowCloseAnswer> {
+    return new Promise((resolve) => {
+      this.answerInstall = resolve;
+      sender.send('electron:window:askBeforeClose');
+    });
   }
 
   /**
@@ -728,13 +778,14 @@ class Main {
   /**
    * Registers IPC handlers for the main process
    */
-  private registerIpcMain(core: ElekIoCore): void {
+  private registerIpcMain(core: ElekIoCore, updater: Updater): void {
     // The channels outside the map below: the three things the renderer may say
-    // about its window and the two file dialogs it opens, which drive Electron
-    // rather than Core, and the one Core call the renderer hands a text of its
-    // own. Each of the three window channels takes one named value, which is
-    // parsed here, so neither a color nor any other window option crosses from
-    // the renderer.
+    // about its window, the two file dialogs it opens and the two calls about
+    // an update, which drive Electron rather than Core, and the one Core call
+    // the renderer hands a text of its own. Each of the three window channels
+    // takes one named value, which is parsed here, so neither a color nor any
+    // other window option crosses from the renderer. The two update channels
+    // take nothing from the renderer at all.
 
     // A file dialog belongs to the window that asked for it, which the call
     // says rather than the registration, see `windowOf`. Without a window it
@@ -818,10 +869,16 @@ class Main {
         'Refused an answer to the question before closing that is neither "discard" nor "keep"'
       );
 
+      // An install that asked waits for this answer, see `answerInstall`.
+      const answerInstall = this.answerInstall;
+      this.answerInstall = null;
+
       if (parsed === 'keep') {
         // The window stays and so does what was typed. A quit this close
-        // belonged to was aborted with it, so the next close is just a close.
+        // belonged to was aborted with it, so the next close is just a close,
+        // and an install that asked installs nothing.
         this.isQuitting = false;
+        answerInstall?.('keep');
         return;
       }
 
@@ -831,12 +888,35 @@ class Main {
       // own window.
       this.hasUnsavedChanges = false;
 
+      // An install quits the app itself, once its installer runs.
+      if (answerInstall !== null) {
+        answerInstall('discard');
+        return;
+      }
+
       if (this.isQuitting) {
         app.quit();
         return;
       }
 
       this.windowOf(event)?.close();
+    });
+
+    // Where the update stands, and the click that installs it. Install asks
+    // the question a close asks first, while the window holds something nobody
+    // saved, because the installer starts before the app quits. A crashed
+    // renderer can show no question, so it holds nothing, as a close does.
+    ipcMain.handle('electron:update:getState', () => updater.state);
+    ipcMain.handle('electron:update:install', async (event) => {
+      if (this.hasUnsavedChanges && event.sender.isCrashed() === false) {
+        const answer = await this.askBeforeInstalling(event.sender);
+
+        if (answer === 'keep') {
+          return;
+        }
+      }
+
+      updater.install();
     });
 
     const channelToHandlerMap = {
