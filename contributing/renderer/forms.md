@@ -275,9 +275,9 @@ const blockedBy = missing === 0 ? undefined : t`...`;
   reason can appear or change while the page stands and the button keeps its own
   name, so a reader hears the new reason rather than nothing. A form with neither
   a reason nor a refusal of its last save gains nothing on screen here, so every
-  other form's row of buttons is laid out as before: the one element that always
-  stands is the region that announces a wait, which is read rather than seen and
-  is empty while there is none.
+  other form's row of buttons is laid out as before. The region that announces a
+  wait stands in every one of them, read rather than seen, and empty while there
+  is no wait.
 - **`SubmitButton` is `aria-disabled`, never `disabled`.** An `aria-disabled`
   control keeps its place in the tab order, so it can be reached and read out
   together with the reason it points at, which a `disabled` button cannot be.
@@ -290,7 +290,7 @@ const blockedBy = missing === 0 ? undefined : t`...`;
   than below it, and the reason below the button stays free for what a field is
   missing, so both can be read at once. A page passes it as `waitingFor`, to the
   same two halves `blockedBy` goes to, and it blocks the submit the same way.
-  Four things follow from the words sitting on the control itself:
+  What follows from the words sitting on the control itself:
   - **The name is the action word**, the same string before, during and after
     the wait. `SubmitButton` keeps its children in a visually hidden span and
     draws the wait as the visible child with `aria-hidden="true"`, so a reader
@@ -304,11 +304,13 @@ const blockedBy = missing === 0 ? undefined : t`...`;
     the sentence the wait started with rather than the seconds that run down,
     which a region would read out again every second, and it empties when the
     wait ends, so nothing is announced then.
-  - **A waiting button keeps its full fill.** `aria-disabled:opacity-100` is
-    passed where it carries a wait, which is the one place that holds the dim
-    of `buttonVariants` off, because ci's sentence on the primary fill reads
-    2.12:1 dimmed and 5.06:1 without it. The words say that the button cannot be
-    pressed, which is what WCAG 1.4.1 asks of a state the color alone would say.
+  - **A waiting button keeps its full fill.** `SubmitButton` passes
+    `aria-disabled:opacity-100` while it carries a wait, which holds the dim of
+    `buttonVariants` off for that one button, because ci's sentence on the
+    primary fill reads 2.12:1 dimmed and 5.06:1 without it. The words say that
+    the button cannot be pressed, which is what WCAG 1.4.1 asks of a state the
+    color alone would say. The search of a Project's sidebar holds the same dim
+    off, for the same reason.
 - **The click is stopped in `SubmitButton`** and **`AppForm` ignores a blocked
   submit**, because a control that still takes a click still raises one, and
   Enter in a field raises a submit of the form itself. So nothing reaches the

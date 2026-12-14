@@ -84,9 +84,9 @@ export async function createAccount(
 /**
  * The codes of a file this cannot read while the app it belongs to runs:
  * `ENOENT` for one the app deleted between the walk and the read, and `EBUSY`
- * for one Windows holds open, which Chromium's own profile files are. Both are
- * skipped, every other failure is thrown, so a file this could not read for
- * any other reason never passes as a file without the token in it.
+ * for one Windows holds open. Both are skipped, every other failure is thrown,
+ * so a file this could not read for any other reason never passes as a file
+ * without the token in it.
  */
 const UNREADABLE_WHILE_RUNNING = ['ENOENT', 'EBUSY'];
 
