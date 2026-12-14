@@ -226,7 +226,10 @@ export async function closeApp(app: ElectronApplication): Promise<void> {
   const closed = destroyed && (await settles(app.close()));
 
   if (closed === false) {
-    app.process().kill();
+    // SIGKILL, because a process that did not answer may be stopped or stuck,
+    // and both leave a SIGTERM pending rather than acting on it, which leaves
+    // Playwright waiting for the process to exit.
+    app.process().kill('SIGKILL');
   }
 }
 
