@@ -46,7 +46,7 @@ On `app.on('ready')` the `onAppReady()` method:
 1. Creates the `ElekIoCore` instance (log level `info` when packaged, `debug` otherwise, and the elek.io Cloud URL this build talks to, see [Which elek.io Cloud a build talks to](./build-and-packaging.md#which-elekio-cloud-a-build-talks-to)).
 2. Reads the persisted user and, if `user.localApi.isEnabled` is true, **starts the local read-only API automatically** on `user.localApi.port`. The API can therefore already be serving before the renderer ever calls `core:api:start`. If it fails to start, for example because the port is in use, the failure is logged and the app launches with the API off.
 3. Registers the custom file protocol.
-4. Registers the IPC handlers (`registerIpcMain()`), then creates the first window (`createWindow()`) and loads the renderer into it (`loadWindow()`).
+4. Registers the IPC handlers (`registerIpcMain()`), starts the updater where this build asks a feed, then creates the first window (`createWindow()`) and loads the renderer into it (`loadWindow()`). See [Which feed a build asks for an update](./build-and-packaging.md#which-feed-a-build-asks-for-an-update).
 
 The order in step 4 matters: the renderer issues IPC calls as soon as it mounts, so the handlers are registered **before** the renderer is loaded. Registering after the load would leave a startup gap where an early call arrives before its handler exists and rejects with "No handler registered", which `throwOnError` turns into the root error boundary on launch. This is why `createWindow()` only creates the window and `loadWindow()` loads it, kept as two steps.
 
@@ -66,6 +66,8 @@ Other lifecycle events: `activate` (macOS dock click) waits for the start above 
 1. The renderer tells the main process whenever that changes, over `electron:window:setUnsavedChanges`, which takes one boolean and is parsed with zod like the title bar theme.
 2. The window's own `close` event is held with `event.preventDefault()` while that is true, and the main process sends `electron:window:askBeforeClose` instead. A quit goes through the same event, since it closes every window, and `before-quit` is what tells the two apart.
 3. The renderer shows the app's own discard dialog, named by the page, and answers `discard` or `keep` over `electron:window:answerClose`. On `discard` the main process closes the window the answer came from, or quits where a quit is what was closing it.
+
+Installing an update asks the same question first, because electron-updater starts the installer before the app quits, so a question that keeps the window would come too late. `electron:update:install` sends `electron:window:askBeforeClose` while the renderer claims something unsaved, and the answer over `electron:window:answerClose` goes back to that install: Keep editing installs nothing, and Discard installs the update, which quits the app itself.
 
 The question is drawn in the window rather than in a native box, because a box could neither name the page nor draw the app's own buttons. A close is only ever held on the renderer's own claim, so a crashed renderer holds nothing and a fresh document starts with nothing unsaved. See [forms.md](./renderer/forms.md#leaving-unsaved-changes), which also covers why the document's `beforeunload` is left alone.
 
@@ -123,7 +125,7 @@ const project = await window.ipc.core.projects.create({
 });
 ```
 
-The channels are organized by namespace: `core:projects:*`, `core:releases:*`, `core:collections:*`, `core:components:*`, `core:destinations:*`, `core:entries:*`, `core:assets:*`, `core:user:*`, `core:api:*`, `core:logger:*`, `core:cloud:*`, `electron:dialog:*` and `electron:window:*`.
+The channels are organized by namespace: `core:projects:*`, `core:releases:*`, `core:collections:*`, `core:components:*`, `core:destinations:*`, `core:entries:*`, `core:assets:*`, `core:user:*`, `core:api:*`, `core:logger:*`, `core:cloud:*`, `electron:dialog:*`, `electron:window:*` and `electron:update:*`.
 
 All Core methods are asynchronous in the renderer even when they are synchronous in Core, since every call crosses the IPC boundary. The `AsyncifyMethods` utility type in [`src/index.d.ts`](/src/index.d.ts) reflects this by wrapping every Core method's return value in a `Promise`.
 
@@ -137,13 +139,15 @@ All Core methods are asynchronous in the renderer even when they are synchronous
 > [!NOTE]
 > Every channel in the map is called with the renderer's arguments unchanged.
 
-Five channels sit outside the map, registered on their own in the same method, because they drive Electron rather than Core.
+Seven channels sit outside the map, registered on their own in the same method, because they drive Electron rather than Core.
 
 The three the renderer says about its window are `electron:window:setTheme`, `electron:window:setUnsavedChanges` and `electron:window:answerClose`. Each **parses what it is given**, through [`windowTheme.ts`](/src/shared/windowTheme.ts) and [`windowClose.ts`](/src/shared/windowClose.ts), so each takes one named value and no color and no `BrowserWindow` option can reach Electron from the renderer. Anything else rejects the call and is logged like the other refusals in the main process, by the one `fromRenderer` parse all three go through.
 
 The other two are the file dialogs, `electron:dialog:showOpenDialog` and `electron:dialog:showSaveDialog`. Each takes Electron's own options as its one argument and shows the dialog over the window the call came from, read off the call with `windowOf` rather than captured at registration, or on its own where that window is gone. The options are not parsed: a renderer that can open a dialog can already hand `core:assets:create` any path, which Core parses, so a parse here would protect nothing.
 
-`electron:window:askBeforeClose` is the one channel the main process sends on. The preload writes its name itself and hands the renderer a listener registration, so the renderer can listen to that one thing and to nothing else.
+The last two are about an update of the app, and take nothing from the renderer. `electron:update:getState` answers where the update stands, and `electron:update:install` installs the downloaded one, after the question above where something is unsaved. The state is [`updateState.ts`](/src/shared/updateState.ts), which the main process parses from the feed before it crosses, see [releasing.md](./releasing.md#how-an-installed-app-updates).
+
+The main process sends on two channels: `electron:window:askBeforeClose`, and `electron:update:stateChanged` with the update's state on every change. The preload writes each name itself and hands the renderer a listener registration, so the renderer can listen to these two things and to nothing else.
 
 **Error serialization at the handler loop:** the same single `ipcMain.handle` wrapper also try/catches the handler call. A structured clone across the IPC boundary drops the `CoreError` subclass and its custom `type`/`statusCode` fields, reducing the error to the plain `Error` shape (message and stack). To preserve the reason a Core operation failed with, the wrapper catches a thrown `CoreError` and re-throws `new Error(serializeCoreError(error.type, error.message, error.stack, error.cause))`, which packs the `type`, Core's own origin stack and the forwardable part of the cause into the message behind a sentinel. Everything that is not a `CoreError` propagates unchanged. The renderer decodes it with `parseIpcError` from the shared module [`src/shared/ipcError.ts`](/src/shared/ipcError.ts), which is bundled into both processes. The full story, including which causes cross and how the renderer maps the decoded `type` to reason-specific copy, is in [Error Handling](./error-handling.md).
 
@@ -287,7 +291,7 @@ For how these three builds decide what ships in the packaged app, the resulting 
 
 - DevTools are opened automatically in development via `window.webContents.openDevTools()` in the development branch of `loadWindow` (see [`src/main/index.ts`](/src/main/index.ts)). The packaged branch keeps a commented-out call to uncomment when debugging a production build.
 - The app sends no telemetry. There is no remote error tracker, no tracing and no session replay, so an error only ever reaches Core's local log files unless the user reports it themselves. For the full logging picture see [Error Handling](./error-handling.md). Why Sentry was removed, and what is planned instead, lives in the Cloud repository's `contributing/observability.md`.
-- Auto-update is currently disabled. The `update-electron-app` call in the `Main` constructor is commented out, and the `electron-updater` dependency is not imported anywhere, so there is no active auto-update path.
+- The app updates itself on Windows and Linux with `electron-updater`, from elek.io's own server, see [releasing.md](./releasing.md#how-an-installed-app-updates). macOS asks no feed until the app is signed.
 - All Core methods are async in the renderer even when synchronous in Core (the IPC boundary requires it)
 - The preload script must be CommonJS due to Electron's sandboxing limitations
 - Hash routing is required for compatibility with Electron's `file://` protocol

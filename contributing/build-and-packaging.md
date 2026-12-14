@@ -50,6 +50,18 @@ Dev is the default, so nothing but a release can send to production. The cost is
 
 `ELEK_IO_CLOUD_URL` set at launch wins over both, in every build. Core ranks its option above that variable, so the main process reads the variable first and only falls back to the build's URL. The E2E fixture relies on this to point every launch at a closed port (see [testing.md](./testing.md)), and it is how you point a build at a local stub.
 
+## Which feed a build asks for an update
+
+The same flag decides whether the app asks for an update, in [src/main/updater.ts](../src/main/updater.ts):
+
+| Build                                   | Feed                                                     |
+| --------------------------------------- | -------------------------------------------------------- |
+| The release build, on Windows and Linux | `https://download.elek.io/desktop`, fixed in the code    |
+| Every other build, on Windows and Linux | The address `ELEK_IO_UPDATE_URL` names, and none without |
+| Every build on macOS                    | None, until the app is signed                            |
+
+Unlike the Cloud URL, the variable never wins over a release build, which does not read it. So nothing set at runtime moves an installed app to another feed, and a build for development or for the tests asks nothing unless told to. The E2E specs about updates point it at a local stub, see [testing.md](./testing.md#how-the-fixtures-work).
+
 ## The rule for dependencies vs devDependencies
 
 > A package belongs in `dependencies` if and only if the packaged app `require()`s it from `node_modules` at runtime.
@@ -72,7 +84,7 @@ Two more cases follow the same "is it required at runtime" test:
 
 A main process runtime dependency placed in `devDependencies` still installs on every dev machine and in CI, so the build and `check-types` both pass. It only breaks when the **packaged** app runs and `require()` cannot find it, which surfaces in the E2E suite or, worse, for a user.
 
-`electron-updater` is the concrete example. Auto-update is not wired up yet (see [Known Considerations](./overview.md#known-considerations) in the overview), so nothing imports it today. It is kept in `dependencies` anyway, because the moment main starts importing it the externalized `require('electron-updater')` needs it in the packaged app, and we do not want that mistake to slip through build and type checks only to fail at runtime.
+`electron-updater` is the concrete example. The main process imports it to update the app (see [releasing.md](./releasing.md#how-an-installed-app-updates)), and the externalized `require('electron-updater')` loads it from the packaged app's `node_modules`. In `devDependencies` it would pass the build and the type check and only fail once the packaged app starts.
 
 ### Adding a dependency
 

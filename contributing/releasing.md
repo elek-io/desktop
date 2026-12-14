@@ -16,10 +16,23 @@ Every file a release offers comes from elek.io's own server in Germany, `https:/
 | `/desktop/latest.yml`, `/desktop/latest-linux.yml` | The update feed electron-updater reads                                            | The publish workflow, when the repository owner publishes a full release |
 | `/desktop/latest/<file>`                           | The address each file keeps from one release to the next, which the website links | The same                                                                 |
 
-- **The update address is baked into the app.** `publish` in [electron-builder.yml](../electron-builder.yml) names the generic provider first, so electron-builder writes that one into `app-update.yml`, and an installed app asks that server and nobody else. The GitHub draft stays a second target for the notes and the files.
+- **The update address is fixed in the app.** A release build asks `https://download.elek.io/desktop` and nobody else, which [src/main/updater.ts](../src/main/updater.ts) names itself rather than reading it from the `app-update.yml` beside the app, see [how an installed app updates](#how-an-installed-app-updates). `publish` in [electron-builder.yml](../electron-builder.yml) names the same server first, so electron-builder writes the feed for it. The GitHub draft stays a second target for the notes and the files.
 - **The feed names each file as `<version>/<file>`.** It is served one level above the version folders, so the upload points every name in it at the folder its files are in.
 - **That is also what makes a Windows differential update possible** without a version in the file name: electron-updater derives the previous version's blockmap by replacing the new version with the old one in the whole path, so it asks for `/desktop/<previous version>/elek-io-desktop-setup.exe.blockmap`, which that release's upload wrote. With a bare file name in the feed both addresses come out the same, which is why the trade-off this comment once named is gone. It still needs the installer of the version a person has in the updater's cache, so the first update after a fresh install downloads the whole file.
 - **macOS still names GitHub**, because `mac.publish` keeps its own per-architecture channel until the app is signed, see [macOS update metadata](#macos-update-metadata).
+
+## How an installed app updates
+
+An installed elek.io Desktop on Windows and Linux updates itself with `electron-updater`, in [src/main/updater.ts](../src/main/updater.ts):
+
+1. Once per start, a release build asks the feed of its system, `latest.yml` or `latest-linux.yml`. A build that is not a release asks only the feed `ELEK_IO_UPDATE_URL` names, see [build-and-packaging.md](./build-and-packaging.md#which-feed-a-build-asks-for-an-update).
+2. A newer version downloads on its own. electron-updater keeps it only when its sha512 is the one the feed lists for the file. An older version is never taken, because `allowDowngrade` stays off and no `channel` is set, which would turn it on.
+3. The header shows the update while it downloads and once it is ready. Its dialog shows the version, the alpha's warning and the release notes of the feed as text, and says that the system asks for a password where it will, which a `.deb`, an `.rpm` and a `.pacman` do.
+4. It installs only once the editor presses Restart and install, never when the app quits, and the app starts again. The click first asks about changes nobody saved, as closing the window does.
+
+What the check and the download send names no install. electron-updater sends a random id of the install in the `x-user-staging-id` header, for a rollout to a share of the installs, and has no option that leaves it out. The app replaces its value with one that is the same for every install. electron-updater still makes up that id, keeps it in the app's user data as `.updaterId` and logs it, so the app keeps those lines out of the log, which a report can send.
+
+An update is trusted for where it comes from and for its checksum alone, because no build is signed yet: the HTTPS address fixed in the build and the sha512 the feed lists. What reaches the feed is what the publish below writes, so the repository owner's publish is the one way an installed app gets a new version.
 
 ## What CD does
 
@@ -132,6 +145,6 @@ The fix is a per-architecture publish channel in [electron-builder.yml](../elect
 
 A single universal binary (`--universal`) was considered instead. It avoids the metadata problem but roughly doubles the download size and requires every bundled executable, including git from dugite, to be universal. Building both architectures natively and separating their channels avoids both the size cost and any cross building.
 
-Auto-update itself is not wired up yet. When it is, macOS auto-update will also need the app to be code signed, since `mac.notarize` is currently `false` and Squirrel.Mac refuses unsigned updates.
+A macOS build asks for no update at all yet, see [how an installed app updates](#how-an-installed-app-updates). macOS updates need the app to be code signed, since `mac.notarize` is currently `false` and Squirrel.Mac refuses unsigned updates.
 
 GitHub's Intel macOS runners are planned to last until around fall 2027, and they are what builds the Intel artifact natively. After that date, shipping Intel builds would require cross building from the Apple Silicon runner, which is when the universal or single-run cross build trade-offs would need revisiting.
