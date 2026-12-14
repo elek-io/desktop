@@ -86,6 +86,11 @@ export function missingFiles(names) {
  * front of it. A name the list does not know throws, rather than reaching an
  * app as an address nothing answers, and the refusal names every such name
  * rather than the first one.
+ *
+ * A name is read only where electron-builder writes one: the `url` of each
+ * entry of `files`, two spaces in, and the top-level `path`. The release notes
+ * stand below `releaseNotes` as a block whose every line is indented, so a line
+ * of them that reads like a url stays as it was written.
  */
 export function rewriteFeed(text, version) {
   assertVersion(version);
@@ -93,7 +98,7 @@ export function rewriteFeed(text, version) {
   const unknown = [];
   let rewritten = 0;
   const result = lines.map((line) => {
-    const match = /^(\s*(?:-\s+)?(?:url|path):\s+)(.+?)(\s*)$/.exec(line);
+    const match = /^((?: {2}- url|path):[ \t]+)(.+?)(\s*)$/.exec(line);
     if (!match) return line;
     const name = match[2].replace(/^['"]|['"]$/g, '');
     if (!releaseFiles.includes(name)) {

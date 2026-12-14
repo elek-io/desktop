@@ -129,3 +129,71 @@ test('every Linux package of a release names the license the repository carries,
     'package.json names the id LICENSE names, which a build passes to fpm as --license for the .deb, the .rpm and the .pacman'
   );
 });
+
+/** The steps of a job, each as the lines from its `- name:` to the next. */
+function stepsOf(job) {
+  const steps = [];
+  for (const line of job.lines) {
+    if (/^ {6}- /.test(line)) steps.push([]);
+    steps.at(-1)?.push(line.trim());
+  }
+  return steps;
+}
+
+/** One job of a workflow file, by its name. */
+function jobOf(file, name) {
+  const job = jobsOf(readFileSync(join(workflows, file), 'utf8')).find(
+    (candidate) => candidate.name === name
+  );
+  assert.ok(job, `${file} holds the job ${name}`);
+  return job;
+}
+
+test('a release build writes the notes of its draft into the update feed', () => {
+  const steps = stepsOf(jobOf('build-and-check-installers.yml', 'build'));
+  const notes = steps.findIndex((step) =>
+    step.includes(
+      'run: node scripts/release-notes.mjs CHANGELOG.md package.json build/release-notes.md'
+    )
+  );
+  const packaging = steps.findIndex((step) => step.includes('id: build'));
+  assert.notEqual(notes, -1, 'the build job writes build/release-notes.md');
+  assert.ok(
+    notes < packaging,
+    'the notes are written before electron-builder packages, which is when it writes the feed'
+  );
+  assert.ok(
+    steps[notes].includes('if: ${{ inputs.release-build }}'),
+    'only a release build writes them, since any other build has no notes of its own version'
+  );
+
+  // electron-builder takes release-notes.md out of its build resources and
+  // writes it into latest.yml and latest-linux.yml as releaseNotes.
+  assert.match(
+    readFileSync(join(root, 'electron-builder.yml'), 'utf8'),
+    /^directories:\n {2}buildResources: build$/m,
+    'build/ is the folder electron-builder reads its resources from'
+  );
+
+  // Each system checks that its manifest carries the notes in a release build.
+  for (const manifest of ['dist/latest-linux.yml', "'dist\\latest.yml'"]) {
+    assert.ok(
+      steps.some(
+        (step) =>
+          step.includes('RELEASE_BUILD: ${{ inputs.release-build }}') &&
+          step.some(
+            (line) => line.includes('releaseNotes:') && line.includes(manifest)
+          )
+      ),
+      `a release build fails when ${manifest} carries no releaseNotes`
+    );
+  }
+
+  // The draft takes its body from the same script, so both say the same.
+  const prepare = jobOf('cd.yml', 'prepare-release').lines.join('\n');
+  assert.match(
+    prepare,
+    /NOTES=\$\(node scripts\/release-notes\.mjs CHANGELOG\.md package\.json\)/
+  );
+  assert.doesNotMatch(prepare, /\bawk\b/);
+});

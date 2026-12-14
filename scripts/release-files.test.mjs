@@ -120,6 +120,24 @@ test('a feed points every file it names at the version folder', () => {
   }
 });
 
+test('a feed keeps the release notes the build wrote into it, as they were', () => {
+  // As electron-builder writes them: a block below releaseNotes, each line two
+  // spaces in, where a change's words can read like a url of their own.
+  const notes = [
+    'releaseNotes: |',
+    '  ### Patch Changes',
+    '',
+    '  - abc1234: url: the address in the settings now trims spaces',
+    '',
+    '    path: a second paragraph of the same change.',
+    '',
+  ].join('\n');
+  const pointed = rewriteFeed(`${windowsFeed}${notes}`, '0.6.0');
+
+  assert.ok(pointed.endsWith(notes));
+  assert.match(pointed, /^path: 0\.6\.0\/elek-io-desktop-setup\.exe$/m);
+});
+
 test('a feed naming a file no release offers is refused', () => {
   assert.throws(
     () =>

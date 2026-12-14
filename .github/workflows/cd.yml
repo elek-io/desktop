@@ -99,17 +99,11 @@ jobs:
             exit 0
           fi
           echo "should_release=true" >> "$GITHUB_OUTPUT"
-          # Take this version's section from the changeset generated CHANGELOG
-          NOTES=$(awk -v ver="## ${VERSION}" '
-            $0 == ver {capture=1; next}
-            capture && /^## / {exit}
-            capture {print}
-          ' CHANGELOG.md)
-          # Fail loudly rather than publish a draft with an empty body
-          if [ -z "$NOTES" ]; then
-            echo "No CHANGELOG.md section found for $TAG" >&2
-            exit 1
-          fi
+          # Take this version's section from the changeset generated CHANGELOG,
+          # with the same script the release build writes the update feed's
+          # notes with. It fails loudly rather than leave a draft with an empty
+          # body, and the step's shell stops on that failure.
+          NOTES=$(node scripts/release-notes.mjs CHANGELOG.md package.json)
           if gh release view "$TAG" >/dev/null 2>&1; then
             printf '%s\n' "$NOTES" | gh release edit "$TAG" --notes-file -
           else
