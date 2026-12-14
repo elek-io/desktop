@@ -115,6 +115,11 @@ export async function launchApp(
      * factor is forced below.
      */
     lang?: string;
+    /**
+     * More of the environment the app starts in, set after everything above,
+     * such as the feed the update specs point the app at (see updateStub.ts).
+     */
+    env?: Record<string, string>;
   } = {}
 ): Promise<ElectronApplication> {
   const executablePath =
@@ -141,6 +146,7 @@ export async function launchApp(
   // which would turn the launched app into a plain Node process
   // and fail the launch with "Process failed to launch!"
   delete env['ELECTRON_RUN_AS_NODE'];
+  Object.assign(env, overrides.env);
 
   // No main script argument on purpose, packaged builds load their bundled
   // app on their own.
@@ -221,6 +227,13 @@ export const test = base.extend<{
   cloudUrl: string;
 
   /**
+   * More of the environment the app starts in. Nothing by default, and the
+   * feed of an update and where an update installs to in the update specs
+   * (see updateStub.ts).
+   */
+  launchEnvironment: Record<string, string>;
+
+  /**
    * The Electron application instance
    */
   electronApp: ElectronApplication;
@@ -257,8 +270,16 @@ export const test = base.extend<{
     await use(UNREACHABLE_CLOUD_URL);
   },
 
-  electronApp: async ({ cloudUrl }, use, testInfo) => {
-    const app = await launchApp(testInfo, { cloudUrl });
+  // eslint-disable-next-line no-empty-pattern
+  launchEnvironment: async ({}, use) => {
+    await use({});
+  },
+
+  electronApp: async ({ cloudUrl, launchEnvironment }, use, testInfo) => {
+    const app = await launchApp(testInfo, {
+      cloudUrl,
+      env: launchEnvironment,
+    });
 
     // Use the app in tests
     await use(app);

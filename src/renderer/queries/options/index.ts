@@ -7,6 +7,7 @@ import { destinationOptions } from './destinationOptions';
 import { entryOptions } from './entryOptions';
 import { projectOptions } from './projectOptions';
 import { releaseOptions } from './releaseOptions';
+import { updateOptions } from './updateOptions';
 import { userOptions } from './userOptions';
 
 /**
@@ -23,4 +24,5 @@ export default {
   user: userOptions,
   api: apiOptions,
   cloud: cloudOptions,
+  update: updateOptions,
 };
