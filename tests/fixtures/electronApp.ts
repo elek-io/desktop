@@ -8,6 +8,7 @@ import {
   expect,
 } from '@playwright/test';
 import { parseElectronApp } from 'electron-playwright-helpers';
+import { type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
@@ -206,14 +207,24 @@ async function settles(work: Promise<unknown>): Promise<boolean> {
 }
 
 /**
- * Whether the app's process is gone, waited out for `CLOSE_STEP_TIMEOUT`.
+ * The app's own process, or none where Playwright has already answered a close
+ * for it and dropped the handle, which is what a second close of one app finds.
+ */
+function processOf(app: ElectronApplication): ChildProcess | undefined {
+  try {
+    return app.process();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether `child` is gone, waited out for `CLOSE_STEP_TIMEOUT`.
  *
  * A process that has already exited answers at once, which is what a close the
  * app itself answered leaves behind, so that close waits for nothing here.
  */
-async function exits(app: ElectronApplication): Promise<boolean> {
-  const child = app.process();
-
+async function exits(child: ChildProcess): Promise<boolean> {
   if (child.exitCode !== null || child.signalCode !== null) {
     return true;
   }
@@ -255,6 +266,8 @@ export type CloseOutcome =
 export async function closeApp(
   app: ElectronApplication
 ): Promise<CloseOutcome> {
+  // Read before the close, which takes the handle with it.
+  const child = processOf(app);
   const destroyed = await settles(
     app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows().forEach((window) => window.destroy());
@@ -264,14 +277,20 @@ export async function closeApp(
   // the step above gave up on.
   const closed = destroyed && (await settles(app.close()));
 
+  if (child === undefined) {
+    // A close of this app was answered before, so its process is gone and
+    // there is nothing here to wait for or to kill.
+    return 'closed';
+  }
+
   if (closed === false) {
     // SIGKILL, because a process that did not answer may be stopped or stuck,
     // and both leave a SIGTERM pending rather than acting on it, which leaves
     // Playwright waiting for the process to exit.
-    app.process().kill('SIGKILL');
+    child.kill('SIGKILL');
   }
 
-  if ((await exits(app)) === false) {
+  if ((await exits(child)) === false) {
     return 'alive';
   }
 

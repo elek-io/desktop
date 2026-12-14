@@ -981,32 +981,29 @@ export function FormActions<
           </p>
         )}
         {children}
-        {blockedBy === undefined ? null : (
-          // The words of the reason, which Save points at and which the region
-          // below announces. They are hidden from the reader here, so the same
-          // sentence is not met twice, the way the wait on the button is. See
-          // contributing/renderer/forms.md#saves-block.
-          <FieldWarning
-            aria-hidden="true"
-            id={blockedById}
-            data-slot="form-blocked-reason"
-          >
-            {blockedBy}
-          </FieldWarning>
-        )}
-        {/* What a reader hears, which is the reason below the button and the
-        wait on it. Each region is in the document from the first render and
-        empty until it has something to say, because a live region that arrives
-        with its words is announced by no reader reliably. Neither says
-        anything itself, so both are read rather than seen. See
+        {/* What announces the reason below the button. The region is in the
+        document from the first render and holds the line only while there is
+        one, because a live region that arrives with its words is announced by
+        no reader reliably. It draws no box of its own, so a form with nothing
+        to say is laid out exactly as before. See
         contributing/renderer/forms.md#saves-block. */}
-        <p
+        <div
           role="status"
           data-slot="form-blocked-announcement"
-          className="sr-only"
+          className="contents"
         >
-          {blockedBy ?? ''}
-        </p>
+          {blockedBy === undefined ? null : (
+            // The line itself, which the button points at while it stands, and
+            // which is the one copy of those words on the page.
+            <FieldWarning id={blockedById} data-slot="form-blocked-reason">
+              {blockedBy}
+            </FieldWarning>
+          )}
+        </div>
+        {/* The wait, which stands on the button and is announced here. The
+        region is in the document from the first render and empty until a wait
+        starts, for the same reason. It says nothing itself, so it is read
+        rather than seen. See contributing/renderer/forms.md#saves-block. */}
         <p role="status" data-slot="form-wait" className="sr-only">
           {announcedWait}
         </p>

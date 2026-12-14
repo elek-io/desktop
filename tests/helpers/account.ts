@@ -37,7 +37,7 @@ export function accountBlockedReason(page: Page): Locator {
   return page.locator('[data-slot="form-blocked-reason"]');
 }
 
-/** The region that announces that reason, which is read rather than seen. */
+/** The region that announces that reason, and holds it while it stands. */
 export function accountBlockedAnnouncement(page: Page): Locator {
   return page.locator('[data-slot="form-blocked-announcement"]');
 }

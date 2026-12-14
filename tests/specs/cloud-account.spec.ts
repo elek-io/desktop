@@ -119,10 +119,10 @@ test.describe('Signing in to elek.io Cloud', () => {
     await expect(signInButton.locator('svg')).toHaveCount(0);
 
     // An empty field keeps the form from being sent and says so below the
-    // button, rather than letting the press find out. A region of its own
-    // reads the line out, which stands from the first render and says nothing
-    // while there is no reason, because a region that arrives with its words
-    // is announced by no reader reliably.
+    // button, rather than letting the press find out. The line stands in a
+    // region that is there from the first render and holds nothing while there
+    // is no reason, because a region that arrives with its words is announced
+    // by no reader reliably.
     const blockedAnnouncement = accountBlockedAnnouncement(mainWindow);
     await expect(blockedAnnouncement).toHaveAttribute('role', 'status');
     await mainWindow.getByLabel('Email address', { exact: true }).fill('');
@@ -130,12 +130,11 @@ test.describe('Signing in to elek.io Cloud', () => {
       '2 fields are still empty'
     );
     await expect(blockedAnnouncement).toHaveText('2 fields are still empty');
-    // The line on screen is hidden from the reader, so the same sentence is
-    // not met twice, which is how the wait on the button is drawn as well.
-    await expect(accountBlockedReason(mainWindow)).toHaveAttribute(
-      'aria-hidden',
-      'true'
-    );
+    // The line stands inside that region rather than beside it, so those words
+    // are on the page once.
+    await expect(
+      blockedAnnouncement.locator('[data-slot="form-blocked-reason"]')
+    ).toHaveCount(1);
     await expect(signInButton).toHaveAttribute('aria-disabled', 'true');
     await expect(signInButton).toHaveAttribute(
       'aria-describedby',

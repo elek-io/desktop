@@ -271,15 +271,14 @@ const blockedBy = missing === 0 ? undefined : t`...`;
 ```
 
 - **`FormActions` draws the line** below the button, as a `FieldWarning` with the
-  id Save names in `aria-describedby`. The line is `aria-hidden`, and a region
-  beside it holds the same sentence and announces it, so a reader hears the
-  reason once when it appears or changes while the page stands. Both regions of
-  this area, the reason's and the wait's, are in the document from the first
-  render and hold nothing while there is nothing to say, because a live region
-  that arrives with its words is announced by no reader reliably. Neither is
-  seen. A form with neither a reason nor a refusal of its last save gains
-  nothing on screen here, so every other form's row of buttons is laid out as
-  before.
+  id Save names in `aria-describedby`. The line stands inside a `role="status"`
+  region, which is what announces it when it appears or changes while the page
+  stands. Both regions of this area, the reason's and the wait's, are in the
+  document from the first render and hold nothing while there is nothing to
+  say, because a live region that arrives with its words is announced by no
+  reader reliably. The reason's region draws no box of its own, so a form with
+  neither a reason nor a refusal of its last save still gains nothing on screen
+  here, and every other form's row of buttons is laid out as before.
 - **`SubmitButton` is `aria-disabled`, never `disabled`.** An `aria-disabled`
   control keeps its place in the tab order, so it can be reached and read out
   together with the reason it points at, which a `disabled` button cannot be.
