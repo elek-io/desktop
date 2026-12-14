@@ -271,13 +271,15 @@ const blockedBy = missing === 0 ? undefined : t`...`;
 ```
 
 - **`FormActions` draws the line** below the button, as a `FieldWarning` with the
-  id Save names in `aria-describedby`. It carries `role="status"`, because the
-  reason can appear or change while the page stands and the button keeps its own
-  name, so a reader hears the new reason rather than nothing. A form with neither
-  a reason nor a refusal of its last save gains nothing on screen here, so every
-  other form's row of buttons is laid out as before. The region that announces a
-  wait stands in every one of them, read rather than seen, and empty while there
-  is no wait.
+  id Save names in `aria-describedby`. The line is `aria-hidden`, and a region
+  beside it holds the same sentence and announces it, so a reader hears the
+  reason once when it appears or changes while the page stands. Both regions of
+  this area, the reason's and the wait's, are in the document from the first
+  render and hold nothing while there is nothing to say, because a live region
+  that arrives with its words is announced by no reader reliably. Neither is
+  seen. A form with neither a reason nor a refusal of its last save gains
+  nothing on screen here, so every other form's row of buttons is laid out as
+  before.
 - **`SubmitButton` is `aria-disabled`, never `disabled`.** An `aria-disabled`
   control keeps its place in the tab order, so it can be reached and read out
   together with the reason it points at, which a `disabled` button cannot be.
@@ -295,7 +297,10 @@ const blockedBy = missing === 0 ? undefined : t`...`;
     the wait. `SubmitButton` keeps its children in a visually hidden span and
     draws the wait as the visible child with `aria-hidden="true"`, so a reader
     hears "Sign in" rather than a name that counts down and is read out again
-    every second. The app names a control this way in the language switch too.
+    every second. The language switch does the opposite and says its sentence
+    beside the code it shows, because that code is the segment's own label,
+    which is what WCAG 2.5.3 asks of a name that carries more than its label. A
+    wait is no label of the button it stands on, so its words go the other way.
   - **The button points at its own wait** with `aria-describedby`, before the
     reason below it where both stand, so somebody who tabs back mid-wait hears
     the seconds that are left.

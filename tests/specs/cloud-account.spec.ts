@@ -8,6 +8,7 @@ import {
   testDataDirs,
 } from '../fixtures/electronApp.js';
 import {
+  accountBlockedAnnouncement,
   accountBlockedReason,
   accountRefusal,
   accountWait,
@@ -117,16 +118,22 @@ test.describe('Signing in to elek.io Cloud', () => {
     await expect(signInButton.locator('svg')).toHaveCount(0);
 
     // An empty field keeps the form from being sent and says so below the
-    // button, rather than letting the press find out. The line is read out
-    // where it stands, since it appears and changes while the page stands and
-    // the button keeps its own name.
+    // button, rather than letting the press find out. A region of its own
+    // reads the line out, which stands from the first render and says nothing
+    // while there is no reason, because a region that arrives with its words
+    // is announced by no reader reliably.
+    const blockedAnnouncement = accountBlockedAnnouncement(mainWindow);
+    await expect(blockedAnnouncement).toHaveAttribute('role', 'status');
     await mainWindow.getByLabel('Email address', { exact: true }).fill('');
     await expect(accountBlockedReason(mainWindow)).toHaveText(
       '2 fields are still empty'
     );
+    await expect(blockedAnnouncement).toHaveText('2 fields are still empty');
+    // The line on screen is hidden from the reader, so the same sentence is
+    // not met twice, which is how the wait on the button is drawn as well.
     await expect(accountBlockedReason(mainWindow)).toHaveAttribute(
-      'role',
-      'status'
+      'aria-hidden',
+      'true'
     );
     await expect(signInButton).toHaveAttribute('aria-disabled', 'true');
     await expect(signInButton).toHaveAttribute(
@@ -142,6 +149,18 @@ test.describe('Signing in to elek.io Cloud', () => {
     await expect(password).toHaveAttribute('type', 'text');
     await mainWindow.getByRole('button', { name: 'Hide password' }).click();
     await expect(password).toHaveAttribute('type', 'password');
+
+    // A form with every field filled takes the line off the page, and the
+    // region stays in the document and empties, which is what lets the next
+    // reason be heard where it stands.
+    await mainWindow
+      .getByLabel('Email address', { exact: true })
+      .fill(mara.email);
+    await expect(accountBlockedReason(mainWindow)).toHaveCount(0);
+    await expect(blockedAnnouncement).toHaveCount(1);
+    await expect(blockedAnnouncement).toHaveText('');
+    await password.fill('');
+    await expect(blockedAnnouncement).toHaveText('1 field is still empty');
   });
 
   test('Create account is drawn in the same column, with the notice below it', async ({

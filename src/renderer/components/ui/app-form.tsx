@@ -982,24 +982,31 @@ export function FormActions<
         )}
         {children}
         {blockedBy === undefined ? null : (
-          // `role="status"` because the reason can appear or change while the
-          // page stands, as a field emptied again or a wait the server asked
-          // for does, and the button keeps its own name while it points at
-          // this line. See
+          // The words of the reason, which Save points at and which the region
+          // below announces. They are hidden from the reader here, so the same
+          // sentence is not met twice, the way the wait on the button is. See
           // contributing/renderer/forms.md#saves-block.
           <FieldWarning
-            role="status"
+            aria-hidden="true"
             id={blockedById}
             data-slot="form-blocked-reason"
           >
             {blockedBy}
           </FieldWarning>
         )}
-        {/* The wait, which stands on the button and is announced here. The
-        region is in the document from the first render and empty until a wait
-        starts, because a live region that arrives with its words is announced
-        by no reader reliably. It says nothing itself, so it is read rather
-        than seen. See contributing/renderer/forms.md#saves-block. */}
+        {/* What a reader hears, which is the reason below the button and the
+        wait on it. Each region is in the document from the first render and
+        empty until it has something to say, because a live region that arrives
+        with its words is announced by no reader reliably. Neither says
+        anything itself, so both are read rather than seen. See
+        contributing/renderer/forms.md#saves-block. */}
+        <p
+          role="status"
+          data-slot="form-blocked-announcement"
+          className="sr-only"
+        >
+          {blockedBy ?? ''}
+        </p>
         <p role="status" data-slot="form-wait" className="sr-only">
           {announcedWait}
         </p>
