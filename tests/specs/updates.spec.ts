@@ -443,24 +443,30 @@ test.describe('A build that asks no feed', () => {
     test('asks nothing, on every system', async ({
       mainWindow,
       updateStub,
-    }) => {
+    }, testInfo) => {
       await openTheApp(mainWindow);
 
-      // A build that starts the updater stands at least at `checking` once
-      // its window reads the state, since it starts before the window loads.
+      // electron-updater makes up the id of the install the first time it
+      // asks any feed, so an updater that never started left none behind.
       expect(await updateStateViaIpc(mainWindow)).toEqual({ status: 'none' });
       expect(updateStub.requests).toEqual([]);
+      expect(
+        existsSync(path.join(testDataDirs(testInfo).userDataDir, '.updaterId'))
+      ).toBe(false);
     });
   });
 
   test('asks nothing on macOS, where updates come once the app is signed', async ({
     mainWindow,
     updateStub,
-  }) => {
+  }, testInfo) => {
     test.skip(process.platform !== 'darwin', 'Windows and Linux update');
     await openTheApp(mainWindow);
 
     expect(await updateStateViaIpc(mainWindow)).toEqual({ status: 'none' });
     expect(updateStub.requests).toEqual([]);
+    expect(
+      existsSync(path.join(testDataDirs(testInfo).userDataDir, '.updaterId'))
+    ).toBe(false);
   });
 });
