@@ -560,7 +560,9 @@ test.describe('The app in German', () => {
       ).toBeVisible();
       await expect(window.locator('html')).toHaveAttribute('lang', 'de');
       await expect(
-        window.getByText('Beginne mit deinem Namen und deiner E-Mail-Adresse.')
+        window.getByText(
+          'Starte auf diesem Computer oder mit elek.io Cloud. Du kannst dich später anmelden, oder nie.'
+        )
       ).toBeVisible();
 
       // The User it creates reads the app in German, so the screen it lands on

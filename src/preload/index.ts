@@ -3,6 +3,8 @@
 import { electronAPI } from '@electron-toolkit/preload';
 import { contextBridge, ipcRenderer } from 'electron';
 
+import { cloudAccountChangedChannel } from '../shared/cloudAccount.js';
+
 const ipc: ContextBridgeApi = {
   electron: {
     process: electronAPI.process,
@@ -19,9 +21,10 @@ const ipc: ContextBridgeApi = {
         ipcRenderer.invoke('electron:window:setUnsavedChanges', ...args),
       answerClose: async (...args) =>
         ipcRenderer.invoke('electron:window:answerClose', ...args),
-      // The one channel the main process sends on. The channel name is written
-      // here rather than taken from the renderer, so the renderer can listen to
-      // this one thing and to nothing else.
+      // One of the two channels the main process sends on, beside
+      // `cloud:account:changed`. The channel name is written here rather than
+      // taken from the renderer, so the renderer can listen to this one thing
+      // and to nothing else.
       onAskedToClose: (listener) => {
         const handler = (): void => listener();
         ipcRenderer.on('electron:window:askBeforeClose', handler);
@@ -53,6 +56,18 @@ const ipc: ContextBridgeApi = {
       reports: {
         create: async (...args) =>
           ipcRenderer.invoke('core:cloud:reports:create', ...args),
+      },
+      account: {
+        signUp: async (...args) =>
+          ipcRenderer.invoke('core:cloud:account:signUp', ...args),
+        signIn: async (...args) =>
+          ipcRenderer.invoke('core:cloud:account:signIn', ...args),
+        signOut: async (...args) =>
+          ipcRenderer.invoke('core:cloud:account:signOut', ...args),
+        read: async (...args) =>
+          ipcRenderer.invoke('core:cloud:account:read', ...args),
+        hasToken: async (...args) =>
+          ipcRenderer.invoke('core:cloud:account:hasToken', ...args),
       },
     },
     projects: {
@@ -147,4 +162,16 @@ const ipc: ContextBridgeApi = {
   },
 };
 
+const events: ContextBridgeEvents = {
+  onCloudAccountChanged: (listener) => {
+    // Wrapped, so the renderer never receives the IPC event object
+    const handler = (): void => listener();
+    ipcRenderer.on(cloudAccountChangedChannel, handler);
+    return () => {
+      ipcRenderer.removeListener(cloudAccountChangedChannel, handler);
+    };
+  },
+};
+
 contextBridge.exposeInMainWorld('ipc', ipc);
+contextBridge.exposeInMainWorld('events', events);

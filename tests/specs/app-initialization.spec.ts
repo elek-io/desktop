@@ -11,6 +11,7 @@ import path from 'node:path';
 
 import {
   closeApp,
+  type CloseOutcome,
   launchApp,
   test,
   testDataDirs,
@@ -194,9 +195,8 @@ test.describe('App Initialization', () => {
           mainWindow,
           testInfo
         );
-        // Held while the app is up, since a closed app answers nothing anymore.
-        const appProcess = heldApp.process();
         const reportedFailures: string[] = [];
+        let ended: CloseOutcome | undefined;
         heldApp.on('console', (message) => {
           if (message.text().includes('Failed to initialize the app')) {
             reportedFailures.push(message.text());
@@ -245,15 +245,17 @@ test.describe('App Initialization', () => {
           expect(loadWasStillRunning).toBe(true);
         } finally {
           // Nobody is here to answer that box, so an app that took the
-          // rejection for a failed start would hold its process for good and
-          // this close would never return.
-          await closeApp(heldApp);
+          // rejection for a failed start would hold its process for good, and
+          // the close would have to kill it rather than being answered. Read
+          // from the close itself, since a process the kill took away has
+          // ended as well and says nothing about who ended it.
+          ended = await closeApp(heldApp);
         }
 
-        expect({
-          reportedFailures,
-          ended: appProcess.exitCode !== null || appProcess.signalCode !== null,
-        }).toEqual({ reportedFailures: [], ended: true });
+        expect({ reportedFailures, ended }).toEqual({
+          reportedFailures: [],
+          ended: 'closed',
+        });
       });
     }
   });

@@ -41,14 +41,17 @@ Therefore the Renderer Process communicates with the Main Process via IPC (Inter
 
 The Main process is a single `Main` class (instantiated at the bottom of [`src/main/index.ts`](/src/main/index.ts)). Its constructor wires Electron app events, and the real work happens once Electron is ready.
 
+The constructor first takes the single instance lock. A second launch quits at once, and the running Desktop restores and focuses its window from the `second-instance` event, see [Signing in to elek.io Cloud](./cloud-account.md#one-desktop-at-a-time). On Linux it then asks Chromium for the Secret Service, which has to happen before the app is ready, see [Without encryption](./cloud-account.md#without-encryption).
+
 On `app.on('ready')` the `onAppReady()` method:
 
-1. Creates the `ElekIoCore` instance (log level `info` when packaged, `debug` otherwise, and the elek.io Cloud URL this build talks to, see [Which elek.io Cloud a build talks to](./build-and-packaging.md#which-elekio-cloud-a-build-talks-to)).
-2. Reads the persisted user and, if `user.localApi.isEnabled` is true, **starts the local read-only API automatically** on `user.localApi.port`. The API can therefore already be serving before the renderer ever calls `core:api:start`. If it fails to start, for example because the port is in use, the failure is logged and the app launches with the API off.
-3. Registers the custom file protocol.
-4. Registers the IPC handlers (`registerIpcMain()`), then creates the first window (`createWindow()`) and loads the renderer into it (`loadWindow()`).
+1. Reads the stored elek.io Cloud session's token from Electron's userData, see [Where the session lives](./cloud-account.md#where-the-session-lives).
+2. Creates the `ElekIoCore` instance (log level `info` when packaged, `debug` otherwise, the elek.io Cloud URL this build talks to, see [Which elek.io Cloud a build talks to](./build-and-packaging.md#which-elekio-cloud-a-build-talks-to), and the stored token). It then subscribes to Core's token changes to keep the stored copy current, and checks a stored session with Cloud without awaiting it.
+3. Reads the persisted user and, if `user.localApi.isEnabled` is true, **starts the local read-only API automatically** on `user.localApi.port`. The API can therefore already be serving before the renderer ever calls `core:api:start`. If it fails to start, for example because the port is in use, the failure is logged and the app launches with the API off.
+4. Registers the custom file protocol.
+5. Registers the IPC handlers (`registerIpcMain()`), then creates the first window (`createWindow()`) and loads the renderer into it (`loadWindow()`).
 
-The order in step 4 matters: the renderer issues IPC calls as soon as it mounts, so the handlers are registered **before** the renderer is loaded. Registering after the load would leave a startup gap where an early call arrives before its handler exists and rejects with "No handler registered", which `throwOnError` turns into the root error boundary on launch. This is why `createWindow()` only creates the window and `loadWindow()` loads it, kept as two steps.
+The order in step 5 matters: the renderer issues IPC calls as soon as it mounts, so the handlers are registered **before** the renderer is loaded. Registering after the load would leave a startup gap where an early call arrives before its handler exists and rejects with "No handler registered", which `throwOnError` turns into the root error boundary on launch. This is why `createWindow()` only creates the window and `loadWindow()` loads it, kept as two steps.
 
 The handlers are registered once for the process and hold no window of their own. A handler that drives a window asks `windowOf(event)` which window the call came from, because `activate` creates a window again after the last one was closed, and a window held from registration is destroyed by then.
 
@@ -125,6 +128,10 @@ const project = await window.ipc.core.projects.create({
 
 The channels are organized by namespace: `core:projects:*`, `core:releases:*`, `core:collections:*`, `core:components:*`, `core:destinations:*`, `core:entries:*`, `core:assets:*`, `core:user:*`, `core:api:*`, `core:logger:*`, `core:cloud:*`, `electron:dialog:*` and `electron:window:*`.
 
+Most `core:*` channels bind a Core method directly. The `core:cloud:account:*` channels instead wrap `core.cloud.account` in `cloudAccountHandlers()` ([`src/main/cloudSession.ts`](/src/main/cloudSession.ts)), because signing in answers the session's token, which must not reach the renderer. See [What the renderer sees](./cloud-account.md#what-the-renderer-sees).
+
+**From main to renderer.** Every channel above is a call the renderer makes. Two messages run the other way, `electron:window:askBeforeClose` and `cloud:account:changed`. The second is sent to every window when the elek.io Cloud session may have changed. The preload exposes it as `window.events.onCloudAccountChanged(listener)`, which returns the function that unsubscribes, and wraps the listener so the renderer never receives the IPC event object. Add a further one to `ContextBridgeEvents` in [`src/index.d.ts`](/src/index.d.ts) the same way.
+
 All Core methods are asynchronous in the renderer even when they are synchronous in Core, since every call crosses the IPC boundary. The `AsyncifyMethods` utility type in [`src/index.d.ts`](/src/index.d.ts) reflects this by wrapping every Core method's return value in a `Promise`.
 
 **Adding a new IPC channel:**
@@ -143,7 +150,7 @@ The three the renderer says about its window are `electron:window:setTheme`, `el
 
 The other two are the file dialogs, `electron:dialog:showOpenDialog` and `electron:dialog:showSaveDialog`. Each takes Electron's own options as its one argument and shows the dialog over the window the call came from, read off the call with `windowOf` rather than captured at registration, or on its own where that window is gone. The options are not parsed: a renderer that can open a dialog can already hand `core:assets:create` any path, which Core parses, so a parse here would protect nothing.
 
-`electron:window:askBeforeClose` is the one channel the main process sends on. The preload writes its name itself and hands the renderer a listener registration, so the renderer can listen to that one thing and to nothing else.
+`electron:window:askBeforeClose` is one of the two channels the main process sends on, beside `cloud:account:changed`. The preload holds each name itself and hands the renderer a listener registration, so the renderer can listen to those two things and to nothing else.
 
 **Error serialization at the handler loop:** the same single `ipcMain.handle` wrapper also try/catches the handler call. A structured clone across the IPC boundary drops the `CoreError` subclass and its custom `type`/`statusCode` fields, reducing the error to the plain `Error` shape (message and stack). To preserve the reason a Core operation failed with, the wrapper catches a thrown `CoreError` and re-throws `new Error(serializeCoreError(error.type, error.message, error.stack, error.cause))`, which packs the `type`, Core's own origin stack and the forwardable part of the cause into the message behind a sentinel. Everything that is not a `CoreError` propagates unchanged. The renderer decodes it with `parseIpcError` from the shared module [`src/shared/ipcError.ts`](/src/shared/ipcError.ts), which is bundled into both processes. The full story, including which causes cross and how the renderer maps the decoded `type` to reason-specific copy, is in [Error Handling](./error-handling.md).
 

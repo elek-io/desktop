@@ -20,22 +20,39 @@ import { type SetUserProps } from '@elek-io/core';
  * Both are marked Required, which they take from the Core schema the form
  * checks against rather than from a prop, see
  * contributing/renderer/forms.md#form-invariants.
+ *
+ * A cloud User's two Values follow its elek.io account, which Core brings back
+ * at every start, so the Profile draws them read-only rather than as something
+ * to edit here, see contributing/cloud-account.md.
  */
 export function UserIdentityFields({
   form,
+  isReadOnly = false,
 }: {
   form: UseFormReturn<SetUserProps>;
+  /** Whether the two Values are read rather than edited. */
+  isReadOnly?: boolean;
 }): ReactElement {
   return (
     <>
       <AppField form={form} name="name" label={<Trans>Name</Trans>}>
         {({ field, controlProps }) => (
-          <TextControl field={field} type="text" {...controlProps} />
+          <TextControl
+            field={field}
+            type="text"
+            {...controlProps}
+            {...(isReadOnly ? { readOnly: true } : {})}
+          />
         )}
       </AppField>
       <AppField form={form} name="email" label={<Trans>Email address</Trans>}>
         {({ field, controlProps }) => (
-          <TextControl field={field} type="email" {...controlProps} />
+          <TextControl
+            field={field}
+            type="email"
+            {...controlProps}
+            {...(isReadOnly ? { readOnly: true } : {})}
+          />
         )}
       </AppField>
     </>

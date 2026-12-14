@@ -1067,10 +1067,11 @@ test.describe('The header', () => {
     expect(measured.forward.x - measured.back.x).toBe(CONTROL);
     expect(measured.forward.y).toBe(measured.back.y);
 
-    // Without elek.io Cloud the user button is one line of ci's own height,
-    // where it used to be two lines of 40 px, with a 24 px avatar and a 12 px
-    // chevron.
-    expect(measured.user).toBe(CONTROL);
+    // With elek.io Cloud the user button is two lines, the name and where the
+    // person works, so it takes the taller control height of 40 px, with a
+    // 24 px avatar and a 12 px chevron. Without elek.io Cloud it is one line of
+    // ci's own height, see ci's docs/desktop.md.
+    expect(measured.user).toBe(40);
     expect(measured.avatar).toMatchObject({ w: 24, h: 24 });
     expect(measured.chevron).toMatchObject({ w: 12, h: 12 });
   });

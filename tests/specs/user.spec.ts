@@ -74,8 +74,10 @@ appTest.describe('The first start', () => {
     async ({ mainWindow }) => {
       await navigateToFirstStart(mainWindow);
 
-      // One card of 360 px on the gradient, which carries the dark mode colors
-      // in both modes, while the card takes the light ones back in light mode.
+      // One card of two columns on the gradient, 400 px for the form and 320 px
+      // for elek.io Cloud beside it, with a border between them. The gradient
+      // carries the dark mode colors in both modes, while the card takes the
+      // light ones back in light mode.
       const onTheGradient = async (): Promise<{
         gradient: string;
         isDark: boolean;
@@ -104,7 +106,7 @@ appTest.describe('The first start', () => {
       const inLight = await onTheGradient();
       expect(inLight.gradient).toContain('linear-gradient');
       expect(inLight.isDark).toBe(true);
-      expect(inLight.cardWidth).toBe(360);
+      expect(inLight.cardWidth).toBe(722);
       // The card declares the light colors again, so in light mode its text is
       // not the near-white the gradient around it carries.
       expect(inLight.cardColor).not.toBe(inLight.surfaceColor);
@@ -124,6 +126,19 @@ appTest.describe('The first start', () => {
       ).toHaveAttribute('aria-required', 'true');
       await expect(
         mainWindow.getByRole('button', { name: 'Continue' })
+      ).toBeVisible();
+
+      // elek.io Cloud stands beside the form, marked optional, with both ways
+      // into it and nothing that has to be answered here.
+      await expect(
+        mainWindow.getByRole('heading', { name: 'elek.io Cloud' })
+      ).toBeVisible();
+      await expect(mainWindow.getByText('Optional')).toBeVisible();
+      await expect(
+        mainWindow.getByRole('button', { name: 'Sign in', exact: true })
+      ).toBeVisible();
+      await expect(
+        mainWindow.getByRole('button', { name: 'Create account' })
       ).toBeVisible();
     }
   );

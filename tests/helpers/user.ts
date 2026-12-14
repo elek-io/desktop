@@ -9,11 +9,15 @@ import { navigate } from './navigation.js';
 type LocalUserProps = Extract<SetUserProps, { userType: 'local' }>;
 
 /**
- * Set a local User over IPC.
+ * Set a local User over IPC and wait until the renderer has it.
  *
  * Core stamps the git author from the current User, so a User must exist
  * before any write. This talks to `window.ipc` directly through
  * `page.evaluate`, which runs in the renderer where the bridge is exposed.
+ *
+ * The renderer reads the User once per document load and keeps it
+ * (`staleTime: Infinity`), and nothing announces one written straight into
+ * Core, so the next load is what brings it in.
  */
 export async function setUserViaIpc(
   page: Page,
@@ -41,8 +45,10 @@ export async function setUserViaIpc(
 
   // The gate in front of every screen settles on the first start while there is
   // no User, so a window sitting there is sent on: the renderer reads the User
-  // on its next load. Every other screen is left where it is.
-  if (new URL(page.url()).hash === '#/welcome') {
+  // on its next load. The account pages opened from the first start sit under
+  // it, so each of them is sent on too. Every other screen is left where it is.
+  const { hash } = new URL(page.url());
+  if (hash === '#/welcome' || hash.startsWith('#/welcome/')) {
     await page.reload();
     await expect(page).toHaveURL(/#\/projects$/);
   }

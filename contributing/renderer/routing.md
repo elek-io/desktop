@@ -52,8 +52,9 @@ the email address on every change it commits. So the root route carries the one
 gate the app has, in [`routes/__root.tsx`](../../src/renderer/routes/__root.tsx):
 
 - While there is no User, every address settles on `/welcome`, the first start.
-- Once there is one, that address settles on `/projects` instead, so the first
-  start is reachable exactly while it is needed.
+- Once there is one, every address under `/welcome` settles on `/projects`
+  instead, so the first start and the account pages opened from it are reachable
+  exactly while they are needed.
 
 It is a `beforeLoad` rather than a component, so no screen is drawn for a moment
 before it gives way, and it is the one place that reads data in a route guard,
@@ -81,3 +82,9 @@ Data is fetched in page components with skeleton loading states, not in `beforeL
 `beforeLoad` is still used for simple route redirects, such as an index route that redirects to a default child. Fetching in components lets errors bubble to the nearest error boundary instead of blocking route access.
 
 The one exception is the gate above, which reads the User in the root route's `beforeLoad`. It is a redirect that depends on one fact, and reading it in a component would draw a screen that then gives way. It reads through the same query as the rest of the app, so it is one read at the start rather than a read per navigation.
+
+## The First start
+
+The First start is a layout route at `/welcome`, with the screen itself at `/welcome/` and the account pages opened from it at `/welcome/sign-in` and `/welcome/create-account`, see [Signing in to elek.io Cloud](../cloud-account.md#the-screens). The gate counts every route under `/welcome` as the first start, so signing in from there is left for the Projects page once it created a User, and a start without one settles on `/welcome` whichever address it began at.
+
+The account pages exist twice, under `/projects` and under `/welcome`, because the breadcrumb is built from the route matches: Sign in reads "Projects > Sign in" from the user menu and "Welcome > Sign in" from the First start. Both routes render the same component from [`cloud-account-forms.tsx`](../../src/renderer/components/cloud-account-forms.tsx), which takes the origin to point its links back the same way.

@@ -19,11 +19,18 @@ import { closeApp, launchApp, testDataDirs } from '../fixtures/electronApp.js';
  * The close goes through `closeApp`, like every other, so a spec may relaunch
  * with a form left changed. `lang` sets the language of the computer the app
  * comes back on, for a spec about where the app takes its language from.
+ *
+ * Pass the `cloudUrl` the first launch used, such as the Cloud stub's, or the
+ * relaunch talks to the closed port every launch defaults to.
  */
 export async function relaunchApp(
   testInfo: TestInfo,
   app: ElectronApplication,
-  overrides: { lang?: string } = {}
+  overrides: {
+    cloudUrl?: string;
+    env?: Record<string, string>;
+    lang?: string;
+  } = {}
 ): Promise<{ app: ElectronApplication; window: Page }> {
   await closeApp(app);
 

@@ -7,6 +7,8 @@ import {
   ChevronDown,
   ExternalLinkIcon,
   Languages,
+  LogIn,
+  LogOut,
   Moon,
   Sun,
   SunMoon,
@@ -15,6 +17,7 @@ import {
 import { useId } from 'react';
 import { toast } from 'sonner';
 
+import { AccountLine } from '@renderer/components/cloud-account';
 import { Button } from '@renderer/components/ui/button';
 import {
   DropdownMenu,
@@ -40,6 +43,7 @@ import {
   UserAvatarSkeleton,
 } from '@renderer/components/user-avatar';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
+import { useCloudAccount } from '@renderer/hooks/useCloudAccount';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { useTheme, type Theme } from '@renderer/hooks/useTheme';
 import { ownLanguageName } from '@renderer/lib/utils';
@@ -95,21 +99,38 @@ export function UserDropdown({ user }: { user: User }): React.JSX.Element {
     light: t`Light`,
     dark: t`Dark`,
   };
+  const account = useCloudAccount();
+  // Signing out asks nothing: every copy on this computer stays, and signing
+  // in again resumes sync. The toast comes from the mutation.
+  const { mutateAsync: signOut } = useMutation(
+    queryOptions.cloud.account.signOut
+  );
 
   return (
     <DropdownMenu>
-      {/* Without elek.io Cloud the trigger shows the avatar and the name, as
-      ci draws it: the second line only tells elek.io Cloud apart. */}
+      {/* Below the name, where the person works, so the account shows without
+      opening the menu, see ci's docs/desktop.md. Two lines, which is what the
+      trigger takes the taller control height for. */}
       <DropdownMenuTrigger
         render={
           <Button
             variant="ghost"
+            size="lg"
             className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
           />
         }
       >
         <UserAvatar size="sm" name={user.name} />
-        <span className="truncate font-medium">{user.name}</span>
+        <span className="grid min-w-0 text-left leading-4">
+          <span className="truncate font-medium">{user.name}</span>
+          {/* The line keeps its room while the account is still read, so the
+          trigger does not grow once it arrives. */}
+          {account === null ? (
+            <span className="h-4" />
+          ) : (
+            <AccountLine state={account} />
+          )}
+        </span>
         <ChevronDown className="size-3 text-muted-foreground" />
       </DropdownMenuTrigger>
       {/* 280 px with a row of 32 px each, as ci draws the menu. */}
@@ -262,6 +283,39 @@ export function UserDropdown({ user }: { user: User }): React.JSX.Element {
             </DropdownMenuPortal>
           </DropdownMenuSub>
         </DropdownMenuGroup>
+
+        {account === null || account === 'local' ? null : (
+          <DropdownMenuSeparator />
+        )}
+
+        {/* What the menu ends on, as ci draws it: the one way into elek.io
+        Cloud from here, or back out of it. */}
+        <DropdownMenuGroup>
+          {account === 'local' ? (
+            <DropdownMenuItem
+              onClick={async () => router.navigate({ to: '/projects/sign-in' })}
+            >
+              <LogIn />
+              <Trans>Sign in to elek.io Cloud</Trans>
+            </DropdownMenuItem>
+          ) : null}
+          {account === 'paused' ? (
+            <DropdownMenuItem
+              onClick={async () =>
+                router.navigate({ to: '/projects/sign-in-again' })
+              }
+            >
+              <LogIn />
+              <Trans>Sign in again</Trans>
+            </DropdownMenuItem>
+          ) : null}
+          {account === 'cloud' || account === 'paused' ? (
+            <DropdownMenuItem onClick={async () => signOut()}>
+              <LogOut />
+              <Trans>Sign out</Trans>
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -287,9 +341,12 @@ export function UserDropdown({ user }: { user: User }): React.JSX.Element {
 
 export function UserDropdownSkeleton(): React.JSX.Element {
   return (
-    <div className="flex h-8 items-center gap-1.5 px-2.5 text-left text-sm">
+    <div className="flex h-10 items-center gap-1.5 px-2.5 text-left text-sm">
       <UserAvatarSkeleton size="sm" />
-      <Skeleton className="h-4 w-20 rounded" />
+      <div className="grid gap-1">
+        <Skeleton className="h-3 w-20 rounded" />
+        <Skeleton className="h-3 w-24 rounded" />
+      </div>
       <ChevronDown className="size-3 text-muted-foreground" />
     </div>
   );

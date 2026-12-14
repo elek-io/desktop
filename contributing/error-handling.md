@@ -319,6 +319,12 @@ Every other type reaches the boundary, which the "routes an unexpected Component
 
 The delete handles `Conflict` alone, for a Component a Collection or another Component still references.
 
+### Example: signing in to elek.io Cloud
+
+The account forms in [`cloud-account-forms.tsx`](/src/renderer/components/cloud-account-forms.tsx) handle the most types of any site, because each one is something the person acts on in the form. All three share `useSharedAccountRefusals()`: `PreconditionFailed` (Cloud can't be reached) and `BadRequest` (input refused) put a refusal on the form's root, which `FormActions` draws in one line above the button, and `RateLimited` blocks the form with "Try again in 10 seconds" on the button, counting down. On top, Sign in marks Password for `Unauthorized` and puts a refusal above the button for `Conflict`, an address not confirmed yet. Create account marks Email address for `Conflict`, an address an account holds, with a link to Sign in below the field. `Internal` is handled by none of them, so an answer Core cannot read still reaches the boundary, which a spec drives with a stubbed 500. The copy for each type is in [Signing in to elek.io Cloud](./cloud-account.md#errors-by-type).
+
+Core writes its own record of a refused sign in, at error level, whether or not Desktop handles it in place. That is Core's log of the request, not a failure Desktop missed.
+
 ### Example: local API port in use
 
 Core's `api.start()` rejects with a `Conflict` when something else holds the port (see Core's [local-api doc](../node_modules/@elek-io/core/docs/local-api.md)). Both places that start the API `handle` only `Conflict`.
@@ -376,6 +382,11 @@ The renderer reaches it through `logToCore(level, message, meta?)` in [`lib/logT
 | Main process security events             | main handlers in [`src/main/index.ts`](/src/main/index.ts)                           | error: blocked navigation, or a rejected file request    |
 | The local API fails to start at launch   | `onAppReady` in [`src/main/index.ts`](/src/main/index.ts)                            | error: "Could not start the local API ..."               |
 | The app fails to start                   | `onAppReadyFailed` in [`src/main/index.ts`](/src/main/index.ts)                      | error: "Failed to initialize the app", when Core exists  |
+| The window closes before it loaded       | `loadWindow` in [`src/main/index.ts`](/src/main/index.ts)                            | info: "The window closed before it finished loading"     |
+| A stored Cloud session cannot be used    | `keepCloudSession` in [`src/main/index.ts`](/src/main/index.ts)                      | warn: "Could not use the stored elek.io Cloud session"   |
+| No keyring to encrypt the session        | `keepCloudSession`                                                                   | warn: "Keeping the elek.io Cloud session in memory only" |
+| Storing the session fails                | `keepCloudSession`                                                                   | error: "Could not store the elek.io Cloud session"       |
+| Checking a stored session fails at start | `checkStoredSession` in [`src/main/index.ts`](/src/main/index.ts)                    | warn: "Could not check the stored elek.io Cloud session" |
 
 ### What an error record carries
 

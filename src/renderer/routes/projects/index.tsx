@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { createFileRoute, useRouter } from '@tanstack/react-router';
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { Download, Plus, RefreshCw, Tag, WifiOff } from 'lucide-react';
 import { type ReactElement, type ReactNode, useId, useState } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
@@ -40,6 +40,7 @@ import { TextControl } from '@renderer/components/ui/field-controls';
 import { FilterInput } from '@renderer/components/ui/filter-input';
 import { useAppForm } from '@renderer/hooks/useAppForm';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
+import { useCloudAccount } from '@renderer/hooks/useCloudAccount';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
 import { countEmptyFields, emptyFieldsReason } from '@renderer/lib/emptyFields';
 import queryOptions from '@renderer/queries/options';
@@ -113,6 +114,7 @@ function WelcomeNotes(): ReactElement {
  */
 function Welcome({ onDownload }: { onDownload: () => void }): ReactElement {
   const router = useRouter();
+  const account = useCloudAccount();
 
   return (
     <Empty>
@@ -139,6 +141,16 @@ function Welcome({ onDownload }: { onDownload: () => void }): ReactElement {
           <Trans>Download from another Git host</Trans>
         </Button>
       </EmptyActions>
+      {/* Signed out, one line below the buttons leads to the Projects on
+      elek.io Cloud, see ci's docs/desktop.md. */}
+      {account === 'local' ? (
+        <p className="mt-3 text-small text-muted-foreground">
+          <Trans>
+            <Link to="/projects/sign-in">Sign in</Link> to open your Projects on
+            elek.io Cloud.
+          </Trans>
+        </p>
+      ) : null}
       <WelcomeNotes />
     </Empty>
   );

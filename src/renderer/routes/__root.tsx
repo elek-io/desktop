@@ -44,7 +44,11 @@ import { UnsavedChangesProvider } from '@renderer/providers/UnsavedChangesProvid
 import { UserProvider } from '@renderer/providers/UserProvider';
 import { queryClient, queryOptions } from '@renderer/queries';
 
-/** The route the first start is on, which is the one screen without a User. */
+/**
+ * The route the first start is on, which is the one screen without a User. The
+ * account pages opened from it are routes under it, see
+ * contributing/renderer/routing.md.
+ */
 // A route's own address, which no language has a form of its own for.
 // eslint-disable-next-line lingui/no-unlocalized-strings
 const FIRST_START = '/welcome';
@@ -62,7 +66,9 @@ export const Route = createRootRoute({
    */
   beforeLoad: async ({ location }) => {
     const user = await queryClient.query(queryOptions.user.get());
-    const isFirstStart = location.pathname === FIRST_START;
+    const isFirstStart =
+      location.pathname === FIRST_START ||
+      location.pathname.startsWith(`${FIRST_START}/`);
 
     if (user === null && isFirstStart === false) {
       throw redirect({ to: FIRST_START });

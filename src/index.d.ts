@@ -8,6 +8,7 @@ import type {
 
 import type ElekIoCore from '@elek-io/core';
 
+import type { CloudAccountHandlers } from './shared/cloudAccount.js';
 import type { WindowCloseAnswer } from './shared/windowClose.js';
 import type { WindowTheme } from './shared/windowTheme.js';
 
@@ -91,6 +92,8 @@ declare global {
         reports: {
           create: ElekIoCore['cloud']['reports']['create'];
         };
+        // Wrappers of core.cloud.account that never hand back the token
+        account: CloudAccountHandlers;
       };
       projects: {
         create: ElekIoCore['projects']['create'];
@@ -154,7 +157,15 @@ declare global {
       };
     }>;
   }
+  /**
+   * What the main process tells the renderer on its own. Each subscription
+   * returns the function that ends it.
+   */
+  interface ContextBridgeEvents {
+    onCloudAccountChanged: (listener: () => void) => () => void;
+  }
   interface Window {
     ipc: ContextBridgeApi;
+    events: ContextBridgeEvents;
   }
 }

@@ -600,6 +600,9 @@ export default [
             // A native input's stepping, which `any` opens so zod stays the
             // only judge of a number.
             'step',
+            // What a browser may fill an input with, out of HTML's own fixed
+            // vocabulary, such as `current-password`. Nobody reads it.
+            'autoComplete',
             'role',
             'variant',
             'size',

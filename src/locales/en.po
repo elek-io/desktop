@@ -309,6 +309,10 @@ msgstr "{published}, by {author}"
 msgid "{removed, plural, one {# field removed} other {# fields removed}}"
 msgstr "{removed, plural, one {# field removed} other {# fields removed}}"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "{secondsLeft, plural, one {Try again in # second} other {Try again in # seconds}}"
+msgstr "{secondsLeft, plural, one {Try again in # second} other {Try again in # seconds}}"
+
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "{section}, section {position} of {total} in {field}"
 msgstr "{section}, section {position} of {total} in {field}"
@@ -328,6 +332,14 @@ msgstr "{type} file"
 #: src/renderer/components/history/asset-change.tsx
 msgid "{type}, {size}"
 msgstr "{type}, {size}"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "<0>Sign in</0> instead."
+msgstr "<0>Sign in</0> instead."
+
+#: src/renderer/routes/projects/index.tsx
+msgid "<0>Sign in</0> to open your Projects on elek.io Cloud."
+msgstr "<0>Sign in</0> to open your Projects on elek.io Cloud."
 
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "1/2"
@@ -522,6 +534,10 @@ msgstr "A website of this Project"
 msgid "A website that can't be read"
 msgstr "A website that can't be read"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Account"
+msgstr "Account"
+
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "Add a field"
 msgstr "Add a field"
@@ -614,6 +630,10 @@ msgstr "Also send my logs"
 #: src/renderer/components/drag-and-drop.tsx
 msgid "among the fields, {at} of {count}"
 msgstr "among the fields, {at} of {count}"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "An account uses this email address already."
+msgstr "An account uses this email address already."
 
 #: src/renderer/components/history/asset-change.tsx
 msgid "An Asset"
@@ -849,6 +869,10 @@ msgstr "Bullet list"
 msgid "Bus"
 msgstr "Bus"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "By creating an account, you agree to the <0>Terms of Service</0>."
+msgstr "By creating an account, you agree to the <0>Terms of Service</0>."
+
 #: src/renderer/lib/utils.ts
 msgid "Bytes"
 msgstr "Bytes"
@@ -865,6 +889,7 @@ msgstr "Calendar"
 msgid "Camera"
 msgstr "Camera"
 
+#: src/renderer/components/cloud-account-forms.tsx
 #: src/renderer/lib/sync.ts
 msgid "Can't reach elek.io Cloud. Check your internet connection and try again."
 msgstr "Can't reach elek.io Cloud. Check your internet connection and try again."
@@ -1134,7 +1159,7 @@ msgstr "Components"
 msgid "Contact and web"
 msgstr "Contact and web"
 
-#: src/renderer/routes/welcome.tsx
+#: src/renderer/routes/welcome/index.tsx
 msgid "Continue"
 msgstr "Continue"
 
@@ -1153,6 +1178,10 @@ msgstr "Could not clone the Project"
 #: src/renderer/queries/options/releaseOptions.ts
 msgid "Could not create a Release"
 msgstr "Could not create a Release"
+
+#: src/renderer/queries/options/cloudOptions.ts
+msgid "Could not create the account"
+msgstr "Could not create the account"
 
 #: src/renderer/queries/options/collectionOptions.ts
 msgid "Could not create the Collection"
@@ -1262,6 +1291,14 @@ msgstr "Could not send the report"
 msgid "Could not send this report"
 msgstr "Could not send this report"
 
+#: src/renderer/queries/options/cloudOptions.ts
+msgid "Could not sign in to elek.io Cloud"
+msgstr "Could not sign in to elek.io Cloud"
+
+#: src/renderer/queries/options/cloudOptions.ts
+msgid "Could not sign out of elek.io Cloud"
+msgstr "Could not sign out of elek.io Cloud"
+
 #: src/renderer/queries/options/apiOptions.ts
 msgid "Could not start the local API"
 msgstr "Could not start the local API"
@@ -1284,6 +1321,17 @@ msgstr "Create {entryName}"
 msgid "Create a new {entryName}"
 msgstr "Create a new {entryName}"
 
+#: src/renderer/components/cloud-account-forms.tsx
+#: src/renderer/routes/projects/create-account.tsx
+#: src/renderer/routes/welcome/create-account.tsx
+#: src/renderer/routes/welcome/index.tsx
+msgid "Create account"
+msgstr "Create account"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Create an elek.io Cloud account"
+msgstr "Create an elek.io Cloud account"
+
 #: src/renderer/components/project-sidebar.tsx
 #: src/renderer/routes/projects/$projectId/collections/create.tsx
 #: src/renderer/routes/projects/$projectId/collections/index.tsx
@@ -1295,6 +1343,10 @@ msgstr "Create Collection"
 #: src/renderer/routes/projects/$projectId/components/create.tsx
 msgid "Create Component"
 msgstr "Create Component"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Create one"
+msgstr "Create one"
 
 #: src/renderer/routes/projects/create.tsx
 #: src/renderer/routes/projects/index.tsx
@@ -1567,6 +1619,10 @@ msgstr "Editors write the slug themselves while this is empty."
 msgid "elek.io Cloud could not reach this Project's Git host. Try again later."
 msgstr "elek.io Cloud could not reach this Project's Git host. Try again later."
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "elek.io Cloud didn't accept this. Check each field and try again."
+msgstr "elek.io Cloud didn't accept this. Check each field and try again."
+
 #: src/renderer/lib/sync.ts
 msgid "elek.io Cloud keeps this Project somewhere other than the address it syncs with. Ask whoever set up this Project to check that address."
 msgstr "elek.io Cloud keeps this Project somewhere other than the address it syncs with. Ask whoever set up this Project to check that address."
@@ -1615,6 +1671,7 @@ msgstr "elek.io Desktop, Projects"
 msgid "Email"
 msgstr "Email"
 
+#: src/renderer/components/cloud-account-forms.tsx
 #: src/renderer/components/forms/user-form.tsx
 msgid "Email address"
 msgstr "Email address"
@@ -1734,6 +1791,10 @@ msgstr "Every new Entry starts with it, in every language."
 msgid "Every new Entry starts with it, in every language. It is shown in your local time and stored as UTC."
 msgstr "Every new Entry starts with it, in every language. It is shown in your local time and stored as UTC."
 
+#: src/renderer/routes/welcome/index.tsx
+msgid "Every part of Desktop works without an account."
+msgstr "Every part of Desktop works without an account."
+
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "Everything is allowed."
 msgstr "Everything is allowed."
@@ -1819,6 +1880,10 @@ msgstr "Food and nature"
 msgid "Footnotes"
 msgstr "Footnotes"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Forgot your password?"
+msgstr "Forgot your password?"
+
 #: src/renderer/components/fields/entry/definition.tsx
 msgid "From Collections"
 msgstr "From Collections"
@@ -1892,6 +1957,10 @@ msgstr "Handshake"
 msgid "Hard hat"
 msgstr "Hard hat"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Have an account?"
+msgstr "Have an account?"
+
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Heading"
 msgstr "Heading"
@@ -1908,6 +1977,10 @@ msgstr "Heart"
 #: src/renderer/components/app-header.tsx
 msgid "Help"
 msgstr "Help"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Hide password"
+msgstr "Hide password"
 
 #: src/renderer/components/entry-history.tsx
 #: src/renderer/components/history-sidebar.tsx
@@ -1985,6 +2058,10 @@ msgstr "Inline code"
 msgid "Inside a line"
 msgstr "Inside a line"
 
+#: src/renderer/routes/welcome/index.tsx
+msgid "Invited to an organization? Use the email address the invitation went to."
+msgstr "Invited to an organization? Use the email address the invitation went to."
+
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "It goes for everyone on this Project once you sync, in every language."
 msgstr "It goes for everyone on this Project once you sync, in every language."
@@ -2017,6 +2094,10 @@ msgstr "just now"
 #: src/renderer/components/discard-changes-dialog.tsx
 msgid "Keep editing"
 msgstr "Keep editing"
+
+#: src/renderer/routes/welcome/index.tsx
+msgid "Keeps your Projects, so you can sync them between computers and work on them together."
+msgstr "Keeps your Projects, so you can sync them between computers and work on them together."
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Key"
@@ -2234,6 +2315,7 @@ msgstr "Move up"
 msgid "Moving {name} was stopped. It stays where it was."
 msgstr "Moving {name} was stopped. It stays where it was."
 
+#: src/renderer/components/cloud-account-forms.tsx
 #: src/renderer/components/forms/asset-form.tsx
 #: src/renderer/components/forms/project-form.tsx
 #: src/renderer/components/forms/user-form.tsx
@@ -2266,6 +2348,10 @@ msgstr "New file: {newFileName}"
 #: src/renderer/lib/collectionIcons.ts
 msgid "Newspaper"
 msgstr "Newspaper"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "No account yet?"
+msgstr "No account yet?"
 
 #: src/renderer/components/fields/asset/control.tsx
 #: src/renderer/components/fields/asset/read-rows.tsx
@@ -2478,6 +2564,7 @@ msgstr "Ok"
 msgid "On"
 msgstr "On"
 
+#: src/renderer/components/cloud-account.tsx
 #: src/renderer/routes/projects/index.tsx
 msgid "On this computer"
 msgstr "On this computer"
@@ -2513,6 +2600,10 @@ msgstr "Open"
 #: src/renderer/components/report-dialog.tsx
 msgid "Open an issue on GitHub"
 msgstr "Open an issue on GitHub"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Open and sync your Projects on elek.io Cloud."
+msgstr "Open and sync your Projects on elek.io Cloud."
 
 #: src/renderer/components/history/asset-change.tsx
 msgid "Open Asset"
@@ -2555,6 +2646,10 @@ msgstr "Option {position} of {total}"
 msgid "Option {position} value"
 msgstr "Option {position} value"
 
+#: src/renderer/routes/welcome/index.tsx
+msgid "Optional"
+msgstr "Optional"
+
 #: src/renderer/components/fields/select/definition.tsx
 msgid "Options"
 msgstr "Options"
@@ -2594,6 +2689,10 @@ msgstr "Paper clip"
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Paragraph"
 msgstr "Paragraph"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Password"
+msgstr "Password"
 
 #: src/renderer/lib/release.ts
 msgid "Patch"
@@ -3048,6 +3147,10 @@ msgstr "Shirt"
 msgid "Shopping bag"
 msgstr "Shopping bag"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Show password"
+msgstr "Show password"
+
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "Show the History of this Entry"
 msgstr "Show the History of this Entry"
@@ -3072,9 +3175,44 @@ msgstr "Shown below the input to guide editors."
 msgid "Shown below the name on the Projects page."
 msgstr "Shown below the name on the Projects page."
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Shown in the History next to your changes."
+msgstr "Shown in the History next to your changes."
+
 #: src/renderer/components/forms/collection-form.tsx
 msgid "Shown wherever this Collection appears."
 msgstr "Shown wherever this Collection appears."
+
+#: src/renderer/components/cloud-account-forms.tsx
+#: src/renderer/routes/projects/sign-in-again.tsx
+#: src/renderer/routes/projects/sign-in.tsx
+#: src/renderer/routes/welcome/index.tsx
+#: src/renderer/routes/welcome/sign-in.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/renderer/components/cloud-account-forms.tsx
+#: src/renderer/components/user-dropdown.tsx
+msgid "Sign in again"
+msgstr "Sign in again"
+
+#: src/renderer/components/cloud-account-forms.tsx
+#: src/renderer/components/user-dropdown.tsx
+msgid "Sign in to elek.io Cloud"
+msgstr "Sign in to elek.io Cloud"
+
+#: src/renderer/components/user-dropdown.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/renderer/components/cloud-account-forms.tsx
+#: src/renderer/queries/options/cloudOptions.ts
+msgid "Signed in to elek.io Cloud"
+msgstr "Signed in to elek.io Cloud"
+
+#: src/renderer/queries/options/cloudOptions.ts
+msgid "Signed out of elek.io Cloud"
+msgstr "Signed out of elek.io Cloud"
 
 #: src/renderer/components/forms/asset-form.tsx
 #: src/renderer/components/forms/field-definition-editor.tsx
@@ -3119,9 +3257,9 @@ msgstr "Splits camelCase words, so \"myWord\" becomes \"my-word\"."
 msgid "Star"
 msgstr "Star"
 
-#: src/renderer/routes/welcome.tsx
-msgid "Start with your name and email address."
-msgstr "Start with your name and email address."
+#: src/renderer/routes/welcome/index.tsx
+msgid "Start on this computer, or with elek.io Cloud. You can sign in later, or never."
+msgstr "Start on this computer, or with elek.io Cloud. You can sign in later, or never."
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Stethoscope"
@@ -3156,6 +3294,10 @@ msgstr "Sync"
 #: src/renderer/queries/options/projectOptions.ts
 msgid "Sync failed"
 msgstr "Sync failed"
+
+#: src/renderer/components/cloud-account.tsx
+msgid "Sync paused"
+msgstr "Sync paused"
 
 #: src/renderer/components/history/change-page.tsx
 msgid "synced"
@@ -3210,6 +3352,14 @@ msgstr "The {label} field"
 msgid "The {label} field group"
 msgstr "The {label} field group"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "The <0>Privacy Policy</0> says what elek.io Cloud does with your data."
+msgstr "The <0>Privacy Policy</0> says what elek.io Cloud does with your data."
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "The account costs nothing. With it, you create or join organizations on elek.io Cloud."
+msgstr "The account costs nothing. With it, you create or join organizations on elek.io Cloud."
+
 #: src/renderer/lib/sync.ts
 msgid "The address this Project syncs with names no Project on elek.io Cloud. Ask whoever set up this Project to check it."
 msgstr "The address this Project syncs with names no Project on elek.io Cloud. Ask whoever set up this Project to check it."
@@ -3261,6 +3411,10 @@ msgstr "The default language changed"
 #: src/renderer/lib/settingsRefusals.ts
 msgid "The Default Value doesn't fit between the minimum and the maximum."
 msgstr "The Default Value doesn't fit between the minimum and the maximum."
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "The email address or the password is wrong."
+msgstr "The email address or the password is wrong."
 
 #: src/renderer/lib/sync.ts
 msgid "The Entries below ended up in a Collection that holds one Entry only, because they were added here and on another computer. Delete all but one, then sync again."
@@ -3465,6 +3619,10 @@ msgstr "The one you choose replaces {replacedName}."
 msgid "the pages of these Settings"
 msgstr "the pages of these Settings"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "The password is wrong."
+msgstr "The password is wrong."
+
 #: src/renderer/lib/release.ts
 msgid "The Project was renamed"
 msgstr "The Project was renamed"
@@ -3535,6 +3693,10 @@ msgstr "Thematic break"
 #: src/renderer/components/forms/component-form.tsx
 msgid "these settings"
 msgstr "these settings"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "This account isn't confirmed yet, and this version of Desktop can't confirm it."
+msgstr "This account isn't confirmed yet, and this version of Desktop can't confirm it."
 
 #: src/renderer/routes/projects/$projectId/assets/$assetId.tsx
 msgid "this Asset"
@@ -3918,7 +4080,7 @@ msgstr "We could not reach elek.io Cloud. Your text is still here, so you can tr
 msgid "Welcome"
 msgstr "Welcome"
 
-#: src/renderer/routes/welcome.tsx
+#: src/renderer/routes/welcome/index.tsx
 msgid "Welcome to elek.io Desktop"
 msgstr "Welcome to elek.io Desktop"
 
@@ -3966,11 +4128,12 @@ msgstr "What this group of fields holds, for your team."
 msgid "What this group of fields is, in singular, such as \"Teaser\"."
 msgstr "What this group of fields is, in singular, such as \"Teaser\"."
 
+#: src/renderer/components/cloud-account-forms.tsx
 #: src/renderer/components/no-longer-exists.tsx
 #: src/renderer/routes/__root.tsx
 #: src/renderer/routes/projects/$projectId.tsx
 #: src/renderer/routes/projects/create.tsx
-#: src/renderer/routes/welcome.tsx
+#: src/renderer/routes/welcome/index.tsx
 msgid "what this screen shows"
 msgstr "what this screen shows"
 
@@ -4030,6 +4193,10 @@ msgstr "Wine"
 msgid "Work and tools"
 msgstr "Work and tools"
 
+#: src/renderer/routes/welcome/index.tsx
+msgid "Work on this computer"
+msgstr "Work on this computer"
+
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "Would be lost:"
 msgstr "Would be lost:"
@@ -4082,6 +4249,10 @@ msgstr "You deleted {objectType, select, project {this Project} collection {a Co
 msgid "You deleted it {when}"
 msgstr "You deleted it {when}"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "You get a code there to confirm it."
+msgstr "You get a code there to confirm it."
+
 #: src/renderer/lib/coreErrorText.ts
 msgid "You need to set up a user before doing this."
 msgstr "You need to set up a user before doing this."
@@ -4106,6 +4277,14 @@ msgstr "You upgraded it {when}"
 msgid "You upgraded this Project"
 msgstr "You upgraded this Project"
 
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Your account needs a confirmed email address, and this version of Desktop can't confirm one yet. Sign in once an update can."
+msgstr "Your account needs a confirmed email address, and this version of Desktop can't confirm one yet. Sign in once an update can."
+
+#: src/renderer/routes/user/profile.tsx
+msgid "Your name and email address come from your elek.io Cloud account."
+msgstr "Your name and email address come from your elek.io Cloud account."
+
 #: src/renderer/components/forms/user-form.tsx
 msgid "Your name and email address mark your changes in the History. They're saved with each change, so whoever you sync a Project with sees them. Desktop sends them nowhere else without asking."
 msgstr "Your name and email address mark your changes in the History. They're saved with each change, so whoever you sync a Project with sees them. Desktop sends them nowhere else without asking."
@@ -4117,3 +4296,7 @@ msgstr "your Profile"
 #: src/renderer/routes/projects/index.tsx
 msgid "your Projects"
 msgstr "your Projects"
+
+#: src/renderer/components/cloud-account-forms.tsx
+msgid "Your session with elek.io Cloud ended. Sign in to sync your Cloud Projects again."
+msgstr "Your session with elek.io Cloud ended. Sign in to sync your Cloud Projects again."

@@ -43,8 +43,12 @@ type LogableMutationMeta = {
     | 'release'
     // API Lifecycle
     | 'start'
-    | 'stop';
-  objectType: ObjectType | 'api' | 'user' | 'report';
+    | 'stop'
+    // elek.io Cloud account
+    | 'signUp'
+    | 'signIn'
+    | 'signOut';
+  objectType: ObjectType | 'api' | 'user' | 'report' | 'account';
 };
 
 /**
