@@ -13,6 +13,15 @@ declare const window: Window & {
     listener: () => void,
     capture?: boolean
   ): void;
+  addEventListener(type: 'online' | 'offline', listener: () => void): void;
+  /**
+   * Which of the two network events the window has taken since a spec started
+   * watching, in order. TanStack Query reads what the computer is connected to
+   * off the same two events, so a spec that takes the computer offline waits
+   * until the event it needs is here before it acts. See
+   * tests/helpers/network.ts.
+   */
+  networkEvents?: string[];
   /**
    * What each keystroke cost the app, in milliseconds, while the typing spec
    * measures. It is kept on the window because the listeners that fill it are
