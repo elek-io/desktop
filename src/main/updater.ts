@@ -179,10 +179,13 @@ export class Updater {
       this.onDownloaded(updater, event);
     });
     // electron-updater writes the error to the log itself, through the logger
-    // above. An install that failed keeps the update it downloaded, so the
-    // editor can click install again.
+    // above. An install that failed keeps the update it downloaded, which
+    // `install` answers, so the editor can click install again.
     updater.on('error', () => {
-      if (this.current.status !== 'ready') {
+      if (
+        this.current.status !== 'ready' &&
+        this.current.status !== 'installFailed'
+      ) {
         this.change({ status: 'failed' });
       }
     });
@@ -208,13 +211,39 @@ export class Updater {
   /**
    * Installs the downloaded update and starts the app again, which is what
    * "Restart and install" promises. Silent, because the dialog already asked.
+   *
+   * Answers whether the install started, after which the app quits. One that
+   * did not start, such as a `.deb` whose password prompt was cancelled,
+   * leaves the app running, and electron-updater reports it with an `error`
+   * while it is still inside this call. The state then says so, and the
+   * update stays to be installed again.
    */
-  install(): void {
-    if (this.updater === null || this.current.status !== 'ready') {
-      return;
+  install(): boolean {
+    const current = this.current;
+    if (
+      this.updater === null ||
+      (current.status !== 'ready' && current.status !== 'installFailed')
+    ) {
+      return false;
     }
 
-    this.updater.quitAndInstall(true, true);
+    const failures: Error[] = [];
+    const onFailure = (error: Error): void => {
+      failures.push(error);
+    };
+    this.updater.on('error', onFailure);
+    try {
+      this.updater.quitAndInstall(true, true);
+    } finally {
+      this.updater.off('error', onFailure);
+    }
+
+    if (failures.length > 0) {
+      this.change({ ...current, status: 'installFailed' });
+      return false;
+    }
+
+    return true;
   }
 
   /**

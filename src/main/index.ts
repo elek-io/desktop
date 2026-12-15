@@ -114,6 +114,16 @@ class Main {
    * come too late.
    */
   private answerInstall: ((answer: WindowCloseAnswer) => void) | null = null;
+  /**
+   * Whether an install of an update started, so the close that its quit
+   * brings is let through without the question, which the install asked
+   * already.
+   *
+   * The renderer's claim in `hasUnsavedChanges` stays as it is meanwhile. An
+   * install that did not start leaves the app running with what was typed, so
+   * a later close has to ask again.
+   */
+  private isInstallingUpdate = false;
 
   constructor() {
     // Allow the vite dev server to do HMR in development
@@ -445,6 +455,10 @@ class Main {
     // itself, so a reload leaves no claim of the document before it behind.
     window.webContents.on('did-finish-load', () => {
       this.hasUnsavedChanges = false;
+      // A question an install asked went with the document before, so that
+      // install installs nothing, and no answer of the new document reaches it.
+      this.answerInstall?.('keep');
+      this.answerInstall = null;
     });
 
     return window;
@@ -471,7 +485,11 @@ class Main {
    * told.
    */
   private onWindowClose(window: BrowserWindow, event: Electron.Event): void {
-    if (this.hasUnsavedChanges === false || window.webContents.isCrashed()) {
+    if (
+      this.hasUnsavedChanges === false ||
+      this.isInstallingUpdate ||
+      window.webContents.isCrashed()
+    ) {
       return;
     }
 
@@ -882,17 +900,19 @@ class Main {
         return;
       }
 
+      // An install quits the app itself, once its installer runs. The claim
+      // stays, because an install that does not start leaves the app running
+      // with what was typed, see `isInstallingUpdate`.
+      if (answerInstall !== null) {
+        answerInstall('discard');
+        return;
+      }
+
       // What was typed is let go of, so the close this process held goes
       // through. The window that asked is the one that is closed, and it is
       // closed from here rather than from the renderer, which cannot close its
       // own window.
       this.hasUnsavedChanges = false;
-
-      // An install quits the app itself, once its installer runs.
-      if (answerInstall !== null) {
-        answerInstall('discard');
-        return;
-      }
 
       if (this.isQuitting) {
         app.quit();
@@ -916,7 +936,11 @@ class Main {
         }
       }
 
-      updater.install();
+      // The quit an install brings closes the window without asking again.
+      // An install that did not start says so in the update's state, and the
+      // window keeps what it holds, so its next close asks.
+      this.isInstallingUpdate = true;
+      this.isInstallingUpdate = updater.install();
     });
 
     const channelToHandlerMap = {

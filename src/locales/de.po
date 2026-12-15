@@ -1220,6 +1220,10 @@ msgstr "Dieser Eintrag konnte nicht gelöscht werden"
 msgid "Could not install the update"
 msgstr "Das Update konnte nicht installiert werden"
 
+#: src/renderer/components/update-dialog.tsx
+msgid "Could not install the update. Try again, or choose Later."
+msgstr "Das Update konnte nicht installiert werden. Versuche es erneut, oder wähle Später."
+
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Could not save the Asset"
 msgstr "Das Asset konnte nicht gespeichert werden"

@@ -4,7 +4,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
-import { existsSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
@@ -156,11 +156,19 @@ test.describe('Updating elek.io Desktop', () => {
     test.use({
       release: {
         version: NEWER_VERSION,
-        releaseNotes: `${RELEASE_NOTES}\n- 9a8b7c6: Show <img src="x" onerror="window.notesRan = true"> as written.`,
+        releaseNotes: [
+          RELEASE_NOTES,
+          '- 9a8b7c6: Show <img src="x" onerror="window.notesRan = true"> as written.',
+          '- 2b3c4d5: Rename **Sync** to `Sync now`, see [the docs](https://elek.io/en/documentation).',
+          '',
+          '  ```sh',
+          '  git fetch --prune',
+          '  ```',
+        ].join('\n'),
       },
     });
 
-    test('shows what changed as text, without its headings or ids, and the warning', async ({
+    test('shows what changed as text, without its headings, ids or markdown, and the warning', async ({
       mainWindow,
     }) => {
       await openTheApp(mainWindow);
@@ -182,6 +190,9 @@ test.describe('Updating elek.io Desktop', () => {
           '',
           '- Keep the sidebar open after a restart.',
           '- Show <img src="x" onerror="window.notesRan = true"> as written.',
+          '- Rename Sync to Sync now, see the docs (https://elek.io/en/documentation).',
+          '',
+          '  git fetch --prune',
         ].join('\n'),
         { useInnerText: true }
       );
@@ -193,26 +204,28 @@ test.describe('Updating elek.io Desktop', () => {
     });
   });
 
-  test('says before the click that the system asks for a password, where it will', async ({
-    electronApp,
-    mainWindow,
-  }) => {
-    await openTheApp(mainWindow);
-    const ready = (isPasswordAsked: boolean): UpdateState => ({
-      status: 'ready',
-      version: NEWER_VERSION,
-      releaseNotes: RELEASE_NOTES,
-      isPasswordAsked,
+  test.describe('as a .deb install', () => {
+    test.use({ packageType: 'deb' });
+
+    test('says before the click that the system asks for a password to install it', async ({
+      mainWindow,
+      updateStub,
+    }) => {
+      test.skip(process.platform !== 'linux', 'Only Linux installs a .deb');
+      await openTheApp(mainWindow);
+      const dialog = await openReadyUpdate(mainWindow);
+
+      // The updater of a .deb took the .deb, and the main process said that
+      // it asks for a password.
+      expect(
+        updateStub.requests.some((request) =>
+          request.url.endsWith('/elek-io-desktop.deb')
+        )
+      ).toBe(true);
+      await expect(dialog).toContainText(
+        "Your system asks for an administrator's password to install it."
+      );
     });
-
-    await sendUpdateState(electronApp, ready(true));
-    const dialog = await openReadyUpdate(mainWindow);
-    await expect(dialog).toContainText(
-      "Your system asks for an administrator's password to install it."
-    );
-
-    await sendUpdateState(electronApp, ready(false));
-    await expect(dialog).not.toContainText('password');
   });
 
   test('says in German that the notes are in English, and marks them so', async ({
@@ -329,6 +342,125 @@ test.describe('Updating elek.io Desktop', () => {
       });
     await quit;
     await expect.poll(() => existsSync(updatePaths.started)).toBe(true);
+  });
+
+  test('says when an install did not start, keeps what was typed held, and installs on the next click', async ({
+    electronApp,
+    mainWindow,
+    updatePaths,
+  }) => {
+    test.skip(
+      process.platform !== 'linux',
+      'Only the AppImage updater shows an install the test can read'
+    );
+    await setUserViaIpc(mainWindow);
+    await navigateToUserProfile(mainWindow);
+    await recordUnsavedChangesClaims(electronApp);
+    const name = mainWindow.getByLabel('Name', { exact: true });
+    await name.fill('Typed before the install');
+    await waitForUnsavedChangesClaim(electronApp, true);
+    const question = mainWindow.locator('[data-slot="discard-changes-dialog"]');
+    const folder = path.dirname(updatePaths.appImage);
+
+    // The AppImage's folder refuses the new file, as a cancelled password
+    // prompt of a .deb refuses the install, so the install does not start.
+    chmodSync(folder, 0o555);
+    try {
+      const dialog = await openReadyUpdate(mainWindow);
+      await dialog.getByRole('button', { name: 'Restart and install' }).click();
+      await question.getByRole('button', { name: 'Discard' }).click();
+
+      await expect(dialog.getByRole('alert')).toHaveText(
+        'Could not install the update. Try again, or choose Later.'
+      );
+      expect(mainWindow.isClosed()).toBe(false);
+      expect(readFileSync(updatePaths.appImage, 'utf8')).toBe(
+        INSTALLED_APP_IMAGE
+      );
+      expect((await updateStateViaIpc(mainWindow)).status).toBe(
+        'installFailed'
+      );
+
+      // The app runs on with what was typed, so a close asks about it again.
+      await dialog.getByRole('button', { name: 'Later' }).click();
+      await name.fill('Typed after the install that did not start');
+      await electronApp.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.close();
+      });
+      await expect(
+        question.getByRole('heading', {
+          name: 'Discard your changes to Profile?',
+        })
+      ).toBeVisible();
+      await question.getByRole('button', { name: 'Keep editing' }).click();
+      await expect(name).toHaveValue(
+        'Typed after the install that did not start'
+      );
+    } finally {
+      chmodSync(folder, 0o755);
+    }
+
+    // Once the folder takes the file, the same button installs the update.
+    await mainWindow.getByRole('button', { name: 'Install update' }).click();
+    await updateDialog(mainWindow)
+      .getByRole('button', { name: 'Restart and install' })
+      .click();
+    const quit = electronApp.waitForEvent('close');
+    await question
+      .getByRole('button', { name: 'Discard' })
+      .click()
+      .catch(() => {
+        // The app may be gone before the click returns.
+      });
+    await quit;
+    await expect.poll(() => existsSync(updatePaths.started)).toBe(true);
+  });
+
+  test('installs nothing for a question a reload took away, so a later close only closes', async ({
+    electronApp,
+    mainWindow,
+    updatePaths,
+  }) => {
+    test.skip(
+      process.platform !== 'linux',
+      'Only the AppImage updater shows an install the test can read'
+    );
+    await setUserViaIpc(mainWindow);
+    await navigateToUserProfile(mainWindow);
+    await recordUnsavedChangesClaims(electronApp);
+    const name = mainWindow.getByLabel('Name', { exact: true });
+    await name.fill('Typed before the reload');
+    await waitForUnsavedChangesClaim(electronApp, true);
+    const question = mainWindow.locator('[data-slot="discard-changes-dialog"]');
+
+    // The install asks, and a reload takes the question away unanswered.
+    const dialog = await openReadyUpdate(mainWindow);
+    await dialog.getByRole('button', { name: 'Restart and install' }).click();
+    await expect(question).toBeVisible();
+    await mainWindow.reload();
+    await navigateToUserProfile(mainWindow);
+
+    // The new document holds changes of its own, and its close asks.
+    await recordUnsavedChangesClaims(electronApp);
+    await name.fill('Typed after the reload');
+    await waitForUnsavedChangesClaim(electronApp, true);
+    const closed = electronApp.waitForEvent('close');
+    await electronApp.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.close();
+    });
+    await question
+      .getByRole('button', { name: 'Discard' })
+      .click()
+      .catch(() => {
+        // The app may be gone before the click returns.
+      });
+    await closed;
+
+    // Discard closed the window, and the app went without installing.
+    expect(readFileSync(updatePaths.appImage, 'utf8')).toBe(
+      INSTALLED_APP_IMAGE
+    );
+    expect(existsSync(updatePaths.started)).toBe(false);
   });
 
   test.describe('with a file that is not the one the feed lists', () => {
@@ -468,5 +600,50 @@ test.describe('A build that asks no feed', () => {
     expect(
       existsSync(path.join(testDataDirs(testInfo).userDataDir, '.updaterId'))
     ).toBe(false);
+  });
+});
+
+test.describe('What the update dialog draws of a state', () => {
+  // No updater runs, so only the state a test sends reaches the window.
+  test.use({ isFeedNamed: false });
+
+  test('says the password line only for a state that asks for one', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await openTheApp(mainWindow);
+    const ready = (isPasswordAsked: boolean): UpdateState => ({
+      status: 'ready',
+      version: NEWER_VERSION,
+      releaseNotes: RELEASE_NOTES,
+      isPasswordAsked,
+    });
+
+    await sendUpdateState(electronApp, ready(true));
+    const dialog = await openReadyUpdate(mainWindow);
+    await expect(dialog).toContainText(
+      "Your system asks for an administrator's password to install it."
+    );
+
+    await sendUpdateState(electronApp, ready(false));
+    await expect(dialog).not.toContainText('password');
+  });
+
+  test('closes once there is no update, rather than waiting for one', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await openTheApp(mainWindow);
+    await sendUpdateState(electronApp, { status: 'downloading' });
+    await mainWindow
+      .getByRole('button', { name: 'Downloading the update' })
+      .click();
+    await expect(updateDialog(mainWindow)).toBeVisible();
+
+    await sendUpdateState(electronApp, { status: 'failed' });
+    await expect(updateDialog(mainWindow)).toBeHidden();
+    await expect(
+      mainWindow.getByRole('button', { name: /Install update|Downloading/ })
+    ).toHaveCount(0);
   });
 });

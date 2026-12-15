@@ -1219,6 +1219,10 @@ msgstr "Could not delete this Entry"
 msgid "Could not install the update"
 msgstr "Could not install the update"
 
+#: src/renderer/components/update-dialog.tsx
+msgid "Could not install the update. Try again, or choose Later."
+msgstr "Could not install the update. Try again, or choose Later."
+
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Could not save the Asset"
 msgstr "Could not save the Asset"

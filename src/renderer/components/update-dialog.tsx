@@ -24,13 +24,24 @@ import queryOptions from '@renderer/queries/options';
  * The section says "### Minor Changes" and "### Patch Changes", which are
  * words for whoever releases, and each change starts with the hash of the
  * commit that added it, which is an id. Neither belongs in front of an editor.
- * The rest stays as it was written, as text.
+ *
+ * The rest stays as it was written, as plain text, without the markdown a
+ * changeset is written in: a line that holds only a code fence goes, every
+ * `**` and backtick goes, and a link shows as its text with its address in
+ * brackets.
  */
 function changesOf(notes: string): string {
   return notes
     .split('\n')
     .filter((line) => /^#{1,6}\s/.test(line) === false)
-    .map((line) => line.replace(/^(\s*[-*]\s+)[0-9a-f]{7,40}:\s+/, '$1'))
+    .filter((line) => /^\s*```[\w+-]*\s*$/.test(line) === false)
+    .map((line) =>
+      line
+        .replace(/^(\s*[-*]\s+)[0-9a-f]{7,40}:\s+/, '$1')
+        .replaceAll('**', '')
+        .replaceAll('`', '')
+        .replace(/\[([^\]]*)\]\(([^)\s]*)\)/g, '$1 ($2)')
+    )
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -55,7 +66,13 @@ function changesOf(notes: string): string {
  * warning above it stays in view.
  *
  * Restart and install first asks about changes nobody saved, the way closing
- * the window does, which the main process asks, see `src/main/index.ts`.
+ * the window does, which the main process asks, see `src/main/index.ts`. An
+ * install that did not start, such as one whose password prompt was
+ * cancelled, leaves the app running, so the dialog says so above its buttons
+ * and Restart and install tries again.
+ *
+ * It stays open only while there is an update, so a download that failed does
+ * not leave it waiting.
  */
 export function UpdateDialog({
   open,
@@ -67,13 +84,18 @@ export function UpdateDialog({
   const { t, i18n } = useLingui();
   const notesHeadingId = useId();
   const { data: state } = useQuery(queryOptions.update.state());
-  // Nothing of an install is answered in place, so every failure reaches the
+  // An install that did not start is answered from the update's state below.
+  // A failure of the call itself is answered in no place, so it reaches the
   // error screen, see contributing/error-handling.md.
   const { mutate: install, isPending: isInstalling } = useAppMutation(
     queryOptions.update.install,
     { handled: {} }
   );
-  const ready = state?.status === 'ready' ? state : null;
+  const ready =
+    state?.status === 'ready' || state?.status === 'installFailed'
+      ? state
+      : null;
+  const isOpen = open && (ready !== null || state?.status === 'downloading');
   const nextVersion = ready?.version ?? '';
   const changes =
     ready === null || ready.releaseNotes === null
@@ -82,8 +104,8 @@ export function UpdateDialog({
   const isEnglish = i18n.locale === 'en';
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-slot="update-dialog">
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             <Trans>Update elek.io Desktop?</Trans>
@@ -152,6 +174,14 @@ export function UpdateDialog({
             <p className="text-small text-muted-foreground">
               <Trans>
                 Your system asks for an administrator's password to install it.
+              </Trans>
+            </p>
+          ) : null}
+
+          {ready?.status === 'installFailed' ? (
+            <p role="alert" className="text-sm text-error">
+              <Trans>
+                Could not install the update. Try again, or choose Later.
               </Trans>
             </p>
           ) : null}

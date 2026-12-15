@@ -32,7 +32,7 @@ export const installedAppExecutable = process.env['ELEK_IO_INSTALLED_APP'];
  * "pnpm build" leaves installers in "dist" that are newer than
  * the unpacked directory
  */
-function findUnpackedBuild(): string {
+export function findUnpackedBuild(): string {
   const candidates = ['linux-unpacked', 'win-unpacked', 'mac-arm64', 'mac'];
 
   for (const candidate of candidates) {
@@ -120,10 +120,18 @@ export async function launchApp(
      * such as the feed the update specs point the app at (see updateStub.ts).
      */
     env?: Record<string, string>;
+    /**
+     * Another executable of the same build to launch, such as the copy of the
+     * unpacked build an update spec marks as one kind of Linux package (see
+     * updateStub.ts).
+     */
+    executablePath?: string | undefined;
   } = {}
 ): Promise<ElectronApplication> {
   const executablePath =
-    installedAppExecutable ?? parseElectronApp(findUnpackedBuild()).executable;
+    overrides.executablePath ??
+    installedAppExecutable ??
+    parseElectronApp(findUnpackedBuild()).executable;
 
   const defaults = testDataDirs(testInfo);
   const dataDir = overrides.dataDir ?? defaults.dataDir;
@@ -234,6 +242,12 @@ export const test = base.extend<{
   launchEnvironment: Record<string, string>;
 
   /**
+   * Another executable of the build to launch. None by default, and a copy of
+   * the unpacked build on Linux in the update specs (see updateStub.ts).
+   */
+  launchExecutable: string | undefined;
+
+  /**
    * The Electron application instance
    */
   electronApp: ElectronApplication;
@@ -275,10 +289,20 @@ export const test = base.extend<{
     await use({});
   },
 
-  electronApp: async ({ cloudUrl, launchEnvironment }, use, testInfo) => {
+  // eslint-disable-next-line no-empty-pattern
+  launchExecutable: async ({}, use) => {
+    await use(undefined);
+  },
+
+  electronApp: async (
+    { cloudUrl, launchEnvironment, launchExecutable },
+    use,
+    testInfo
+  ) => {
     const app = await launchApp(testInfo, {
       cloudUrl,
       env: launchEnvironment,
+      executablePath: launchExecutable,
     });
 
     // Use the app in tests

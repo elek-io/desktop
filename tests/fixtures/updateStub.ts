@@ -1,10 +1,24 @@
+import { parseElectronApp } from 'electron-playwright-helpers';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import path from 'node:path';
 
 import { test as base } from './cloudStub.js';
-import { testDataDirs } from './electronApp.js';
+import { findUnpackedBuild, testDataDirs } from './electronApp.js';
+
+/**
+ * Every file the stub's feed names, one per kind of install, so each of
+ * electron-updater's updaters finds its own.
+ */
+const UPDATE_FILES = [
+  'elek-io-desktop-setup.exe',
+  'elek-io-desktop.AppImage',
+  'elek-io-desktop.deb',
+  'elek-io-desktop.rpm',
+  'elek-io-desktop.pacman',
+];
 
 /**
  * The version the app is offered unless a spec says otherwise, newer than any
@@ -59,9 +73,10 @@ export interface UpdateStub {
 export interface UpdatePaths {
   /**
    * The AppImage the app runs as, which is what electron-updater replaces on
-   * Linux. The unpacked build is no `.deb`, `.rpm` or `.pacman`, so
-   * electron-updater takes it for an AppImage, which it updates only while
-   * `APPIMAGE` names the file.
+   * Linux, in a folder of its own. The copy of the unpacked build a spec
+   * launches is no `.deb`, `.rpm` or `.pacman` unless the spec marks it as
+   * one, so electron-updater takes it for an AppImage, which it updates only
+   * while `APPIMAGE` names the file.
    */
   appImage: string;
   /** What the installed update writes once it was started. */
@@ -81,12 +96,12 @@ function sha512Of(bytes: Buffer): string {
 /**
  * The feed, in the shape electron-builder writes into `latest.yml` and
  * `latest-linux.yml`. Each value is written as JSON, which YAML reads as it
- * is, so the notes need no YAML of their own. It names the installer of both
- * systems, and each updater takes the one of its own.
+ * is, so the notes need no YAML of their own. It names a file for every kind
+ * of install, and each updater takes the one of its own.
  */
 function feedOf(release: UpdateRelease, file: Buffer): string {
   const sha512 = release.sha512 ?? sha512Of(file);
-  const names = ['elek-io-desktop-setup.exe', 'elek-io-desktop.AppImage'];
+  const names = UPDATE_FILES;
 
   return [
     `version: ${JSON.stringify(release.version)}`,
@@ -138,10 +153,7 @@ async function startUpdateStub(
       return;
     }
 
-    if (
-      name === 'elek-io-desktop-setup.exe' ||
-      name === 'elek-io-desktop.AppImage'
-    ) {
+    if (UPDATE_FILES.includes(name)) {
       const answer = (): void => {
         response
           .writeHead(200, {
@@ -201,6 +213,12 @@ export const test = base.extend<{
   isDownloadHeld: boolean;
   /** Whether the app is told about the stub at all. */
   isFeedNamed: boolean;
+  /**
+   * The kind of Linux package the launched build says it was installed as,
+   * which decides the updater electron-updater runs, or `null` for none, which
+   * is an AppImage to it.
+   */
+  packageType: 'deb' | null;
   updatePaths: UpdatePaths;
   updateStub: UpdateStub;
 }>({
@@ -210,12 +228,13 @@ export const test = base.extend<{
   ],
   isDownloadHeld: [false, { option: true }],
   isFeedNamed: [true, { option: true }],
+  packageType: [null, { option: true }],
 
   // eslint-disable-next-line no-empty-pattern
   updatePaths: async ({}, use, testInfo) => {
     const root = path.dirname(testDataDirs(testInfo).dataDir);
     await use({
-      appImage: path.join(root, 'elek-io-desktop.AppImage'),
+      appImage: path.join(root, 'appimage', 'elek-io-desktop.AppImage'),
       started: path.join(root, 'started'),
       cache: path.join(root, 'cache'),
     });
@@ -236,10 +255,42 @@ export const test = base.extend<{
     writeFileSync(updatePaths.appImage, INSTALLED_APP_IMAGE);
 
     await use({
-      ...(isFeedNamed ? { ELEK_IO_UPDATE_URL: updateStub.url } : {}),
+      // Empty rather than left out, so a variable the runner holds names no
+      // feed either.
+      ELEK_IO_UPDATE_URL: isFeedNamed ? updateStub.url : '',
       APPIMAGE: updatePaths.appImage,
       XDG_CACHE_HOME: updatePaths.cache,
       LOCALAPPDATA: updatePaths.cache,
     });
+  },
+
+  // On Linux, electron-updater picks its updater by the file `package-type`
+  // beside the app, which electron-builder writes for each `.deb`, `.rpm` and
+  // `.pacman` it packages, into the unpacked build too. So the unpacked build
+  // of a full `pnpm build` says it is the last of them, and one of
+  // `pnpm build:unpack` says nothing. Each test launches a copy of its own,
+  // hard-linked so it costs no space, in which `package-type` says what the
+  // spec asks for. The kernel names the app by the link it was started from,
+  // so the copy reads its own `resources`.
+  launchExecutable: async ({ packageType, updatePaths }, use) => {
+    if (process.platform !== 'linux') {
+      await use(undefined);
+      return;
+    }
+
+    // Named as the build is, which is what tells parseElectronApp the system.
+    const root = path.dirname(path.dirname(updatePaths.appImage));
+    const copy = path.join(root, 'linux-unpacked');
+    mkdirSync(root, { recursive: true });
+    rmSync(copy, { recursive: true, force: true });
+    execFileSync('cp', ['-al', findUnpackedBuild(), copy]);
+    // Removed rather than written over, since it is a link to the build's own.
+    const marker = path.join(copy, 'resources', 'package-type');
+    rmSync(marker, { force: true });
+    if (packageType !== null) {
+      writeFileSync(marker, packageType);
+    }
+
+    await use(parseElectronApp(copy).executable);
   },
 });

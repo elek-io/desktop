@@ -177,7 +177,9 @@ function UpdateButton(): ReactElement {
   );
 
   const isReady = state?.status === 'ready';
-  const isShown = isReady || state?.status === 'downloading';
+  // An install that did not start keeps the update ready to install again.
+  const isInstallable = isReady || state?.status === 'installFailed';
+  const isShown = isInstallable || state?.status === 'downloading';
 
   return (
     <>
@@ -189,11 +191,11 @@ function UpdateButton(): ReactElement {
         <Button
           variant="ghost"
           size="icon"
-          Icon={isReady ? CircleArrowUp : CircleFadingArrowUp}
+          Icon={isInstallable ? CircleArrowUp : CircleFadingArrowUp}
           onClick={() => setIsUpdateDialogOpen(true)}
         >
           <span className="sr-only">
-            {isReady ? t`Install update` : t`Downloading the update`}
+            {isInstallable ? t`Install update` : t`Downloading the update`}
           </span>
         </Button>
       ) : null}
