@@ -99,14 +99,13 @@ export function WithoutAName({
  *
  * `throwOnError` is off for these reads alone rather than in the query's own
  * options, since every screen that reads the same query leaves a failure to its
- * pane. Nothing retries either: each object is read by the id Core named, so a
- * read that fails is one of an object the Project no longer holds, which no
- * retry makes readable and whose three retries would leave the row saying it is
- * still being read for seconds. See contributing/error-handling.md.
+ * pane. Each object is read by the id Core named, so a read that fails is one
+ * of an object the Project no longer holds, and the row says so the first time
+ * it fails, because no read is asked again, which `queries/client.ts` sets for
+ * every query. See contributing/error-handling.md.
  */
 export const ANSWERED_IN_ITS_ROW = {
   throwOnError: false,
-  retry: false,
 } as const;
 
 /**
