@@ -83,8 +83,9 @@ jobs:
       - name: Run checks
         run: pnpm run check
       # The scripts that take a version's notes out of the changelog and write
-      # a version and a release onto the download server. They run under plain Node on the runner, so they are checked on
-      # every platform the build runs on, where a path behaves differently.
+      # a version and a release onto the download server. They run under plain
+      # Node on the runner, so they are checked on every platform the build
+      # runs on, where a path behaves differently.
       - name: Run the release script tests
         run: pnpm run test:scripts
       # electron-builder's pacman target builds through fpm, which shells out to
