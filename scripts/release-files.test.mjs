@@ -131,6 +131,8 @@ test('a feed keeps the release notes the build wrote into it, as they were', () 
     '',
     '    path: a second paragraph of the same change.',
     '',
+    '  - url: elek-io-desktop-setup.exe',
+    '',
   ].join('\n');
   const pointed = rewriteFeed(`${windowsFeed}${notes}`, '0.6.0');
 

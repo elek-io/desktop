@@ -88,17 +88,26 @@ export function missingFiles(names) {
  * rather than the first one.
  *
  * A name is read only where electron-builder writes one: the `url` of each
- * entry of `files`, two spaces in, and the top-level `path`. The release notes
- * stand below `releaseNotes` as a block whose every line is indented, so a line
- * of them that reads like a url stays as it was written.
+ * entry under the top-level `files`, two spaces in, and the top-level `path`.
+ * Every line that is indented or empty belongs to the top-level key above it,
+ * so a line of the release notes below `releaseNotes` stays as it was written,
+ * even one that reads like an entry of `files`.
  */
 export function rewriteFeed(text, version) {
   assertVersion(version);
   const lines = text.split('\n');
   const unknown = [];
   let rewritten = 0;
+  let key = null;
   const result = lines.map((line) => {
-    const match = /^((?: {2}- url|path):[ \t]+)(.+?)(\s*)$/.exec(line);
+    const topLevel = /^([A-Za-z][\w-]*):/.exec(line);
+    if (topLevel) key = topLevel[1];
+    const match =
+      key === 'files'
+        ? /^( {2}- url:[ \t]+)(.+?)(\s*)$/.exec(line)
+        : topLevel && key === 'path'
+          ? /^(path:[ \t]+)(.+?)(\s*)$/.exec(line)
+          : null;
     if (!match) return line;
     const name = match[2].replace(/^['"]|['"]$/g, '');
     if (!releaseFiles.includes(name)) {
