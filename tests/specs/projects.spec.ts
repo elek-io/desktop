@@ -19,7 +19,6 @@ import {
 import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
   goBack,
-  READ_GIVES_UP,
   navigate,
   projectSidebar,
   reloadWindow,
@@ -423,8 +422,8 @@ test.describe('Projects', () => {
     await navigate(mainWindow, '#/projects');
 
     // Every card is still on the page, and the one whose read failed says so
-    // where its Release would stand rather than claiming it has none. It takes
-    // the retries of its own query to get there, which is why it waits.
+    // where its Release would stand rather than claiming it has none, as soon
+    // as that read fails.
     await expect(projectCardOf(mainWindow, 'Readable')).toBeVisible();
     await expect(
       projectCardOf(mainWindow, 'Readable').getByText('No Release yet')
@@ -433,7 +432,7 @@ test.describe('Projects', () => {
       projectCardOf(mainWindow, 'Unreadable').getByText(
         "Can't read the Releases"
       )
-    ).toBeVisible({ timeout: 20000 });
+    ).toBeVisible();
     await expect(errorScreenTitle(mainWindow)).toBeHidden();
     await expect(
       mainWindow.getByText("Desktop can't read your Projects.")
@@ -1052,9 +1051,6 @@ test.describe('Projects', () => {
     mainWindow,
     electronApp,
   }) => {
-    // Slow on purpose: a read of something that is gone is retried before it
-    // gives up, see `READ_GIVES_UP`.
-    test.slow();
     // Back after a removal reaches the address of a Project this computer no
     // longer holds, which says where it is gone from rather than that it no
     // longer exists: one with a Git repository is still in that repository.
@@ -1081,7 +1077,7 @@ test.describe('Projects', () => {
       mainWindow.getByRole('heading', {
         name: 'This Project is no longer on this computer',
       })
-    ).toBeVisible({ timeout: READ_GIVES_UP });
+    ).toBeVisible();
     await expect(
       mainWindow.getByText(
         'If it has a Git repository, download it again to work on it here.'

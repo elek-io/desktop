@@ -62,7 +62,6 @@ import {
 import { recordedLogs, recordLogsViaIpc } from '../helpers/log.js';
 import {
   goBack,
-  READ_GIVES_UP,
   mainPanel,
   navigate,
   projectCard,
@@ -566,11 +565,10 @@ test.describe('Components', () => {
     await navigateToComponents(mainWindow, project.id);
 
     // Every Component is named, with how many fields it has, which is read off
-    // the Component itself. It takes the retries of the Entries' own query to
-    // get there, which is why the first row waits.
+    // the Component itself. The row says what it cannot count as soon as the
+    // Entries' own read fails, which is the first time it fails.
     await expect(componentRow(mainWindow, 'Teaser')).toContainText(
-      "Can't read how many Entries use it, 1 field",
-      { timeout: 25000 }
+      "Can't read how many Entries use it, 1 field"
     );
     // And no row says a count it does not have, in either direction: what
     // stands in place of the count is the whole of what each row says below
@@ -826,9 +824,6 @@ test.describe('Components', () => {
     mainWindow,
     electronApp,
   }) => {
-    // Slow on purpose: a read of something that is gone is retried before it
-    // gives up, see `READ_GIVES_UP`.
-    test.slow();
     // Back after a delete reaches the address of something that is gone, which
     // says so rather than showing the Component as if it still existed.
     await recordLogsViaIpc(electronApp);
@@ -858,7 +853,7 @@ test.describe('Components', () => {
 
     await expect(
       mainWindow.getByText('This Component no longer exists.')
-    ).toBeVisible({ timeout: READ_GIVES_UP });
+    ).toBeVisible();
     const back = mainWindow.getByRole('link', {
       name: 'Back to Components',
     });

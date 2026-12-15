@@ -101,7 +101,6 @@ import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
   bootOnHash,
   goBack,
-  READ_GIVES_UP,
   mainPanel,
   projectSidebar,
   reloadWindow,
@@ -4474,9 +4473,6 @@ test.describe('Deleting an Entry', () => {
     mainWindow,
     electronApp,
   }) => {
-    // Slow on purpose: a read of something that is gone is retried before it
-    // gives up, see `READ_GIVES_UP`.
-    test.slow();
     // Back after a delete reaches the address of something that is gone, which
     // says so rather than showing the Entry as if it still existed.
     await recordLogsViaIpc(electronApp);
@@ -4510,14 +4506,23 @@ test.describe('Deleting an Entry', () => {
     });
     await expect(mainWindow.getByText('No Entry chosen')).toBeVisible();
 
+    await recordCoreCallProps(electronApp, 'core:entries:read');
     await goBack(mainWindow);
 
     // The address says the Entry is gone, and the way on is its Collection,
     // named by what somebody called it, which is where the delete already
-    // landed.
+    // landed. It says so at once, which is what the default wait asserts: the
+    // read is made once and answers the first time it fails.
     await expect(
       mainWindow.getByText('This Entry no longer exists.')
-    ).toBeVisible({ timeout: READ_GIVES_UP });
+    ).toBeVisible();
+
+    // Asked for once, rather than three more times with a growing wait in
+    // between, which is what left the screen on its skeleton for seconds.
+    const reads = await recordedCoreCallProps(electronApp);
+    expect(
+      reads.filter((props) => (props as { id?: string }).id === entry.id)
+    ).toHaveLength(1);
     const back = mainWindow.getByRole('link', { name: 'Back to Blog posts' });
     await expect(back).toBeVisible();
     // The way out is not the page somebody is on, even though the list it

@@ -166,12 +166,12 @@ test.describe('A pane whose read fails', () => {
     await stubCoreReject(electronApp, 'core:projects:history');
     await navigate(mainWindow, `#/projects/${project.id}/history`);
 
-    // The sentence stands where the pane is, not in place of the window. React
-    // Query retries the read a few times first, so the wait is longer.
+    // The sentence stands where the pane is, not in place of the window, and it
+    // stands at once: the read is made once and answers the first time it
+    // fails.
     const failed = mainWindow.getByRole('alert');
     await expect(failed).toContainText(
-      "Desktop can't read the changes of this Project.",
-      { timeout: 20000 }
+      "Desktop can't read the changes of this Project."
     );
 
     // The rest of the window keeps working: the sidebar, the header and the
@@ -238,7 +238,7 @@ test.describe('A pane whose read fails', () => {
     // that it cannot read what belongs here.
     await expect(
       mainWindow.locator('[data-slot="pane"] [role="alert"]')
-    ).toContainText("Desktop can't read your Projects.", { timeout: 20000 });
+    ).toContainText("Desktop can't read your Projects.");
 
     // The window keeps working around it: the header is there and the root
     // error screen did not take over.
@@ -260,9 +260,7 @@ test.describe('A pane whose read fails', () => {
 
     await stubCoreReject(electronApp, 'core:projects:history');
     await navigate(mainWindow, `#/projects/${project.id}/history`);
-    await expect(mainWindow.getByRole('alert')).toContainText("can't read", {
-      timeout: 20000,
-    });
+    await expect(mainWindow.getByRole('alert')).toContainText("can't read");
 
     // With the read working again, Try again clears the query's error and the
     // boundary, and the pane fills.

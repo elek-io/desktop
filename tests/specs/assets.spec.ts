@@ -52,7 +52,7 @@ import {
   stubCoreReject,
 } from '../helpers/ipc.js';
 import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
-import { goBack, READ_GIVES_UP } from '../helpers/navigation.js';
+import { goBack } from '../helpers/navigation.js';
 import { createProjectViaIpc, navigateToAssets } from '../helpers/project.js';
 import { setTheme } from '../helpers/theme.js';
 import { setUserViaIpc } from '../helpers/user.js';
@@ -909,9 +909,6 @@ test.describe('Assets', () => {
     mainWindow,
     electronApp,
   }, testInfo) => {
-    // Slow on purpose: a read of something that is gone is retried before it
-    // gives up, see `READ_GIVES_UP`.
-    test.slow();
     // Back after a delete reaches the address of something that is gone, which
     // says so rather than showing the Asset as if it still existed.
     await recordLogsViaIpc(electronApp);
@@ -938,7 +935,7 @@ test.describe('Assets', () => {
 
     await expect(
       mainWindow.getByText('This Asset no longer exists.')
-    ).toBeVisible({ timeout: READ_GIVES_UP });
+    ).toBeVisible();
     const back = mainWindow.getByRole('link', { name: 'Back to Assets' });
     await expect(back).toBeVisible();
     // The way out is not the page somebody is on, even though the list it
