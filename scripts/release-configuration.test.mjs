@@ -151,6 +151,23 @@ function stepsOf(job) {
   return steps;
 }
 
+/**
+ * The lines of a job outside its steps, which are its own keys such as `env`
+ * and the matrix. Every step inherits them, so a value set there reaches a
+ * step that names nothing of it.
+ */
+function jobKeyLines(job) {
+  const own = [];
+  let inSteps = false;
+  for (const line of job.lines) {
+    if (/^ {4}[A-Za-z0-9_-]+:/.test(line)) {
+      inSteps = line.startsWith('    steps:');
+    }
+    if (!inSteps) own.push(line);
+  }
+  return own.filter((line) => !line.trim().startsWith('#'));
+}
+
 /** One job of a workflow file, by its name. */
 function jobOf(file, name) {
   const job = jobsOf(readFileSync(join(workflows, file), 'utf8')).find(
@@ -209,18 +226,23 @@ test('a release build writes the notes of its draft into the update feed', () =>
   assert.doesNotMatch(prepare, /\bawk\b/);
 });
 
-test('the update checks update from a build of this same commit that carries the lowest version there is', () => {
-  const steps = stepsOf(jobOf('build-and-check-installers.yml', 'build'));
+test('the update checks update from a build of this same commit that carries the lowest version there is, and no packaging command of the job publishes', () => {
+  const job = jobOf('build-and-check-installers.yml', 'build');
+  const steps = stepsOf(job);
   const previous = steps.find((step) => step.includes('id: previous-build'));
+  const built = steps.find((step) => step.includes('id: build'));
   assert.ok(
     previous,
     'the build job packages the version the checks update from'
   );
+  assert.ok(built, 'the build job packages the version a release offers');
   const packaged = previous.join(' ');
 
   // The lowest version there is, so the build of every commit is an update to
-  // it, the one the first release carries too.
-  assert.match(packaged, /-c\.extraMetadata\.version=0\.0\.0(\s|$)/);
+  // it, the one the first release carries too. Each flag is quoted, because
+  // PowerShell reads an unquoted -c.a.b=c as the parameter -c and a second
+  // argument, which electron-builder then opens as a config file.
+  assert.match(packaged, /'-c\.extraMetadata\.version=0\.0\.0'/);
   assert.notEqual(
     JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version,
     '0.0.0',
@@ -229,24 +251,37 @@ test('the update checks update from a build of this same commit that carries the
 
   // Its own output folder, because the file names carry no version, and it is
   // built before the build that cleans dist/.
-  assert.match(packaged, /-c\.directories\.output=dist-previous(\s|$)/);
+  assert.match(packaged, /'-c\.directories\.output=dist-previous'/);
   assert.ok(
-    steps.indexOf(previous) <
-      steps.findIndex((step) => step.includes('id: build')),
+    steps.indexOf(previous) < steps.indexOf(built),
     'the version to update from is packaged before the build that cleans out/ and dist/'
   );
 
+  // Neither packaging command may write a file to elek.io's server, whatever
+  // electron-builder's publish list names.
+  for (const step of [previous, built]) {
+    assert.ok(
+      step.some(
+        (line) => line.startsWith('run:') && line.includes('--publish never')
+      ),
+      `a build of this job publishes what it packaged: ${step[0]}`
+    );
+  }
+
   // The same build on a pull request as on a release run, so each gives the
   // same answer. A release build would ask download.elek.io alone and ignore
-  // the feed the checks serve.
-  assert.ok(
-    !packaged.includes('MAIN_VITE_IS_RELEASE') &&
-      !packaged.includes('release-build'),
-    'nothing of the caller reaches the version the checks update from'
-  );
+  // the feed the checks serve. The job's own keys reach every step, so the
+  // flag may stand in neither the step nor the job's env nor its matrix.
+  for (const line of [...previous, ...jobKeyLines(job)]) {
+    if (line.trim().startsWith('#')) continue;
+    assert.ok(
+      !line.includes('MAIN_VITE_IS_RELEASE') && !line.includes('release-build'),
+      `the caller's release flag reaches the version the checks update from: ${line.trim()}`
+    );
+  }
 });
 
-test('the app a build packages holds no file of the version the checks update from', () => {
+test('the app each build packages holds no file of the output folder the other one writes', () => {
   const previous = stepsOf(
     jobOf('build-and-check-installers.yml', 'build')
   ).find((step) => step.includes('id: previous-build'));
@@ -254,17 +289,23 @@ test('the app a build packages holds no file of the version the checks update fr
     previous,
     'the build job packages the version the checks update from'
   );
-  const output = /-c\.directories\.output=(\S+)/.exec(previous.join(' '))?.[1];
+  const output = /-c\.directories\.output=([^'"\s]+)/.exec(
+    previous.join(' ')
+  )?.[1];
   assert.ok(output, 'that build packages into an output folder of its own');
 
-  // electron-builder leaves out the output folder of the build it is running,
-  // which is dist, but no other folder of the project. So the files list names
-  // this one, or every installer of it goes into the next build's app.asar,
-  // which grew the archive from 48 MB to 782 MB in one build of this source.
-  assert.ok(
-    fileGlobs().includes(`!${output}/*`),
-    `electron-builder packages every file of ${output} into the app, because the files list of electron-builder.yml does not leave that folder out`
-  );
+  // electron-builder leaves out the output folder of the build it is running
+  // and no other folder of the project, so each of the two builds has to leave
+  // the other one's out. Without the entry every installer of that folder goes
+  // into the app.asar, which grew the archive from 48 MB to 782 MB in one
+  // build of this source. dist is electron-builder's own default, which every
+  // check and every upload of the job names.
+  for (const folder of ['dist', output]) {
+    assert.ok(
+      fileGlobs().includes(`!${folder}/*`),
+      `electron-builder packages every file of ${folder} into the app the other build makes, because the files list of electron-builder.yml does not leave that folder out`
+    );
+  }
 });
 
 test('every file a release offers that a person installs is updated to from that build', () => {
@@ -295,6 +336,16 @@ test('every file a release offers that a person installs is updated to from that
     installed.length,
     'one update check per file a person installs, and no file without one'
   );
+
+  // Each check runs the spec that takes the update. Another spec would
+  // install the lower build and serve this one beside it without ever
+  // pressing anything, and the run would still say the file was updated to.
+  for (const check of checks) {
+    assert.ok(
+      check.some((line) => /\btest update-install\b/.test(line)),
+      `an update check takes no update, because it runs another spec: ${check[0]}`
+    );
+  }
 });
 
 test('nothing of the version the checks update from can reach a release', () => {

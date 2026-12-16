@@ -109,10 +109,16 @@ jobs:
       # release run builds the bundle twice. macOS neither installs nor
       # updates in CI, so it builds this not at all, see
       # contributing/releasing.md.
+      #
+      # Each -c. flag is quoted, because this step runs under PowerShell on
+      # Windows, which reads an unquoted one as the parameter -c followed by a
+      # second argument. electron-builder then takes that second argument as
+      # the name of a config file and stops. A quoted flag is one argument in
+      # PowerShell and in bash alike.
       - name: Build the version the update checks update from
         id: previous-build
         if: ${{ runner.os == 'Linux' || runner.os == 'Windows' }}
-        run: pnpm run build -c.extraMetadata.version=0.0.0 -c.directories.output=dist-previous --publish never
+        run: pnpm run build '-c.extraMetadata.version=0.0.0' '-c.directories.output=dist-previous' --publish never
       # A release build takes this version's section of CHANGELOG.md, which
       # the draft carries too, into build/release-notes.md. electron-builder
       # writes that file into the update feed as its releaseNotes, and the

@@ -19,7 +19,7 @@ The app is built with [electron-vite](https://electron-vite.org/), configured in
 
 It prunes `devDependencies`. So the shipped app is the Electron runtime, plus the `out/` bundles, plus the raw `node_modules` of every production dependency and its transitive production dependencies.
 
-electron-builder leaves out the output folder of the build it is running, which is `dist`, but not another folder of the project. The update checks package a lower version of the same commit into `dist-previous` (see [testing.md](./testing.md#the-update-checks)), so `files` names that folder too. Without the entry every installer in it goes into the next build's `app.asar`: in one build of this source the archive grew from 48 MB to 782 MB.
+electron-builder leaves out the output folder of the build it is running, which is `dist`, but not another folder of the project. The update checks package a lower version of the same commit into `dist-previous` (see [testing.md](./testing.md#the-update-checks)), so `files` names both folders. Each build then leaves the output folder of the other one out. Without the `dist-previous` entry every installer in it goes into the next build's `app.asar`: in one build of this source the archive grew from 48 MB to 782 MB. Without the `dist` entry whatever `dist` still holds goes into the lower build's app the same way.
 
 ### The "duplicate dependency references" log line
 

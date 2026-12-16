@@ -17,10 +17,13 @@ files:
   - '!{test-results,playwright-report}/*'
   - '!{AGENTS.md,CLAUDE.md,components.json,eslint.config.mjs,.node-version}'
   - '!{playwright.config.ts,pnpm-workspace.yaml,.prettierrc.json}'
-  # electron-builder leaves out the output folder of the build it is running,
-  # which is dist. The update checks package a lower version of the same commit
-  # into a folder of their own, so that one is named here, or every file of it
-  # would go into the app this build packages.
+  # electron-builder leaves out the output folder of the build it is running
+  # and no other one. The update checks package a lower version of the same
+  # commit into a folder of their own, so both folders are named here. The
+  # build of this version writes dist, the lower one writes dist-previous, and
+  # whichever build is not running would go into the app the other one
+  # packages.
+  - '!dist/*'
   - '!dist-previous/*'
   # The renderer source maps are multiple MB and nothing reads them at runtime,
   # so keep them out of the asar. They stay in out/renderer for local debugging.
