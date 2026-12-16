@@ -439,7 +439,7 @@ A mutation using the in-place pattern drops steps 1 and 2 **for its handled `typ
 
 ## User-initiated reports
 
-Because nothing is reported automatically, an error only reaches us if the user sends it. [`components/report-dialog.tsx`](/src/renderer/components/report-dialog.tsx) is the only thing in the app that sends anything to elek.io, and it only ever does so because the user typed it and pressed send.
+Because nothing is reported automatically, an error only reaches us if the user sends it. [`components/report-dialog.tsx`](/src/renderer/components/report-dialog.tsx) is the only thing in the app that sends anything the user wrote to elek.io, and it only ever does so because the user typed it and pressed send. The update check asks elek.io's server for a newer version and sends nothing of the user's, see [releasing.md](./releasing.md#how-an-installed-app-updates).
 
 It holds two independent forms behind one dialog. A bug report and a suggestion ask for genuinely different things, so a single schema covering both would validate neither properly. Each mode owns its own `useForm` and `AppForm` and is mounted with a `key`, so switching starts clean rather than carrying the other's state.
 

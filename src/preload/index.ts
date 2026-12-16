@@ -3,6 +3,8 @@
 import { electronAPI } from '@electron-toolkit/preload';
 import { contextBridge, ipcRenderer } from 'electron';
 
+import type { UpdateState } from '../shared/updateState.js';
+
 const ipc: ContextBridgeApi = {
   electron: {
     process: electronAPI.process,
@@ -19,14 +21,30 @@ const ipc: ContextBridgeApi = {
         ipcRenderer.invoke('electron:window:setUnsavedChanges', ...args),
       answerClose: async (...args) =>
         ipcRenderer.invoke('electron:window:answerClose', ...args),
-      // The one channel the main process sends on. The channel name is written
-      // here rather than taken from the renderer, so the renderer can listen to
-      // this one thing and to nothing else.
+      // One of the two channels the main process sends on, with the update's
+      // below. Each channel name is written here rather than taken from the
+      // renderer, so the renderer can listen to these two things and to
+      // nothing else.
       onAskedToClose: (listener) => {
         const handler = (): void => listener();
         ipcRenderer.on('electron:window:askBeforeClose', handler);
         return () => {
           ipcRenderer.off('electron:window:askBeforeClose', handler);
+        };
+      },
+    },
+    update: {
+      getState: async () => ipcRenderer.invoke('electron:update:getState'),
+      install: async () => ipcRenderer.invoke('electron:update:install'),
+      // The other channel the main process sends on, see `onAskedToClose`.
+      onStateChanged: (listener) => {
+        const handler = (
+          _event: Electron.IpcRendererEvent,
+          state: UpdateState
+        ): void => listener(state);
+        ipcRenderer.on('electron:update:stateChanged', handler);
+        return () => {
+          ipcRenderer.off('electron:update:stateChanged', handler);
         };
       },
     },

@@ -1,0 +1,54 @@
+name: Publish the release
+
+# Makes the version of a published release the one every installed app updates
+# to and the download page offers. It runs when the repository owner publishes a
+# release as a full release, which is the one moment anything an app or the
+# website reads is allowed to change. A draft reaches nobody, and a pre-release
+# fires `prereleased` rather than `released`, so its files stay in their version
+# folder with nothing pointing at them. See contributing/releasing.md.
+on:
+  release:
+    types: [released]
+
+permissions:
+  contents: read
+
+# One publish at a time, so two of them cannot write the feed over each other.
+concurrency: ${{ github.workflow }}
+
+jobs:
+  publish:
+    name: Write the update feed and the stable addresses
+    # `released` already rules both of these out. They are named because what
+    # this job writes is what every installed app reads next.
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    # The environment holds the key that may write to the download server, and
+    # only main and the release tags can use it.
+    environment: download
+    steps:
+      - name: Check out the release scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Setup Node.js environment
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.node-version'
+      # It reads every file of the version from the server itself, which is what
+      # a person downloads, and writes nothing while one of them is missing. It
+      # installs no dependency and runs nothing but Node and the AWS CLI the
+      # runner carries, so nothing a dependency ships can reach the key.
+      - name: Publish the version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          ELEK_IO_DOWNLOAD_URL: ${{ vars.ELEK_IO_DOWNLOAD_URL }}
+          ELEK_IO_DOWNLOAD_BUCKET: ${{ vars.ELEK_IO_DOWNLOAD_BUCKET }}
+          ELEK_IO_DOWNLOAD_ENDPOINT: ${{ vars.ELEK_IO_DOWNLOAD_ENDPOINT }}
+          ELEK_IO_DOWNLOAD_REGION: ${{ vars.ELEK_IO_DOWNLOAD_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.ELEK_IO_DOWNLOAD_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.ELEK_IO_DOWNLOAD_SECRET_KEY }}
+        run: node scripts/publish-release.mjs "${TAG#v}"

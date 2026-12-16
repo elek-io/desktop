@@ -3,8 +3,31 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 import { closeApp, launchApp, testDataDirs } from '../fixtures/electronApp.js';
+
+/**
+ * The version `package.json` names.
+ *
+ * Every build of this commit bundles it into the window, and a packaged build
+ * reports it as its own version unless the build was given another one, which
+ * is how the update check builds the version before this one.
+ */
+export function versionOfThisCommit(): string {
+  const manifest: unknown = JSON.parse(readFileSync('package.json', 'utf8'));
+
+  if (
+    typeof manifest === 'object' &&
+    manifest !== null &&
+    'version' in manifest &&
+    typeof manifest.version === 'string'
+  ) {
+    return manifest.version;
+  }
+
+  throw new Error('package.json names no version');
+}
 
 /**
  * Close the running app and relaunch it against the same data directory, to

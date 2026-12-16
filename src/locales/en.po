@@ -156,6 +156,7 @@ msgid "{count, plural, one {What a website needs} other {What a website needs, i
 msgstr "{count, plural, one {What a website needs} other {What a website needs, in # files}}"
 
 #: src/renderer/components/release-summary.tsx
+#: src/renderer/components/update-dialog.tsx
 msgid "{currentVersion} becomes {nextVersion}"
 msgstr "{currentVersion} becomes {nextVersion}"
 
@@ -688,6 +689,10 @@ msgstr "An Entry was deleted"
 msgid "An unexpected error stopped this screen"
 msgstr "An unexpected error stopped this screen"
 
+#: src/renderer/components/app-header.tsx
+msgid "An update of elek.io Desktop is ready to install."
+msgstr "An update of elek.io Desktop is ready to install."
+
 #: src/renderer/components/asset-pane.tsx
 #: src/renderer/hooks/useAddAssets.ts
 msgid "Another Asset in this Project already uses this slug. Choose another one."
@@ -1210,6 +1215,14 @@ msgstr "Could not delete this Component"
 msgid "Could not delete this Entry"
 msgstr "Could not delete this Entry"
 
+#: src/renderer/queries/options/updateOptions.ts
+msgid "Could not install the update"
+msgstr "Could not install the update"
+
+#: src/renderer/components/update-dialog.tsx
+msgid "Could not install the update. Try again, or choose Later."
+msgstr "Could not install the update. Try again, or choose Later."
+
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Could not save the Asset"
 msgstr "Could not save the Asset"
@@ -1483,6 +1496,11 @@ msgstr "Download"
 msgid "Download from another Git host"
 msgstr "Download from another Git host"
 
+#: src/renderer/components/app-header.tsx
+#: src/renderer/components/update-dialog.tsx
+msgid "Downloading the update"
+msgstr "Downloading the update"
+
 #: src/renderer/components/drag-and-drop.tsx
 msgid "Drag to reorder"
 msgstr "Drag to reorder"
@@ -1598,6 +1616,10 @@ msgstr "elek.io Desktop does not know this kind of file, so it cannot become an 
 #: src/renderer/routes/__root.tsx
 msgid "elek.io Desktop has no screen at {hash}."
 msgstr "elek.io Desktop has no screen at {hash}."
+
+#: src/renderer/components/update-dialog.tsx
+msgid "elek.io Desktop is in Alpha. It is for trying elek.io, not yet for a client's live content. An update can leave a Project unopenable."
+msgstr "elek.io Desktop is in Alpha. It is for trying elek.io, not yet for a client's live content. An update can leave a Project unopenable."
 
 #: src/renderer/hooks/useAddAssets.ts
 msgid "elek.io Desktop is set up to read content only, so it cannot add this file. Ask whoever set it up on this computer."
@@ -1985,6 +2007,10 @@ msgstr "Inline code"
 msgid "Inside a line"
 msgstr "Inside a line"
 
+#: src/renderer/components/app-header.tsx
+msgid "Install update"
+msgstr "Install update"
+
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "It goes for everyone on this Project once you sync, in every language."
 msgstr "It goes for everyone on this Project once you sync, in every language."
@@ -2040,6 +2066,10 @@ msgstr "Languages"
 #: src/renderer/routes/projects/$projectId/dashboard.tsx
 msgid "Last Release"
 msgstr "Last Release"
+
+#: src/renderer/components/update-dialog.tsx
+msgid "Later"
+msgstr "Later"
 
 #: src/renderer/routes/projects/$projectId/dashboard.tsx
 msgid "Latest changes"
@@ -2910,6 +2940,10 @@ msgstr "Report sent"
 msgid "Required"
 msgstr "Required"
 
+#: src/renderer/components/update-dialog.tsx
+msgid "Restart and install"
+msgstr "Restart and install"
+
 #: src/renderer/components/project-sidebar.tsx
 msgid "Retry"
 msgstr "Retry"
@@ -3531,6 +3565,10 @@ msgstr "The whole Project. You released it on {when}"
 msgid "Thematic break"
 msgstr "Thematic break"
 
+#: src/renderer/components/update-dialog.tsx
+msgid "These changes are only in English."
+msgstr "These changes are only in English."
+
 #: src/renderer/components/forms/collection-form.tsx
 #: src/renderer/components/forms/component-form.tsx
 msgid "these settings"
@@ -3850,6 +3888,10 @@ msgstr "Up to {0, plural, one {# Entry} other {# Entries}}."
 msgid "up to {max}"
 msgstr "up to {max}"
 
+#: src/renderer/components/update-dialog.tsx
+msgid "Update elek.io Desktop?"
+msgstr "Update elek.io Desktop?"
+
 #: src/renderer/lib/coreErrorText.ts
 msgid "Upgrading this Project did not work."
 msgstr "Upgrading this Project did not work."
@@ -3933,6 +3975,10 @@ msgstr "What a website needs"
 #: src/renderer/routes/projects/$projectId/history/$commitHash.tsx
 msgid "What a website of this Project needs"
 msgstr "What a website of this Project needs"
+
+#: src/renderer/components/update-dialog.tsx
+msgid "What changed in {nextVersion}"
+msgstr "What changed in {nextVersion}"
 
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "What editors can mark inside a line."
@@ -4117,3 +4163,7 @@ msgstr "your Profile"
 #: src/renderer/routes/projects/index.tsx
 msgid "your Projects"
 msgstr "your Projects"
+
+#: src/renderer/components/update-dialog.tsx
+msgid "Your system asks for an administrator's password to install it."
+msgstr "Your system asks for an administrator's password to install it."
