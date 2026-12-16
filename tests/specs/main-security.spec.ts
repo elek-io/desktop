@@ -1,9 +1,21 @@
 import { expect, type Page } from '@playwright/test';
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import path from 'node:path';
 
-import { closeApp, launchApp, test } from '../fixtures/electronApp.js';
+import {
+  closeApp,
+  launchApp,
+  test,
+  testDataDirs,
+} from '../fixtures/electronApp.js';
 import { createAssetViaIpc, makeTempFile, pngBytes } from '../helpers/asset.js';
 import { coreLogRecords } from '../helpers/log.js';
 import { createProjectViaIpc } from '../helpers/project.js';
@@ -111,11 +123,12 @@ const UPDATER_SESSION = 'electron-updater';
 
 /**
  * Where Chromium downloads a dictionary of its spellchecker from, which is a
- * host of Google's. Nobody chose it, so two things keep elek.io Desktop from
- * asking for one: the spellchecker is off, and the guard refuses the host.
+ * host of Google's. Nobody chose it, so elek.io Desktop asks it for nothing:
+ * no session of it spells in any language, and the guard refuses the host.
  */
-const DICTIONARY_URL =
-  'https://redirector.gvt1.com/edgedl/chrome/dict/en-us-10-1.bdic';
+const DICTIONARY_HOST = 'redirector.gvt1.com';
+
+const DICTIONARY_URL = `https://${DICTIONARY_HOST}/edgedl/chrome/dict/en-us-10-1.bdic`;
 
 test.describe('Main-process security', () => {
   test.describe('Renderer process isolation', () => {
@@ -342,20 +355,68 @@ test.describe('Main-process security', () => {
   });
 
   test.describe('The spellchecker', () => {
-    test('is off, so nothing asks for a dictionary of it', async ({
-      electronApp,
-      mainWindow,
-    }) => {
-      await expect(mainWindow.locator('#app')).toBeVisible();
+    test('is off, and nothing asks for a dictionary of it', async (// No window of the fixture's own, since this launches the app itself to
+    // write down every request it makes.
+    // eslint-disable-next-line no-empty-pattern
+    {}, testInfo) => {
+      const recorded = testInfo.outputPath('net-log.json');
+      const app = await launchApp(testInfo, {
+        switches: [
+          `--log-net-log=${recorded}`,
+          '--net-log-capture-mode=Everything',
+        ],
+      });
 
-      // The session is what holds the spellchecker and what downloads its
-      // dictionaries, so this is what says whether one is ever asked for.
-      // Electron starts it on, and the window turns it off.
-      const isEnabled = await electronApp.evaluate(
-        ({ session }) => session.defaultSession.spellCheckerEnabled
+      try {
+        const window = await app.firstWindow({ timeout: 20000 });
+        await expect(window.locator('#app')).toBeVisible();
+
+        // Electron asks for a dictionary while it creates a session, which is
+        // before the window opens, and writes the file about a second later.
+        // So this waits past both before it says nothing was asked for.
+        await window.waitForTimeout(5000);
+
+        // No language to spell in is what keeps Electron from asking, and it
+        // is what the spellchecker being off reads as.
+        expect(
+          await app.evaluate(({ session }) =>
+            session.defaultSession.getSpellCheckerLanguages()
+          )
+        ).toStrictEqual([]);
+        expect(
+          await app.evaluate(
+            ({ session }) => session.defaultSession.spellCheckerEnabled
+          )
+        ).toBe(false);
+      } finally {
+        // Closed before the record is read, because Chromium writes the file
+        // when it stops.
+        await closeApp(app);
+      }
+
+      // Every address the run asked for, as Chromium wrote each one down.
+      // The host of the dictionaries is in none of them, and in no other
+      // record of the run either, so nothing asked it for anything.
+      const everyRequest = readFileSync(recorded, 'utf8');
+      const asked = [...everyRequest.matchAll(/"url":"([^"]*)"/g)].map(
+        ([, url]) => url ?? ''
       );
 
-      expect(isEnabled).toBe(false);
+      expect(
+        asked.filter((url) => url.includes(DICTIONARY_HOST))
+      ).toStrictEqual([]);
+      expect(asked.filter((url) => url.endsWith('.bdic'))).toStrictEqual([]);
+      expect(everyRequest.includes(DICTIONARY_HOST)).toBe(false);
+
+      // And nothing arrived: a dictionary Chromium downloaded would sit in
+      // the profile of this test, which no other test and no person shares.
+      const dictionaries = path.join(
+        testDataDirs(testInfo).userDataDir,
+        'Dictionaries'
+      );
+      expect(readdirSync(dictionaries, { withFileTypes: true })).toStrictEqual(
+        []
+      );
     });
   });
 

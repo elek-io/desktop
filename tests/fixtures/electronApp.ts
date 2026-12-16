@@ -126,6 +126,12 @@ export async function launchApp(
      * updateStub.ts).
      */
     executablePath?: string | undefined;
+    /**
+     * More of Chromium's own switches, added after the ones every launch
+     * passes, such as the `--log-net-log` the spec of the connections reads
+     * back to see what the app asked for.
+     */
+    switches?: string[];
   } = {}
 ): Promise<ElectronApplication> {
   const executablePath =
@@ -179,6 +185,7 @@ export async function launchApp(
       `--user-data-dir=${userDataDir}`,
       '--force-device-scale-factor=1',
       `--lang=${overrides.lang ?? 'en'}`,
+      ...(overrides.switches ?? []),
     ],
     env,
     chromiumSandbox: installedAppExecutable !== undefined,
