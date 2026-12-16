@@ -819,13 +819,11 @@ export function screensOf(seed: WalkedThings): Stop[] {
           'Internal'
         );
         await navigate(walk.page, at.dashboard);
-        // The read is tried again a few times before it reaches the boundary,
-        // so the screen is given the slack of a slow read.
         await expect(
           walk.page.getByRole('heading', {
             name: walk.say('An unexpected error stopped this screen'),
           })
-        ).toBeVisible({ timeout: 20000 });
+        ).toBeVisible();
       },
     },
   ];
