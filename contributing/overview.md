@@ -251,6 +251,8 @@ Electron builds the spellchecker of a session while it creates that session, bef
 
 The request is the browser process's own rather than a session's, so no guard above would see it either way, and Core's log of a run that made it holds no refusal.
 
+**One address in a record is no request.** A record of a start holds `2001:4860:4860::8888` on port 443, which is Google Public DNS. It is a route check rather than a request, so read it as one. `strace -f -e trace=socket,connect,sendto,close` shows `socket(AF_INET6, SOCK_DGRAM, IPPROTO_IP)`, then a `connect` to that address, then the `close` of the same descriptor, with nothing sent in between. A `connect` on a UDP socket sends no packet, so this only asks the computer whether it has a way out over IPv6, and nothing leaves the computer. No list of hosts covers it, because there is no request to refuse. DNS over HTTPS is not what it is either: the same record says `"secure_dns_mode":0` with an empty `doh_config`, and `app.configureHostResolver({ secureDnsMode: 'off' })` in the first line of the `ready` handler leaves the address in the record as it is.
+
 **Links**: `allowedLinkHosts` holds the hosts a link may lead to. `setWindowOpenHandler` denies every new window and opens a link to one of those hosts in the system browser instead, so elek.io Desktop itself connects to nothing when a link is clicked.
 
 **Navigation**: `allowedNavigationOrigins` holds the origins the window may navigate to, which a `will-navigate` handler holds every navigation to. It is empty in a packaged build and holds the Vite dev server in development, so navigating the window away from the app is disabled in production. It is matched against the `origin` of an address, while the link list is matched against its `hostname`.
