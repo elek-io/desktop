@@ -89,15 +89,14 @@ async function openErrorBoundaryWith(
     text,
   });
   await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
-  await expect(errorScreenTitle(mainWindow)).toBeVisible({ timeout: 20000 });
+  await expect(errorScreenTitle(mainWindow)).toBeVisible();
 }
 
 /**
  * Drive the app onto the root error boundary through a read of a Project that
  * Core refuses for something the app cannot answer. The `projects.read` query
  * fails and `useQueryNoError` re-throws it in render, so the root
- * ErrorComponent replaces the whole view. React Query retries the read a few
- * times first (~8s), so the boundary needs a longer wait.
+ * ErrorComponent replaces the whole view.
  *
  * It is refused rather than missing on purpose: an address whose Project is
  * not on this computer says so itself and never reaches this screen.
@@ -270,7 +269,7 @@ test.describe('Root error boundary', () => {
     const project = await createProjectViaIpc(mainWindow);
     await stubCoreReject(electronApp, 'core:projects:read');
     await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
-    await expect(errorScreenTitle(mainWindow)).toBeVisible({ timeout: 20000 });
+    await expect(errorScreenTitle(mainWindow)).toBeVisible();
 
     const { button, text } = details(mainWindow);
     await button.click();
