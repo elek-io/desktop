@@ -30,7 +30,7 @@ An installed elek.io Desktop on Windows and Linux updates itself with `electron-
 3. The header shows the update while it downloads and once it is ready. Its dialog shows the version, the alpha's warning and the release notes of the feed as text, and says that the system asks for a password where it will, which a `.deb`, an `.rpm` and a `.pacman` do.
 4. It installs only once the editor presses Restart and install, never when the app quits, and the app starts again. The click first asks about changes nobody saved, as closing the window does. An install that does not start, such as one whose password prompt was cancelled, leaves the app running, and the dialog says that it could not install the update and offers it again.
 
-**Every release is updated to in CI before it can be published.** After each file is installed and started on a clean system of its kind, a lower build of the same commit is installed there and taken to this build through the window, with the same Install update and Restart and install an editor presses, see [the update checks](./testing.md#the-update-checks). What that proves per file: the installed app finds this build on the feed, downloads it on its own, installs it through the system's own installer as a user who is not root, and comes back as the new version. An update that does not install, or an app that does not come back as the new version, fails the check, so the file reaches no draft and there is nothing to publish.
+**Every release is updated to in CI before it can be published.** Each file is installed and started on a clean system of its kind, and then a lower build of the same commit is installed on another clean system of that kind and taken to this build through the window, with the same Install update and Restart and install an editor presses, see [the update checks](./testing.md#the-update-checks). What that proves per file: the installed app finds this build on the feed, downloads it on its own, installs it through the system's own installer, on Linux as a user who is not root, and comes back as the new version. An update that does not install, or an app that does not come back as the new version, fails the check, so the file reaches no draft and there is nothing to publish.
 
 The release notes are the version's section of [CHANGELOG.md](../CHANGELOG.md), the same text the draft carries. Before the release build packages, [scripts/release-notes.mjs](../scripts/release-notes.mjs) writes them into `build/release-notes.md`, and electron-builder writes that file into `latest.yml` and `latest-linux.yml` as `releaseNotes`. Every other build writes none, since it has no notes of its own version. A release build whose feed carries no notes fails its check of the update manifest. The dialog leaves out the section's headings and the short hash in front of each change.
 
@@ -81,7 +81,7 @@ Unlike Core, which publishes its library to npm from a single runner, the client
 
 ### What a release offers
 
-| File                                 | System            | Where it is installed, started and updated to          |
+| File                                 | System            | Where it is installed and started                      |
 | ------------------------------------ | ----------------- | ------------------------------------------------------ |
 | `elek-io-desktop-setup.exe`          | Windows           | The `windows-2025` runner                              |
 | `elek-io-desktop.deb`                | Debian and Ubuntu | A clean `ubuntu:24.04` container and the Ubuntu runner |
@@ -89,6 +89,8 @@ Unlike Core, which publishes its library to npm from a single runner, the client
 | `elek-io-desktop.pacman`             | Arch              | A clean Arch container                                 |
 | `elek-io-desktop-setup.exe.blockmap` | -                 | Written by the build beside the installer              |
 | `latest.yml`, `latest-linux.yml`     | -                 | Written by the build, for electron-updater             |
+
+Each of the four files a person installs is also updated to from a lower build of the same commit, on a clean system of its kind, see [the update checks](./testing.md#the-update-checks).
 
 Two kinds of file a release does not offer yet:
 

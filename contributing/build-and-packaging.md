@@ -19,7 +19,7 @@ The app is built with [electron-vite](https://electron-vite.org/), configured in
 
 It prunes `devDependencies`. So the shipped app is the Electron runtime, plus the `out/` bundles, plus the raw `node_modules` of every production dependency and its transitive production dependencies.
 
-electron-builder leaves out the output folder of the build it is running, which is `dist`, and nothing else of the project unless `files` says so. The update checks package a lower version of the same commit into `dist-previous` (see [testing.md](./testing.md#the-update-checks)), so `files` names that folder too. Without the entry every installer in it goes into the next build's `app.asar`: in one build of this source the archive grew from 48 MB to 782 MB.
+electron-builder leaves out the output folder of the build it is running, which is `dist`, but not another folder of the project. The update checks package a lower version of the same commit into `dist-previous` (see [testing.md](./testing.md#the-update-checks)), so `files` names that folder too. Without the entry every installer in it goes into the next build's `app.asar`: in one build of this source the archive grew from 48 MB to 782 MB.
 
 ### The "duplicate dependency references" log line
 
@@ -64,7 +64,7 @@ The same flag decides whether the app asks for an update, in [src/main/updater.t
 
 Unlike the Cloud URL, the variable never wins over a release build, which does not read it. So nothing set at runtime moves an installed app to another feed, and a build for development or for the tests asks nothing unless told to. The E2E specs about updates point it at a local stub, see [testing.md](./testing.md#how-the-fixtures-work).
 
-It is also what lets CI prove an update of an app a person installed. The build the update checks update from is packaged from a bundle built without the flag, so it reads the variable and asks the feed the check serves beside it, see [the update checks](./testing.md#the-update-checks). A release build of the same commit cannot be used there, because it would ask `https://download.elek.io/desktop` and find the release before this one.
+It is also what lets CI prove an update of an app a person installed. The build the update checks update from is packaged from a bundle built without the flag, so it reads the variable and asks the feed the check serves beside it, see [the update checks](./testing.md#the-update-checks). A release build of the same commit cannot be used there, because it reads no variable at all and would ask `https://download.elek.io/desktop` instead.
 
 ## The rule for dependencies vs devDependencies
 
