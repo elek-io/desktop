@@ -10,6 +10,8 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { installerFiles } from './release-files.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const workflows = join(root, '.github', 'workflows');
 
@@ -196,4 +198,86 @@ test('a release build writes the notes of its draft into the update feed', () =>
     /NOTES=\$\(node scripts\/release-notes\.mjs CHANGELOG\.md package\.json\)/
   );
   assert.doesNotMatch(prepare, /\bawk\b/);
+});
+
+test('the update checks update from a build of this same commit that carries the lowest version there is', () => {
+  const steps = stepsOf(jobOf('build-and-check-installers.yml', 'build'));
+  const previous = steps.find((step) => step.includes('id: previous-build'));
+  assert.ok(
+    previous,
+    'the build job packages the version the checks update from'
+  );
+  const packaged = previous.join(' ');
+
+  // The lowest version there is, so the build of every commit is an update to
+  // it, the one the first release carries too.
+  assert.match(packaged, /-c\.extraMetadata\.version=0\.0\.0(\s|$)/);
+  assert.notEqual(
+    JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version,
+    '0.0.0',
+    'the version this commit builds is above it, or there would be no update to offer'
+  );
+
+  // Its own output folder, because the file names carry no version, and it is
+  // built before the build that cleans dist/.
+  assert.match(packaged, /-c\.directories\.output=dist-previous(\s|$)/);
+  assert.ok(
+    steps.indexOf(previous) <
+      steps.findIndex((step) => step.includes('id: build')),
+    'the version to update from is packaged before the build that cleans out/ and dist/'
+  );
+
+  // The same build on a pull request as on a release run, so each gives the
+  // same answer. A release build would ask download.elek.io alone and ignore
+  // the feed the checks serve.
+  assert.ok(
+    !packaged.includes('MAIN_VITE_IS_RELEASE') &&
+      !packaged.includes('release-build'),
+    'nothing of the caller reaches the version the checks update from'
+  );
+});
+
+test('every file a release offers that a person installs is updated to from that build', () => {
+  const steps = stepsOf(jobOf('build-and-check-installers.yml', 'build'));
+  const checks = steps.filter((step) =>
+    step.some((line) => line.includes('scripts/serve-release-files.mjs dist'))
+  );
+  // The blockmap is read by a Windows update rather than installed, and both
+  // feeds are what names the files, so neither is installed anywhere.
+  const installed = installerFiles.filter(
+    (file) => !file.endsWith('.blockmap')
+  );
+
+  for (const file of installed) {
+    assert.ok(
+      checks.some((step) =>
+        step.some(
+          (line) =>
+            line.includes(`dist-previous/${file}`) ||
+            line.includes(`dist-previous\\${file}`)
+        )
+      ),
+      `no check installs the ${file} of the version before this one and updates it to this build's`
+    );
+  }
+  assert.equal(
+    checks.length,
+    installed.length,
+    'one update check per file a person installs, and no file without one'
+  );
+});
+
+test('nothing of the version the checks update from can reach a release', () => {
+  const steps = stepsOf(jobOf('build-and-check-installers.yml', 'build'));
+  const uploads = steps.filter((step) =>
+    step.some((line) => line.includes('uses: actions/upload-artifact'))
+  );
+  assert.ok(uploads.length > 0, 'the build job uploads what it checked');
+
+  for (const upload of uploads) {
+    assert.ok(
+      !upload.some((line) => line.includes('dist-previous')),
+      `an upload takes a file of the version the checks update from: ${upload.join(' ')}`
+    );
+  }
 });

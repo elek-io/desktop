@@ -94,6 +94,8 @@ typings/
 # Electron-Forge
 out/
 dist/
+# The lower version of this commit the update checks update from
+dist-previous/
 
 # Playwright
 test-results/

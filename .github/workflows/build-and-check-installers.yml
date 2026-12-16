@@ -1,10 +1,11 @@
 name: Build and check installers
 
 # Builds the app on every supported platform and then installs and starts every
-# file a release offers, each on a clean system of its kind. CI calls this on
-# every pull request, CD before it uploads anything into a release draft, so a
-# file that cannot be installed or cannot be started is found before a person
-# downloads it. See contributing/testing.md for what runs where.
+# file a release offers, each on a clean system of its kind, and updates to each
+# one from the version before it. CI calls this on every pull request, CD before
+# it uploads anything into a release draft, so a file that cannot be installed,
+# cannot be started or cannot be updated to is found before a person downloads
+# it. See contributing/testing.md for what runs where.
 on:
   workflow_call:
     inputs:
@@ -18,7 +19,7 @@ on:
         default: false
     outputs:
       checked-files:
-        description: true once every file a release offers passed its install check and reached the release-files artifact
+        description: true once every file a release offers passed its install check and its update check and reached the release-files artifact
         value: ${{ jobs.collect.outputs.checked-files }}
 
 # Every job here builds and checks, and none of them may change a release. The
@@ -32,15 +33,16 @@ jobs:
   build:
     name: Building and checking on ${{ matrix.platform }}
     # The cap is here to end a hung job, not to bound the job. One job installs,
-    # type-checks, lints, packages the app, runs every E2E test against it at
-    # the count below and then installs and starts the files it built. The suite
-    # measured about 14 minutes on ubuntu-24.04, 31 on windows-2025, 31 on
-    # macos-15 and 42 on macos-15-intel, on top of 4 to 9 minutes of install,
-    # checks and packaging and the install checks after it. A dependency install
-    # that misses its cache adds another ten minutes, and the runners swing
-    # widely from one run to the next. So the cap sits well above the slowest
-    # job rather than just above it, where a slow runner or a few more tests
-    # would cancel a job that had nothing wrong with it.
+    # type-checks, lints, packages the app twice, runs every E2E test against
+    # the first package at the count below, and then installs, starts and
+    # updates to the files it built. The suite measured about 14 minutes on
+    # ubuntu-24.04, 31 on windows-2025, 31 on macos-15 and 42 on
+    # macos-15-intel, on top of 4 to 9 minutes of install, checks and
+    # packaging, which the second package about doubles, and the checks after
+    # it. A dependency install that misses its cache adds another ten minutes,
+    # and the runners swing widely from one run to the next. So the cap sits
+    # well above the slowest job rather than just above it, where a slow runner
+    # or a few more tests would cancel a job that had nothing wrong with it.
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -94,6 +96,23 @@ jobs:
       - name: Install Linux packaging tools
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      # The build the update checks below update from: this same commit,
+      # packaged with a version below every version elek.io Desktop releases,
+      # into an output folder of its own because the file names carry no
+      # version. So an installed app of the version before this one exists to
+      # update, on the first release too.
+      #
+      # Its bundle carries no MAIN_VITE_IS_RELEASE, whatever the caller asked
+      # for, because a release build asks download.elek.io alone and would
+      # ignore the feed those checks serve. The build below cleans out/ and
+      # writes the bundle again, which is why this one goes first and why a
+      # release run builds the bundle twice. macOS neither installs nor
+      # updates in CI, so it builds this not at all, see
+      # contributing/releasing.md.
+      - name: Build the version the update checks update from
+        id: previous-build
+        if: ${{ runner.os == 'Linux' || runner.os == 'Windows' }}
+        run: pnpm run build -c.extraMetadata.version=0.0.0 -c.directories.output=dist-previous --publish never
       # A release build takes this version's section of CHANGELOG.md, which
       # the draft carries too, into build/release-notes.md. electron-builder
       # writes that file into the update feed as its releaseNotes, and the
@@ -291,6 +310,10 @@ jobs:
             Write-Output "::error::The uninstall entry of elek.io Desktop does not point at an installed app, its DisplayIcon is $($entry.DisplayIcon). Setting nsis.uninstallerIcon takes that value, and then this check has to read the install directory from UninstallString instead"
             exit 1
           }
+          # Written into the environment of the steps that follow as well, so
+          # the update check below launches the app this install put in place
+          # instead of reading the registry a second time
+          "ELEK_IO_INSTALLED_APP=$executable" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           $env:ELEK_IO_INSTALLED_APP = $executable
           pnpm exec playwright test app-initialization --reporter=list --output="$env:RUNNER_TEMP\install-check"
 
@@ -330,10 +353,117 @@ jobs:
             exit 1
           }
 
+      # Every file a release offers is then updated to from the version before
+      # it, on a clean system of its kind, so an editor who has elek.io Desktop
+      # gets the next release without downloading anything by hand. The lower
+      # build is installed first, this build's own files are served beside it
+      # the way the download server holds them after a publish, and
+      # update-install.spec.ts takes the update through the window and reads
+      # the version the app on disk reports afterwards.
+      #
+      # The feed is on this machine's loopback address alone and the job keeps
+      # contents:read, so no step here can put a file into a release or onto
+      # elek.io's server.
+      #
+      # Each container runs the app as checker, who is not root, the way a
+      # person runs it, so electron-updater installs the package through sudo.
+      # The rule below answers it without a prompt, which is what the password
+      # a person types does.
+      #
+      # Each one starts the app by its own file under /opt, which is what the
+      # entry in the menu starts, rather than by the link in the path the
+      # install checks use. An `.rpm` update takes that link away, and the app
+      # restarts itself by the file it was started as. See
+      # contributing/testing.md.
+      - name: Update the .deb from the version before it in a clean Ubuntu 24.04 container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.previous-build.outcome == 'success' && runner.os == 'Linux' }}
+        run: |
+          node_directory="$(dirname "$(readlink -f "$(command -v node)")")"
+          docker run --rm \
+            --security-opt seccomp=unconfined \
+            --volume "$PWD:$PWD:ro" --workdir "$PWD" \
+            --volume "$node_directory:$node_directory:ro" \
+            --env "PATH=$node_directory:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            --env "ELEK_IO_INSTALLED_APP=/opt/elek.io Desktop/elek-io-desktop" \
+            ubuntu:24.04 bash -euo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update -qq
+              apt-get install -y -qq ./dist-previous/elek-io-desktop.deb fonts-liberation dbus-x11 xvfb sudo
+              useradd --create-home checker
+              echo "checker ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/checker
+              node scripts/serve-release-files.mjs dist -- \
+                runuser -u checker -- env HOME=/home/checker \
+                dbus-run-session -- xvfb-run --auto-servernum \
+                node node_modules/@playwright/test/cli.js test update-install --reporter=list --output=/tmp/update-check
+            '
+      - name: Update the .rpm from the version before it in a clean Fedora container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.previous-build.outcome == 'success' && runner.os == 'Linux' }}
+        run: |
+          node_directory="$(dirname "$(readlink -f "$(command -v node)")")"
+          docker run --rm \
+            --security-opt seccomp=unconfined \
+            --volume "$PWD:$PWD:ro" --workdir "$PWD" \
+            --volume "$node_directory:$node_directory:ro" \
+            --env "PATH=$node_directory:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            --env "ELEK_IO_INSTALLED_APP=/opt/elek.io Desktop/elek-io-desktop" \
+            fedora:latest bash -euo pipefail -c '
+              dnf install -y -q ./dist-previous/elek-io-desktop.rpm liberation-fonts dbus-daemon xorg-x11-server-Xvfb sudo
+              useradd --create-home checker
+              echo "checker ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/checker
+              node scripts/serve-release-files.mjs dist -- \
+                runuser -u checker -- env HOME=/home/checker \
+                dbus-run-session -- xvfb-run --auto-servernum \
+                node node_modules/@playwright/test/cli.js test update-install --reporter=list --output=/tmp/update-check
+            '
+      - name: Update the .pacman from the version before it in a clean Arch container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.previous-build.outcome == 'success' && runner.os == 'Linux' }}
+        run: |
+          node_directory="$(dirname "$(readlink -f "$(command -v node)")")"
+          docker run --rm \
+            --security-opt seccomp=unconfined \
+            --volume "$PWD:$PWD:ro" --workdir "$PWD" \
+            --volume "$node_directory:$node_directory:ro" \
+            --env "PATH=$node_directory:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            --env "ELEK_IO_INSTALLED_APP=/opt/elek.io Desktop/elek-io-desktop" \
+            archlinux:base bash -euo pipefail -c '
+              # Arch is a rolling release, so it refuses a partial upgrade. Its
+              # packages have to come from the same state of the repositories
+              pacman -Syu --noconfirm
+              pacman -S --noconfirm --needed ttf-liberation dbus xorg-server-xvfb sudo
+              pacman -U --noconfirm ./dist-previous/elek-io-desktop.pacman
+              useradd --create-home checker
+              echo "checker ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/checker
+              node scripts/serve-release-files.mjs dist -- \
+                runuser -u checker -- env HOME=/home/checker \
+                dbus-run-session -- xvfb-run --auto-servernum \
+                node node_modules/@playwright/test/cli.js test update-install --reporter=list --output=/tmp/update-check
+            '
+      # Windows updates where its install check installed, because an installer
+      # of this app removes what is there and puts its own files in the same
+      # place, whatever version it carries. So the app stays where that check
+      # found it, and this one does not read the registry again.
+      - name: Update the Windows installer from the version before it
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.previous-build.outcome == 'success' && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          if (-not $env:ELEK_IO_INSTALLED_APP) {
+            Write-Output '::error::The install check of elek-io-desktop-setup.exe left no installed app behind, so there is nothing for this check to update'
+            exit 1
+          }
+          Start-Process -FilePath '.\dist-previous\elek-io-desktop-setup.exe' -ArgumentList '/S' -Wait
+          # A one-click installer starts the app itself when it is done. Stop
+          # it, so the check drives its own launch and its own data directory
+          Get-Process -Name 'elek.io Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force
+          node scripts/serve-release-files.mjs dist -- node node_modules/@playwright/test/cli.js test update-install --reporter=list --output="$env:RUNNER_TEMP\update-check"
+          # The update started the app again, which the spec waited for. Stop
+          # it, so nothing this check started runs on into the steps after it
+          Get-Process -Name 'elek.io Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force
+
       # What the collect job hands to CD's upload job. Every file here passed
-      # its install check above, so a release offers only files that were
-      # installed and started. if-no-files-found: error catches a build that
-      # produced nothing at all.
+      # its install check and its update check above, so a release offers only
+      # files that were installed, started and updated to. The lower build
+      # stays out, because its folder is not named here. if-no-files-found:
+      # error catches a build that produced nothing at all.
       - name: Upload the checked Linux files
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -389,9 +519,9 @@ jobs:
       # What cd.yml's upload job asks before it puts anything into the draft
       checked-files: ${{ steps.collected.outputs.checked-files }}
     steps:
-      # Only the systems that have an install check, named one by one, so a file
-      # nothing checked cannot reach a release. macOS is left out on purpose,
-      # see the build job above.
+      # Only the systems whose files are installed, started and updated to,
+      # named one by one, so a file nothing checked cannot reach a release.
+      # macOS is left out on purpose, see the build job above.
       - name: Download the checked Linux files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
