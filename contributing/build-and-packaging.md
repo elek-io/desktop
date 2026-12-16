@@ -19,6 +19,8 @@ The app is built with [electron-vite](https://electron-vite.org/), configured in
 
 It prunes `devDependencies`. So the shipped app is the Electron runtime, plus the `out/` bundles, plus the raw `node_modules` of every production dependency and its transitive production dependencies.
 
+electron-builder leaves out the output folder of the build it is running, which is `dist`, and nothing else of the project unless `files` says so. The update checks package a lower version of the same commit into `dist-previous` (see [testing.md](./testing.md#the-update-checks)), so `files` names that folder too. Without the entry every installer in it goes into the next build's `app.asar`: in one build of this source the archive grew from 48 MB to 782 MB.
+
 ### The "duplicate dependency references" log line
 
 During this collection electron-builder prints `duplicate dependency references` with a list of packages, `dugite` among them. It is an `info` note, not a warning. "Duplicate" means referenced by more than one parent in the production tree, not copied more than once. These are diamond dependencies that pnpm deduped, and electron-builder collapses each to a single node, so every listed package still ships once. You can confirm it with `pnpm why <pkg> --prod`, which reports one version each. A second version in the pnpm store belongs only to `devDependencies` and is pruned before packaging. The line that would matter is `unresolved duplicate dependency references`, which is `warn` level and means a reference electron-builder could not resolve.
@@ -61,6 +63,8 @@ The same flag decides whether the app asks for an update, in [src/main/updater.t
 | Every build on macOS                    | None, until the app is signed                            |
 
 Unlike the Cloud URL, the variable never wins over a release build, which does not read it. So nothing set at runtime moves an installed app to another feed, and a build for development or for the tests asks nothing unless told to. The E2E specs about updates point it at a local stub, see [testing.md](./testing.md#how-the-fixtures-work).
+
+It is also what lets CI prove an update of an app a person installed. The build the update checks update from is packaged from a bundle built without the flag, so it reads the variable and asks the feed the check serves beside it, see [the update checks](./testing.md#the-update-checks). A release build of the same commit cannot be used there, because it would ask `https://download.elek.io/desktop` and find the release before this one.
 
 ## The rule for dependencies vs devDependencies
 

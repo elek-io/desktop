@@ -1,0 +1,14 @@
+---
+'@elek-io/desktop': minor
+---
+
+Every file a release offers is now updated to from an older elek.io Desktop before the release goes out, so an update you install is one that was seen to work. If one file cannot be updated to, no file of that release goes out at all.
+
+What is checked per file, on a clean system of its kind:
+
+- **The installed app finds the new version and downloads it on its own**, from a stand-in for elek.io's own server that holds the files exactly as a release holds them.
+- **It installs after one click on Restart and install**, through your system's own installer: the Windows installer on Windows, `dpkg` on Ubuntu, `dnf` on Fedora and `pacman` on Arch.
+- **It installs as you install it**, as somebody who is not an administrator, so the step where your system asks for a password is part of the check.
+- **elek.io Desktop opens again as the new version** afterwards, and its window comes up.
+
+This runs on every change to elek.io Desktop, not only on a release, so a change that would break your update shows up before it reaches a release.
