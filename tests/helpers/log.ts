@@ -1,4 +1,9 @@
-import { type ElectronApplication } from '@playwright/test';
+import { type ElectronApplication, type TestInfo } from '@playwright/test';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { z } from 'zod';
+
+import { testDataDirs } from '../fixtures/electronApp.js';
 
 /**
  * Record what the app logs, instead of letting it reach Core's log files.
@@ -52,4 +57,40 @@ export async function recordedLogs(
   electronApp: ElectronApplication
 ): Promise<RecordedLog[]> {
   return electronApp.evaluate(() => globalThis.recordedLogs ?? []);
+}
+
+/** What a record of Core's log files says, of the little a spec reads. */
+const logFileRecordSchema = z.object({
+  level: z.string(),
+  message: z.string(),
+});
+
+/**
+ * Every record Core wrote to its log files for this test, newest last.
+ *
+ * The main process logs through Core itself rather than over the channels
+ * `recordLogsViaIpc` watches, so a record of the main process is readable only
+ * where Core wrote it. Each test has a data directory of its own, so these are
+ * its own records and nobody else's. A line Core wrote in another shape is
+ * left out rather than read as something it is not.
+ */
+export function coreLogRecords(
+  testInfo: TestInfo
+): { level: string; message: string }[] {
+  const logs = path.join(testDataDirs(testInfo).dataDir, 'logs');
+
+  if (existsSync(logs) === false) {
+    return [];
+  }
+
+  return readdirSync(logs)
+    .filter((name) => name.endsWith('.log'))
+    .sort()
+    .flatMap((name) =>
+      readFileSync(path.join(logs, name), 'utf8')
+        .split('\n')
+        .filter((line) => line.trim() !== '')
+        .map((line) => logFileRecordSchema.safeParse(JSON.parse(line)))
+        .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
+    );
 }

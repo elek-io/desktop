@@ -1,8 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 
-import { test } from '../fixtures/electronApp.js';
+import { closeApp, launchApp, test } from '../fixtures/electronApp.js';
 import { createAssetViaIpc, makeTempFile, pngBytes } from '../helpers/asset.js';
+import { coreLogRecords } from '../helpers/log.js';
 import { createProjectViaIpc } from '../helpers/project.js';
 import { setUserViaIpc } from '../helpers/user.js';
 
@@ -62,6 +65,57 @@ async function protocolServes(page: Page, url: string): Promise<boolean> {
     });
   }, url);
 }
+
+/**
+ * A server on the loopback address that answers everything with 200 and keeps
+ * every path it was asked for.
+ *
+ * One server stands for every host of a connection test, because the same
+ * computer answers under `localhost` and under `127.0.0.1`. Which of the two
+ * names a request carried is therefore what decides it, and a request the
+ * guard refused never arrives, so what the server was asked for says which
+ * ones got through.
+ */
+async function startLoopbackServer(): Promise<{
+  port: number;
+  asked: string[];
+  close: () => Promise<void>;
+}> {
+  const asked: string[] = [];
+  const server = createServer((request, response) => {
+    asked.push(request.url ?? '');
+    response.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+  });
+
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address: AddressInfo | string | null = server.address();
+  if (address === null || typeof address === 'string') {
+    throw new Error('The loopback server is not listening on a TCP port');
+  }
+
+  return {
+    port: address.port,
+    asked,
+    close: async () =>
+      new Promise<void>((resolve, reject) => {
+        server.closeAllConnections();
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  };
+}
+
+/** The partition electron-updater sends every request of its own through. */
+const UPDATER_SESSION = 'electron-updater';
+
+/**
+ * Where Chromium downloads a dictionary of its spellchecker from, which is a
+ * host of Google's. Nobody chose it, so two things keep elek.io Desktop from
+ * asking for one: the spellchecker is off, and the guard refuses the host.
+ */
+const DICTIONARY_URL =
+  'https://redirector.gvt1.com/edgedl/chrome/dict/en-us-10-1.bdic';
 
 test.describe('Main-process security', () => {
   test.describe('Renderer process isolation', () => {
@@ -159,6 +213,149 @@ test.describe('Main-process security', () => {
 
       // Neither open() spawned an in-app window: the handler denies every one.
       expect(electronApp.windows()).toHaveLength(windowCountBefore);
+    });
+  });
+
+  test.describe('A refused link in the log', () => {
+    test('is written down by its host alone, never by its whole address', async ({
+      mainWindow,
+    }, testInfo) => {
+      // A link the way an Entry can hold one: a credential in front of the
+      // host, a path, and a token in the query. None of the three may reach a
+      // log file, which a report can send.
+      await mainWindow.evaluate(() => {
+        open('https://editor:s3cret@evil.example/private/page?token=abc123');
+      });
+
+      const refusals = (): string[] =>
+        coreLogRecords(testInfo)
+          .filter((record) => record.message.includes('evil.example'))
+          .map((record) => record.message);
+
+      // The refusal is written as soon as the link is refused, and Core writes
+      // its files on its own time, so the record is waited for.
+      await expect.poll(refusals).toHaveLength(1);
+
+      const [refusal] = refusals();
+      expect(refusal).not.toContain('s3cret');
+      expect(refusal).not.toContain('editor');
+      expect(refusal).not.toContain('/private/page');
+      expect(refusal).not.toContain('token=abc123');
+    });
+  });
+
+  test.describe('Allowed connections', () => {
+    test('sends to the one host this build may reach and refuses every other', async (// No window of the fixture's own, since this launches the app itself to
+    // name the host it may reach.
+    // eslint-disable-next-line no-empty-pattern
+    {}, testInfo) => {
+      const server = await startLoopbackServer();
+      // The feed names the server `localhost`, so that is the host this build
+      // may reach. `127.0.0.1` is the same server under a name nobody allowed.
+      const app = await launchApp(testInfo, {
+        env: {
+          ELEK_IO_UPDATE_URL: `http://localhost:${server.port}/desktop`,
+        },
+      });
+
+      try {
+        await app.firstWindow({ timeout: 20000 });
+
+        // Both sessions the app sends from: the default one, which the window
+        // and everything of Chromium use, and the one electron-updater makes
+        // for itself, which a guard on the default session alone would miss.
+        const sent = await app.evaluate(
+          async ({ session }, requests) => {
+            const answers: Record<string, string> = {};
+
+            for (const request of requests) {
+              const inSession =
+                request.partition === null
+                  ? session.defaultSession
+                  : session.fromPartition(request.partition);
+
+              try {
+                const response = await inSession.fetch(request.url);
+                answers[request.name] = `answered ${response.status}`;
+              } catch (error) {
+                answers[request.name] =
+                  error instanceof Error ? error.message : String(error);
+              }
+            }
+
+            return answers;
+          },
+          [
+            {
+              name: 'allowed in the window',
+              partition: null,
+              url: `http://localhost:${server.port}/allowed-window`,
+            },
+            {
+              name: 'refused in the window',
+              partition: null,
+              url: `http://127.0.0.1:${server.port}/refused-window`,
+            },
+            {
+              name: 'allowed in the updater',
+              partition: UPDATER_SESSION,
+              url: `http://localhost:${server.port}/allowed-updater`,
+            },
+            {
+              name: 'refused in the updater',
+              partition: UPDATER_SESSION,
+              url: `http://127.0.0.1:${server.port}/refused-updater`,
+            },
+            {
+              name: "refused the spellchecker's dictionary",
+              partition: null,
+              url: DICTIONARY_URL,
+            },
+          ]
+        );
+
+        expect(sent['allowed in the window']).toBe('answered 200');
+        expect(sent['allowed in the updater']).toBe('answered 200');
+        // Chromium's own word for a request a listener cancelled. Nothing
+        // left the computer, so the refusal is no failed connection.
+        expect(sent['refused in the window']).toContain(
+          'ERR_BLOCKED_BY_CLIENT'
+        );
+        expect(sent['refused in the updater']).toContain(
+          'ERR_BLOCKED_BY_CLIENT'
+        );
+        expect(sent["refused the spellchecker's dictionary"]).toContain(
+          'ERR_BLOCKED_BY_CLIENT'
+        );
+
+        // Only the two allowed requests arrived. The feed the updater asked
+        // for on its own is the server's too, so the paths are read by name.
+        expect(server.asked).toContain('/allowed-window');
+        expect(server.asked).toContain('/allowed-updater');
+        expect(server.asked).not.toContain('/refused-window');
+        expect(server.asked).not.toContain('/refused-updater');
+      } finally {
+        await closeApp(app);
+        await server.close();
+      }
+    });
+  });
+
+  test.describe('The spellchecker', () => {
+    test('is off, so nothing asks for a dictionary of it', async ({
+      electronApp,
+      mainWindow,
+    }) => {
+      await expect(mainWindow.locator('#app')).toBeVisible();
+
+      // The session is what holds the spellchecker and what downloads its
+      // dictionaries, so this is what says whether one is ever asked for.
+      // Electron starts it on, and the window turns it off.
+      const isEnabled = await electronApp.evaluate(
+        ({ session }) => session.defaultSession.spellCheckerEnabled
+      );
+
+      expect(isEnabled).toBe(false);
     });
   });
 
