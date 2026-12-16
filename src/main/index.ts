@@ -31,6 +31,13 @@ import {
   type WindowCloseAnswer,
 } from '../shared/windowClose.js';
 import { windowThemeSchema, type WindowTheme } from '../shared/windowTheme.js';
+import {
+  allowedConnections,
+  allowedLinkHosts,
+  allowedNavigationOrigins,
+  customFileProtocol,
+  refuseUnallowedConnections,
+} from './connections.js';
 import { Updater, updateFeedUrl } from './updater.js';
 
 /**
@@ -59,16 +66,34 @@ const trafficLightPosition = { x: 16, y: 10 } as const;
 const issuesUrl = 'https://github.com/elek-io/desktop/issues';
 
 class Main {
-  public readonly customFileProtocol: string = 'elek-io-local-file';
-  private readonly rendererUrl = process.env['ELECTRON_RENDERER_URL'];
-  private allowedHostnamesToLoadInternal: string[] = [];
-  private allowedHostnamesToLoadExternal: string[] = [
-    this.customFileProtocol,
-    'localhost',
-    'elek.io',
-    'api.elek.io',
-    'github.com',
-  ];
+  public readonly customFileProtocol: string = customFileProtocol;
+  /**
+   * Where a build that is not packaged loads the renderer from, which is the
+   * development server, or `undefined` for a packaged build.
+   */
+  private readonly rendererUrl = app.isPackaged
+    ? undefined
+    : process.env['ELECTRON_RENDERER_URL'];
+  /**
+   * The feed this build asks for an update, or `null` when it asks none.
+   *
+   * Read before the app is ready, because the guard of the connections needs
+   * the host of it from the first request a session makes. See `updater.ts`.
+   */
+  private readonly feedUrl = updateFeedUrl({
+    isRelease: import.meta.env.MAIN_VITE_IS_RELEASE === 'true',
+    platform: process.platform,
+    environment: process.env,
+  });
+  /** The origins the window may navigate to, see `connections.ts`. */
+  private readonly navigationOrigins = allowedNavigationOrigins(
+    this.rendererUrl
+  );
+  /** Every host this build may reach, see `connections.ts`. */
+  private readonly connections = allowedConnections({
+    feedUrl: this.feedUrl,
+    rendererUrl: this.rendererUrl,
+  });
   // Only a release build, which CD marks with MAIN_VITE_IS_RELEASE, talks to
   // the production elek.io Cloud. Every other build, dev and CI included, uses
   // the dev API. See contributing/build-and-packaging.md.
@@ -126,10 +151,13 @@ class Main {
   private isInstallingUpdate = false;
 
   constructor() {
-    // Allow the vite dev server to do HMR in development
-    if (app.isPackaged === false && this.rendererUrl !== undefined) {
-      this.allowedHostnamesToLoadInternal.push(this.rendererUrl);
-    }
+    // Registered before the app is ready, so the default session is guarded
+    // from the first request it makes, and so is every session created later,
+    // such as the updater's own.
+    refuseUnallowedConnections({
+      allowed: this.connections,
+      onRefused: (hostname) => this.onConnectionRefused(hostname),
+    });
 
     // Handle creating/removing shortcuts on Windows when installing/uninstalling.
     // if (require('electron-squirrel-startup')) {
@@ -216,17 +244,10 @@ class Main {
     // by them, see `windowOf`.
     this.registerIpcMain(this.core, updater);
 
-    // A release build asks its fixed feed, the way `cloudUrl` reads the
-    // release flag, and any other build only a feed the variable names. Started
-    // before the window loads, so the window reads where the check stands
-    // rather than the moment before it began. See `updater.ts`.
-    const feedUrl = updateFeedUrl({
-      isRelease: import.meta.env.MAIN_VITE_IS_RELEASE === 'true',
-      platform: process.platform,
-      environment: process.env,
-    });
-    if (feedUrl !== null) {
-      updater.start(feedUrl);
+    // The check starts before the window loads, so the window reads where it
+    // stands rather than the moment before it began. See `updater.ts`.
+    if (this.feedUrl !== null) {
+      updater.start(this.feedUrl);
     }
 
     await this.loadWindow(this.createWindow());
@@ -384,14 +405,13 @@ class Main {
     webContents.setWindowOpenHandler(({ url }) => {
       const parsedUrl = new URL(url);
 
-      if (
-        this.allowedHostnamesToLoadExternal.includes(parsedUrl.hostname) ===
-        false
-      ) {
-        const errorMessage = `Prevented navigation to untrusted, external URL "${parsedUrl.toString()}" from "${webContents.getURL()}"`;
+      if (allowedLinkHosts.includes(parsedUrl.hostname) === false) {
+        // Only the host of the link, never the whole address: a link an Entry
+        // holds can carry a credential, and this record reaches a log file a
+        // report can send.
         this.core?.logger.error({
           source: 'desktop',
-          message: errorMessage,
+          message: `Prevented opening a link to the untrusted host "${parsedUrl.hostname}"`,
         });
 
         return { action: 'deny' };
@@ -428,6 +448,9 @@ class Main {
       nodeIntegration: false,
       contextIsolation: true, // @see https://github.com/doyensec/electronegativity/wiki/CONTEXT_ISOLATION_JS_CHECK
       sandbox: true, // @see https://github.com/doyensec/electronegativity/wiki/SANDBOX_JS_CHECK
+      // Off in the renderer, which is where Chromium would check a word. The
+      // session below is off too, see `connections.ts`.
+      spellcheck: false,
     };
     if (process.platform === 'linux') {
       options.icon = icon;
@@ -447,8 +470,15 @@ class Main {
 
     const window = new BrowserWindow(options);
 
+    // Electron turns the spellchecker on by default, and Chromium then takes
+    // its dictionaries from a host of Google's that nobody chose. Off on the
+    // session as well as in the window above, so no word is checked. Electron
+    // downloads one when it creates a session either way, which
+    // contributing/overview.md measures.
+    window.webContents.session.spellCheckerEnabled = false;
+
     window.webContents.on('will-navigate', (event, urlToLoad) =>
-      this.onWindowWebContentsWillNavigate(window, event, urlToLoad)
+      this.onWindowWebContentsWillNavigate(event, urlToLoad)
     );
     window.on('close', (event) => this.onWindowClose(window, event));
     // A fresh document has saved nothing yet and has not said anything about
@@ -628,22 +658,33 @@ class Main {
    * @see https://github.com/doyensec/electronegativity/wiki/AUXCLICK_JS_CHECK
    */
   private onWindowWebContentsWillNavigate(
-    window: BrowserWindow,
     event: Electron.Event<Electron.WebContentsWillNavigateEventParams>,
     urlToLoad: string
   ): void {
     const parsedUrl = new URL(urlToLoad);
 
-    if (
-      this.allowedHostnamesToLoadInternal.includes(parsedUrl.origin) === false
-    ) {
+    if (this.navigationOrigins.includes(parsedUrl.origin) === false) {
       event.preventDefault();
-      const errorMessage = `Prevented navigation to untrusted, internal URL "${parsedUrl.toString()}" from "${window.webContents.getURL()}"`;
+      // Only the host of the address, for the reason the refused link above
+      // keeps only its own.
       this.core?.logger.error({
         source: 'desktop',
-        message: errorMessage,
+        message: `Prevented navigating the window to the untrusted host "${parsedUrl.hostname}"`,
       });
     }
+  }
+
+  /**
+   * Writes down a request elek.io Desktop was not allowed to send, by the host
+   * it would have reached, see `connections.ts`.
+   *
+   * A refusal before Core exists writes nothing, since Core holds the log.
+   */
+  private onConnectionRefused(hostname: string): void {
+    this.core?.logger.error({
+      source: 'desktop',
+      message: `Refused a request to the host "${hostname}", which elek.io Desktop is not allowed to reach`,
+    });
   }
 
   /**
