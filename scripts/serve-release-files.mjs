@@ -42,40 +42,68 @@ const feedFolder = stableKey(feedFiles[0]).replace(/\/[^/]+$/, '');
  *
  * A build packages the files of its own platform alone, so only the files the
  * directory holds take an address. It refuses a directory that holds no feed
- * or no installer, and two feeds of different builds, rather than serving a
- * version nothing stands behind.
+ * at all, one that holds no installer at all, a feed it cannot read and two
+ * feeds of different builds, rather than serving a version nothing stands
+ * behind. One refusal names every one of those problems the directory has,
+ * because whoever reads it fixes all of them at once.
  */
 export function releaseFileRoutes(directory) {
-  const written = feedFiles
-    .filter((file) => existsSync(join(directory, file)))
-    .map((file) => ({
-      file,
-      text: readFileSync(join(directory, file), 'utf8'),
-    }));
-  if (written.length === 0) {
-    throw new Error(
-      `${directory} holds no ${feedFiles.join(' and no ')}, so nothing in it names an update`
+  const refusals = [];
+
+  // Every feed is read before the first refusal, so a feed that cannot be read
+  // still leaves every other problem of the directory in the list. A build
+  // writes the feed of its own platform alone, so one missing feed is no
+  // problem and none at all is.
+  const written = [];
+  const missing = [];
+  for (const file of feedFiles) {
+    const path = join(directory, file);
+    if (!existsSync(path)) {
+      missing.push(file);
+      continue;
+    }
+    try {
+      written.push({ file, text: readFileSync(path, 'utf8') });
+    } catch (error) {
+      refusals.push(`${file} could not be read: ${error.message}`);
+    }
+  }
+  if (missing.length === feedFiles.length) {
+    refusals.push(
+      `no ${feedFiles.join(' and no ')}, so nothing in it names an update`
     );
   }
 
-  const versions = [
-    ...new Set(written.map(({ file, text }) => versionOfFeed(text, file))),
-  ];
+  const versions = [];
+  for (const { file, text } of written) {
+    try {
+      const held = versionOfFeed(text, file);
+      if (!versions.includes(held)) versions.push(held);
+    } catch (error) {
+      refusals.push(error.message);
+    }
+  }
   if (versions.length > 1) {
-    throw new Error(
+    refusals.push(
       `${written.map(({ file }) => file).join(' and ')} were written for ${versions.join(' and ')}, so they are not one build`
     );
   }
-  const version = versions[0];
 
   const installers = installerFiles.filter((file) =>
     existsSync(join(directory, file))
   );
   if (installers.length === 0) {
-    throw new Error(
-      `${directory} holds no ${installerFiles.join(' and no ')}, so no app could install an update from it`
+    refusals.push(
+      `no ${installerFiles.join(' and no ')}, so no app could install an update from it`
     );
   }
+
+  if (refusals.length > 0) {
+    throw new Error(
+      `${directory} holds no built version to serve: ${refusals.join('; ')}`
+    );
+  }
+  const version = versions[0];
 
   const routes = new Map();
   for (const { file, text } of written) {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -44,6 +44,16 @@ function build({ feed = linuxFeed, files = ['elek-io-desktop.deb'] } = {}) {
   }
 }
 
+/** What the directory is refused with, which no run may be served instead. */
+function refusalOf() {
+  try {
+    releaseFileRoutes(directory);
+  } catch (error) {
+    return error.message;
+  }
+  return assert.fail('the directory was served rather than refused');
+}
+
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'elek-io-serve-'));
 });
@@ -83,19 +93,45 @@ test('a build of the other platform takes the addresses of its own files', () =>
   );
 });
 
-test('a directory with nothing to update from is refused, and the refusal says what it holds no', () => {
+test('a directory with nothing to update from is refused, and one refusal names every problem of it', () => {
+  // Neither a feed nor an installer, so the refusal names both rather than
+  // the one it reads first.
+  build({ feed: null, files: [] });
+  const nothing = refusalOf();
+  assert.match(nothing, /no latest\.yml and no latest-linux\.yml/);
+  assert.match(nothing, /no elek-io-desktop-setup\.exe and no/);
+
+  // A feed with no installer under it, and an installer no feed names.
+  build({ files: [] });
+  assert.match(refusalOf(), /no elek-io-desktop-setup\.exe and no/);
+
+  rmSync(join(directory, 'latest-linux.yml'), { force: true });
   build({ feed: null });
-  assert.throws(
-    () => releaseFileRoutes(directory),
-    /holds no latest\.yml and no latest-linux\.yml/
+  assert.match(refusalOf(), /no latest\.yml and no latest-linux\.yml/);
+});
+
+test('a feed that cannot be read is named in the refusal, beside every other problem', () => {
+  // A directory where the feed belongs, which no platform reads as a file.
+  mkdirSync(join(directory, 'latest-linux.yml'));
+  build({ feed: windowsFeed, files: [] });
+
+  const message = refusalOf();
+  assert.match(message, /latest-linux\.yml could not be read: /);
+  assert.match(
+    message,
+    /no elek-io-desktop-setup\.exe and no/,
+    'the feed it cannot read leaves the missing installers out of the refusal'
+  );
+});
+
+test('a feed without a version line is named in the refusal, beside the feed that has one', () => {
+  build({ feed: null, files: ['elek-io-desktop.deb'] });
+  writeFileSync(
+    join(directory, 'latest-linux.yml'),
+    'files:\n  - url: elek-io-desktop.deb\n'
   );
 
-  rmSync(join(directory, 'elek-io-desktop.deb'), { force: true });
-  build({ files: [] });
-  assert.throws(
-    () => releaseFileRoutes(directory),
-    /holds no elek-io-desktop-setup\.exe and no/
-  );
+  assert.match(refusalOf(), /latest-linux\.yml holds no version line/);
 });
 
 test('two feeds of different builds are refused, so no app is offered a version nothing stands behind', () => {
