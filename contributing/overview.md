@@ -229,25 +229,28 @@ See [`src/main/index.ts`](/src/main/index.ts) for the following settings:
 
 A Content Security Policy is enforced via a `<meta>` tag in the `src/renderer/index.html` file to prevent XSS attacks.
 
-#### External Content Restrictions
+#### What the app may reach
 
-Some links to elek.io domains and loading of content are allowed in elek.io Desktop. To prevent abuse and potential security risks, the following restrictions are in place:
+Every host elek.io Desktop may reach is in [`src/main/connections.ts`](/src/main/connections.ts), in three lists, so a host nobody chose is nowhere. The module is the record of what the app sends and where, which is what the Desktop page on the website answers.
 
-**URL Whitelisting**:
+**Connections**: `allowedConnections` holds the hosts a request may reach, each with what it is reached for, and `refuseUnallowedConnections` cancels every request of a session to another host. It guards each session as it is created, through `session-created`, because electron-updater sends through a session of its own (`electron-updater`), which a guard on the default session alone would miss. A build reaches:
 
-All external requests (e.g., when a user clicks a link inside the renderer or an Asset is displayed) are checked against a whitelist of allowed hostnames:
+- the feed it asks for an update, which is `download.elek.io` for a release build and the stub of an update spec otherwise, see [releasing.md](./releasing.md#how-an-installed-app-updates)
+- the Vite dev server, in a build that is not packaged
 
-- `elek-io-local-file://` (custom file protocol)
-- `localhost`
-- `elek.io`
-- `api.elek.io`
-- `github.com`
+A request that reaches no other computer is no connection and is sent: the app's own documents over `file:`, an Asset over `elek-io-local-file:`, an inline font or image over `data:`, and the developer tools over `devtools:`. So the guard decides by the host of a request and refuses one whose address it cannot read.
 
-See `allowedHostnamesToLoadExternal` in [`src/main/index.ts`](/src/main/index.ts) for the implementation.
+**The guard sees Chromium alone.** git runs as a child process through dugite and Core sends a report with Node's own `fetch`, so neither reaches an Electron session. git goes to the remote the editor set, and a report goes to elek.io Cloud only when the editor sends one. Both are held by what the app calls rather than by a guard of its own.
 
-Links to whitelisted external hostnames are opened in the default system browser, not within an elek.io Desktop renderer window.
+**The spellchecker is off**, in `createWindow`'s `webPreferences` and on the window's session, so no word is checked and nothing asks a service to check one. Electron turns it on by default, and Chromium takes its dictionaries from a host of Google's that nobody chose.
 
-A separate whitelist, `allowedHostnamesToLoadInternal`, controls in-window navigation: a `will-navigate` handler blocks any navigation whose origin is not on it. This list is empty in production and only holds the Vite dev server URL in development, so navigating the renderer window away from the app is effectively disabled in production. Note the external list is matched against the URL's `hostname`, while the internal list is matched against its `origin`.
+Turning it off does not keep Electron 45 from downloading one. A run of the unpacked build with `--log-net-log` and `strace -f -e trace=connect`, in a profile of its own, asks `redirector.gvt1.com` for `en-us-10-2.bdic` about 30 ms after the network service starts, whichever of the two settings is in place. Electron builds the spellchecker of a browser context when it creates that context, before the first line of the `ready` handler runs, so nothing in this process is early enough to stop it, and the request is the browser process's own rather than a session's, so no guard above sees it. It happens once per profile, because the file stays on disk.
+
+**Links**: `allowedLinkHosts` holds the hosts a link may lead to. `setWindowOpenHandler` denies every new window and opens a link to one of those hosts in the system browser instead, so elek.io Desktop itself connects to nothing when a link is clicked.
+
+**Navigation**: `allowedNavigationOrigins` holds the origins the window may navigate to, which a `will-navigate` handler holds every navigation to. It is empty in a packaged build and holds the Vite dev server in development, so navigating the window away from the app is disabled in production. It is matched against the `origin` of an address, while the link list is matched against its `hostname`.
+
+**A refusal names the host and nothing else.** A link an Entry holds can carry a credential and a log file can be sent with a report, so each of the three refusals writes down the host of the address and drops the rest.
 
 **Custom File Protocol**:
 
