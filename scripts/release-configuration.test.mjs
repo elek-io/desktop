@@ -334,6 +334,36 @@ test('one run names every file it could not update to, and none of them reaches 
   }
 });
 
+test('an update check gets the installed app it updates in its own step, so no other step launches one', () => {
+  const steps = stepsOf(jobOf('build-and-check-installers.yml', 'build'));
+  const checks = steps.filter((step) =>
+    step.some((line) => line.includes('scripts/serve-release-files.mjs dist'))
+  );
+  assert.ok(checks.length > 0, 'the build job holds the update checks');
+
+  for (const check of checks) {
+    // Set by the step itself, as each container check sets it, rather than
+    // read out of an environment an earlier step wrote.
+    assert.ok(
+      check.some((line) => /ELEK_IO_INSTALLED_APP[=:]/.test(line)),
+      `an update check does not name the installed app it updates: ${check[0]}`
+    );
+  }
+
+  // A step that writes it into GITHUB_ENV hands it to every step after it,
+  // which would launch the unpacked build as an installed app, with the
+  // Chromium sandbox the fixture only turns on for one a package installed.
+  for (const step of steps) {
+    assert.ok(
+      !step.some(
+        (line) =>
+          line.includes('ELEK_IO_INSTALLED_APP') && line.includes('GITHUB_ENV')
+      ),
+      `a step hands the installed app to every step after it: ${step[0]}`
+    );
+  }
+});
+
 test('every update runs the app as a user who is not root, the way an editor runs it', () => {
   const containers = stepsOf(
     jobOf('build-and-check-installers.yml', 'build')

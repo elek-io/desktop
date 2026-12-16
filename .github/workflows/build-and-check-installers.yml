@@ -273,6 +273,7 @@ jobs:
       # The Windows installer is installed the way a person installs it, for the
       # current user, and started from where it put itself.
       - name: Install and start the Windows installer
+        id: windows-install
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         shell: pwsh
         run: |
@@ -310,10 +311,12 @@ jobs:
             Write-Output "::error::The uninstall entry of elek.io Desktop does not point at an installed app, its DisplayIcon is $($entry.DisplayIcon). Setting nsis.uninstallerIcon takes that value, and then this check has to read the install directory from UninstallString instead"
             exit 1
           }
-          # Written into the environment of the steps that follow as well, so
-          # the update check below launches the app this install put in place
-          # instead of reading the registry a second time
-          "ELEK_IO_INSTALLED_APP=$executable" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          # Handed on as this step's own output, so the update check below
+          # launches the app this install put in place instead of reading the
+          # registry a second time. It reaches that one step alone, the way
+          # each container check gets it, so every other step of the job keeps
+          # launching the unpacked build with the sandbox settings it needs
+          "installed-app=$executable" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           $env:ELEK_IO_INSTALLED_APP = $executable
           pnpm exec playwright test app-initialization --reporter=list --output="$env:RUNNER_TEMP\install-check"
 
@@ -445,6 +448,8 @@ jobs:
       - name: Update the Windows installer from the version before it
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.previous-build.outcome == 'success' && runner.os == 'Windows' }}
         shell: pwsh
+        env:
+          ELEK_IO_INSTALLED_APP: ${{ steps.windows-install.outputs.installed-app }}
         run: |
           if (-not $env:ELEK_IO_INSTALLED_APP) {
             Write-Output '::error::The install check of elek-io-desktop-setup.exe left no installed app behind, so there is nothing for this check to update'
