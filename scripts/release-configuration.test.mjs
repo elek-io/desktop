@@ -16,23 +16,32 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const workflows = join(root, '.github', 'workflows');
 
 /**
- * The entries of electron-builder.yml's top level `publish` list, each as its
- * own lines. Read as text rather than parsed, because the release scripts and
- * their tests install no dependency, so there is no YAML parser here.
+ * The entries of a top level list in electron-builder.yml, each as its own
+ * lines and without the comments between them. Read as text rather than
+ * parsed, because the release scripts and their tests install no dependency,
+ * so there is no YAML parser here.
  */
-function publishEntries() {
+function listEntries(key) {
   const lines = readFileSync(join(root, 'electron-builder.yml'), 'utf8').split(
     '\n'
   );
-  const start = lines.indexOf('publish:');
-  assert.notEqual(start, -1, 'electron-builder.yml holds a publish list');
+  const start = lines.indexOf(`${key}:`);
+  assert.notEqual(start, -1, `electron-builder.yml holds a ${key} list`);
   const entries = [];
   for (const line of lines.slice(start + 1)) {
     if (!line.startsWith('  ')) break;
+    if (line.trim().startsWith('#')) continue;
     if (line.startsWith('  - ')) entries.push([]);
     entries.at(-1)?.push(line.replace(/^ {2}(?:- )?/, '').trim());
   }
   return entries;
+}
+
+/** Every glob of electron-builder.yml's top level `files` list, unquoted. */
+function fileGlobs() {
+  return listEntries('files')
+    .flat()
+    .map((glob) => glob.replace(/^['"]|['"]$/g, ''));
 }
 
 /** Every job of a workflow file, as the lines under its own name. */
@@ -73,7 +82,7 @@ const allowedActions = new Set([
 ]);
 
 test('an installed app asks elek.io own server for an update, because the build bakes the first entry in', () => {
-  const [server, gitHub] = publishEntries();
+  const [server, gitHub] = listEntries('publish');
   assert.deepEqual(
     server,
     [
@@ -234,6 +243,27 @@ test('the update checks update from a build of this same commit that carries the
     !packaged.includes('MAIN_VITE_IS_RELEASE') &&
       !packaged.includes('release-build'),
     'nothing of the caller reaches the version the checks update from'
+  );
+});
+
+test('the app a build packages holds no file of the version the checks update from', () => {
+  const previous = stepsOf(
+    jobOf('build-and-check-installers.yml', 'build')
+  ).find((step) => step.includes('id: previous-build'));
+  assert.ok(
+    previous,
+    'the build job packages the version the checks update from'
+  );
+  const output = /-c\.directories\.output=(\S+)/.exec(previous.join(' '))?.[1];
+  assert.ok(output, 'that build packages into an output folder of its own');
+
+  // electron-builder leaves out the output folder of the build it is running,
+  // which is dist, but no other folder of the project. So the files list names
+  // this one, or every installer of it goes into the next build's app.asar,
+  // which grew the archive from 48 MB to 782 MB in one build of this source.
+  assert.ok(
+    fileGlobs().includes(`!${output}/*`),
+    `electron-builder packages every file of ${output} into the app, because the files list of electron-builder.yml does not leave that folder out`
   );
 });
 
