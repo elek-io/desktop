@@ -449,7 +449,8 @@ class Main {
       contextIsolation: true, // @see https://github.com/doyensec/electronegativity/wiki/CONTEXT_ISOLATION_JS_CHECK
       sandbox: true, // @see https://github.com/doyensec/electronegativity/wiki/SANDBOX_JS_CHECK
       // Off in the renderer, which is where Chromium would check a word. The
-      // session below is off too, see `connections.ts`.
+      // session it runs in carries no language to check one in either, see
+      // `connections.ts`.
       spellcheck: false,
     };
     if (process.platform === 'linux') {
@@ -469,13 +470,6 @@ class Main {
     }
 
     const window = new BrowserWindow(options);
-
-    // Electron turns the spellchecker on by default, and Chromium then takes
-    // its dictionaries from a host of Google's that nobody chose. Off on the
-    // session as well as in the window above, so no word is checked. Electron
-    // downloads one when it creates a session either way, which
-    // contributing/overview.md measures.
-    window.webContents.session.spellCheckerEnabled = false;
 
     window.webContents.on('will-navigate', (event, urlToLoad) =>
       this.onWindowWebContentsWillNavigate(event, urlToLoad)

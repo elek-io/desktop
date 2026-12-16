@@ -136,12 +136,13 @@ export function hostOf(url: string): string {
 }
 
 /**
- * Refuses every request Chromium sends to a host nobody allowed.
+ * Refuses every request Chromium sends to a host nobody allowed, and takes the
+ * spellchecker's dictionary out of every session.
  *
- * Each session is guarded as it is created, because the updater sends through
- * a session of its own, `electron-updater`, rather than through the default
- * one. Call it before the app is ready, so the default session is guarded from
- * the first request it makes.
+ * Each session is held as it is created, because the updater sends through a
+ * session of its own, `electron-updater`, rather than through the default one.
+ * Call it before the app is ready, so the default session is held from the
+ * first request it makes.
  */
 export function refuseUnallowedConnections({
   allowed,
@@ -152,6 +153,14 @@ export function refuseUnallowedConnections({
   onRefused: (hostname: string) => void;
 }): void {
   app.on('session-created', (session) => {
+    // Electron downloads a dictionary of the spellchecker from a host of
+    // Google's when it creates a session, before a window exists and before
+    // the guard below can see it. The list of languages is what its loader
+    // reads, rather than whether the spellchecker is on, so an empty list is
+    // what keeps it from asking. A no-op on macOS, which spells with the
+    // system's own spellchecker and downloads nothing.
+    session.setSpellCheckerLanguages([]);
+
     session.webRequest.onBeforeRequest(
       { urls: ['*://*/*'] },
       (details, callback) => {
