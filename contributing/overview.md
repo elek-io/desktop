@@ -231,20 +231,20 @@ A Content Security Policy is enforced via a `<meta>` tag in the `src/renderer/in
 
 #### What the app may reach
 
-Every host elek.io Desktop may reach is in [`src/main/connections.ts`](/src/main/connections.ts), in three lists, so a host nobody chose is nowhere. The module is the record of what the app sends and where, which is what the Desktop page on the website answers.
+Three lists in [`src/main/connections.ts`](/src/main/connections.ts) say what elek.io Desktop may reach: the hosts a request may reach, the hosts a link may lead to, and the origins the window may navigate to. Two addresses of elek.io sit where the code that uses them is: the feed of an update in [`src/main/updater.ts`](/src/main/updater.ts), whose host the first list takes, and elek.io Cloud as `cloudUrl` in [`src/main/index.ts`](/src/main/index.ts), which Core reaches outside Chromium.
 
 **Connections**: `allowedConnections` holds the hosts a request may reach, each with what it is reached for, and `refuseUnallowedConnections` cancels every request of a session to another host. It guards each session as it is created, through `session-created`, because electron-updater sends through a session of its own (`electron-updater`), which a guard on the default session alone would miss. A build reaches:
 
-- the feed it asks for an update, which is `download.elek.io` for a release build and the stub of an update spec otherwise, see [releasing.md](./releasing.md#how-an-installed-app-updates)
+- the feed it asks for an update, where it asks one: `download.elek.io` in a release build, and whatever `ELEK_IO_UPDATE_URL` names in any other, which is the stub of an update spec, see [releasing.md](./releasing.md#how-an-installed-app-updates)
 - the Vite dev server, in a build that is not packaged
 
-A request that reaches no other computer is no connection and is sent: the app's own documents over `file:`, an Asset over `elek-io-local-file:`, an inline font or image over `data:`, and the developer tools over `devtools:`. So the guard decides by the host of a request and refuses one whose address it cannot read.
+A request whose scheme is not `http:`, `https:`, `ws:` or `wss:` reaches no other computer, so it is sent whatever host it names: the app's own documents over `file:`, an Asset over `elek-io-local-file:` and the developer tools over `devtools:`. So the guard decides by the host of every other request, and refuses one whose address it cannot read.
 
 **The guard sees Chromium alone.** git runs as a child process through dugite and Core sends a report with Node's own `fetch`, so neither reaches an Electron session. git goes to the remote the editor set, and a report goes to elek.io Cloud only when the editor sends one. Both are held by what the app calls rather than by a guard of its own.
 
 **The spellchecker is off**, in `createWindow`'s `webPreferences` and on the window's session, so no word is checked and nothing asks a service to check one. Electron turns it on by default, and Chromium takes its dictionaries from a host of Google's that nobody chose.
 
-Turning it off does not keep Electron 45 from downloading one. A run of the unpacked build with `--log-net-log` and `strace -f -e trace=connect`, in a profile of its own, asks `redirector.gvt1.com` for `en-us-10-2.bdic` about 30 ms after the network service starts, whichever of the two settings is in place. Electron builds the spellchecker of a browser context when it creates that context, before the first line of the `ready` handler runs, so nothing in this process is early enough to stop it, and the request is the browser process's own rather than a session's, so no guard above sees it. It happens once per profile, because the file stays on disk.
+Turning it off does not keep Electron 45 from downloading one. A run of the unpacked build with `--log-net-log`, in a profile of its own, asks `redirector.gvt1.com` for `en-us-10-2.bdic` about 30 ms after the network service starts. That is so with the setting of the window, with the setting of the session, and with the setting of the session in the first line of the `ready` handler, so the download starts before any line of this process runs. Core's log of the same run holds no refusal, so the request is the browser process's own rather than a session's and no guard above sees it. A second start of the same profile asks for nothing, because the file stays in the profile.
 
 **Links**: `allowedLinkHosts` holds the hosts a link may lead to. `setWindowOpenHandler` denies every new window and opens a link to one of those hosts in the system browser instead, so elek.io Desktop itself connects to nothing when a link is clicked.
 
