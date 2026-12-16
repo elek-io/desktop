@@ -16,6 +16,18 @@ export const customFileProtocol = 'elek-io-local-file';
  */
 const remoteSchemes: readonly string[] = ['http:', 'https:', 'ws:', 'wss:'];
 
+/**
+ * The same schemes again, as the patterns a session's filter is written in.
+ *
+ * Each one is named, rather than the wildcard a pattern allows in place of a
+ * scheme, because that wildcard stands for `http` and `https` alone: a filter
+ * written with it never sees a WebSocket, which a spec of the guard measures.
+ * So the list above stays the one list of what reaches another computer.
+ */
+const remoteSchemePatterns: readonly string[] = remoteSchemes.map(
+  (scheme) => `${scheme}//*/*`
+);
+
 /** A host elek.io Desktop may reach, and what it reaches it for. */
 export interface AllowedConnection {
   /** The host, as a URL writes it, without its port */
@@ -162,7 +174,7 @@ export function refuseUnallowedConnections({
     session.setSpellCheckerLanguages([]);
 
     session.webRequest.onBeforeRequest(
-      { urls: ['*://*/*'] },
+      { urls: [...remoteSchemePatterns] },
       (details, callback) => {
         if (isAllowedConnection(details.url, allowed)) {
           callback({ cancel: false });
