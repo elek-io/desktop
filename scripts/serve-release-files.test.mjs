@@ -124,14 +124,20 @@ test('a feed that cannot be read is named in the refusal, beside every other pro
   );
 });
 
-test('a feed without a version line is named in the refusal, beside the feed that has one', () => {
-  build({ feed: null, files: ['elek-io-desktop.deb'] });
+test('a feed without a version line is named in the refusal, beside every other problem', () => {
+  build({ feed: windowsFeed, files: [] });
   writeFileSync(
     join(directory, 'latest-linux.yml'),
     'files:\n  - url: elek-io-desktop.deb\n'
   );
 
-  assert.match(refusalOf(), /latest-linux\.yml holds no version line/);
+  const message = refusalOf();
+  assert.match(message, /latest-linux\.yml holds no version line/);
+  assert.match(
+    message,
+    /no elek-io-desktop-setup\.exe and no/,
+    'the feed with no version line leaves the missing installers out of the refusal'
+  );
 });
 
 test('two feeds of different builds are refused, so no app is offered a version nothing stands behind', () => {
