@@ -281,3 +281,74 @@ test('nothing of the version the checks update from can reach a release', () => 
     );
   }
 });
+
+test('one run names every file it could not update to, and none of them reaches a release', () => {
+  const steps = stepsOf(jobOf('build-and-check-installers.yml', 'build'));
+  const checks = steps.filter((step) =>
+    step.some((line) => line.includes('scripts/serve-release-files.mjs dist'))
+  );
+
+  for (const check of checks) {
+    // Runs even after an earlier check failed, as long as there is a build to
+    // check, so one run names every file rather than only the first.
+    assert.ok(
+      check.some(
+        (line) =>
+          line.startsWith('if:') &&
+          line.includes('!cancelled()') &&
+          line.includes("steps.build.outcome == 'success'") &&
+          line.includes("steps.previous-build.outcome == 'success'")
+      ),
+      `an update check stops at the first failing file: ${check[0]}`
+    );
+    // Whatever the caller asked for, so a pull request and a release run of
+    // the same commit give the same answer.
+    assert.ok(
+      !check.some((line) => line.includes('inputs.release-build')),
+      `an update check runs on a release run alone: ${check[0]}`
+    );
+    // Its name says which file on which system, which is what a failing run
+    // has to say.
+    assert.match(
+      check[0],
+      /^- name: Update the .+ from the version before it/,
+      'an update check does not name the file and the system it checks'
+    );
+  }
+
+  // Nothing runs the uploads after a check that failed, which is what keeps
+  // every file of that platform out of a release.
+  const uploads = steps.filter((step) =>
+    step.some((line) => /^name: installers-/.test(line))
+  );
+  assert.equal(uploads.length, 3, 'one upload per platform of the matrix');
+  for (const upload of uploads) {
+    assert.ok(
+      !upload.some(
+        (line) =>
+          line.startsWith('if:') &&
+          (line.includes('always()') || line.includes('!cancelled()'))
+      ),
+      `an upload runs after a check that failed: ${upload.join(' ')}`
+    );
+  }
+});
+
+test('every update runs the app as a user who is not root, the way an editor runs it', () => {
+  const containers = stepsOf(
+    jobOf('build-and-check-installers.yml', 'build')
+  ).filter(
+    (step) =>
+      step.some((line) =>
+        line.includes('scripts/serve-release-files.mjs dist')
+      ) && step.some((line) => line.includes('docker run'))
+  );
+  assert.ok(containers.length > 0, 'the Linux files are updated in containers');
+
+  for (const container of containers) {
+    assert.ok(
+      container.some((line) => line.includes('runuser -u checker')),
+      `an update check runs the app as root: ${container[0]}`
+    );
+  }
+});

@@ -126,7 +126,7 @@ export async function serveReleaseFiles(routes) {
   }
 
   return {
-    url: `http://127.0.0.1:${address.port}/${feedFolder}`,
+    url: `http://${address.address}:${address.port}/${feedFolder}`,
     close: async () =>
       new Promise((resolve, reject) => {
         server.closeAllConnections();
