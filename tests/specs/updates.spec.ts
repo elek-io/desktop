@@ -17,6 +17,7 @@ import {
   RELEASE_NOTES,
   test,
 } from '../fixtures/updateStub.js';
+import { versionOfThisCommit } from '../helpers/app.js';
 import { navigate } from '../helpers/navigation.js';
 import { openReportDialogFromHeader } from '../helpers/report.js';
 import { navigateToUserProfile, setUserViaIpc } from '../helpers/user.js';
@@ -26,21 +27,7 @@ import {
 } from '../helpers/window.js';
 
 /** The version the unpacked build carries, which an update replaces. */
-const CURRENT_VERSION = versionOf(
-  JSON.parse(readFileSync('package.json', 'utf8'))
-);
-
-function versionOf(manifest: unknown): string {
-  if (
-    typeof manifest === 'object' &&
-    manifest !== null &&
-    'version' in manifest &&
-    typeof manifest.version === 'string'
-  ) {
-    return manifest.version;
-  }
-  throw new Error('package.json names no version');
-}
+const CURRENT_VERSION = versionOfThisCommit();
 
 /** The update dialog, by the question it asks. */
 function updateDialog(page: Page): Locator {
