@@ -242,9 +242,14 @@ A request whose scheme is not `http:`, `https:`, `ws:` or `wss:` reaches no othe
 
 **The guard sees Chromium alone.** git runs as a child process through dugite and Core sends a report with Node's own `fetch`, so neither reaches an Electron session. git goes to the remote the editor set, and a report goes to elek.io Cloud only when the editor sends one. Both are held by what the app calls rather than by a guard of its own.
 
-**The spellchecker is off**, in `createWindow`'s `webPreferences` and on the window's session, so no word is checked and nothing asks a service to check one. Electron turns it on by default, and Chromium takes its dictionaries from a host of Google's that nobody chose.
+**The spellchecker is off**, so no word is checked and nothing downloads a dictionary. Electron turns it on by default, and Chromium takes its dictionaries from a host of Google's that nobody chose. Two settings turn it off, and only one of them keeps the dictionary away:
 
-Turning it off does not keep Electron 45 from downloading one. A run of the unpacked build with `--log-net-log`, in a profile of its own, asks `redirector.gvt1.com` for `en-us-10-2.bdic` about 30 ms after the network service starts. That is so with the setting of the window, with the setting of the session, and with the setting of the session in the first line of the `ready` handler, so the download starts before any line of this process runs. Core's log of the same run holds no refusal, so the request is the browser process's own rather than a session's and no guard above sees it. A second start of the same profile asks for nothing, because the file stays in the profile.
+- `createWindow`'s `webPreferences` sets `spellcheck: false`, which is the setting Electron documents for a window.
+- `refuseUnallowedConnections` gives each session an empty list of languages as that session is created, which is what the download reads.
+
+Electron builds the spellchecker of a session while it creates that session, before the first line of the `ready` handler runs, and the loader of a dictionary reads the list of languages rather than whether the spellchecker is on. So `session.spellCheckerEnabled = false` stops nothing, at either place this app can call it: a run of the unpacked build with `--log-net-log`, in a profile of its own, asks `redirector.gvt1.com` for `en-us-10-2.bdic` about 30 ms after the network service starts. With the empty list the same run asks for nothing and writes no file, which [`tests/specs/main-security.spec.ts`](/tests/specs/main-security.spec.ts) reads back from the record of its own run. An empty list also reads back as `spellCheckerEnabled === false`.
+
+The request is the browser process's own rather than a session's, so no guard above would see it either way, and Core's log of a run that made it holds no refusal.
 
 **Links**: `allowedLinkHosts` holds the hosts a link may lead to. `setWindowOpenHandler` denies every new window and opens a link to one of those hosts in the system browser instead, so elek.io Desktop itself connects to nothing when a link is clicked.
 
