@@ -85,3 +85,10 @@
   border: 1px solid var(--color-border);
   padding: 0.25rem 0.5rem;
 }
+
+/* Since Milkdown 7.24 a cell has an alignment of its own only where its column
+   sets one. A header cell of a column that sets none stays on the left, rather
+   than taking Chromium's centered default. */
+.markdown-editor .ProseMirror th {
+  text-align: left;
+}

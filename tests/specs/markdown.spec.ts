@@ -946,6 +946,11 @@ test.describe('The markdown field', () => {
     await expect(editor.locator('table th')).toHaveText(['Head A', 'Head B']);
     await expect(editor.locator('table tr')).toHaveCount(2);
     await expect(bridgeMessage(mainWindow)).toHaveCount(0);
+    // A column that says nothing about how it lines up keeps its header on the
+    // left, as every other text in the editor.
+    for (const header of await editor.locator('table th').all()) {
+      await expect(header).toHaveCSS('text-align', 'left');
+    }
 
     // Saved without touching the text, as above: the Title carries the change
     // and the text has to come back as it went in, down to the row the editor
