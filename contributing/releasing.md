@@ -24,12 +24,15 @@ Unlike Core, which publishes its library to npm from a single runner, the client
 
 CI and CD read the Node.js version from [.node-version](../.node-version) and the pnpm version from the `packageManager` field in [package.json](../package.json). Both are kept in sync with Core. Update those two files to change the toolchain, not the workflows.
 
+Core moves first, so a dependency round sets `packageManager` to the pnpm release Core's `main` uses, not to the newest one. While a newer pnpm has cleared the release-age cutoff, `pnpm outdated` lists `pnpm` itself.
+
 `@types/node` follows that Node version rather than its own newest major, so it stays on the major `.node-version` names. Dependabot is told to leave its major alone for the same reason.
 
 ## Dependencies that stay behind their newest release
 
 A dependency round takes every package to its newest release that has cleared the release-age cutoff described under [Supply-chain policies](#supply-chain-policies). These do not come along, and each will when its reason goes away:
 
+- `react-hook-form` stays on 7.91. From 7.92 on, when a field array of a submitted form changes, it validates the array again and puts what the schema finds in place of every error on its rows. The rows that add Assets remove the rows that were added and then set a refusal on each row that was not, so the refusals would be gone before the editor sees them. It moves once those refusals survive that validation.
 - `typescript` stays on 6, because typescript-eslint declares `typescript >=4.8.4 <6.1.0` and refuses to load against 7 with `typescript-eslint does not support TS 7.0`. With it refused, `pnpm lint` cannot run at all, so none of the form guardrails are enforced. Tracked upstream as [typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940).
 
 ## Supply-chain policies
