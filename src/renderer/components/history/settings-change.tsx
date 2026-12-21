@@ -100,11 +100,8 @@ function fieldChangeWords({
   }
 
   return new Intl.ListFormat(i18n.locale, {
-    // Intl's own option names, which nobody reads, as the Project's languages
-    // are joined in `history/project-change.tsx`. A list of counts rather
-    // than of things, so English joins it with commas alone where German
-    // still ends it with "und".
-    /* eslint-disable-next-line lingui/no-unlocalized-strings */
+    // A list of counts rather than of things, so English joins it with commas
+    // alone where German still ends it with "und".
     style: 'long',
     type: 'unit',
   }).format(parts);

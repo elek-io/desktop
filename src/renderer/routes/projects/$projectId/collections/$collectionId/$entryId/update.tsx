@@ -299,8 +299,6 @@ function UpdateEntryPage(): ReactElement {
   // read in joins a list. Each name comes from the system's own language data,
   // which is why it is a placeholder in the sentence that words it.
   const languagesItGoesIn = new Intl.ListFormat(i18n.locale, {
-    // Intl's own option names, which nobody reads.
-    // eslint-disable-next-line lingui/no-unlocalized-strings
     style: 'long',
     type: 'conjunction',
   }).format(supportedLanguages.map((language) => languageName(language)));
