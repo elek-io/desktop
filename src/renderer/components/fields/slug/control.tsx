@@ -89,12 +89,7 @@ export function SlugControl<TFieldValues extends FieldValues>({
   // which is the one thing that fills a slug. A language switch hands this
   // control another language's paths, whose sources nobody typed in, so it
   // leaves the slug it brings on screen as it is stored.
-  // The form's type is named. Since react-hook-form 7.92, the inferred state
-  // does not type-check as getFieldState's argument.
-  const sourcesFormState = useFormState<TFieldValues>({
-    control,
-    name: sourcePaths,
-  });
+  const sourcesFormState = useFormState({ control, name: sourcePaths });
   const sourcesAreEdited = sourcePaths.some(
     (path) => getFieldState(path, sourcesFormState).isDirty
   );
