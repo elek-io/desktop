@@ -898,12 +898,23 @@ function idAt(index: number, like: string): string {
 /** The list a head of a list says how many of, which is the one it counts. */
 type ListOfAHead = 'entries' | 'components' | 'releases' | 'projects';
 
+/**
+ * How long each step of a head gets while its list of a thousand rows is read
+ * and drawn: the boot, the title and the count. The count stands only once
+ * every row is drawn, and the Projects page draws a card for each one that
+ * reads its own Releases. With five copies of the test on two cores, the
+ * slowest step took 8.4 seconds, so this is more than twice that.
+ */
+const THOUSAND_ROWS_DRAWN = 20000;
+
 test.describe('A count in German', () => {
   test('stands in the head of every list the same way', async ({
     electronApp,
     mainWindow,
   }) => {
-    test.slow();
+    // Eight heads of a thousand rows each. Five copies on two cores took up to
+    // 80 seconds each, so the test gets three times that.
+    test.setTimeout(240000);
     await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'de' });
     const project = await createProjectViaIpc(mainWindow, {
       name: 'Autohaus Ebersfelde',
@@ -1036,7 +1047,7 @@ test.describe('A count in German', () => {
 
       for (const head of heads(language)) {
         await stubLists(head.list);
-        await navigate(mainWindow, head.hash);
+        await navigate(mainWindow, head.hash, THOUSAND_ROWS_DRAWN);
 
         // The number the head draws beside its title, read on its own so the
         // rows below it cannot stand in for it. It is the title's own last
@@ -1045,11 +1056,13 @@ test.describe('A count in German', () => {
         const title = mainPanel(mainWindow)
           .getByRole('heading', { name: head.name })
           .first();
-        await expect(title, `${head.hash} in ${language}`).toBeVisible();
+        await expect(title, `${head.hash} in ${language}`).toBeVisible({
+          timeout: THOUSAND_ROWS_DRAWN,
+        });
         await expect(
           title.locator('..').getByText(grouped, { exact: true }),
           `${head.hash} in ${language}`
-        ).toBeVisible();
+        ).toBeVisible({ timeout: THOUSAND_ROWS_DRAWN });
       }
     }
   });
