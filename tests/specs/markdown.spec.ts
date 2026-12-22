@@ -1020,8 +1020,8 @@ test.describe('The markdown field', () => {
               { once: true }
             );
             const range = ownerDocument.createRange();
-            const text = node.querySelector('a')?.firstChild;
-            if (isInLink && text) {
+            const text = node.querySelector('a')?.firstChild ?? null;
+            if (isInLink && text !== null) {
               range.setStart(text, 3);
             } else {
               range.selectNodeContents(node);
