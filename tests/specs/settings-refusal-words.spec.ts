@@ -16,7 +16,7 @@ import {
   type FieldDefinition,
 } from '@elek-io/core';
 
-import { settingsRefusals } from '../../src/renderer/lib/settingsRefusals.js';
+import { settingsRefusals } from '../../src/renderer/lib/settingsRefusalMessages.js';
 import {
   markdownFieldDefinition,
   numberFieldDefinition,

@@ -946,6 +946,11 @@ test.describe('The markdown field', () => {
     await expect(editor.locator('table th')).toHaveText(['Head A', 'Head B']);
     await expect(editor.locator('table tr')).toHaveCount(2);
     await expect(bridgeMessage(mainWindow)).toHaveCount(0);
+    // A column that says nothing about how it lines up keeps its header on the
+    // left, as every other text in the editor.
+    for (const header of await editor.locator('table th').all()) {
+      await expect(header).toHaveCSS('text-align', 'left');
+    }
 
     // Saved without touching the text, as above: the Title carries the change
     // and the text has to come back as it went in, down to the row the editor
@@ -962,6 +967,141 @@ test.describe('The markdown field', () => {
       storedAfter.find((candidate) => candidate.id === entry.id)?.values['body']
         ?.content
     ).toEqual({ en: outside });
+  });
+
+  test('puts the URL in as a new link at a caret, and gives it to the link the caret is in', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        textFieldDefinition(),
+        markdownFieldDefinition({ features: everyFeature }),
+      ],
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Linked at a caret' }),
+        body: markdownValue({
+          en: {
+            type: 'root',
+            children: [
+              { type: 'paragraph', children: [{ type: 'text', value: 'See' }] },
+            ],
+          },
+        }),
+      },
+    });
+
+    await navigateToEntryUpdate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      entryId: entry.id,
+    });
+    const editor = await settledEditor(mainWindow);
+    // A caret with nothing selected, set as the spec that types every format
+    // sets it: three letters into the link, or behind everything.
+    const caret = async (inLink: boolean): Promise<void> => {
+      await editor.focus();
+      await expect(editor).toBeFocused();
+      await editor.evaluate(
+        async (node, isInLink) =>
+          new Promise<void>((resolve) => {
+            const ownerDocument = node.ownerDocument;
+            ownerDocument.addEventListener(
+              'selectionchange',
+              () => {
+                resolve();
+              },
+              { once: true }
+            );
+            const range = ownerDocument.createRange();
+            const text = node.querySelector('a')?.firstChild ?? null;
+            if (isInLink && text !== null) {
+              range.setStart(text, 3);
+            } else {
+              range.selectNodeContents(node);
+            }
+            range.collapse(false);
+            const selection = ownerDocument.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+          }),
+        inLink
+      );
+    };
+    const applyLink = async (href: string): Promise<void> => {
+      await mainWindow
+        .getByRole('button', { name: 'Link', exact: true })
+        .click();
+      const dialog = mainWindow.getByRole('dialog', {
+        name: 'Link the selected text',
+      });
+      await dialog.getByLabel('URL', { exact: true }).fill(href);
+      await dialog.getByRole('button', { name: 'Apply link' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(editor).toBeFocused();
+    };
+
+    await caret(false);
+    await mainWindow.keyboard.type(' ');
+    await applyLink('https://elek.io');
+    await mainWindow.keyboard.type(' and more');
+
+    // The whole URL is the link, and the words typed after it are not part of
+    // it, rather than a link of the first letter typed.
+    const link = editor.locator('a');
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveText('https://elek.io');
+    await expect(link).toHaveAttribute('href', 'https://elek.io');
+    await expect(editor.locator(':scope > p')).toHaveText(
+      'See https://elek.io and more'
+    );
+
+    // With the caret inside that link, the link takes the new URL and keeps
+    // its text, and nothing is put in.
+    await caret(true);
+    await applyLink('https://elek.io/docs');
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveText('https://elek.io');
+    await expect(link).toHaveAttribute('href', 'https://elek.io/docs');
+    await expect(editor.locator(':scope > p')).toHaveText(
+      'See https://elek.io and more'
+    );
+
+    await mainWindow.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(mainWindow.getByText('Entry saved')).toBeVisible();
+    const stored = await listEntriesViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    expect(
+      stored.find((candidate) => candidate.id === entry.id)?.values['body']
+        ?.content
+    ).toEqual({
+      en: {
+        type: 'root',
+        children: [
+          {
+            type: 'paragraph',
+            children: [
+              { type: 'text', value: 'See ' },
+              {
+                type: 'link',
+                url: 'https://elek.io/docs',
+                title: null,
+                children: [{ type: 'text', value: 'https://elek.io' }],
+              },
+              { type: 'text', value: ' and more' },
+            ],
+          },
+        ],
+      },
+    });
   });
 
   test('keeps a Value it cannot read, and says so in words of its own', async ({

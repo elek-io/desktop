@@ -23,8 +23,9 @@ export interface LinkDialogProps {
 }
 
 /**
- * Small dialog asking for a URL to toggle a link on the editor's current
- * text selection.
+ * Small dialog asking for the URL of a link. The toolbar toggles the link on
+ * the selected text. At a caret, it gives the URL to the link there, or puts
+ * it in as the text of a new link.
  */
 export const LinkDialog = ({
   open,

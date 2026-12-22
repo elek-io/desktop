@@ -132,8 +132,6 @@ function DashboardFacts({ project }: { project: Project }): ReactElement {
   // `languageName`.
   const defaultName = languageName(defaultLanguage);
   const languageList = new Intl.ListFormat(i18n.locale, {
-    // Intl's own option names, which nobody reads.
-    // eslint-disable-next-line lingui/no-unlocalized-strings
     style: 'long',
     type: 'conjunction',
   }).format([

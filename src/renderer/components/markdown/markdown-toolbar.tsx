@@ -3,6 +3,7 @@ import { editorViewCtx, type CmdKey } from '@milkdown/kit/core';
 import {
   createCodeBlockCommand,
   insertHrCommand,
+  setLinkCommand,
   toggleEmphasisCommand,
   toggleInlineCodeCommand,
   toggleLinkCommand,
@@ -98,6 +99,16 @@ export const MarkdownToolbar = ({
     editor.action((ctx) => {
       ctx.get(editorViewCtx).focus();
     });
+  }
+
+  /** Whether the editor's selection is a caret rather than a range. */
+  function isCaret(): boolean {
+    if (isLoading) {
+      return false;
+    }
+    return getEditor().action(
+      (ctx) => ctx.get(editorViewCtx).state.selection.empty
+    );
   }
 
   const button = (
@@ -299,7 +310,15 @@ export const MarkdownToolbar = ({
           open={isLinkDialogOpen}
           onOpenChange={setIsLinkDialogOpen}
           onConfirm={(href) => {
-            run(toggleLinkCommand.key, { href });
+            // A link ends where its text ends, so a link stored at a caret
+            // would reach only the first letter typed. At a caret, Milkdown
+            // gives the URL to the link the caret is in or beside, or puts it
+            // in as the text of a new link.
+            if (isCaret()) {
+              run(setLinkCommand.key, { href });
+            } else {
+              run(toggleLinkCommand.key, { href });
+            }
             setIsLinkDialogOpen(false);
           }}
         />

@@ -785,8 +785,11 @@ needs a second answer, and a field gets it either way:
 the refusals Core writes for a Collection, a Component and a field definition,
 matched by the part of their text that stays the same, and
 `shownRefusalText` reads it for any field that passes no `coreRefusalText` of
-its own. So a slug Core keeps for itself, a slug two fields share, a minimum
-above a maximum, a Default Value outside a field's own bounds and a type a
+its own. Those parts of Core's text are in
+[`lib/settingsRefusalMessages.ts`](../../src/renderer/lib/settingsRefusalMessages.ts),
+which imports nothing, so `settings-refusal-words.spec.ts` reads them in Node.
+So a slug Core keeps for itself, a slug two fields share, a minimum above a
+maximum, a Default Value outside a field's own bounds and a type a
 Component cannot hold all read as sentences an editor uses, and a refusal
 neither table knows falls to the one sentence for a refusal nothing has words
 for. `FieldSubtreeError` words what it renders through the same function, since

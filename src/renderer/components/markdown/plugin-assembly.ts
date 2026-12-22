@@ -65,6 +65,7 @@ import {
   remarkInlineLinkPlugin,
   remarkLineBreak,
   remarkPreserveEmptyLinePlugin,
+  setLinkCommand,
   sinkListItemCommand,
   splitListItemCommand,
   strongAttr,
@@ -330,7 +331,13 @@ export function buildEditorPlugins(
     );
   }
   if (features.externalLinks) {
-    slices.push(linkAttr, linkSchema, toggleLinkCommand, updateLinkCommand);
+    slices.push(
+      linkAttr,
+      linkSchema,
+      toggleLinkCommand,
+      setLinkCommand,
+      updateLinkCommand
+    );
   }
   if (features.externalImages) {
     slices.push(

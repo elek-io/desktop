@@ -38,8 +38,6 @@ function languageList(project: Project | undefined): string {
   }
 
   return new Intl.ListFormat(i18n.locale, {
-    // Intl's own option names, which nobody reads.
-    // eslint-disable-next-line lingui/no-unlocalized-strings
     style: 'long',
     type: 'conjunction',
   }).format(

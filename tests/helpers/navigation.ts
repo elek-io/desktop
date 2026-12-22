@@ -100,11 +100,14 @@ export async function reloadWindow(page: Page): Promise<void> {
  * attempt below is a whole fresh boot, so the pair is retried until the router
  * has settled, rather than waited on with one URL assertion that can only time
  * out. `settledHash` differs from `hash` only where the route redirects.
+ * `timeout` is how long the attempts get, which a route that draws a thousand
+ * rows as it boots needs more of.
  */
 export async function bootOnHash(
   page: Page,
   hash: string,
-  settledHash: string = hash
+  settledHash: string = hash,
+  timeout = 8000
 ): Promise<void> {
   const base = page.url().split('#')[0];
   await expect(async () => {
@@ -112,17 +115,22 @@ export async function bootOnHash(
     await page.reload();
     await expect(page.locator('#app')).toBeVisible();
     expect(new URL(page.url()).hash).toBe(settledHash);
-  }).toPass({ timeout: 8000, intervals: [250, 1000, 2000] });
+  }).toPass({ timeout, intervals: [250, 1000, 2000] });
 }
 
 /**
- * Navigate to a route by its hash and wait for the app to render there.
+ * Navigate to a route by its hash and wait for the app to render there, within
+ * `timeout` as `bootOnHash` takes it.
  *
  * For a route that redirects elsewhere, call `bootOnHash` with the hash the
  * router settles on.
  */
-export async function navigate(page: Page, hash: string): Promise<void> {
-  await bootOnHash(page, hash);
+export async function navigate(
+  page: Page,
+  hash: string,
+  timeout?: number
+): Promise<void> {
+  await bootOnHash(page, hash, hash, timeout);
 }
 
 /**
