@@ -17,7 +17,7 @@
     "url": "https://elek.io"
   },
   "license": "todo",
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "clean": "rimraf ./out && rimraf ./dist",
     "format": "prettier --write .",

@@ -24,7 +24,7 @@ Unlike Core, which publishes its library to npm from a single runner, the client
 
 CI and CD read the Node.js version from [.node-version](../.node-version) and the pnpm version from the `packageManager` field in [package.json](../package.json). Both are kept in sync with Core. Update those two files to change the toolchain, not the workflows.
 
-Core moves first, so a dependency round sets `packageManager` to the pnpm release Core's `main` uses, not to the newest one. While a newer pnpm has cleared the release-age cutoff, `pnpm outdated` lists `pnpm` itself.
+Core moves first, so a dependency round sets `packageManager` to the pnpm release that Core's unmerged dependency round sets, or to the one Core's `main` uses when Core has none. That is not always the newest one. While a newer pnpm has cleared the release-age cutoff, `pnpm outdated` lists `pnpm` itself.
 
 `@types/node` follows that Node version rather than its own newest major, so it stays on the major `.node-version` names. Dependabot is told to leave its major alone for the same reason.
 
