@@ -311,8 +311,9 @@ export const MarkdownToolbar = ({
           onOpenChange={setIsLinkDialogOpen}
           onConfirm={(href) => {
             // A link ends where its text ends, so a link stored at a caret
-            // would reach only the first letter typed. At a caret, the URL
-            // goes in as the link's text.
+            // would reach only the first letter typed. At a caret, Milkdown
+            // gives the URL to the link the caret is in or beside, or puts it
+            // in as the text of a new link.
             if (isCaret()) {
               run(setLinkCommand.key, { href });
             } else {
