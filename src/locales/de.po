@@ -1620,7 +1620,7 @@ msgstr "elek.io Desktop hat keinen Bildschirm unter {hash}."
 
 #: src/renderer/components/update-dialog.tsx
 msgid "elek.io Desktop is in Alpha. It is for trying elek.io, not yet for a client's live content. An update can leave a Project unopenable."
-msgstr "elek.io Desktop ist in der Alpha-Phase. Es ist zum Ausprobieren von elek.io gedacht, noch nicht für die Live-Inhalte deiner Kundschaft. Nach einem Update lässt sich ein Projekt unter Umständen nicht mehr öffnen."
+msgstr "elek.io Desktop ist in der Alpha-Phase. Er ist zum Ausprobieren von elek.io gedacht, noch nicht für die Live-Inhalte deiner Kundschaft. Nach einem Update lässt sich ein Projekt unter Umständen nicht mehr öffnen."
 
 #: src/renderer/hooks/useAddAssets.ts
 msgid "elek.io Desktop is set up to read content only, so it cannot add this file. Ask whoever set it up on this computer."
