@@ -87,10 +87,8 @@ export function allowedConnections({
  * else opens nowhere.
  */
 export const allowedLinkHosts: readonly string[] = [
-  customFileProtocol,
   'localhost',
   'elek.io',
-  'api.elek.io',
   'github.com',
 ];
 

@@ -256,6 +256,11 @@ test.describe('Main-process security', () => {
       await mainWindow.evaluate(() => {
         open('https://evil.example/', '_blank');
       });
+      // The scheme an Asset is served over is no host, so a host that reads
+      // like it is as untrusted as any other.
+      await mainWindow.evaluate(() => {
+        open('https://elek-io-local-file/', '_blank');
+      });
 
       await expect
         .poll(async () =>
@@ -267,6 +272,9 @@ test.describe('Main-process security', () => {
         () => globalThis.__openExternalCalls ?? []
       );
       expect(calls.some((url) => url.includes('evil.example'))).toBe(false);
+      expect(calls.some((url) => url.includes('elek-io-local-file'))).toBe(
+        false
+      );
 
       // Neither open() spawned an in-app window: the handler denies every one.
       expect(electronApp.windows()).toHaveLength(windowCountBefore);

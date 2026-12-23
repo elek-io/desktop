@@ -69,6 +69,21 @@ const logFileRecordSchema = z.object({
 });
 
 /**
+ * What one line of a log file holds, or nothing for a line that is no JSON.
+ *
+ * A spec polls the files while Core is still writing them, so a line can be
+ * half of a record. Such a line is nothing the schema below reads, rather than
+ * a failure that leaves the poll.
+ */
+function jsonOfLine(line: string): unknown {
+  try {
+    return JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Every record Core wrote to its log files for this test, newest last.
  *
  * The main process logs through Core itself rather than over the channels
@@ -93,7 +108,7 @@ export function coreLogRecords(
       readFileSync(path.join(logs, name), 'utf8')
         .split('\n')
         .filter((line) => line.trim() !== '')
-        .map((line) => logFileRecordSchema.safeParse(JSON.parse(line)))
+        .map((line) => logFileRecordSchema.safeParse(jsonOfLine(line)))
         .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
     );
 }
