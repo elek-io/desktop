@@ -2,7 +2,7 @@
   "name": "@elek-io/desktop",
   "productName": "elek.io Desktop",
   "desktopName": "io.elek.desktop.desktop",
-  "description": "The elek.io Desktop is a desktop application for Windows, macOS and Linux that allows you to manage content.",
+  "description": "elek.io Desktop is a desktop application that manages the content of your websites and apps on your own computer. It is available for Windows and Linux, and macOS follows once the app is signed for it.",
   "version": "0.5.0",
   "type": "module",
   "main": "./out/main/index.js",
@@ -16,7 +16,7 @@
     "email": "info@elek.io",
     "url": "https://elek.io"
   },
-  "license": "todo",
+  "license": "FSL-1.1-MIT",
   "packageManager": "pnpm@12.15.0",
   "scripts": {
     "clean": "rimraf ./out && rimraf ./dist",
@@ -38,6 +38,7 @@
     "build:mac": "pnpm run build --mac",
     "build:linux": "pnpm run build --linux",
     "test": "pnpm run build:unpack && playwright test",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "test:debug": "pnpm run build:unpack && playwright test --debug",
     "test:ui": "pnpm run build:unpack && playwright test --ui",
     "test:report": "playwright show-report"

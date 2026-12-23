@@ -1,11 +1,14 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { version as desktopVersion, dependencies } from '@root/package.json';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useRouter } from '@tanstack/react-router';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Bug,
+  CircleArrowUp,
+  CircleFadingArrowUp,
   CircleHelp,
   ExternalLinkIcon,
 } from 'lucide-react';
@@ -37,12 +40,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@renderer/components/ui/dropdown-menu';
+import { UpdateDialog } from '@renderer/components/update-dialog';
 import {
   UserDropdown,
   UserDropdownSkeleton,
 } from '@renderer/components/user-dropdown';
 import { useBreadcrumb } from '@renderer/hooks/useBreadcrumb';
 import { useUser } from '@renderer/hooks/useUser';
+import queryOptions from '@renderer/queries/options';
 
 import lockupDark from '@elek-io/branding/logo/lockup-desktop-16-dark.svg';
 import lockupLight from '@elek-io/branding/logo/lockup-desktop-16-light.svg';
@@ -90,8 +95,8 @@ function VersionRow({
  * menu has room later.
  *
  * The second bar is 48 px: the header lockup 23 px in, which leads to the
- * Projects page, then what the main panel navigates with, and Help and the user
- * on the right.
+ * Projects page, then what the main panel navigates with, and the update, Help
+ * and the user on the right.
  *
  * `trail` and `user` are slots rather than parts of this component, because the
  * root error screen renders the header outside `UserProvider` and
@@ -134,6 +139,7 @@ export function AppHeader({
       {/* The user menu ends 12 px from the window's edge, and the bar above
           this one reaches the edge, so the window controls have all of it. */}
       <div className="col-start-3 row-start-2 flex items-center gap-1 pr-3">
+        <UpdateButton />
         <HelpMenu />
         {user}
       </div>
@@ -142,13 +148,73 @@ export function AppHeader({
 }
 
 /**
+ * The update of elek.io Desktop, while it downloads and once it is ready to
+ * install, first in the group at the right so Help and the user keep their
+ * place when it comes and goes.
+ *
+ * It is a status rather than an action anybody waits for, so it is a ghost
+ * button in ink that stands still: `circle-fading-arrow-up` while the update
+ * downloads, then `circle-arrow-up`. A click opens the update dialog in both
+ * states. Once the update is ready, a status message says so without moving
+ * the focus.
+ *
+ * It also writes each change the main process says into the one query of the
+ * update's state, which every screen reads. The header is on every screen, the
+ * error screen included, so that query always follows.
+ */
+function UpdateButton(): ReactElement {
+  const { t } = useLingui();
+  const queryClient = useQueryClient();
+  const { data: state } = useQuery(queryOptions.update.state());
+  const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
+
+  useEffect(
+    () =>
+      window.ipc.electron.update.onStateChanged((next) => {
+        queryClient.setQueryData(queryOptions.update.state().queryKey, next);
+      }),
+    [queryClient]
+  );
+
+  const isReady = state?.status === 'ready';
+  // An install that did not start keeps the update ready to install again.
+  const isInstallable = isReady || state?.status === 'installFailed';
+  const isShown = isInstallable || state?.status === 'downloading';
+
+  return (
+    <>
+      {/* Always there, so a screen reader hears the message when it comes. */}
+      <span role="status" className="sr-only">
+        {isReady ? t`An update of elek.io Desktop is ready to install.` : null}
+      </span>
+      {isShown ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          Icon={isInstallable ? CircleArrowUp : CircleFadingArrowUp}
+          onClick={() => setIsUpdateDialogOpen(true)}
+        >
+          <span className="sr-only">
+            {isInstallable ? t`Install update` : t`Downloading the update`}
+          </span>
+        </Button>
+      ) : null}
+      <UpdateDialog
+        open={isUpdateDialogOpen}
+        onOpenChange={setIsUpdateDialogOpen}
+      />
+    </>
+  );
+}
+
+/**
  * Help: the documentation, Report an issue, and the versions of Desktop, Core
  * and the runtime underneath, which the app bar held before.
  *
  * The documentation opens in the browser, through the main process's window
- * open handler. Report an issue opens the dialog in the app, which is the only
- * thing that sends anything to elek.io, and only because somebody wrote it and
- * pressed send, see contributing/error-handling.md.
+ * open handler. Report an issue opens the dialog in the app, which sends to
+ * elek.io only because somebody wrote it and pressed send, see
+ * contributing/error-handling.md.
  */
 function HelpMenu(): ReactElement {
   const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);

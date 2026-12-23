@@ -896,6 +896,37 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
       },
     },
     {
+      name: 'the update of elek.io Desktop, before it installs',
+      route: '/projects/',
+      reach: async ({ app, page, say }) => {
+        await navigate(page, at.projects);
+        // A walk asks no feed for an update, so the window is told about a
+        // downloaded one the way the main process tells it, with everything
+        // the dialog can hold. See tests/specs/updates.spec.ts.
+        await app.evaluate(({ BrowserWindow }) => {
+          BrowserWindow.getAllWindows()[0]?.webContents.send(
+            'electron:update:stateChanged',
+            {
+              status: 'ready',
+              version: '99.0.0',
+              releaseNotes: [
+                '### Minor Changes',
+                '',
+                '- 1a2b3c4: Add a clock to every Entry, which says when it was last changed and by whom.',
+                '',
+                '### Patch Changes',
+                '',
+                '- 5d6e7f8: Keep the sidebar open after a restart.',
+              ].join('\n'),
+              isPasswordAsked: true,
+            }
+          );
+        });
+        await page.getByRole('button', { name: say('Install update') }).click();
+        await openedDialog(page);
+      },
+    },
+    {
       name: 'the Asset picker of a field',
       route: '/projects/$projectId/collections/$collectionId/$entryId/update',
       reach: async (walk) => {
@@ -1446,6 +1477,8 @@ export const DIALOGS_THE_APP_DRAWS: Record<string, string> = {
   'src/renderer/components/release-dialog.tsx#1': 'the Release dialog',
   'src/renderer/components/report-dialog.tsx#1': 'Report an issue',
   'src/renderer/components/sync-dialog.tsx#1': 'a sync that failed',
+  'src/renderer/components/update-dialog.tsx#1':
+    'the update of elek.io Desktop, before it installs',
   'src/renderer/routes/projects/$projectId/components/$componentId.tsx#1':
     'a Component that could not be saved',
   'src/renderer/routes/projects/$projectId/components/create.tsx#1':
