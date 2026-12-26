@@ -51,7 +51,7 @@ export const textField: FieldTypeModule<'text'> = {
     min: null,
     max: 250,
   }),
-  DefinitionEditor: ({ form, path }) => (
+  DefinitionEditor: ({ form, path, language }) => (
     <>
       <DefinitionBounds
         form={form}
@@ -60,7 +60,11 @@ export const textField: FieldTypeModule<'text'> = {
         description={<Trans>The number of characters editors can enter.</Trans>}
       />
 
-      <DefaultValueField form={form} name={path('defaultValue')}>
+      <DefaultValueField
+        form={form}
+        name={path('defaultValue')}
+        language={language}
+      >
         {({ field, controlProps }) => (
           <TextControl field={field} type="text" {...controlProps} />
         )}

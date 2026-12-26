@@ -457,6 +457,10 @@ msgstr "Ein Markdown-Feld kann nicht eindeutig sein."
 msgid "a new Entry"
 msgstr "einen neuen Eintrag"
 
+#: src/renderer/lib/sync.ts
+msgid "A newer elek.io Desktop saved this Project, here or in the Git repository, so install the update to work with it."
+msgstr "Ein neuerer elek.io Desktop hat dieses Projekt gespeichert, hier oder im Git-Repository. Installiere das Update, um damit zu arbeiten."
+
 #: src/renderer/components/fields/number/index.tsx
 #: src/renderer/components/fields/range/index.tsx
 #: src/renderer/components/fields/select/index.tsx
@@ -685,6 +689,10 @@ msgstr "Ein Eintrag wurde geändert"
 #: src/renderer/lib/release.ts
 msgid "An Entry was deleted"
 msgstr "Ein Eintrag wurde gelöscht"
+
+#: src/renderer/lib/sync.ts
+msgid "An older elek.io Desktop saved this Project, so it has to be brought up to date first."
+msgstr "Ein älterer elek.io Desktop hat dieses Projekt gespeichert, es muss deshalb zuerst aktualisiert werden."
 
 #: src/renderer/routes/__root.tsx
 msgid "An unexpected error stopped this screen"
@@ -1984,6 +1992,10 @@ msgstr "Nur Bilder."
 msgid "In {defaultLanguageName}: {translateFrom}"
 msgstr "Auf {defaultLanguageName}: {translateFrom}"
 
+#: src/renderer/components/forms/definition-controls.tsx
+msgid "In {shown}, every new Entry starts with it."
+msgstr "Auf {shown} beginnt jeder neue Eintrag damit."
+
 #: src/renderer/components/forms/collection-form.tsx
 msgid "In plural, such as \"Blog posts\"."
 msgstr "Im Plural, etwa „Blogbeiträge“."
@@ -3176,8 +3188,8 @@ msgstr "Durchgestrichen"
 
 #: src/renderer/components/forms/collection-form.tsx
 #: src/renderer/components/forms/component-form.tsx
-msgid "Switches names, labels and descriptions. Slugs and fields are the same in every language."
-msgstr "Wechselt Namen, Anzeigenamen und Beschreibungen. Slugs und Felder sind in allen Sprachen gleich."
+msgid "Switches names, labels, descriptions and the Default Values of text and textarea fields. Slugs and every other setting are the same in every language."
+msgstr "Wechselt Namen, Anzeigenamen, Beschreibungen und die Standardwerte von text- und textarea-Feldern. Slugs und alle anderen Einstellungen sind in allen Sprachen gleich."
 
 #: src/renderer/components/project-sidebar.tsx
 #: src/renderer/routes/projects/$projectId/settings.tsx

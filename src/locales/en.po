@@ -456,6 +456,10 @@ msgstr "A markdown field can't be unique."
 msgid "a new Entry"
 msgstr "a new Entry"
 
+#: src/renderer/lib/sync.ts
+msgid "A newer elek.io Desktop saved this Project, here or in the Git repository, so install the update to work with it."
+msgstr "A newer elek.io Desktop saved this Project, here or in the Git repository, so install the update to work with it."
+
 #: src/renderer/components/fields/number/index.tsx
 #: src/renderer/components/fields/range/index.tsx
 #: src/renderer/components/fields/select/index.tsx
@@ -684,6 +688,10 @@ msgstr "An Entry was changed"
 #: src/renderer/lib/release.ts
 msgid "An Entry was deleted"
 msgstr "An Entry was deleted"
+
+#: src/renderer/lib/sync.ts
+msgid "An older elek.io Desktop saved this Project, so it has to be brought up to date first."
+msgstr "An older elek.io Desktop saved this Project, so it has to be brought up to date first."
 
 #: src/renderer/routes/__root.tsx
 msgid "An unexpected error stopped this screen"
@@ -1983,6 +1991,10 @@ msgstr "Images only."
 msgid "In {defaultLanguageName}: {translateFrom}"
 msgstr "In {defaultLanguageName}: {translateFrom}"
 
+#: src/renderer/components/forms/definition-controls.tsx
+msgid "In {shown}, every new Entry starts with it."
+msgstr "In {shown}, every new Entry starts with it."
+
 #: src/renderer/components/forms/collection-form.tsx
 msgid "In plural, such as \"Blog posts\"."
 msgstr "In plural, such as \"Blog posts\"."
@@ -3175,8 +3187,8 @@ msgstr "Struck through"
 
 #: src/renderer/components/forms/collection-form.tsx
 #: src/renderer/components/forms/component-form.tsx
-msgid "Switches names, labels and descriptions. Slugs and fields are the same in every language."
-msgstr "Switches names, labels and descriptions. Slugs and fields are the same in every language."
+msgid "Switches names, labels, descriptions and the Default Values of text and textarea fields. Slugs and every other setting are the same in every language."
+msgstr "Switches names, labels, descriptions and the Default Values of text and textarea fields. Slugs and every other setting are the same in every language."
 
 #: src/renderer/components/project-sidebar.tsx
 #: src/renderer/routes/projects/$projectId/settings.tsx

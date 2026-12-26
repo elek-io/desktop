@@ -7,6 +7,7 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 
+import { contentInLanguage } from '@renderer/components/fields/value-contracts';
 import { AppField, type AppFieldProps } from '@renderer/components/ui/app-form';
 import { Button } from '@renderer/components/ui/button';
 import {
@@ -19,6 +20,9 @@ import {
 import { FieldDescription } from '@renderer/components/ui/field';
 import { TextControl } from '@renderer/components/ui/field-controls';
 import { useListFocus } from '@renderer/hooks/useListFocus';
+import { languageName } from '@renderer/lib/utils';
+
+import { supportedLanguageSchema, type SupportedLanguage } from '@elek-io/core';
 
 // The controls more than one field type's settings are built from: the Default
 // Value every type offers, a pair of bounds, and a list a type takes as rows
@@ -29,6 +33,46 @@ import { useListFocus } from '@renderer/hooks/useListFocus';
 // folder can build on them, see contributing/renderer/dynamic-form-field-generation.md.
 
 /**
+ * The same per-language Default Value with one language written into it, or
+ * `null` where no language holds one any more.
+ *
+ * Core takes such a Default Value as a record that names at least one language,
+ * and `null` for no default at all, so a language somebody cleared again is
+ * dropped from the record rather than kept as an empty text, and the record
+ * goes back to `null` once the last language goes. A text of spaces alone is no
+ * default either, because Core trims one before it reads it. See Core's
+ * docs/fields.md#default-values-per-language.
+ *
+ * A key that is no language of Core's own list is dropped, so what the control
+ * writes back is a record Core reads.
+ */
+function defaultValueWith(
+  held: unknown,
+  language: SupportedLanguage,
+  written: unknown
+): Partial<Record<SupportedLanguage, string>> | null {
+  const kept: Partial<Record<SupportedLanguage, string>> = {};
+
+  if (held !== null && typeof held === 'object') {
+    for (const [key, text] of Object.entries(held)) {
+      const candidate = supportedLanguageSchema.safeParse(key);
+
+      if (candidate.success && typeof text === 'string' && text.trim() !== '') {
+        kept[candidate.data] = text;
+      }
+    }
+  }
+
+  if (typeof written === 'string' && written.trim() !== '') {
+    kept[language] = written;
+  } else {
+    delete kept[language];
+  }
+
+  return Object.keys(kept).length === 0 ? null : kept;
+}
+
+/**
  * The Default Value of a field type, which every new Entry starts with.
  *
  * One field for the twelve types that offer one, so each of their folders
@@ -37,6 +81,14 @@ import { useListFocus } from '@renderer/hooks/useListFocus';
  * `description` beside it, as the datetime field does, and one whose control
  * stands beside its label rather than below it passes `orientation`, as the
  * toggle field does.
+ *
+ * A type that holds one default per language passes `language`, the one the
+ * switch above the settings shows: its control then reads and writes that
+ * language of the record, and the line below it names the language, so nobody
+ * reads a default as the one every language starts with. The field itself stays
+ * bound to the whole Default Value, because Core refuses one of these fields
+ * for the Default Value as a whole as well as for one language of it, and both
+ * belong below this field rather than away from it.
  */
 export function DefaultValueField<
   TFieldValues extends FieldValues,
@@ -45,6 +97,7 @@ export function DefaultValueField<
 >({
   form,
   name,
+  language,
   description,
   orientation,
   children,
@@ -52,10 +105,18 @@ export function DefaultValueField<
   form: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
   /** Where the Default Value sits on the form, such as `fieldDefinitions.2.defaultValue`. */
   name: TName;
+  /**
+   * The language the switch above the settings shows, for a type that holds one
+   * default per language. Left out by every type that holds one default for
+   * every language.
+   */
+  language?: SupportedLanguage;
   description?: ReactNode;
   orientation?: 'horizontal';
   children: AppFieldProps<TFieldValues, TName, TTransformedValues>['children'];
 }): ReactElement {
+  const shown = language === undefined ? null : languageName(language);
+
   return (
     <AppField
       form={form}
@@ -63,12 +124,35 @@ export function DefaultValueField<
       label={<Trans>Default Value</Trans>}
       {...(orientation === undefined ? {} : { orientation })}
       description={
-        description ?? (
+        description ??
+        (shown === null ? (
           <Trans>Every new Entry starts with it, in every language.</Trans>
-        )
+        ) : (
+          <Trans>In {shown}, every new Entry starts with it.</Trans>
+        ))
       }
     >
-      {children}
+      {language === undefined
+        ? children
+        : (props): ReactNode =>
+            children({
+              ...props,
+              field: {
+                ...props.field,
+                // The text of the language on screen, typed against the record
+                // it is read out of. react-hook-form cannot reduce the value
+                // type of a path on an unresolved generic form, so it is handed
+                // over as it is, as `field-definition-editor.tsx` hands one
+                // back. What the control writes goes back as the whole record,
+                // which is the shape Core stores.
+                value: (contentInLanguage(props.field.value, language) ??
+                  null) as never,
+                onChange: (written: unknown) =>
+                  props.field.onChange(
+                    defaultValueWith(props.field.value, language, written)
+                  ),
+              },
+            })}
     </AppField>
   );
 }
