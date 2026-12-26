@@ -15,6 +15,7 @@ import {
   withOneLineBreak,
 } from '../helpers/clipboard.js';
 import { errorScreenTitle } from '../helpers/error.js';
+import { recordExternalOpensViaIpc } from '../helpers/external.js';
 import {
   holdCoreCalls,
   releaseHeldCoreCalls,
@@ -575,6 +576,9 @@ test.describe('Root error boundary', () => {
     mainWindow,
   }, testInfo) => {
     await setUserViaIpc(mainWindow);
+
+    // Nothing of this run may reach a mail app, whatever the dialog does.
+    await recordExternalOpensViaIpc(electronApp);
 
     // A folder that is not there, which Core refuses to write the log file
     // into rather than making it.
