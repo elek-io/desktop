@@ -22,4 +22,4 @@ The three that nobody can fix in elek.io Desktop, which are the files it cannot 
 
 The History names a change to a website, and a change to what a website needs, as what it is rather than as "something". It shows nothing of what either holds, because elek.io Desktop reads neither.
 
-**A Project an older elek.io Desktop made does not open in this release until it is brought up to date.** elek.io Desktop opens a Project while the elek.io version that last saved it matches its own, and nothing of an older Project is migrated for you. Such a Project also needs `"holdsOneEntry": false` in each `collections/<id>/collection.json`, and an empty `contracts/` and `destinations/` folder beside them, each with a `.gitkeep` so git keeps it, written by hand and committed.
+**A Project an older elek.io Desktop last saved does not open in this release.** Nothing of such a Project is migrated for you, and it also needs `"holdsOneEntry": false` in each `collections/<id>/collection.json`, and an empty `contracts/` and `destinations/` folder beside them, each with a `.gitkeep` so git keeps it, written by hand and committed.

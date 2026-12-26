@@ -10,6 +10,6 @@ A text and a textarea field now hold their own Default Value in every language o
 
 Every other field type keeps one Default Value that goes into every language, as before, and its line still reads "Every new Entry starts with it, in every language."
 
-**A field change that needs a Value names each field once.** Making a field required, or tightening what it takes, can leave Entries without a Value that elek.io asks for per language. The dialog that asks for those Values lists each field of each Entry once and says which languages it needs a Value in, such as "Needed in German", where it used to list the same field once per language.
+**A field change that needs a Value says which languages it needs one in.** Making a field required, or tightening what it takes, can leave Entries without a Value, and elek.io now asks for that Value per language. The dialog lists each field of each Entry once, with the languages it needs a Value in below it, such as "Needed in German", and each language the field's own default covers is already filled in.
 
 The switch's own line now reads "Switches names, labels, descriptions and the Default Values of text and textarea fields. Slugs and every other setting are the same in every language."

@@ -1023,7 +1023,6 @@ test.describe('Entries', () => {
         title,
         textareaFieldDefinition({
           label: { en: 'Teaser', de: 'Teaser' },
-          isRequired: false,
           // A default in one language of the two, which is what a theme that
           // was written in one language leaves.
           defaultValue: { en: 'What it is about' },
@@ -1049,14 +1048,19 @@ test.describe('Entries', () => {
     await expect(titleField).toHaveValue('Weiterlesen');
     await expect(teaserField).toHaveValue('');
 
-    // Nothing is missing, since the required field holds its own default in
-    // both languages and the other field is optional. A create waits for one
-    // edit all the same, so the German title is written over and what the
-    // other language holds is read off the Entry that was created.
-    await titleField.fill('Weiterlesen heute');
+    // A required field a default leaves empty in one language waits for its
+    // Value there, exactly as one an editor left empty does, so the create
+    // says which language is missing it.
     const createButton = mainWindow.getByRole('button', {
       name: 'Create Article',
     });
+    await expect(
+      mainWindow.getByText('German is missing 1 Value')
+    ).toBeVisible();
+    await expect(createButton).toBeDisabled();
+    await expect(mainWindow.getByText('Missing in German')).toBeVisible();
+
+    await teaserField.fill('Worum es geht');
     await expect(createButton).toBeEnabled();
     await createButton.click();
     await expect(mainWindow.getByText('Entry created')).toBeVisible();
@@ -1065,16 +1069,16 @@ test.describe('Entries', () => {
       projectId: project.id,
       collectionId: collection.id,
     });
-    // English kept its own default rather than the German that was written
-    // over it, and the language the other field's default leaves out was
-    // stored empty rather than filled from the one it covers.
+    // Each language kept its own default, and the language the other field's
+    // default leaves out holds what was written there rather than the words of
+    // the language it covers.
     expect(created?.values['title']?.content).toEqual({
       en: 'Read on',
-      de: 'Weiterlesen heute',
+      de: 'Weiterlesen',
     });
     expect(created?.values['teaser']?.content).toEqual({
       en: 'What it is about',
-      de: null,
+      de: 'Worum es geht',
     });
   });
 
