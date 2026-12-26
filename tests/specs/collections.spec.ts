@@ -3919,6 +3919,14 @@ test.describe('Collections', () => {
     });
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: {
+        en: 'Articles created by the E2E tests',
+        de: 'Von den E2E-Tests erstellte Artikel',
+      },
       fieldDefinitions: [title],
       entryTitleFieldDefinitionId: title.id,
     });
@@ -4561,6 +4569,14 @@ test.describe('Collections', () => {
     });
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: {
+        en: 'Articles created by the E2E tests',
+        de: 'Von den E2E-Tests erstellte Artikel',
+      },
       fieldDefinitions: [title, teaser, published],
       entryTitleFieldDefinitionId: title.id,
     });
@@ -4640,6 +4656,14 @@ test.describe('Collections', () => {
     });
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: {
+        en: 'Articles created by the E2E tests',
+        de: 'Von den E2E-Tests erstellte Artikel',
+      },
       fieldDefinitions: [title],
       entryTitleFieldDefinitionId: title.id,
     });
