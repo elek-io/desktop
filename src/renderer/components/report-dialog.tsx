@@ -1,25 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { i18n, type MessageDescriptor } from '@lingui/core';
+import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { version as desktopVersion } from '@root/package.json';
 import { everyCoreErrorType, parseIpcError } from '@root/src/shared/ipcError';
 import { errorLogAttributes } from '@root/src/shared/logError';
-import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ExternalLink, Send } from 'lucide-react';
 import {
-  useEffect,
-  useId,
-  useState,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+  reportAddress,
+  type MailReport,
+  type ReportError,
+} from '@root/src/shared/report';
 import {
-  type FieldPath,
-  type FieldValues,
-  type SubmitHandler,
-  type UseFormReturn,
-} from 'react-hook-form';
+  AlertCircle,
+  ExternalLink,
+  FileText,
+  GripVertical,
+  Mail,
+} from 'lucide-react';
+import { useEffect, useId, useState, type ReactElement } from 'react';
+import { type SubmitHandler } from 'react-hook-form';
 
 import {
   Alert,
@@ -44,201 +42,91 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@renderer/components/ui/dialog';
-import {
-  SwitchControl,
-  TextControl,
-  TextareaControl,
-} from '@renderer/components/ui/field-controls';
+import { SwitchControl } from '@renderer/components/ui/field-controls';
 import { useAppForm } from '@renderer/hooks/useAppForm';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
 import { describeCoreError } from '@renderer/lib/coreErrorText';
 import { logToCore } from '@renderer/lib/logToCore';
 import { queryOptions } from '@renderer/queries';
 
-import {
-  cloudUserSchema,
-  createBugReportSchema,
-  createFeedbackReportSchema,
-  createReportBaseSchema,
-  localUserSchema,
-  z,
-  type CoreErrorType,
-  type CreateReportBase,
-  type CreateReportProps,
-} from '@elek-io/core';
+import { z, type CoreErrorType } from '@elek-io/core';
 
 const GITHUB_ISSUES_URL = 'https://github.com/elek-io/desktop/issues';
 
 export type ReportMode = 'bug' | 'feedback';
 
 /**
- * Describes the application the report was written in, which is the one part of
- * a report Core cannot know. Core names the block `desktop` and exports no type
- * for it on its own, so it is read off the schema it belongs to.
- */
-type ReportDesktop = CreateReportBase['desktop'];
-
-function describeDesktop(): ReportDesktop {
-  // A runtime version Electron did not report. It travels to us in a report
-  // body rather than onto a screen, so it stays out of the catalog.
-  /* eslint-disable lingui/no-unlocalized-strings */
-  return {
-    version: desktopVersion,
-    runtime: {
-      electron: window.ipc.electron.process.versions['electron'] ?? 'unknown',
-      chrome: window.ipc.electron.process.versions['chrome'] ?? 'unknown',
-      node: window.ipc.electron.process.versions['node'] ?? 'unknown',
-    },
-  };
-  /* eslint-enable lingui/no-unlocalized-strings */
-}
-
-/**
- * The contact block as the form holds it, before it becomes Core's `user`.
+ * The one thing the dialog asks for: whether the editor adds their log file.
  *
- * Core takes a whole User or `null`, which is not a shape two text inputs can
- * bind to before a User exists. So the form keeps whatever User it was
- * prefilled with, makes only the two answerable parts editable, and folds an
- * untouched block back to `null` on the way out. Everything else rides along
- * unrendered: the kind of User and their account decide each other, and neither
- * is a thing a report may change.
- *
- * Both halves are nullable here because the typed field wrappers hand back
- * `null` for an emptied input, and because a first run has neither. Half of a
- * contact reports itself instead of silently dropping the other half, since a
- * report nobody can answer is worth much less than one they can.
+ * Everything else the mail carries is the main process's own, and what the
+ * editor wants to say they write in their mail app.
  */
-const contactOverrides = {
-  name: localUserSchema.shape.name.nullable(),
-  email: localUserSchema.shape.email.nullable(),
+const reportFormSchema = z.strictObject({ hasLogFile: z.boolean() });
+
+type ReportFormValues = z.infer<typeof reportFormSchema>;
+
+/** Which step of writing the mail failed, which is what the alert says. */
+type WriteStep = 'saveLog' | 'openMail';
+
+/** Copy for the one failure each step has words for, keyed by CoreError type. */
+const failureDescriptions: Record<
+  WriteStep,
+  Partial<Record<CoreErrorType, MessageDescriptor>>
+> = {
+  saveLog: {
+    BadRequest: msg`elek.io Desktop could not write the log file where you picked. Choosing another folder usually helps.`,
+    Internal: msg`elek.io Desktop could not write the log file where you picked. Choosing another folder usually helps.`,
+  },
+  openMail: {},
 };
 
-const reportContactSchema = z
-  .discriminatedUnion('userType', [
-    localUserSchema.extend(contactOverrides),
-    cloudUserSchema.extend(contactOverrides),
-  ])
-  .superRefine((contact, ctx) => {
-    if (contact.name !== null && contact.email === null) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['email'],
-        message: i18n._(
-          msg`Add an email, or clear your name to send this anonymously.`
-        ),
-      });
-    }
-    if (contact.email !== null && contact.name === null) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['name'],
-        message: i18n._(
-          msg`Add a name, or clear the email to send this anonymously.`
-        ),
-      });
-    }
-  })
-  .transform((contact): CreateReportBase['user'] => {
-    const { name, email } = contact;
+const failureTitles: Record<WriteStep, MessageDescriptor> = {
+  saveLog: msg`Could not save your log file`,
+  openMail: msg`Could not open your mail app`,
+};
 
-    return name === null || email === null ? null : { ...contact, name, email };
-  });
-
-type ReportContact = z.input<typeof reportContactSchema>;
+const failureFallbacks: Record<WriteStep, MessageDescriptor> = {
+  saveLog: msg`The log file was not saved, so no email was opened. You can try again.`,
+  openMail: msg`No email was opened. The address is below, so you can write it yourself.`,
+};
 
 /**
- * Core's `message` with copy for the one failure it cannot phrase.
+ * The error the screen behind the dialog failed with, as the mail carries it.
  *
- * The typed field wrappers transform an emptied input to `null` (see
- * contributing/renderer/forms.md), so somebody who types into the field and
- * then clears it would read zod's raw "expected string, received null" instead
- * of something a person can act on. Piping into Core's own schema names that
- * one case without copying the length bounds out of it.
+ * An empty `type` is an error that is no `CoreError`, which is any ordinary
+ * bug of the renderer. The mail then opens with the message alone, the way the
+ * error screen's Details do, see `lib/errorDetails.ts`.
  */
-const reportMessageSchema = z
-  .string({
-    // A function rather than a string, so the catalog is read when the form is
-    // validated rather than when this module loads.
-    error: () => i18n._(msg`Tell us what happened, in a sentence or two.`),
-  })
-  .pipe(createReportBaseSchema.shape.message);
-
-const bugReportFormSchema = createBugReportSchema.extend({
-  message: reportMessageSchema,
-  user: reportContactSchema,
-});
-
-const feedbackReportFormSchema = createFeedbackReportSchema.extend({
-  message: reportMessageSchema,
-  user: reportContactSchema,
-});
-
-/**
- * Reads the current User straight out of the query cache instead of through
- * `useUser`, because this dialog also renders inside the root error boundary,
- * which sits outside `UserProvider`. Reading the cache rather than fetching is
- * deliberate too: `useQueryNoError` carries `throwOnError: true`, and a query
- * that threw while the boundary was already rendering an error would escape it.
- *
- * A machine with no User yet gets an empty local contact to type into. `en` is
- * the only language elek.io Desktop speaks today, and it is what the profile
- * form defaults to as well.
- */
-function useCachedContact(): ReportContact {
-  const queryClient = useQueryClient();
-  const user = queryClient.getQueryData(queryOptions.user.get().queryKey);
-
-  if (!user) {
-    return {
-      userType: 'local',
-      language: 'en',
-      id: null,
-      name: null,
-      email: null,
-    };
+function reportErrorOf(error: unknown): ReportError | null {
+  if (error === undefined || error === null) {
+    return null;
   }
 
-  return { ...user, name: user.name, email: user.email };
+  const { type, message } = parseIpcError(error);
+
+  return { type: type ?? '', message };
 }
 
-/** Copy for a failed feedback send, keyed by CoreError type. */
-const feedbackErrorDescriptions: Partial<
-  Record<CoreErrorType, MessageDescriptor>
-> = {
-  PreconditionFailed: msg`We could not reach elek.io Cloud. Your text is still here, so you can try again in a moment.`,
-  RateLimited: msg`Too many reports were sent from here recently. Your text is still here, so you can try again in a few minutes.`,
-  BadRequest: msg`elek.io Cloud rejected this report. Shortening it usually helps.`,
-};
-
-/** The bug form's copy, which differs only where the logs can be left out. */
-const bugErrorDescriptions: Partial<Record<CoreErrorType, MessageDescriptor>> =
-  {
-    ...feedbackErrorDescriptions,
-    BadRequest: msg`elek.io Cloud rejected this report. Shortening it, or sending it without the logs, usually helps.`,
-  };
-
-const reportErrorFallback = msg`The report could not be sent. Your text is still here, so you can try again.`;
-
 /**
- * Sending a report handles **every** `CoreError` type in place, which is the one
- * deliberate departure from the usual recipe in contributing/error-handling.md.
- * Two reasons, and the second is the load bearing one:
+ * Writing the mail handles **every** `CoreError` type in place, which is the
+ * one deliberate departure from the usual recipe in
+ * contributing/error-handling.md. Two reasons, and the second is the load
+ * bearing one:
  *
  * - The in-place surface is not built for one specific reason. It is a generic
- *   "could not send this report" alert driven by `describeCoreError`, which has
- *   copy for every type, so an unexpected type still reads sensibly. Showing an
- *   unexpected failure through a dialog meant for one reason is what the usual
- *   rule exists to prevent, and that does not apply here.
+ *   "this step did not go through" alert driven by `describeCoreError`, which
+ *   has copy for every type, so an unexpected type still reads sensibly.
+ *   Showing an unexpected failure through a dialog meant for one reason is
+ *   what the usual rule exists to prevent, and that does not apply here.
  * - One of the two mount points is inside the root error boundary's own
  *   fallback. React cannot catch an error thrown there with the same boundary,
- *   so it escapes to TanStack Router's global catch boundary, which replaces the
- *   crash screen with its bare fallback and takes the report the user just wrote
- *   with it. A mutation that can be mounted inside a boundary's fallback must
- *   not depend on that boundary.
+ *   so it escapes to TanStack Router's global catch boundary, which replaces
+ *   the crash screen with its bare fallback. A mutation that can be mounted
+ *   inside a boundary's fallback must not depend on that boundary.
  *
- * Exhaustive over `CoreErrorType` through `everyCoreErrorType`, so a new type in
- * Core is a compile error rather than a silent escalation. What this does not
- * cover is an error carrying no type at all (a bug in our own IPC plumbing
+ * Exhaustive over `CoreErrorType` through `everyCoreErrorType`, so a new type
+ * in Core is a compile error rather than a silent escalation. What this does
+ * not cover is an error carrying no type at all (a bug in our own IPC plumbing
  * rather than a Core failure), which `useAppMutation` still routes to the
  * boundary by design.
  */
@@ -248,242 +136,251 @@ function reportErrorHandlers(
   return everyCoreErrorType(onFailure);
 }
 
-/**
- * The send half both forms share: the mutation, the handled-error set and the
- * held failure. Shared rather than written twice, because the handled map is
- * what keeps a failed send from destroying the user's text, and a set that
- * drifted between the two forms would only break one of them.
- */
-function useSendReport(onSent: () => void): {
-  send: SubmitHandler<CreateReportProps>;
-  sendError: unknown;
-} {
-  const [sendError, setSendError] = useState<unknown>(null);
-  const { mutateAsync: createReport, handleError } = useAppMutation(
-    queryOptions.cloud.reports.create,
-    { handled: reportErrorHandlers(setSendError) }
-  );
-
-  const send: SubmitHandler<CreateReportProps> = async (report) => {
-    setSendError(null);
-    try {
-      await createReport(report);
-      onSent();
-    } catch (error) {
-      handleError(error);
-
-      // Handling a type in place suppresses the mutation wrapper's toast and
-      // log. Every type is handled here, so without this the failure would
-      // never be written down at all. What the user wrote is deliberately not
-      // part of it, the same way Core keeps a report out of its own log files.
-      const { message } = parseIpcError(error);
-      void logToCore(
-        'error',
-        `Failed to send a report: ${message}`,
-        errorLogAttributes(error)
-      );
-    }
-  };
-
-  return { send, sendError };
+/** A step that did not go through, with what it was. */
+interface WriteFailure {
+  step: WriteStep;
+  error: unknown;
 }
 
 /**
- * A failed send that we can explain stays inside the dialog, so the user does
- * not lose what they wrote.
+ * A failure that we can explain stays inside the dialog, so the editor reads
+ * what did not happen and can try again or write the mail themselves.
  */
-function ReportError({
-  error,
-  descriptions,
+function ReportFailure({
+  failure,
 }: {
-  error: unknown;
-  descriptions: Partial<Record<CoreErrorType, MessageDescriptor>>;
+  failure: WriteFailure | null;
 }): ReactElement | null {
-  if (error === null) {
+  const { i18n } = useLingui();
+
+  if (failure === null) {
     return null;
   }
 
-  const { type } = parseIpcError(error);
+  const { type } = parseIpcError(failure.error);
 
   return (
     <Alert variant="destructive">
       <AlertCircle />
-      <AlertTitle>
-        <Trans>Could not send this report</Trans>
-      </AlertTitle>
+      <AlertTitle>{i18n._(failureTitles[failure.step])}</AlertTitle>
       <AlertDescription>
-        {describeCoreError(type, descriptions, reportErrorFallback)}
+        {describeCoreError(
+          type,
+          failureDescriptions[failure.step],
+          failureFallbacks[failure.step]
+        )}
       </AlertDescription>
     </Alert>
   );
 }
 
 /**
- * The contact block, shared by both forms. Generic over the form shape, and the
- * caller passes the two field paths in where its form type is concrete, so they
- * are checked without a cast. See contributing/renderer/forms.md.
+ * The log file the editor saved, which they drag into the mail.
  *
- * Each caller passes its two descriptions as whole sentences, because the one
- * word that differs between them (a report, a piece of feedback) cannot be
- * translated on its own, see contributing/renderer/internationalization.md.
+ * A drag is the one way that works in every mail app and in webmail alike, and
+ * Show in folder beside it is the way there for everybody who does not drag,
+ * which is what WCAG 2.5.7 asks for. The drag itself is handed to the main
+ * process, which drags the file it wrote, so the renderer names no path.
  */
-function ContactFields<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues = TFieldValues,
->({
-  form,
-  nameField,
-  emailField,
-  nameDescription,
-  emailDescription,
-}: {
-  form: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
-  nameField: NoInfer<FieldPath<TFieldValues>>;
-  emailField: NoInfer<FieldPath<TFieldValues>>;
-  nameDescription: ReactNode;
-  emailDescription: ReactNode;
-}): ReactElement {
+function SavedLogFile({ fileName }: { fileName: string }): ReactElement {
+  return (
+    <div
+      data-slot="report-log-file"
+      draggable
+      onDragStart={(event) => {
+        // Electron drags the file out of the main process, so the drag the
+        // renderer started is the one that must not go on.
+        event.preventDefault();
+        window.ipc.electron.report.dragLog();
+      }}
+      className="flex items-center gap-2 rounded-lg border border-border bg-subtle px-3 py-2"
+    >
+      <GripVertical
+        aria-hidden="true"
+        className="size-4 shrink-0 text-muted-foreground"
+      />
+      <FileText
+        aria-hidden="true"
+        className="size-4 shrink-0 text-muted-foreground"
+      />
+      <span className="min-w-0 flex-1 truncate font-mono text-code">
+        {fileName}
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => window.ipc.electron.report.showLog()}
+      >
+        <Trans>Show in folder</Trans>
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * What is left to do once the mail app has the mail, and the file it needs.
+ *
+ * It is said where the editor is looking rather than in a message that takes
+ * the focus away from it, which is what `role="status"` answers.
+ */
+function WhatIsLeft({ fileName }: { fileName: string | null }): ReactElement {
   return (
     <>
-      <AppField
-        form={form}
-        name={nameField}
-        label={<Trans>Name</Trans>}
-        description={nameDescription}
-      >
-        {({ field, controlProps }) => (
-          <TextControl field={field} type="text" {...controlProps} />
+      <p role="status" className="text-sm text-foreground">
+        {fileName === null ? (
+          <Trans>Send the email to {reportAddress}.</Trans>
+        ) : (
+          <Trans>
+            Drag {fileName} into the email, then send it to {reportAddress}.
+          </Trans>
         )}
-      </AppField>
-
-      <AppField
-        form={form}
-        name={emailField}
-        label={<Trans>Email</Trans>}
-        description={emailDescription}
-      >
-        {({ field, controlProps }) => (
-          <TextControl field={field} type="email" {...controlProps} />
-        )}
-      </AppField>
+      </p>
+      {fileName === null ? null : <SavedLogFile fileName={fileName} />}
     </>
   );
 }
 
 /**
- * The detached submit footer, shared by both forms. Generic over the form shape
- * so each concrete form is assignable without a cast.
+ * What the dialog holds for one kind of report, from its question to the mail
+ * it opened.
+ *
+ * Mounted with a `key` of the mode, so switching between the two starts clean
+ * rather than carrying the other one's saved file and its status message.
  */
-function ReportFooter<
-  TFieldValues extends FieldValues,
-  TTransformedValues extends FieldValues = TFieldValues,
->({
-  form,
-  formId,
-  label,
+function ReportBody({
+  mode,
+  defaultHasLogFile,
+  error,
+  onClose,
 }: {
-  form: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
-  formId: string;
-  label: string;
-}): ReactElement {
-  return (
-    <FormActions form={form} id={formId}>
-      <DialogFooter>
-        <DialogClose render={<Button variant="secondary" />}>
-          <Trans>Cancel</Trans>
-        </DialogClose>
-        <SubmitButton Icon={Send}>{label}</SubmitButton>
-      </DialogFooter>
-    </FormActions>
-  );
-}
-
-function BugReportForm({
-  defaultHasLogConsent,
-  onSent,
-}: {
-  defaultHasLogConsent: boolean;
-  onSent: () => void;
+  mode: ReportMode;
+  defaultHasLogFile: boolean;
+  error: unknown;
+  onClose: () => void;
 }): ReactElement {
   const { t } = useLingui();
-
   const formId = useId();
-  const contact = useCachedContact();
-  const { send, sendError } = useSendReport(onSent);
+  const [failure, setFailure] = useState<WriteFailure | null>(null);
+  /** The mail that was opened, or `null` while none was. */
+  const [written, setWritten] = useState<{ fileName: string | null } | null>(
+    null
+  );
+
+  const { mutateAsync: saveLog, handleError: handleSaveLogError } =
+    useAppMutation(queryOptions.report.saveLog, {
+      handled: reportErrorHandlers((failed) =>
+        setFailure({ step: 'saveLog', error: failed })
+      ),
+    });
+  const { mutateAsync: openMail, handleError: handleOpenMailError } =
+    useAppMutation(queryOptions.report.openMail, {
+      handled: reportErrorHandlers((failed) =>
+        setFailure({ step: 'openMail', error: failed })
+      ),
+    });
 
   const form = useAppForm({
-    resolver: zodResolver(bugReportFormSchema),
-    defaultValues: {
-      type: 'bug' as const,
-      message: '',
-      user: contact,
-      hasLogConsent: defaultHasLogConsent,
-      desktop: describeDesktop(),
-    },
+    resolver: zodResolver(reportFormSchema),
+    defaultValues: { hasLogFile: mode === 'bug' && defaultHasLogFile },
   });
+
+  /**
+   * Handling a type in place suppresses the mutation wrapper's toast and log.
+   * Every type is handled here, so without this a failure would never be
+   * written down at all.
+   */
+  function logFailure(step: WriteStep, failed: unknown): void {
+    const { message } = parseIpcError(failed);
+    void logToCore(
+      'error',
+      `Failed to ${step === 'saveLog' ? 'save the log file of' : 'open the mail app for'} a report: ${message}`,
+      errorLogAttributes(failed)
+    );
+  }
+
+  const write: SubmitHandler<ReportFormValues> = async ({ hasLogFile }) => {
+    setFailure(null);
+
+    let fileName: string | null = null;
+
+    if (mode === 'bug' && hasLogFile) {
+      try {
+        const saved = await saveLog();
+
+        // The editor cancelled the save, so nothing opens and nothing changes.
+        if (saved === null) {
+          return;
+        }
+
+        fileName = saved.fileName;
+      } catch (failed) {
+        // No mail names a file that is not there.
+        handleSaveLogError(failed);
+        logFailure('saveLog', failed);
+        return;
+      }
+    }
+
+    const report: MailReport =
+      mode === 'bug'
+        ? {
+            type: 'bug',
+            hasLogFile: fileName !== null,
+            // The error goes into the mail only with the log file, which is
+            // where the editor said what may leave this computer.
+            error: fileName === null ? null : reportErrorOf(error),
+          }
+        : { type: 'feedback' };
+
+    try {
+      await openMail(report);
+    } catch (failed) {
+      handleOpenMailError(failed);
+      logFailure('openMail', failed);
+      // The address and the file stand below either way, so an editor whose
+      // mail app did not open can still send the report.
+    }
+
+    setWritten({ fileName });
+  };
 
   return (
     <>
       <AppForm
         form={form}
-        schema={bugReportFormSchema}
-        onSubmit={send}
+        schema={reportFormSchema}
+        onSubmit={write}
         id={formId}
         className="flex min-h-0 flex-col"
         fieldsetClassName="flex min-h-0 flex-1 flex-col"
       >
         <DialogBody>
-          <ReportError error={sendError} descriptions={bugErrorDescriptions} />
+          <ReportFailure failure={failure} />
 
-          <AppField
-            form={form}
-            name="message"
-            label={<Trans>What went wrong?</Trans>}
-            description={
-              <Trans>
-                What you did just before it happened, roughly when, and what you
-                expected instead. That is usually what lets us find it in the
-                logs and reproduce it.
-              </Trans>
-            }
-          >
-            {({ field, controlProps }) => (
-              <TextareaControl field={field} rows={8} {...controlProps} />
-            )}
-          </AppField>
+          {mode === 'bug' ? (
+            <AppField
+              form={form}
+              name="hasLogFile"
+              label={<Trans>Add my log file</Trans>}
+              orientation="horizontal"
+              description={
+                <Trans>
+                  elek.io Desktop saves what it recorded on this computer in the
+                  last 24 hours where you pick, and you attach the file to the
+                  email yourself. It holds the ids of your Projects, Collections
+                  and Entries, the files they live in and the actions you took,
+                  but never the content you wrote or the names you gave them. It
+                  is the single most useful thing for finding a bug.
+                </Trans>
+              }
+            >
+              {({ field, controlProps }) => (
+                <SwitchControl field={field} {...controlProps} />
+              )}
+            </AppField>
+          ) : null}
 
-          <ContactFields
-            form={form}
-            nameField="user.name"
-            emailField="user.email"
-            nameDescription={<Trans>Who this report is from.</Trans>}
-            emailDescription={
-              <Trans>
-                Only so we can come back to you about this report. Both are
-                yours to change. Leave them empty to send this anonymously.
-              </Trans>
-            }
-          />
-
-          <AppField
-            form={form}
-            name="hasLogConsent"
-            label={<Trans>Also send my logs</Trans>}
-            orientation="horizontal"
-            description={
-              <Trans>
-                Sends what elek.io Desktop recorded on this machine in the last
-                24 hours. That includes the ids of your Projects, Collections
-                and Entries, the files they live in and the actions you took,
-                but never the content you wrote or the names you gave them. It
-                is the single most useful thing for finding a bug.
-              </Trans>
-            }
-          >
-            {({ field, controlProps }) => (
-              <SwitchControl field={field} {...controlProps} />
-            )}
-          </AppField>
+          {written === null ? null : <WhatIsLeft fileName={written.fileName} />}
 
           <p className="text-sm text-muted-foreground">
             <Trans>Prefer to report this in the open?</Trans>{' '}
@@ -499,76 +396,22 @@ function BugReportForm({
         </DialogBody>
       </AppForm>
 
-      <ReportFooter form={form} formId={formId} label={t`Send report`} />
-    </>
-  );
-}
-
-function FeedbackForm({ onSent }: { onSent: () => void }): ReactElement {
-  const { t } = useLingui();
-
-  const formId = useId();
-  const contact = useCachedContact();
-  const { send, sendError } = useSendReport(onSent);
-
-  const form = useAppForm({
-    resolver: zodResolver(feedbackReportFormSchema),
-    defaultValues: {
-      type: 'feedback' as const,
-      message: '',
-      user: contact,
-      desktop: describeDesktop(),
-    },
-  });
-
-  return (
-    <>
-      <AppForm
-        form={form}
-        schema={feedbackReportFormSchema}
-        onSubmit={send}
-        id={formId}
-        className="flex min-h-0 flex-col"
-        fieldsetClassName="flex min-h-0 flex-1 flex-col"
-      >
-        <DialogBody>
-          <ReportError
-            error={sendError}
-            descriptions={feedbackErrorDescriptions}
-          />
-
-          <AppField
-            form={form}
-            name="message"
-            label={<Trans>What would you like to tell us?</Trans>}
-            description={
-              <Trans>
-                What is missing, what got in your way, or what you would like to
-                see next.
-              </Trans>
-            }
+      <FormActions form={form} id={formId}>
+        <DialogFooter>
+          {/*
+            The dialog stays open once the mail app has the mail, because the
+            address and the file are what an editor whose mail app did not
+            open, or who writes from webmail, still needs.
+          */}
+          <DialogClose
+            render={<Button variant="secondary" />}
+            onClick={onClose}
           >
-            {({ field, controlProps }) => (
-              <TextareaControl field={field} rows={8} {...controlProps} />
-            )}
-          </AppField>
-
-          <ContactFields
-            form={form}
-            nameField="user.name"
-            emailField="user.email"
-            nameDescription={<Trans>Who this feedback is from.</Trans>}
-            emailDescription={
-              <Trans>
-                Only so we can come back to you about this feedback. Both are
-                yours to change. Leave them empty to send this anonymously.
-              </Trans>
-            }
-          />
-        </DialogBody>
-      </AppForm>
-
-      <ReportFooter form={form} formId={formId} label={t`Send feedback`} />
+            {written === null ? <Trans>Cancel</Trans> : <Trans>Close</Trans>}
+          </DialogClose>
+          <SubmitButton Icon={Mail}>{t`Write email`}</SubmitButton>
+        </DialogFooter>
+      </FormActions>
     </>
   );
 }
@@ -583,28 +426,32 @@ export interface ReportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /**
-   * Whether "Also send my logs" starts on. Off from the header, on from the
-   * error boundary, where the logs are the point.
+   * Whether "Add my log file" starts on. Off from the header, on from the
+   * error boundary, where the log file is the point.
    */
-  defaultHasLogConsent?: boolean;
+  defaultHasLogFile?: boolean;
+  /**
+   * The error the screen behind this dialog failed with, which the mail
+   * carries once the editor adds their log file. Nothing from the header,
+   * where no error opened the dialog.
+   */
+  error?: unknown;
 }
 
 /**
- * The one place a bug report or a piece of feedback is written and sent.
+ * The one place a bug report or a piece of feedback is written.
  *
- * Two independent forms behind one dialog rather than one form with optional
- * halves: a bug report and a suggestion ask for genuinely different things, and
- * a single schema covering both would validate neither properly.
- *
- * This is the only thing in the app that sends anything the user wrote to
- * elek.io, and it only ever does so because the user typed it and pressed
- * send. The update check asks elek.io's server for a newer version and sends
- * nothing of the user's. See contributing/error-handling.md.
+ * The editor writes it in their own mail app: the dialog asks which of the two
+ * it is and whether to add the log file, and the mail opens with the versions,
+ * the system and the name of the saved file in it. Nothing leaves this
+ * computer until the editor sends that mail themselves, from their own
+ * address. See contributing/error-handling.md.
  */
 export function ReportDialog({
   open,
   onOpenChange,
-  defaultHasLogConsent = false,
+  defaultHasLogFile = false,
+  error,
 }: ReportDialogProps): ReactElement {
   const [mode, setMode] = useState<ReportMode>(OPENS_ON);
 
@@ -620,9 +467,9 @@ export function ReportDialog({
   }, [open]);
 
   return (
-    // Only Cancel closes it, and a send that went through. A stray Escape or a
-    // click beside the dialog would otherwise throw away what the user wrote,
-    // which is the one thing this dialog exists to keep.
+    // Only Cancel and Close close it. A stray Escape or a click beside the
+    // dialog would otherwise take away the address and the file that are left
+    // to use, which is what this dialog holds once the mail app has the mail.
     // `disablePointerDismissal` turns away a press outside, and the Escape key
     // is canceled by its reason. The dialog is modal, so focus cannot leave it.
     <Dialog
@@ -646,17 +493,10 @@ export function ReportDialog({
             )}
           </DialogTitle>
           <DialogDescription>
-            {mode === 'bug' ? (
-              <Trans>
-                Nothing is sent to us automatically, so this is how we find out.
-                Tell us what broke.
-              </Trans>
-            ) : (
-              <Trans>
-                Tell us what you think of elek.io Desktop. We read every one of
-                these.
-              </Trans>
-            )}
+            <Trans>
+              Write it in your mail app. It goes to {reportAddress} from your
+              own address.
+            </Trans>
           </DialogDescription>
           {/* Which of the two forms is shown, not a word. */}
           {/* eslint-disable lingui/no-unlocalized-strings */}
@@ -679,19 +519,13 @@ export function ReportDialog({
           {/* eslint-enable lingui/no-unlocalized-strings */}
         </DialogHeader>
 
-        {/*
-          Keyed so switching mode mounts a fresh form rather than reusing the
-          other one's state. Each mode owns its own useForm.
-        */}
-        {mode === 'bug' ? (
-          <BugReportForm
-            key="bug"
-            defaultHasLogConsent={defaultHasLogConsent}
-            onSent={() => onOpenChange(false)}
-          />
-        ) : (
-          <FeedbackForm key="feedback" onSent={() => onOpenChange(false)} />
-        )}
+        <ReportBody
+          key={mode}
+          mode={mode}
+          defaultHasLogFile={defaultHasLogFile}
+          error={error}
+          onClose={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );

@@ -33,6 +33,19 @@ const ipc: ContextBridgeApi = {
         };
       },
     },
+    report: {
+      saveLog: async () => ipcRenderer.invoke('electron:report:saveLog'),
+      openMail: async (...args) =>
+        ipcRenderer.invoke('electron:report:openMail', ...args),
+      // The two that answer nothing. A drag has to start while the renderer's
+      // own drag does, so it is sent rather than invoked and awaited.
+      dragLog: () => {
+        ipcRenderer.send('electron:report:dragLog');
+      },
+      showLog: () => {
+        ipcRenderer.send('electron:report:showLog');
+      },
+    },
     update: {
       getState: async () => ipcRenderer.invoke('electron:update:getState'),
       install: async () => ipcRenderer.invoke('electron:update:install'),
@@ -66,12 +79,6 @@ const ipc: ContextBridgeApi = {
     user: {
       get: async (...args) => ipcRenderer.invoke('core:user:get', ...args),
       set: async (...args) => ipcRenderer.invoke('core:user:set', ...args),
-    },
-    cloud: {
-      reports: {
-        create: async (...args) =>
-          ipcRenderer.invoke('core:cloud:reports:create', ...args),
-      },
     },
     projects: {
       create: async (...args) =>

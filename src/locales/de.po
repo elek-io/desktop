@@ -540,10 +540,6 @@ msgstr "Ein Feld hinzufügen"
 msgid "Add a mark"
 msgstr "Eine Auszeichnung hinzufügen"
 
-#: src/renderer/components/report-dialog.tsx
-msgid "Add a name, or clear the email to send this anonymously."
-msgstr "Gib einen Namen an, oder leere die E-Mail-Adresse, um das anonym zu senden."
-
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "Add a text field first, then come back to choose it."
 msgstr "Füge zuerst ein Textfeld hinzu, dann kannst du es hier wählen."
@@ -551,10 +547,6 @@ msgstr "Füge zuerst ein Textfeld hinzu, dann kannst du es hier wählen."
 #: src/renderer/components/forms/collection-form.tsx
 msgid "Add a text field, then choose it for the Entry title."
 msgstr "Füge ein Textfeld hinzu und wähle es für den Titel des Eintrags."
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Add an email, or clear your name to send this anonymously."
-msgstr "Gib eine E-Mail-Adresse an, oder leere deinen Namen, um das anonym zu senden."
 
 #: src/renderer/components/add-asset-button.tsx
 #: src/renderer/components/asset-pane.tsx
@@ -588,6 +580,10 @@ msgstr "Dateityp hinzufügen"
 msgid "Add language"
 msgstr "Sprache hinzufügen"
 
+#: src/renderer/components/report-dialog.tsx
+msgid "Add my log file"
+msgstr "Meine Logdatei hinzufügen"
+
 #: src/renderer/components/fields/select/definition.tsx
 msgid "Add option"
 msgstr "Option hinzufügen"
@@ -616,10 +612,6 @@ msgstr "Adresse"
 #: src/renderer/components/fields/dynamic/definition.tsx
 msgid "Allowed Components"
 msgstr "Erlaubte Komponenten"
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Also send my logs"
-msgstr "Auch meine Logs senden"
 
 #: src/renderer/components/drag-and-drop.tsx
 msgid "among the fields, {at} of {count}"
@@ -801,6 +793,10 @@ msgstr "Assets dieses Projekts"
 msgid "at least {min}"
 msgstr "mindestens {min}"
 
+#: src/main/report.ts
+msgid "Attach the file {fileName}, which elek.io Desktop saved on this computer."
+msgstr "Hänge die Datei {fileName} an, die elek.io Desktop auf diesem Computer gespeichert hat."
+
 #: src/renderer/lib/collectionIcons.ts
 msgid "Audio"
 msgstr "Audio"
@@ -854,6 +850,11 @@ msgstr "Pfad"
 #: src/renderer/lib/collectionIcons.ts
 msgid "Briefcase"
 msgstr "Aktentasche"
+
+#. placeholder {0}: app.getVersion()
+#: src/main/report.ts
+msgid "Bug report from elek.io Desktop {0}"
+msgstr "Fehlerbericht aus elek.io Desktop {0}"
 
 #: src/renderer/lib/collectionIcons.ts
 msgid "Building"
@@ -1036,6 +1037,7 @@ msgstr "Uhr"
 
 #: src/renderer/components/delete-dialog.tsx
 #: src/renderer/components/release-dialog.tsx
+#: src/renderer/components/report-dialog.tsx
 #: src/renderer/components/sync-dialog.tsx
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 #: src/renderer/routes/projects/$projectId/components/create.tsx
@@ -1236,6 +1238,11 @@ msgstr "Das Update konnte nicht installiert werden"
 msgid "Could not install the update. Try again, or choose Later."
 msgstr "Das Update konnte nicht installiert werden. Versuche es erneut, oder wähle Später."
 
+#: src/renderer/components/report-dialog.tsx
+#: src/renderer/queries/options/reportOptions.ts
+msgid "Could not open your mail app"
+msgstr "Dein E-Mail-Programm konnte nicht geöffnet werden"
+
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Could not save the Asset"
 msgstr "Das Asset konnte nicht gespeichert werden"
@@ -1272,21 +1279,14 @@ msgstr "Diese Komponente konnte nicht gespeichert werden"
 msgid "Could not save your choice"
 msgstr "Deine Auswahl konnte nicht gespeichert werden"
 
+#: src/renderer/components/report-dialog.tsx
+#: src/renderer/queries/options/reportOptions.ts
+msgid "Could not save your log file"
+msgstr "Deine Logdatei konnte nicht gespeichert werden"
+
 #: src/renderer/queries/options/userOptions.ts
 msgid "Could not save your profile"
 msgstr "Dein Profil konnte nicht gespeichert werden"
-
-#: src/renderer/queries/options/cloudOptions.ts
-msgid "Could not send the feedback"
-msgstr "Das Feedback konnte nicht gesendet werden"
-
-#: src/renderer/queries/options/cloudOptions.ts
-msgid "Could not send the report"
-msgstr "Der Bericht konnte nicht gesendet werden"
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Could not send this report"
-msgstr "Dieser Bericht konnte nicht gesendet werden"
 
 #: src/renderer/queries/options/apiOptions.ts
 msgid "Could not start the local API"
@@ -1514,6 +1514,10 @@ msgstr "Von einem anderen Git-Host herunterladen"
 msgid "Downloading the update"
 msgstr "Update wird heruntergeladen"
 
+#: src/renderer/components/report-dialog.tsx
+msgid "Drag {fileName} into the email, then send it to {reportAddress}."
+msgstr "Zieh {fileName} in die E-Mail und schick sie dann an {reportAddress}."
+
 #: src/renderer/components/drag-and-drop.tsx
 msgid "Drag to reorder"
 msgstr "Zum Umsortieren ziehen"
@@ -1602,14 +1606,6 @@ msgstr "elek.io Cloud konnte den Git-Host dieses Projekts nicht erreichen. Versu
 msgid "elek.io Cloud keeps this Project somewhere other than the address it syncs with. Ask whoever set up this Project to check that address."
 msgstr "elek.io Cloud hält dieses Projekt an einer anderen Stelle als der Adresse, mit der es synchronisiert. Bitte die Person, die dieses Projekt eingerichtet hat, diese Adresse zu prüfen."
 
-#: src/renderer/components/report-dialog.tsx
-msgid "elek.io Cloud rejected this report. Shortening it usually helps."
-msgstr "elek.io Cloud hat diesen Bericht abgelehnt. Ihn zu kürzen hilft meistens."
-
-#: src/renderer/components/report-dialog.tsx
-msgid "elek.io Cloud rejected this report. Shortening it, or sending it without the logs, usually helps."
-msgstr "elek.io Cloud hat diesen Bericht abgelehnt. Ihn zu kürzen oder ohne die Logs zu senden hilft meistens."
-
 #: src/renderer/components/error-details.tsx
 msgid "elek.io Desktop could not copy the details"
 msgstr "elek.io Desktop konnte die Details nicht kopieren"
@@ -1621,6 +1617,10 @@ msgstr "elek.io Desktop konnte die Details dieses Fehlers nicht aufbereiten, des
 #: src/main/index.ts
 msgid "elek.io Desktop could not start"
 msgstr "elek.io Desktop konnte nicht starten"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "elek.io Desktop could not write the log file where you picked. Choosing another folder usually helps."
+msgstr "elek.io Desktop konnte die Logdatei nicht an der gewählten Stelle schreiben. Meist hilft ein anderer Ordner."
 
 #: src/renderer/hooks/useAddAssets.ts
 msgid "elek.io Desktop does not know this kind of file, so it cannot become an Asset. Pick another file."
@@ -1642,13 +1642,17 @@ msgstr "elek.io Desktop ist so eingerichtet, dass es Inhalte nur liest, deshalb 
 msgid "elek.io Desktop is set up to read content only, so it cannot sync. Ask whoever set it up on this computer."
 msgstr "elek.io Desktop ist so eingerichtet, dass es Inhalte nur liest, deshalb kann es nicht synchronisieren. Frag die Person, die es auf diesem Computer eingerichtet hat."
 
+#: src/renderer/components/report-dialog.tsx
+msgid "elek.io Desktop saves what it recorded on this computer in the last 24 hours where you pick, and you attach the file to the email yourself. It holds the ids of your Projects, Collections and Entries, the files they live in and the actions you took, but never the content you wrote or the names you gave them. It is the single most useful thing for finding a bug."
+msgstr "elek.io Desktop speichert dort, wo du es wählst, was es in den letzten 24 Stunden auf diesem Computer aufgezeichnet hat, und du hängst die Datei selbst an die E-Mail. Sie enthält die Ids deiner Projekte, Sammlungen und Einträge, die Dateien, in denen sie liegen, und die Aktionen, die du ausgeführt hast, aber nie die Inhalte, die du geschrieben hast, oder die Namen, die du ihnen gegeben hast. Sie ist das Nützlichste, um einen Fehler zu finden."
+
+#: src/main/report.ts
+msgid "elek.io Desktop shortened the error to fit this mail."
+msgstr "elek.io Desktop hat den Fehler gekürzt, damit er in diese E-Mail passt."
+
 #: src/renderer/components/app-header.tsx
 msgid "elek.io Desktop, Projects"
 msgstr "elek.io Desktop, Projekte"
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Email"
-msgstr "E-Mail"
 
 #: src/renderer/components/forms/user-form.tsx
 msgid "Email address"
@@ -1781,9 +1785,10 @@ msgstr "Alles synchron"
 msgid "Everything you entered is on this computer. Nothing was synced with the Git repository yet."
 msgstr "Alles, was du eingegeben hast, liegt auf diesem Computer. Mit dem Git-Repository wurde noch nichts synchronisiert."
 
-#: src/renderer/queries/options/cloudOptions.ts
-msgid "Feedback sent"
-msgstr "Feedback gesendet"
+#. placeholder {0}: app.getVersion()
+#: src/main/report.ts
+msgid "Feedback on elek.io Desktop {0}"
+msgstr "Feedback zu elek.io Desktop {0}"
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "field group"
@@ -2286,7 +2291,6 @@ msgstr "Verschieben von {name} abgebrochen. {name} bleibt, wo es war."
 #: src/renderer/components/forms/user-form.tsx
 #: src/renderer/components/history/asset-change.tsx
 #: src/renderer/components/history/project-change.tsx
-#: src/renderer/components/report-dialog.tsx
 msgid "Name"
 msgstr "Name"
 
@@ -2356,6 +2360,10 @@ msgstr "Keine Komponente gewählt"
 #: src/renderer/routes/projects/$projectId/components.tsx
 msgid "No Components yet"
 msgstr "Noch keine Komponenten"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "No email was opened. The address is below, so you can write it yourself."
+msgstr "Es wurde keine E-Mail geöffnet. Die Adresse steht unten, du kannst sie selbst schreiben."
 
 #: src/renderer/components/fields/entry/control.tsx
 #: src/renderer/components/fields/entry/read-rows.tsx
@@ -2461,10 +2469,6 @@ msgstr "Seit Version {currentVersion} hat sich nichts geändert, es gibt also ni
 msgid "Nothing in this Project is built from Components yet. Create one to give a Collection a field whose sections an editor fills in."
 msgstr "In diesem Projekt ist noch nichts aus Komponenten gebaut. Lege eine an, um einer Sammlung ein Feld zu geben, dessen Abschnitte sich ausfüllen lassen."
 
-#: src/renderer/components/report-dialog.tsx
-msgid "Nothing is sent to us automatically, so this is how we find out. Tell us what broke."
-msgstr "Zu uns wird nichts automatisch gesendet, so erfahren wir davon. Sag uns, was kaputt ist."
-
 #: src/renderer/lib/release.ts
 msgid "Nothing was released, and this Project is exactly as it was. Changes were saved or a Release was made on another computer, so synchronize this Project first."
 msgstr "Es wurde nichts veröffentlicht, und dieses Projekt ist genau wie vorher. Auf einem anderen Computer wurden Änderungen gespeichert oder ein Release angelegt, synchronisiere dieses Projekt deshalb zuerst."
@@ -2548,14 +2552,6 @@ msgstr "Ein Eintrag in diesem Text ist aus einer Sammlung, die dieses Feld nicht
 #: src/renderer/components/forms/project-form.tsx
 msgid "Only here. You can set up sync later in its Settings."
 msgstr "Nur hier. Du kannst die Synchronisierung später in den Einstellungen einrichten."
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Only so we can come back to you about this feedback. Both are yours to change. Leave them empty to send this anonymously."
-msgstr "Nur damit wir uns zu diesem Feedback bei dir melden können. Beides kannst du ändern. Lass beides leer, um das anonym zu senden."
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Only so we can come back to you about this report. Both are yours to change. Leave them empty to send this anonymously."
-msgstr "Nur damit wir uns zu diesem Bericht bei dir melden können. Beides kannst du ändern. Lass beides leer, um das anonym zu senden."
 
 #: src/renderer/components/user-dropdown.tsx
 msgid "Open"
@@ -2952,10 +2948,6 @@ msgstr "Fehler melden"
 msgid "Report an issue"
 msgstr "Problem melden"
 
-#: src/renderer/queries/options/cloudOptions.ts
-msgid "Report sent"
-msgstr "Bericht gesendet"
-
 #: src/renderer/components/forms/field-definition-editor.tsx
 #: src/renderer/lib/fieldRules.ts
 msgid "Required"
@@ -2992,6 +2984,10 @@ msgstr "Kopie speichern"
 msgid "Save a copy of {fileName}"
 msgstr "Eine Kopie von {fileName} speichern"
 
+#: src/main/report.ts
+msgid "Save log file"
+msgstr "Logdatei speichern"
+
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/update.tsx
 msgid "Save the changes to the {collectionName} Collection?"
 msgstr "Die Änderungen an der Sammlung {collectionName} speichern?"
@@ -2999,6 +2995,10 @@ msgstr "Die Änderungen an der Sammlung {collectionName} speichern?"
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "Save the changes to the {name} Component?"
 msgstr "Die Änderungen an der Komponente {name} speichern?"
+
+#: src/main/report.ts
+msgid "Save your log file"
+msgstr "Deine Logdatei speichern"
 
 #. placeholder {0}: lost.length
 #. placeholder {1}: lostEntries.length
@@ -3039,16 +3039,8 @@ msgid "Select which languages this Projects content has to be translated into. A
 msgstr "Wähle, in welche Sprachen die Inhalte dieses Projekts übersetzt werden müssen. Eine hinzuzufügen heißt, dass jede bestehende Sammlung und jeder Eintrag eine Übersetzung dafür braucht, bevor sie wieder gespeichert werden können, und eine zu entfernen lässt die Inhalte zurück, die schon dorthin übersetzt sind."
 
 #: src/renderer/components/report-dialog.tsx
-msgid "Send feedback"
-msgstr "Feedback senden"
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Send report"
-msgstr "Bericht senden"
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Sends what elek.io Desktop recorded on this machine in the last 24 hours. That includes the ids of your Projects, Collections and Entries, the files they live in and the actions you took, but never the content you wrote or the names you gave them. It is the single most useful thing for finding a bug."
-msgstr "Sendet, was elek.io Desktop auf diesem Rechner in den letzten 24 Stunden aufgezeichnet hat. Dazu gehören die Ids deiner Projekte, Sammlungen und Einträge, die Dateien, in denen sie liegen, und die Aktionen, die du ausgeführt hast, aber nie die Inhalte, die du geschrieben hast, oder die Namen, die du ihnen gegeben hast. Es ist das Nützlichste, um einen Fehler zu finden."
+msgid "Send the email to {reportAddress}."
+msgstr "Schick die E-Mail an {reportAddress}."
 
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "Separator"
@@ -3102,6 +3094,10 @@ msgstr "Hemd"
 #: src/renderer/lib/collectionIcons.ts
 msgid "Shopping bag"
 msgstr "Einkaufstasche"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Show in folder"
+msgstr "Im Ordner anzeigen"
 
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "Show the History of this Entry"
@@ -3244,18 +3240,14 @@ msgstr "Aufgabenlisten"
 msgid "Task lists need Lists as well."
 msgstr "Aufgabenlisten brauchen auch Listen."
 
-#: src/renderer/components/report-dialog.tsx
-msgid "Tell us what happened, in a sentence or two."
-msgstr "Sag uns, was passiert ist, in einem oder zwei Sätzen."
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Tell us what you think of elek.io Desktop. We read every one of these."
-msgstr "Sag uns, was du von elek.io Desktop hältst. Wir lesen jede dieser Nachrichten."
-
 #: src/renderer/components/fields/index.ts
 #: src/renderer/components/fields/select/definition.tsx
 msgid "Text"
 msgstr "Text"
+
+#: src/main/report.ts
+msgid "Text file"
+msgstr "Textdatei"
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "The {label} field"
@@ -3332,6 +3324,10 @@ msgstr "die Einträge dieser Sammlung"
 #: src/renderer/components/fields/entry/control.tsx
 msgid "The Entries this field allows."
 msgstr "Die Einträge, die dieses Feld erlaubt."
+
+#: src/main/report.ts
+msgid "The error this report is about:"
+msgstr "Der Fehler, um den es hier geht:"
 
 #: src/renderer/lib/release.ts
 msgid "The Field {slug} allows less than before"
@@ -3483,6 +3479,10 @@ msgstr "Der Anzeigename steht in der Auswahl, gespeichert wird der Wert."
 msgid "The link applies to the text selected in the editor. Core accepts http(s), mailto and tel URLs, plus relative and fragment links."
 msgstr "Der Link gilt für den im Editor ausgewählten Text. Core nimmt http(s)-, mailto- und tel-URLs, dazu relative Links und Fragmente."
 
+#: src/renderer/components/report-dialog.tsx
+msgid "The log file was not saved, so no email was opened. You can try again."
+msgstr "Die Logdatei wurde nicht gespeichert, deshalb wurde keine E-Mail geöffnet. Du kannst es erneut versuchen."
+
 #: src/renderer/lib/settingsRefusals.ts
 msgid "The minimum can't be above the maximum."
 msgstr "Das Minimum kann nicht über dem Maximum liegen."
@@ -3536,10 +3536,6 @@ msgstr "Die Referenz wird an der Cursorposition eingefügt."
 msgid "the Releases of this Project"
 msgstr "die Releases dieses Projekts"
 
-#: src/renderer/components/report-dialog.tsx
-msgid "The report could not be sent. Your text is still here, so you can try again."
-msgstr "Der Bericht konnte nicht gesendet werden. Dein Text ist noch hier, du kannst es also erneut versuchen."
-
 #: src/renderer/lib/sync.ts
 msgid "The same text was changed here and on another computer, so the two cannot be put together. Ask whoever set up this Project."
 msgstr "Derselbe Text wurde hier und auf einem anderen Computer geändert, deshalb lassen sich die beiden nicht zusammenbringen. Frag die Person, die dieses Projekt eingerichtet hat."
@@ -3568,6 +3564,10 @@ msgstr "Die Websites unten sollen etwas füllen, das sie nicht mehr verlangen, w
 #: src/renderer/lib/sync.ts
 msgid "The websites below ended up under one name, because each was added here and on another computer. Ask whoever set up this Project."
 msgstr "Die Websites unten liegen unter einem Namen, weil jede hier und auf einem anderen Computer hinzugefügt wurde. Frag die Person, die dieses Projekt eingerichtet hat."
+
+#: src/main/report.ts
+msgid "The whole error is in the log file."
+msgstr "Der ganze Fehler steht in der Logdatei."
 
 #: src/renderer/components/history/project-change.tsx
 #: src/renderer/components/history/release-change.tsx
@@ -3846,10 +3846,6 @@ msgstr "Ticket"
 msgid "Tilde (~)"
 msgstr "Tilde (~)"
 
-#: src/renderer/components/report-dialog.tsx
-msgid "Too many reports were sent from here recently. Your text is still here, so you can try again in a few minutes."
-msgstr "Von hier wurden zuletzt zu viele Berichte gesendet. Dein Text ist noch hier, du kannst es also in ein paar Minuten erneut versuchen."
-
 #: src/renderer/lib/coreErrorText.ts
 msgid "Too much was sent from here recently. Please try again shortly."
 msgstr "Von hier wurde zuletzt zu viel gesendet. Bitte versuche es in Kürze erneut."
@@ -3973,10 +3969,6 @@ msgstr "Nur Videos."
 msgid "View all Projects"
 msgstr "Alle Projekte ansehen"
 
-#: src/renderer/components/report-dialog.tsx
-msgid "We could not reach elek.io Cloud. Your text is still here, so you can try again in a moment."
-msgstr "Wir konnten elek.io Cloud nicht erreichen. Dein Text ist noch hier, du kannst es also in einem Moment erneut versuchen."
-
 #: src/renderer/routes/welcome.tsx
 msgid "Welcome"
 msgstr "Willkommen"
@@ -4004,10 +3996,6 @@ msgstr "Was sich in {nextVersion} geändert hat"
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "What editors can mark inside a line."
 msgstr "Was sich innerhalb einer Zeile auszeichnen lässt."
-
-#: src/renderer/components/report-dialog.tsx
-msgid "What is missing, what got in your way, or what you would like to see next."
-msgstr "Was fehlt, was dir im Weg war, oder was du als Nächstes sehen möchtest."
 
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "What stands between the words of the slug."
@@ -4041,18 +4029,6 @@ msgstr "Was diese Gruppe von Feldern ist, im Singular, etwa „Teaser“."
 msgid "what this screen shows"
 msgstr "was dieser Bildschirm zeigt"
 
-#: src/renderer/components/report-dialog.tsx
-msgid "What went wrong?"
-msgstr "Was ist schiefgegangen?"
-
-#: src/renderer/components/report-dialog.tsx
-msgid "What would you like to tell us?"
-msgstr "Was möchtest du uns sagen?"
-
-#: src/renderer/components/report-dialog.tsx
-msgid "What you did just before it happened, roughly when, and what you expected instead. That is usually what lets us find it in the logs and reproduce it."
-msgstr "Was du kurz davor gemacht hast, etwa wann, und was du stattdessen erwartet hast. Damit finden wir es meist in den Logs und können es nachstellen."
-
 #: src/renderer/lib/coreErrorText.ts
 msgid "What you were looking for could not be found."
 msgstr "Was du gesucht hast, konnte nicht gefunden werden."
@@ -4068,14 +4044,6 @@ msgstr "Ob seine Optionen Text oder Zahlen halten."
 #: src/renderer/routes/user/profile.tsx
 msgid "While it's on, other apps on this computer read your Projects at <0>{localApiUrl}</0>. You turn it on in the user menu."
 msgstr "Solange sie an ist, lesen andere Apps auf diesem Computer deine Projekte unter <0>{localApiUrl}</0>. Du schaltest sie im Benutzermenü ein."
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Who this feedback is from."
-msgstr "Von wem dieses Feedback ist."
-
-#: src/renderer/components/report-dialog.tsx
-msgid "Who this report is from."
-msgstr "Von wem dieser Bericht ist."
 
 #: src/renderer/routes/user/profile.tsx
 msgid "Who your changes are from, and the Local API."
@@ -4105,9 +4073,25 @@ msgstr "Würde verloren gehen:"
 msgid "Wrench"
 msgstr "Schraubenschlüssel"
 
+#: src/renderer/components/report-dialog.tsx
+msgid "Write email"
+msgstr "E-Mail schreiben"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Write it in your mail app. It goes to {reportAddress} from your own address."
+msgstr "Schreib die E-Mail in deinem E-Mail-Programm. Sie geht von deiner eigenen Adresse an {reportAddress}."
+
 #: src/renderer/components/fields/markdown/index.tsx
 msgid "Write something here, or clear the field completely."
 msgstr "Schreibe hier etwas, oder leere das Feld ganz."
+
+#: src/main/report.ts
+msgid "Write what went wrong: what you did just before it, roughly when, and what you expected instead."
+msgstr "Schreib, was schiefgegangen ist: was du kurz davor getan hast, ungefähr wann, und was du stattdessen erwartet hast."
+
+#: src/main/report.ts
+msgid "Write what you would like to tell us: what is missing, what got in your way, or what you would like to see next."
+msgstr "Schreib, was du uns sagen möchtest: was fehlt, was dir im Weg war, oder was du als Nächstes sehen möchtest."
 
 #: src/renderer/components/fields/slug/definition.tsx
 msgid "Writes the slug in small letters."

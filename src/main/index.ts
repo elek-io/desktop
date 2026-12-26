@@ -24,6 +24,7 @@ import { activateAppLocale } from '../shared/i18n.js';
 import { serializeCoreError } from '../shared/ipcError.js';
 import { errorLogAttributes } from '../shared/logError.js';
 import { maskableTextSchema } from '../shared/maskText.js';
+import { mailReportSchema } from '../shared/report.js';
 import { type UpdateState } from '../shared/updateState.js';
 import {
   unsavedChangesSchema,
@@ -38,6 +39,7 @@ import {
   customFileProtocol,
   refuseUnallowedConnections,
 } from './connections.js';
+import { Report } from './report.js';
 import { Updater, updateFeedUrl } from './updater.js';
 
 /**
@@ -242,7 +244,7 @@ class Main {
     // boundary on launch. They are registered once for the process and hold no
     // window of their own, so every window the app goes on to create is served
     // by them, see `windowOf`.
-    this.registerIpcMain(this.core, updater);
+    this.registerIpcMain(this.core, updater, new Report(this.core));
 
     // The check starts before the window loads, so the window reads where it
     // stands rather than the moment before it began. See `updater.ts`.
@@ -831,7 +833,11 @@ class Main {
   /**
    * Registers IPC handlers for the main process
    */
-  private registerIpcMain(core: ElekIoCore, updater: Updater): void {
+  private registerIpcMain(
+    core: ElekIoCore,
+    updater: Updater,
+    report: Report
+  ): void {
     // The channels outside the map below: the three things the renderer may say
     // about its window, the two file dialogs it opens and the two calls about
     // an update, which drive Electron rather than Core, and the one Core call
@@ -978,6 +984,35 @@ class Main {
       this.isInstallingUpdate = updater.install();
     });
 
+    // Report an issue, which writes a mail the editor sends from their own mail
+    // app. The log file is saved first, over the window that asked, and the
+    // mail names it. The renderer hands over the kind of report, whether it
+    // added the log file and the error the screen failed with, and nothing
+    // else: the address, the subject and every word of the mail are this
+    // process's own, see `report.ts`.
+    ipcMain.handle('electron:report:saveLog', async (event) =>
+      report.saveLog(this.windowOf(event))
+    );
+    ipcMain.handle('electron:report:openMail', async (_event, value: unknown) =>
+      report.openMail(
+        this.fromRenderer(
+          core,
+          mailReportSchema,
+          value,
+          'Refused to open a mail for something that is no report'
+        )
+      )
+    );
+    // The two the dialog answers nothing about. A drag has to start while the
+    // renderer's own drag does, which is what Electron's drag and drop asks
+    // for, and showing a folder answers nothing either way.
+    ipcMain.on('electron:report:dragLog', (event) => {
+      report.dragLog(event.sender);
+    });
+    ipcMain.on('electron:report:showLog', () => {
+      report.showLog();
+    });
+
     const channelToHandlerMap = {
       'core:api:start': core.api.start.bind(core.api),
       'core:api:isRunning': core.api.isRunning.bind(core.api),
@@ -987,9 +1022,6 @@ class Main {
       'core:logger:error': core.logger.error.bind(core.logger),
       'core:user:get': core.user.get.bind(core.user),
       'core:user:set': core.user.set.bind(core.user),
-      'core:cloud:reports:create': core.cloud.reports.create.bind(
-        core.cloud.reports
-      ),
       'core:projects:create': core.projects.create.bind(core.projects),
       'core:projects:list': core.projects.list.bind(core.projects),
       'core:projects:read': core.projects.read.bind(core.projects),

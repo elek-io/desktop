@@ -8,6 +8,7 @@ import type {
 
 import type ElekIoCore from '@elek-io/core';
 
+import type { MailReport } from './shared/report.js';
 import type { UpdateState } from './shared/updateState.js';
 import type { WindowCloseAnswer } from './shared/windowClose.js';
 import type { WindowTheme } from './shared/windowTheme.js';
@@ -66,6 +67,28 @@ declare global {
          */
         onAskedToClose: (listener: () => void) => () => void;
       };
+      report: {
+        /**
+         * Asks where to save the log file of this machine and lets Core write
+         * it there. Answers the name of the file, or `null` when the editor
+         * cancelled, after which no mail opens.
+         */
+        saveLog: () => Promise<{ fileName: string } | null>;
+        /**
+         * Opens a new mail to elek.io in the editor's own mail app, filled in
+         * with the versions, the system and the name of the saved log file.
+         * Nothing is sent: the editor sends the mail themselves. See
+         * `shared/report.ts` for what the dialog may hand over.
+         */
+        openMail: (report: MailReport) => Promise<void>;
+        /**
+         * Hands the saved log file to whatever the editor drags it into. Call
+         * it from the renderer's own `dragstart`, which has to be prevented.
+         */
+        dragLog: () => void;
+        /** Opens the folder the saved log file is in, with the file marked. */
+        showLog: () => void;
+      };
       update: {
         /**
          * Where an update of elek.io Desktop stands, which the main process
@@ -105,11 +128,6 @@ declare global {
       user: {
         get: ElekIoCore['user']['get'];
         set: ElekIoCore['user']['set'];
-      };
-      cloud: {
-        reports: {
-          create: ElekIoCore['cloud']['reports']['create'];
-        };
       };
       projects: {
         create: ElekIoCore['projects']['create'];
