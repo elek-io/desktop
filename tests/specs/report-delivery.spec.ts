@@ -123,8 +123,10 @@ test.describe('What a report mail carries', () => {
     expect(mail?.body).toContain('\r\n');
     expect(mail?.body.replaceAll('\r\n', '')).not.toContain('\n');
 
-    // Without the log file the mail names no file to attach.
+    // Without the log file the mail names no file to attach, and from the
+    // header no error opened the dialog, so it carries none.
     expect(mail?.body).not.toContain('Attach the file');
+    expect(mail?.body).not.toContain('CoreError');
 
     await closeReportDialog(mainWindow);
   });
