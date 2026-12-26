@@ -12,13 +12,15 @@ export const reportAddress = 'info@elek.io';
 /**
  * The error the dialog was opened on, as the error screen reads it.
  *
- * `type` is the type a `CoreError` crossed IPC with, or `error` for anything
- * else, which is how `lib/errorDetails.ts` opens the screen's Details as well.
- * `message` is the error's own message, without its stack: the stack is what
- * the log file carries, and the mail has a few hundred characters to spend.
+ * `type` is the type a `CoreError` crossed IPC with, and `null` for an error
+ * that carries none, which is any ordinary bug of the renderer. The mail then
+ * opens with the message alone, the way `lib/errorDetails.ts` opens the
+ * screen's Details. `message` is the error's own message, without its stack:
+ * the stack is what the log file carries, and the mail has a few hundred
+ * characters to spend.
  */
 export const reportErrorSchema = z.strictObject({
-  type: z.string().min(1),
+  type: z.string().min(1).nullable(),
   message: z.string(),
 });
 

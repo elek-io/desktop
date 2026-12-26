@@ -36,9 +36,11 @@ export const reportOptions = {
     },
     toasts: {
       // The mail app opens with the mail in it, which the editor watches
-      // happen, and the dialog says what is left to do with it.
+      // happen, and the dialog says what is left to do with it. A mail app
+      // that does not open is answered where that happens, so what is left
+      // for this sentence is a report this app could not write at all.
       success: null,
-      error: () => t`Could not open your mail app`,
+      error: () => t`Could not write your report`,
     },
     onSuccess: () => {
       // A report is written in the editor's mail app. Nothing in the app reads

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
+import { z } from 'zod';
 
 import {
   Alert,
@@ -49,7 +50,7 @@ import { describeCoreError } from '@renderer/lib/coreErrorText';
 import { logToCore } from '@renderer/lib/logToCore';
 import { queryOptions } from '@renderer/queries';
 
-import { z, type CoreErrorType } from '@elek-io/core';
+import { type CoreErrorType } from '@elek-io/core';
 
 const GITHUB_ISSUES_URL = 'https://github.com/elek-io/desktop/issues';
 
@@ -65,36 +66,28 @@ const reportFormSchema = z.strictObject({ hasLogFile: z.boolean() });
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
-/** Which step of writing the mail failed, which is what the alert says. */
-type WriteStep = 'saveLog' | 'openMail';
-
-/** Copy for the one failure each step has words for, keyed by CoreError type. */
-const failureDescriptions: Record<
-  WriteStep,
-  Partial<Record<CoreErrorType, MessageDescriptor>>
-> = {
-  saveLog: {
-    BadRequest: msg`elek.io Desktop could not write the log file where you picked. Choosing another folder usually helps.`,
-    Internal: msg`elek.io Desktop could not write the log file where you picked. Choosing another folder usually helps.`,
-  },
-  openMail: {},
+/**
+ * Copy for the one step that fails where the editor can do something about it,
+ * keyed by CoreError type.
+ *
+ * Saving the log file is that step. A mail app that does not open is written
+ * to the log where that happens and answered by the dialog's own line, which
+ * names the address and shows the file, see `main/report.ts`.
+ */
+const failureDescriptions: Partial<Record<CoreErrorType, MessageDescriptor>> = {
+  BadRequest: msg`elek.io Desktop could not write the log file where you picked. Choosing another folder usually helps.`,
+  Internal: msg`elek.io Desktop could not write the log file where you picked. Choosing another folder usually helps.`,
 };
 
-const failureTitles: Record<WriteStep, MessageDescriptor> = {
-  saveLog: msg`Could not save your log file`,
-  openMail: msg`Could not open your mail app`,
-};
+const failureTitle = msg`Could not save your log file`;
 
-const failureFallbacks: Record<WriteStep, MessageDescriptor> = {
-  saveLog: msg`The log file was not saved, so no email was opened. You can try again.`,
-  openMail: msg`No email was opened. The address is below, so you can write it yourself.`,
-};
+const failureFallback = msg`The log file was not saved, so no email was opened. You can try again.`;
 
 /**
  * The error the screen behind the dialog failed with, as the mail carries it.
  *
- * An empty `type` is an error that is no `CoreError`, which is any ordinary
- * bug of the renderer. The mail then opens with the message alone, the way the
+ * A `null` type is an error that is no `CoreError`, which is any ordinary bug
+ * of the renderer. The mail then opens with the message alone, the way the
  * error screen's Details do, see `lib/errorDetails.ts`.
  */
 function reportErrorOf(error: unknown): ReportError | null {
@@ -104,7 +97,7 @@ function reportErrorOf(error: unknown): ReportError | null {
 
   const { type, message } = parseIpcError(error);
 
-  return { type: type ?? '', message };
+  return { type: type ?? null, message };
 }
 
 /**
@@ -136,39 +129,25 @@ function reportErrorHandlers(
   return everyCoreErrorType(onFailure);
 }
 
-/** A step that did not go through, with what it was. */
-interface WriteFailure {
-  step: WriteStep;
-  error: unknown;
-}
-
 /**
  * A failure that we can explain stays inside the dialog, so the editor reads
  * what did not happen and can try again or write the mail themselves.
  */
-function ReportFailure({
-  failure,
-}: {
-  failure: WriteFailure | null;
-}): ReactElement | null {
+function ReportFailure({ error }: { error: unknown }): ReactElement | null {
   const { i18n } = useLingui();
 
-  if (failure === null) {
+  if (error === null) {
     return null;
   }
 
-  const { type } = parseIpcError(failure.error);
+  const { type } = parseIpcError(error);
 
   return (
     <Alert variant="destructive">
       <AlertCircle />
-      <AlertTitle>{i18n._(failureTitles[failure.step])}</AlertTitle>
+      <AlertTitle>{i18n._(failureTitle)}</AlertTitle>
       <AlertDescription>
-        {describeCoreError(
-          type,
-          failureDescriptions[failure.step],
-          failureFallbacks[failure.step]
-        )}
+        {describeCoreError(type, failureDescriptions, failureFallback)}
       </AlertDescription>
     </Alert>
   );
@@ -258,7 +237,7 @@ function ReportBody({
 }): ReactElement {
   const { t } = useLingui();
   const formId = useId();
-  const [failure, setFailure] = useState<WriteFailure | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
   /** The mail that was opened, or `null` while none was. */
   const [written, setWritten] = useState<{ fileName: string | null } | null>(
     null
@@ -266,16 +245,12 @@ function ReportBody({
 
   const { mutateAsync: saveLog, handleError: handleSaveLogError } =
     useAppMutation(queryOptions.report.saveLog, {
-      handled: reportErrorHandlers((failed) =>
-        setFailure({ step: 'saveLog', error: failed })
-      ),
+      handled: reportErrorHandlers(setFailure),
     });
-  const { mutateAsync: openMail, handleError: handleOpenMailError } =
-    useAppMutation(queryOptions.report.openMail, {
-      handled: reportErrorHandlers((failed) =>
-        setFailure({ step: 'openMail', error: failed })
-      ),
-    });
+  const { mutateAsync: openMail } = useAppMutation(
+    queryOptions.report.openMail,
+    { handled: reportErrorHandlers(() => undefined) }
+  );
 
   const form = useAppForm({
     resolver: zodResolver(reportFormSchema),
@@ -287,11 +262,11 @@ function ReportBody({
    * Every type is handled here, so without this a failure would never be
    * written down at all.
    */
-  function logFailure(step: WriteStep, failed: unknown): void {
+  function logFailure(failed: unknown): void {
     const { message } = parseIpcError(failed);
     void logToCore(
       'error',
-      `Failed to ${step === 'saveLog' ? 'save the log file of' : 'open the mail app for'} a report: ${message}`,
+      `Failed to save the log file of a report: ${message}`,
       errorLogAttributes(failed)
     );
   }
@@ -314,7 +289,7 @@ function ReportBody({
       } catch (failed) {
         // No mail names a file that is not there.
         handleSaveLogError(failed);
-        logFailure('saveLog', failed);
+        logFailure(failed);
         return;
       }
     }
@@ -330,14 +305,10 @@ function ReportBody({
           }
         : { type: 'feedback' };
 
-    try {
-      await openMail(report);
-    } catch (failed) {
-      handleOpenMailError(failed);
-      logFailure('openMail', failed);
-      // The address and the file stand below either way, so an editor whose
-      // mail app did not open can still send the report.
-    }
+    // The address and the file stand below whatever the mail app does, so an
+    // editor whose mail app did not open can still send the report. A refused
+    // open is written to the log where it happens, see `main/report.ts`.
+    await openMail(report);
 
     setWritten({ fileName });
   };
@@ -353,7 +324,7 @@ function ReportBody({
         fieldsetClassName="flex min-h-0 flex-1 flex-col"
       >
         <DialogBody>
-          <ReportFailure failure={failure} />
+          <ReportFailure error={failure} />
 
           {mode === 'bug' ? (
             <AppField

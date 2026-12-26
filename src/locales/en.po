@@ -1237,11 +1237,6 @@ msgstr "Could not install the update"
 msgid "Could not install the update. Try again, or choose Later."
 msgstr "Could not install the update. Try again, or choose Later."
 
-#: src/renderer/components/report-dialog.tsx
-#: src/renderer/queries/options/reportOptions.ts
-msgid "Could not open your mail app"
-msgstr "Could not open your mail app"
-
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Could not save the Asset"
 msgstr "Could not save the Asset"
@@ -1294,6 +1289,10 @@ msgstr "Could not start the local API"
 #: src/renderer/queries/options/apiOptions.ts
 msgid "Could not stop the local API"
 msgstr "Could not stop the local API"
+
+#: src/renderer/queries/options/reportOptions.ts
+msgid "Could not write your report"
+msgstr "Could not write your report"
 
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/create.tsx
 #: src/renderer/routes/projects/$projectId/components/create.tsx
@@ -2359,10 +2358,6 @@ msgstr "No Component chosen"
 #: src/renderer/routes/projects/$projectId/components.tsx
 msgid "No Components yet"
 msgstr "No Components yet"
-
-#: src/renderer/components/report-dialog.tsx
-msgid "No email was opened. The address is below, so you can write it yourself."
-msgstr "No email was opened. The address is below, so you can write it yourself."
 
 #: src/renderer/components/fields/entry/control.tsx
 #: src/renderer/components/fields/entry/read-rows.tsx

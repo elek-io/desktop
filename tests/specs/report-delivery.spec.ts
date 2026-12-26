@@ -14,7 +14,7 @@ import {
   externalOpens,
   recordExternalOpensViaIpc,
 } from '../helpers/external.js';
-import { stubCoreRejectWithType } from '../helpers/ipc.js';
+import { stubCoreReject, stubCoreRejectWithType } from '../helpers/ipc.js';
 import { navigate } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
 import {
@@ -233,6 +233,40 @@ test.describe('What a report mail carries', () => {
     // The stack stays in the log file, which the mail says, so nobody looks
     // for it in the mail.
     expect(mail?.body).toContain('The whole error is in the log file.');
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('an error that carries no type reaches the mail as its message alone', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    await recordExternalOpensViaIpc(electronApp);
+    await answerSaveDialog(electronApp, {
+      filePath: testInfo.outputPath('elek-io-desktop-log.txt'),
+    });
+
+    // A plain `Error` rather than a `CoreError`, which is what an ordinary bug
+    // in our own IPC plumbing arrives as, see error-boundary.spec.ts. It has
+    // no type, so the mail opens with the message alone, the way the error
+    // screen's Details open it.
+    const project = await createProjectViaIpc(mainWindow);
+    await stubCoreReject(electronApp, 'core:projects:read');
+    await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
+    await expect(errorScreenTitle(mainWindow)).toBeVisible({ timeout: 20000 });
+
+    await openReportDialogFromErrorScreen(mainWindow);
+    await reportDialog(mainWindow)
+      .getByRole('button', { name: 'Write email' })
+      .click();
+
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    expect(mail?.body).toContain('The error this report is about:');
+    expect(mail?.body).toContain('E2E injected failure');
+    expect(mail?.body).not.toContain('CoreError [');
 
     await closeReportDialog(mainWindow);
   });

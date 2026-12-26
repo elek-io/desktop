@@ -7,7 +7,11 @@ import type ElekIoCore from '@elek-io/core';
 import icon from '../../resources/icon.png?asset';
 import { activateAppLocale } from '../shared/i18n.js';
 import { errorLogAttributes } from '../shared/logError.js';
-import { reportAddress, type MailReport } from '../shared/report.js';
+import {
+  reportAddress,
+  type MailReport,
+  type ReportError,
+} from '../shared/report.js';
 
 /**
  * The longest address `shell.openExternal` takes.
@@ -307,10 +311,16 @@ export class Report {
    * address with a credential in it and an email address do not reach the mail
    * either.
    */
-  private errorTextOf(error: { type: string; message: string }): string {
+  private errorTextOf(error: ReportError): string {
     // Core's own error, which it writes in English and no language has a form
-    // of its own for, the way the type itself has none.
-    return this.core.logger.mask(`CoreError [${error.type}]: ${error.message}`);
+    // of its own for, the way the type itself has none. An error that carries
+    // no type is no `CoreError`, so it opens with its message alone.
+    const text =
+      error.type === null
+        ? error.message
+        : `CoreError [${error.type}]: ${error.message}`;
+
+    return this.core.logger.mask(text);
   }
 
   /** The name of the log file the editor saved, or `null` for none. */
