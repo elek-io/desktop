@@ -6,7 +6,7 @@ import {
   emptyPreview,
   storedText,
   textTitle,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import { DefaultValueField } from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
@@ -31,7 +31,7 @@ export const emailField: FieldTypeModule<'email'> = {
       {...controlProps}
     />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: emptyPreview,
   isEmpty: holdsNothing,
   readsAsWords: true,

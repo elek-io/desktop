@@ -6,7 +6,7 @@ import {
   emptyPreview,
   temporalText,
   textTitle,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import { DefaultValueField } from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
@@ -31,7 +31,7 @@ export const timeField: FieldTypeModule<'time'> = {
       {...controlProps}
     />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: emptyPreview,
   isEmpty: holdsNothing,
   // One time, which ci marks whole rather than word by word.

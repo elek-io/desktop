@@ -43,7 +43,7 @@ export function contentInLanguage(
  * The definition comes in rather than the value, because the default is the
  * definition's own `defaultValue`.
  */
-export function defaultInEveryLanguage(
+export function defaultContentOf(
   fieldDefinition: FieldDefinition,
   supportedLanguages: SupportedLanguage[]
 ): unknown {

@@ -5,7 +5,7 @@ import { holdsNothing } from '@renderer/components/fields/empty-values';
 import {
   contentInLanguage,
   noTitle,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import { DefaultValueField } from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
@@ -29,7 +29,7 @@ export const toggleField: FieldTypeModule<'toggle'> = {
   Control: ({ field, disabled, controlProps }) => (
     <SwitchControl field={field} disabled={disabled} {...controlProps} />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: (fieldDefinition) => fieldDefinition.defaultValue,
   isEmpty: holdsNothing,
   // On or off, which ci marks whole rather than word by word.

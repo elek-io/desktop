@@ -6,7 +6,7 @@ import {
   emptyPreview,
   temporalText,
   textTitle,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import { DefaultValueField } from '@renderer/components/forms/definition-controls';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
@@ -26,7 +26,7 @@ export const dateField: FieldTypeModule<'date'> = {
   Control: ({ field, disabled, controlProps }) => (
     <DateControl field={field} disabled={disabled} {...controlProps} />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: emptyPreview,
   isEmpty: holdsNothing,
   // One day, which ci marks whole rather than word by word.

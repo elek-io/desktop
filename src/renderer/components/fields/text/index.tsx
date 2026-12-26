@@ -7,7 +7,7 @@ import {
   emptyPreview,
   storedText,
   textTitle,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import {
   DefaultValueField,
@@ -35,7 +35,7 @@ export const textField: FieldTypeModule<'text'> = {
       {...controlProps}
     />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: emptyPreview,
   isEmpty: holdsNothing,
   readsAsWords: true,

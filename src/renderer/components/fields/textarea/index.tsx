@@ -7,7 +7,7 @@ import {
   emptyPreview,
   storedText,
   textTitle,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import {
   DefaultValueField,
@@ -30,7 +30,7 @@ export const textareaField: FieldTypeModule<'textarea'> = {
   Control: ({ field, disabled, controlProps }) => (
     <TextareaControl field={field} disabled={disabled} {...controlProps} />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: emptyPreview,
   isEmpty: holdsNothing,
   readsAsWords: true,

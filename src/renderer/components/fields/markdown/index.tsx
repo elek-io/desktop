@@ -6,7 +6,7 @@ import { holdsNoMarkdown } from '@renderer/components/fields/empty-values';
 import { scalarRules } from '@renderer/components/fields/rules';
 import {
   contentInLanguage,
-  defaultInEveryLanguage,
+  defaultContentOf,
   emptyPreview,
   noTitle,
 } from '@renderer/components/fields/value-contracts';
@@ -43,7 +43,7 @@ export const markdownField: FieldTypeModule<'markdown'> = {
   ),
   // One default per language, as Core builds it, which copies each tree per
   // language so no two languages share one reference.
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: emptyPreview,
   isEmpty: holdsNoMarkdown,
   readsAsWords: true,
