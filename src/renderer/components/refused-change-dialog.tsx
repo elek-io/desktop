@@ -19,6 +19,7 @@ import { fieldModule } from '@renderer/components/fields';
 import { sectionPathOf } from '@renderer/components/fields/dynamic/sections';
 import { entryTitle } from '@renderer/components/fields/entry-title';
 import { FieldFromDefinition } from '@renderer/components/fields/field-from-definition';
+import { isMissingValue } from '@renderer/components/fields/missing-values';
 import { defaultEntryValue } from '@renderer/components/fields/value-defaults';
 import { LanguageSwitch } from '@renderer/components/language-switch';
 import {
@@ -64,6 +65,7 @@ import {
   type Component,
   type Entry,
   type FieldDefinition,
+  type Project,
   type SupportedLanguage,
   type Value,
 } from '@elek-io/core';
@@ -241,10 +243,15 @@ interface NeededValueRow {
   issue: NeededValueIssue;
   fieldDefinition: FieldDefinition;
   /**
-   * The languages Core needs a Value in, or `null` where it needs the whole
-   * Value: a `type_mismatch` is about the Value of the old type, and a
-   * `dynamic` field holds one list for every language, so neither names a
-   * language.
+   * The languages this change needs a Value in, or `null` for a field that
+   * holds one Value for every language, which names none.
+   *
+   * It is every language Core named and every language this row's own Value
+   * is empty in when the dialog opens, which is the one answer the switch
+   * above the rows and the line below Save read as well. Both halves are
+   * needed: Core names the language it refused in, and the row starts at the
+   * new definition's default, so a language Core said nothing about can still
+   * be one the dialog waits for.
    */
   languages: SupportedLanguage[] | null;
 }
@@ -257,13 +264,21 @@ interface NeededValueRow {
  * and per language whose content a tightened rule refuses, so a field of one
  * Entry can carry several. They are one Value and one row, because the
  * resolution Core takes back is the whole Value of that field, and the row
- * names the languages they stand for.
+ * names every language that Value is needed in.
  */
 function neededValuesWithFields(
   needed: NeededValueIssue[],
-  newFieldDefinitions: FieldDefinition[]
+  newFieldDefinitions: FieldDefinition[],
+  languages: Project['settings']['language'] | undefined
 ): NeededValueRow[] {
-  const rows = new Map<string, NeededValueRow>();
+  const rows = new Map<
+    string,
+    {
+      issue: NeededValueIssue;
+      fieldDefinition: FieldDefinition;
+      named: Set<SupportedLanguage>;
+    }
+  >();
 
   for (const issue of needed) {
     const fieldDefinition = newFieldDefinitions.find(
@@ -278,31 +293,66 @@ function neededValuesWithFields(
     }
 
     const key = `${holderOf(issue)}.${issue.fieldSlug}`;
-    const row = rows.get(key);
+    const row = rows.get(key) ?? {
+      issue,
+      fieldDefinition,
+      named: new Set<SupportedLanguage>(),
+    };
 
-    if (row === undefined) {
-      rows.set(key, {
-        issue,
-        fieldDefinition,
-        languages: issue.language === undefined ? null : [issue.language],
-      });
-      continue;
+    if (issue.language !== undefined) {
+      row.named.add(issue.language);
     }
-    if (issue.language === undefined) {
-      // One issue about the whole Value outranks the languages beside it,
-      // since the whole Value is what the change then needs.
-      row.languages = null;
-      continue;
-    }
-    if (
-      row.languages !== null &&
-      row.languages.includes(issue.language) === false
-    ) {
-      row.languages.push(issue.language);
-    }
+    rows.set(key, row);
   }
 
-  return [...rows.values()];
+  return [...rows.values()].map(({ issue, fieldDefinition, named }) => ({
+    issue,
+    fieldDefinition,
+    languages: languagesNeededIn(fieldDefinition, named, languages),
+  }));
+}
+
+/**
+ * Every language one row needs a Value in: the ones Core named, and the ones
+ * the Value the row starts with is still empty in.
+ *
+ * The second half is asked through `isMissingValue`, which is what the count
+ * below Save and the marks in the switch read too, so the row can never name
+ * fewer languages than the dialog waits for. It is read off the Value the row
+ * starts at rather than off what is typed into it, so the line says what the
+ * change needs rather than what is left, as the group's own heading does.
+ *
+ * `null` for a field that holds one Value for every language, a `dynamic`
+ * field, since naming one language of it would say something about a Value
+ * that belongs to none.
+ */
+function languagesNeededIn(
+  fieldDefinition: FieldDefinition,
+  named: Set<SupportedLanguage>,
+  languages: Project['settings']['language'] | undefined
+): SupportedLanguage[] | null {
+  if (fieldModule(fieldDefinition).translatable === false) {
+    return null;
+  }
+  if (languages === undefined) {
+    return [...named];
+  }
+
+  const started: unknown = defaultEntryValue(
+    fieldDefinition,
+    languages.supported
+  ).content;
+
+  return languages.supported.filter(
+    (candidate) =>
+      named.has(candidate) ||
+      isMissingValue({
+        fieldDefinition,
+        content: started,
+        language: candidate,
+        defaultLanguage: languages.default,
+      })
+  );
 }
 
 /**
@@ -376,10 +426,16 @@ function RefusedChange({
   } = useProject();
   const lost = lostValuesOf(issues);
   const needed = neededValuesOf(issues);
+  // The Project's languages, which a row reads to say which of them it needs a
+  // Value in. Left out while the Project is still being read, when a row names
+  // what Core named and nothing more.
+  const projectLanguages = isReadingProject
+    ? undefined
+    : project.settings.language;
   // The Values this dialog writes, each under the field the change leaves.
   const written = useMemo(
-    () => neededValuesWithFields(needed, newFieldDefinitions),
-    [needed, newFieldDefinitions]
+    () => neededValuesWithFields(needed, newFieldDefinitions, projectLanguages),
+    [needed, newFieldDefinitions, projectLanguages]
   );
   // The language the Values are written in, which starts at the one the
   // settings behind the dialog are read in. It is this dialog's own, because
@@ -561,13 +617,13 @@ function RefusedChange({
   }
 
   /**
-   * The languages a row needs a Value in, as Core named them, in the order the
-   * Project holds its languages.
+   * The languages a row needs a Value in, by their names, in the order the
+   * Project holds them.
    *
    * Nothing where the change needs the whole Value, and nothing in a Project of
    * one language, which has no other language to tell this one from.
    */
-  function neededIn(languages: SupportedLanguage[] | null): string | null {
+  function languageList(languages: SupportedLanguage[] | null): string | null {
     if (languages === null || supportedLanguages.length < 2) {
       return null;
     }
@@ -582,14 +638,12 @@ function RefusedChange({
     // Joined the way the language the app is read in joins a list. Each name
     // comes from the system's own language data, which is why it is a
     // placeholder in the sentence that words it, see `languageName`.
-    const list = new Intl.ListFormat(i18n.locale, {
+    return new Intl.ListFormat(i18n.locale, {
       // Intl's own option names, which nobody reads.
       // eslint-disable-next-line lingui/no-unlocalized-strings
       style: 'long',
       type: 'conjunction',
     }).format(named);
-
-    return t`Needed in ${list}`;
   }
 
   /**
@@ -597,19 +651,25 @@ function RefusedChange({
    * item sits, the languages the change needs a Value in, or both.
    *
    * One line, so a row of two items of one Entry reads the same as every other
-   * row of this dialog, see `itemPlace`.
+   * row of this dialog, see `itemPlace`. The languages are worded twice,
+   * because the sentence opens the line where it stands alone and follows the
+   * item's place where there is one, and a language reorders inside each of
+   * the two.
    */
   function rowPlace(
     issue: SchemaChangeIssue,
     languages: SupportedLanguage[] | null
   ): string | null {
     const place = itemPlace(issue);
-    const needed = neededIn(languages);
+    const list = languageList(languages);
 
-    if (place === null || needed === null) {
-      return place ?? needed;
+    if (list === null) {
+      return place;
     }
-    return t`${place}, ${needed}`;
+    if (place === null) {
+      return t`Needed in ${list}`;
+    }
+    return t`${place}, needed in ${list}`;
   }
 
   /**

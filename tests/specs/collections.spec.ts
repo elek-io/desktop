@@ -4023,6 +4023,93 @@ test.describe('Collections', () => {
     });
   });
 
+  test('names every language a refused change waits for, where one language already holds a Value', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    const title = textFieldDefinition({
+      label: { en: 'Title', de: 'Titel' },
+    });
+    // Optional, so the Entry below can hold English alone.
+    const teaser = textareaFieldDefinition({
+      label: { en: 'Teaser', de: 'Teaser' },
+      isRequired: false,
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: { en: 'The articles', de: 'Die Artikel' },
+      fieldDefinitions: [title, teaser],
+      entryTitleFieldDefinitionId: title.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Launch day', de: 'Starttag' }),
+        teaser: stringValue({ en: 'Years of work behind it', de: null }),
+      },
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const pane = await chooseFieldDefinition(mainWindow, 'Teaser');
+    // Required now, which the Entry follows in English alone, so Core needs a
+    // Value in German and says nothing about English.
+    await pane.getByRole('checkbox', { name: 'Required' }).click();
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+
+    const dialog = mainWindow.getByRole('dialog');
+    // The row starts at the new definition's own default, which this field has
+    // none of, so the dialog waits for a Value in English as well as in German
+    // and the row names both rather than the one Core named.
+    const field = dialog.getByLabel(
+      'Teaser in Launch day, Needed in English and German',
+      { exact: true }
+    );
+    await expect(field).toHaveCount(1);
+    await expect(field).toHaveValue('');
+    const save = dialog.getByRole('button', { name: 'Save' });
+    await expect(save).toBeDisabled();
+    // The language below Save is one the row names, which is what the row and
+    // Save disagreed about.
+    await expect(dialog.getByText('English is missing 1 Value')).toBeVisible();
+
+    await field.fill('Years of work behind it');
+    await expect(dialog.getByText('German is missing 1 Value')).toBeVisible();
+    await dialog
+      .locator('[data-slot="language-switch"]')
+      .getByRole('button', { name: /^DE\b/ })
+      .click();
+    await expect(field).toHaveValue('');
+    await field.fill('Jahrelange Arbeit steckt darin');
+
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const stored = await readEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      id: entry.id,
+    });
+    // The Value the dialog wrote, in both languages, which is what Core takes
+    // a resolution as.
+    expect(stored.values['teaser']?.content).toEqual({
+      en: 'Years of work behind it',
+      de: 'Jahrelange Arbeit steckt darin',
+    });
+  });
+
   test('waits for the Value a save that also deletes one needs, and applies both at once', async ({
     mainWindow,
   }) => {
@@ -4680,7 +4767,10 @@ test.describe('Collections', () => {
     const pane = await chooseFieldDefinition(mainWindow, 'Title');
     const defaultValue = pane.getByLabel('Default Value', { exact: true });
     await expect(defaultValue).toHaveValue('Read on');
-    await defaultValue.fill('');
+    // A text of spaces alone is no default either, because Core trims one
+    // before it reads it, so it leaves that language as empty as an empty text
+    // does.
+    await defaultValue.fill('   ');
 
     // One language emptied leaves the other, which is the default a new Entry
     // still starts with in it.

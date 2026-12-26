@@ -295,8 +295,8 @@ msgid "{offered} types"
 msgstr "{offered} types"
 
 #: src/renderer/components/refused-change-dialog.tsx
-msgid "{place}, {needed}"
-msgstr "{place}, {needed}"
+msgid "{place}, needed in {list}"
+msgstr "{place}, needed in {list}"
 
 #: src/renderer/routes/projects/create.tsx
 msgid "{projectName} was created, but not synced"
