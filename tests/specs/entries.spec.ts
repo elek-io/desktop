@@ -1014,6 +1014,11 @@ test.describe('Entries', () => {
     });
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: { en: 'The articles', de: 'Die Artikel' },
       fieldDefinitions: [
         title,
         textareaFieldDefinition({

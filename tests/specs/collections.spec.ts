@@ -4119,8 +4119,13 @@ test.describe('Collections', () => {
     const dialog = mainWindow.getByRole('dialog');
     const save = dialog.getByRole('button', { name: 'Save' });
     // The row is named in the language the app is read in, as every label is,
-    // and holds the Value of the language the switch below the head shows.
-    const field = dialog.getByLabel('Author in Launch day', { exact: true });
+    // and holds the Value of the language the switch below the head shows. It
+    // says which languages the change needs a Value in, which for a field with
+    // no default at all is every language of the Project.
+    const field = dialog.getByLabel(
+      'Author in Launch day, Needed in English and German',
+      { exact: true }
+    );
     await field.fill('Mara Klein');
     await expect(dialog.getByText('German is missing 1 Value')).toBeVisible();
     await expect(save).toBeDisabled();
@@ -4324,7 +4329,7 @@ test.describe('Collections', () => {
     // The line below the switch says what it switches and what it does not.
     await expect(
       mainWindow.getByText(
-        'Switches names, labels and descriptions. Slugs and fields are the same in every language.'
+        'Switches names, labels, descriptions and the Default Values of text and textarea fields. Slugs and every other setting are the same in every language.'
       )
     ).toBeVisible();
 

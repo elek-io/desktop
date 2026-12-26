@@ -86,8 +86,8 @@ const forwardedIssueKeys = [
  * Core raises one issue per language a required field's default leaves empty
  * and per language whose content a tightened rule refuses, so the dialog of a
  * refused change names the field once and says which languages it needs a Value
- * in. An issue about the whole Value, a `type_mismatch` and every issue of a
- * `dynamic` field, carries none.
+ * in. An issue about the whole Value carries none: a `type_mismatch`, and every
+ * issue of a `dynamic` field, which holds one list for every language.
  *
  * It is typed against the two issue shapes a corrected Value answers, so a key
  * renamed in either fails to compile. `content_loss` carries its own `language`
@@ -212,8 +212,8 @@ function encodableCause(cause: unknown): unknown {
  * which is what lets a screen name the Entry to fix. Each issue crosses as
  * `forwardedIssueKeys`, an issue a corrected Value answers with
  * `forwardedNeededValueKeys` on top and a `content_loss` with
- * `forwardedContentLossKeys` on top, and nothing else. See `entryIssuesOf` in the renderer's
- * `lib/schemaChange.ts`, the one typed reader of it. Every other array of
+ * `forwardedContentLossKeys` on top, and nothing else. See `entryIssuesOf` in
+ * the renderer's `lib/schemaChange.ts`, the one typed reader of it. Every other array of
  * plain objects crosses as Core wrote it, which is how the dangling references
  * of a refused sync reach their reader, and a shape nothing reads, such as the
  * file statuses of a sync refused for uncommitted changes, reaches no screen
