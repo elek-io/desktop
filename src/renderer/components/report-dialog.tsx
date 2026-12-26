@@ -324,9 +324,9 @@ function ReportBody({
         ? {
             type: 'bug',
             hasLogFile: fileName !== null,
-            // The error goes into the mail only with the log file, which is
-            // where the editor said what may leave this computer.
-            error: fileName === null ? null : reportErrorOf(error),
+            // Whether the mail carries it is the main process's rule, which
+            // takes it only with the log file, see `main/report.ts`.
+            error: reportErrorOf(error),
           }
         : { type: 'feedback' };
 

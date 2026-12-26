@@ -18,6 +18,7 @@ import {
   test,
 } from '../fixtures/updateStub.js';
 import { versionOfThisCommit } from '../helpers/app.js';
+import { recordExternalOpensViaIpc } from '../helpers/external.js';
 import { navigate } from '../helpers/navigation.js';
 import {
   answerSaveDialog,
@@ -534,6 +535,7 @@ test.describe('Updating elek.io Desktop', () => {
     electronApp,
     mainWindow,
   }, testInfo) => {
+    await recordExternalOpensViaIpc(electronApp);
     await openTheApp(mainWindow);
     await expect(
       mainWindow.getByRole('button', { name: 'Install update' })

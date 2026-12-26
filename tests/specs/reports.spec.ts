@@ -4,7 +4,10 @@ import path from 'node:path';
 import { reportAddress } from '../../src/shared/report.js';
 import { test } from '../fixtures/electronApp.js';
 import { lastSaveDialogOptions } from '../helpers/dialog.js';
-import { recordExternalOpensViaIpc } from '../helpers/external.js';
+import {
+  recordExternalOpensViaIpc,
+  refuseExternalOpensViaIpc,
+} from '../helpers/external.js';
 import { navigate } from '../helpers/navigation.js';
 import {
   answerSaveDialog,
@@ -260,6 +263,37 @@ test.describe('Reporting a bug or feedback', () => {
     ).toBeVisible();
     expect(await lastOpenedMail(electronApp)).toBeNull();
     await expect(savedLogFileRow(dialog)).toHaveCount(0);
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('a mail app that does not open still leaves the address and the file', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects');
+
+    // The system refuses the address, the way Windows refuses one nothing on
+    // the machine handles.
+    await refuseExternalOpensViaIpc(electronApp);
+    const filePath = testInfo.outputPath('elek-io-desktop-log.txt');
+    await answerSaveDialog(electronApp, { filePath });
+
+    const dialog = await openReportDialogFromHeader(mainWindow);
+    await dialog.getByRole('switch', { name: 'Add my log file' }).click();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    // Nothing of the report is lost with the mail app: the dialog says the
+    // address to write to and shows the saved file to attach, which is what
+    // an editor on webmail needs as well.
+    const fileName = path.basename(filePath);
+    await expect(
+      dialog.getByText(
+        `Drag ${fileName} into the email, then send it to ${reportAddress}.`
+      )
+    ).toBeVisible();
+    await expect(savedLogFileRow(dialog)).toContainText(fileName);
 
     await closeReportDialog(mainWindow);
   });

@@ -471,7 +471,7 @@ Handling a type suppresses the wrapper's toast and log, and here that would mean
 
 **The failure to design around is a log file that cannot be written**, which Core refuses with `Internal` for a folder that is missing or one it cannot write to. The dialog says why and opens no mail, so no mail names a file that is not there. A cancelled save panel is no failure: nothing is written and nothing opens.
 
-**A mail app that does not open is not answered.** Windows refuses `shell.openExternal` when nothing handles a mail address, Linux starts `xdg-open` and resolves at once whatever happens after it, so the app cannot tell the two apart. The main process writes a failed open to the log and the dialog says what is left to do either way: it names the address and shows the saved file, which is also what an editor on webmail needs.
+**A mail app that does not open is not answered.** A system that has no mail app refuses the address on one platform and hands it over without an answer on another, so the app cannot tell an address that opened from one that did not. The main process writes a refused open to the log and the dialog says what is left to do either way: it names the address and shows the saved file, which is also what an editor on webmail needs.
 
 **Only Cancel and Close close the dialog.** `Dialog`'s `disablePointerDismissal` turns away a press outside, and its `onOpenChange` cancels the change whose `reason` is `escape-key`, because either would take away the address and the file that are left to use. The dialog is modal, so focus cannot leave it. `AlertDialog` was not used for this: it blocks outside clicks the same way, but it still closes on Escape and announces itself as an alert rather than a form.
 

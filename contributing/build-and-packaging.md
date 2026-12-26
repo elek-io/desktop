@@ -39,7 +39,7 @@ The main process map is kept, at well under a tenth of a MB. It is the process w
 
 ## Which elek.io Cloud a build talks to
 
-Core reaches elek.io Cloud at its `cloud.url` option, which it defaults to production. Nothing in the app sends anything there today: a report is a mail the editor writes in their own mail app (see [Error Handling](./error-handling.md#user-initiated-reports)), and what is left of the option is the address Core signs a git request to elek.io Cloud's hosts with. The main process passes the option itself in [src/main/index.ts](../src/main/index.ts), so the build decides which Cloud it is, not Core:
+Core reaches elek.io Cloud at its `cloud.url` option, which it defaults to production. Nothing in this build calls a Cloud service of Core's at all: a report is a mail the editor writes in their own mail app (see [Error Handling](./error-handling.md#user-initiated-reports)), and signing in to an elek.io Cloud account is not built yet. The option stays because Core reads it for every Cloud call it offers, and because the E2E fixture points it at a closed port so no run can reach one. The main process passes it in [src/main/index.ts](../src/main/index.ts), so the build decides which Cloud it would be, not Core:
 
 | Build                                                                                            | Cloud API                 |
 | ------------------------------------------------------------------------------------------------ | ------------------------- |
