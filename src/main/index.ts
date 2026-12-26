@@ -815,6 +815,40 @@ class Main {
   }
 
   /**
+   * A failure of Core as the renderer can read it again.
+   *
+   * Electron serializes a thrown error to the plain Error shape, which drops
+   * the CoreError subclass, its `type`, its stack, its cause and what it
+   * refused for (the renderer receives a frameless error). All five are
+   * encoded into the message so the renderer can recover them with
+   * `parseIpcError`, which is what lets a dialog answer a type in place rather
+   * than letting it take the whole screen. `serializeCoreError` decides which
+   * causes may cross. Everything else is handed on unchanged.
+   *
+   * Every channel that can raise a `CoreError` goes through this, the ones
+   * bound to Core and the ones of this process that call Core themselves, such
+   * as the log file of a report.
+   */
+  private asRendererError(error: unknown): unknown {
+    if (error instanceof CoreError) {
+      return new Error(
+        serializeCoreError(
+          error.type,
+          error.message,
+          error.stack,
+          error.cause,
+          error.reason
+        ),
+        // The encoded message is what the renderer reads. The cause is
+        // attached so the original stays reachable in this process.
+        { cause: error }
+      );
+    }
+
+    return error;
+  }
+
+  /**
    * The window the renderer that called is drawn in, or `null` when the call
    * came from something that is no window.
    *
@@ -990,9 +1024,16 @@ class Main {
     // added the log file and the error the screen failed with, and nothing
     // else: the address, the subject and every word of the mail are this
     // process's own, see `report.ts`.
-    ipcMain.handle('electron:report:saveLog', async (event) =>
-      report.saveLog(this.windowOf(event))
-    );
+    ipcMain.handle('electron:report:saveLog', async (event) => {
+      try {
+        return await report.saveLog(this.windowOf(event));
+      } catch (error) {
+        // Core writes the file, so its refusal reaches the dialog with its
+        // type, which is what lets the dialog say why rather than take the
+        // screen, see `asRendererError`.
+        throw this.asRendererError(error);
+      }
+    });
     ipcMain.handle('electron:report:openMail', async (_event, value: unknown) =>
       report.openMail(
         this.fromRenderer(
@@ -1079,27 +1120,7 @@ class Main {
         try {
           return await handler(...args);
         } catch (error) {
-          // Electron serializes a thrown error to the plain Error shape, which
-          // drops the CoreError subclass, its `type`, its stack, its cause and
-          // what it refused for (the renderer receives a frameless error).
-          // Encode all five into the message so the renderer can recover them
-          // with parseIpcError. `serializeCoreError` decides which causes may
-          // cross. Everything else propagates unchanged.
-          if (error instanceof CoreError) {
-            throw new Error(
-              serializeCoreError(
-                error.type,
-                error.message,
-                error.stack,
-                error.cause,
-                error.reason
-              ),
-              // The encoded message is what the renderer reads. The cause is
-              // attached so the original stays reachable in this process.
-              { cause: error }
-            );
-          }
-          throw error;
+          throw this.asRendererError(error);
         }
       });
     });

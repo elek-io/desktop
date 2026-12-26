@@ -24,7 +24,11 @@ import {
 import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import { navigate, verifyCurrentRouteHash } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
-import { closeReportDialog, reportDialog } from '../helpers/report.js';
+import {
+  answerSaveDialog,
+  closeReportDialog,
+  reportDialog,
+} from '../helpers/report.js';
 import { setTheme } from '../helpers/theme.js';
 import { setUserViaIpc } from '../helpers/user.js';
 import { MINIMUM_WINDOW_SIZE, resizeWindow } from '../helpers/window.js';
@@ -548,23 +552,16 @@ test.describe('Root error boundary', () => {
       dialog.getByRole('heading', { name: 'Report a bug' })
     ).toBeVisible();
 
-    // The message is the user's own account of what they did. The error and
-    // its stack are already in the logs, and copying them in here would send
-    // them even with the logs switched off.
-    await expect(dialog.getByLabel('What went wrong?')).toHaveValue('');
+    // The report is written in the user's own mail app, so the dialog asks
+    // for no text, and for no name and no email address either.
+    await expect(dialog.getByRole('textbox')).toHaveCount(0);
+    await expect(dialog.getByLabel('Name', { exact: true })).toHaveCount(0);
+    await expect(dialog.getByLabel('Email', { exact: true })).toHaveCount(0);
 
-    // The contact is filled in from the User, and stays theirs to change.
-    await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue(
-      'Test User'
-    );
-    await expect(dialog.getByLabel('Email', { exact: true })).toHaveValue(
-      'test@elek.io'
-    );
-
-    // Logs default ON here and only here: they carry the error, and the user is
-    // looking at the failure while deciding.
+    // The log file defaults ON here and only here: it carries the error, and
+    // the user is looking at the failure while deciding.
     await expect(
-      dialog.getByRole('switch', { name: 'Also send my logs' })
+      dialog.getByRole('switch', { name: 'Add my log file' })
     ).toBeChecked();
 
     // Dismissing the dialog leaves the boundary's own recovery working.
@@ -573,27 +570,30 @@ test.describe('Root error boundary', () => {
     await verifyCurrentRouteHash(mainWindow, '#/projects');
   });
 
-  test('a send from the boundary that cannot reach Cloud keeps the screen and the text', async ({
+  test('a step of a report that failed stays in the dialog and keeps the screen', async ({
     electronApp,
     mainWindow,
-  }) => {
+  }, testInfo) => {
     await setUserViaIpc(mainWindow);
+
+    // A folder that is not there, which Core refuses to write the log file
+    // into rather than making it.
+    await answerSaveDialog(electronApp, {
+      filePath: testInfo.outputPath('no-such-folder/elek-io-desktop-log.txt'),
+    });
     await openErrorBoundary(electronApp, mainWindow);
 
     await mainWindow.getByRole('button', { name: 'Report an issue' }).click();
     const dialog = reportDialog(mainWindow);
+    await dialog.getByRole('button', { name: 'Write email' }).click();
 
-    const message = 'I opened a Project from the list and got this screen.';
-    await dialog.getByLabel('What went wrong?').fill(message);
-    await dialog.getByRole('button', { name: 'Send report' }).click();
-
-    // The fixture points Core at a closed port, so the send fails as
-    // PreconditionFailed. The dialog renders inside the boundary's own
-    // fallback, which cannot catch what it renders, so a failure let through
-    // here would replace this screen and take the report with it. That is why
-    // the dialog handles every error type in place.
-    await expect(dialog.getByText('Could not send this report')).toBeVisible();
-    await expect(dialog.getByLabel('What went wrong?')).toHaveValue(message);
+    // The dialog renders inside the boundary's own fallback, which cannot
+    // catch what it renders, so a failure let through here would replace this
+    // screen with TanStack Router's bare one. That is why the dialog handles
+    // every error type in place.
+    await expect(
+      dialog.getByText('Could not save your log file')
+    ).toBeVisible();
 
     await closeReportDialog(mainWindow);
     await expect(errorScreenTitle(mainWindow)).toBeVisible();

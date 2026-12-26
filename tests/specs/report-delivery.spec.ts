@@ -10,7 +10,10 @@ import {
   versionOfThisCommit,
 } from '../helpers/app.js';
 import { errorScreenTitle } from '../helpers/error.js';
-import { recordExternalOpensViaIpc } from '../helpers/external.js';
+import {
+  externalOpens,
+  recordExternalOpensViaIpc,
+} from '../helpers/external.js';
 import { stubCoreRejectWithType } from '../helpers/ipc.js';
 import { navigate } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
@@ -228,6 +231,45 @@ test.describe('What a report mail carries', () => {
     // The stack stays in the log file, which the mail says, so nobody looks
     // for it in the mail.
     expect(mail?.body).toContain('The whole error is in the log file.');
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('an error too long for one mail is shortened, and the mail says so', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    await recordExternalOpensViaIpc(electronApp);
+    await answerSaveDialog(electronApp, {
+      filePath: testInfo.outputPath('elek-io-desktop-log.txt'),
+    });
+
+    // Longer than a mail address can be on Windows, which is the cap every
+    // platform keeps here, so the error cannot go into the mail whole.
+    await openErrorScreen(electronApp, mainWindow, {
+      message: `Core refused this Project: ${'detail '.repeat(500)}`,
+      stack: 'CoreError: Core refused this Project\n    at ProjectService.read',
+    });
+    await openReportDialogFromErrorScreen(mainWindow);
+    await reportDialog(mainWindow)
+      .getByRole('button', { name: 'Write email' })
+      .click();
+
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    // The mail still says which error it is about, says that it cut it, and
+    // says where the whole of it is.
+    expect(mail?.body).toContain('CoreError [Internal]:');
+    expect(mail?.body).toContain(
+      'elek.io Desktop shortened the error to fit this mail.'
+    );
+    expect(mail?.body).toContain('The whole error is in the log file.');
+
+    // What the app handed the system is short enough for every system to open.
+    const opened = await externalOpens(electronApp);
+    expect(opened.at(-1)?.length).toBeLessThanOrEqual(2081);
 
     await closeReportDialog(mainWindow);
   });

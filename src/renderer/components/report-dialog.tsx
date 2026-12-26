@@ -251,12 +251,10 @@ function ReportBody({
   mode,
   defaultHasLogFile,
   error,
-  onClose,
 }: {
   mode: ReportMode;
   defaultHasLogFile: boolean;
   error: unknown;
-  onClose: () => void;
 }): ReactElement {
   const { t } = useLingui();
   const formId = useId();
@@ -403,10 +401,7 @@ function ReportBody({
             address and the file are what an editor whose mail app did not
             open, or who writes from webmail, still needs.
           */}
-          <DialogClose
-            render={<Button variant="secondary" />}
-            onClick={onClose}
-          >
+          <DialogClose render={<Button variant="secondary" />}>
             {written === null ? <Trans>Cancel</Trans> : <Trans>Close</Trans>}
           </DialogClose>
           <SubmitButton Icon={Mail}>{t`Write email`}</SubmitButton>
@@ -524,7 +519,6 @@ export function ReportDialog({
           mode={mode}
           defaultHasLogFile={defaultHasLogFile}
           error={error}
-          onClose={() => onOpenChange(false)}
         />
       </DialogContent>
     </Dialog>

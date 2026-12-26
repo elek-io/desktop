@@ -622,12 +622,12 @@ test.describe('The message catalog', () => {
     const files = [
       'apiOptions.ts',
       'assetOptions.ts',
-      'cloudOptions.ts',
       'collectionOptions.ts',
       'componentOptions.ts',
       'entryOptions.ts',
       'projectOptions.ts',
       'releaseOptions.ts',
+      'reportOptions.ts',
       'userOptions.ts',
     ];
     let mutations = 0;

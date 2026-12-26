@@ -52,6 +52,8 @@ export class Report {
   async saveLog(
     window: Electron.BrowserWindow | null
   ): Promise<{ fileName: string } | null> {
+    await this.speakTheEditorsLanguage();
+
     const options: Electron.SaveDialogOptions = {
       title: t`Save your log file`,
       buttonLabel: t`Save log file`,
@@ -119,11 +121,7 @@ export class Report {
    * editor on webmail needs as well.
    */
   async openMail(report: MailReport): Promise<void> {
-    // The mail is read by whoever writes it, so it is written in their
-    // language. The main process activates no catalog on its own, and the
-    // language is the User's, as every word of the window follows it.
-    const user = await this.core.user.get().catch(() => null);
-    activateAppLocale(user?.language);
+    await this.speakTheEditorsLanguage();
 
     const address = this.mailAddress(report);
 
@@ -136,6 +134,22 @@ export class Report {
         meta: errorLogAttributes(error),
       });
     }
+  }
+
+  /**
+   * Puts the editor's language on the catalog of this process, which carries
+   * no active one of its own.
+   *
+   * The save panel and the mail are read by the editor, so they are worded in
+   * the language the window speaks. It is read per call rather than once at
+   * the start, so a language the editor changes in their profile is the
+   * language of their next report. A User that cannot be read leaves the
+   * system's language, which the box of a start that failed takes as well.
+   */
+  private async speakTheEditorsLanguage(): Promise<void> {
+    const user = await this.core.user.get().catch(() => null);
+
+    activateAppLocale(user?.language ?? app.getLocale());
   }
 
   /** The address of the filled in mail, short enough for every system. */
@@ -201,12 +215,20 @@ export class Report {
 
     const room = addressLengthLimit - address([''], true).length;
 
-    return [[cutToEncodedLength(first, room)], true];
+    // Nothing of the error fits beside the rest of the mail, so the mail
+    // carries none of it rather than an empty line under its heading.
+    return room <= 0 ? [[], false] : [[cutToEncodedLength(first, room)], true];
   }
 
-  /** The whole mail, as the address that opens it. */
+  /**
+   * The whole mail, as the address that opens it.
+   *
+   * The recipient stands as it is, which is how every mail address is written
+   * and what every mail app reads. Only the subject and the text are encoded,
+   * since those carry whatever the report says.
+   */
   private mailTo(subject: string, text: string): string {
-    return `mailto:${encodeURIComponent(reportAddress)}?subject=${encodeURIComponent(
+    return `mailto:${reportAddress}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(text)}`;
   }
