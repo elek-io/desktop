@@ -1001,6 +1001,72 @@ test.describe('Entries', () => {
     await openWith('not-a-language', address);
   });
 
+  test("starts a new Entry with each language's own default, and leaves a language without one empty", async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    const title = textFieldDefinition({
+      label: { en: 'Title', de: 'Titel' },
+      defaultValue: { en: 'Read on', de: 'Weiterlesen' },
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      fieldDefinitions: [
+        title,
+        textareaFieldDefinition({
+          label: { en: 'Teaser', de: 'Teaser' },
+          isRequired: false,
+          // A default in one language of the two, which is what a theme that
+          // was written in one language leaves.
+          defaultValue: { en: 'What it is about' },
+        }),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToEntryCreate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+
+    const titleField = mainWindow.getByLabel('Title', { exact: true });
+    const teaserField = mainWindow.getByLabel('Teaser');
+    await expect(titleField).toHaveValue('Read on');
+    await expect(teaserField).toHaveValue('What it is about');
+
+    // The other language holds its own words, and the field whose default
+    // covers one language only starts empty in the other rather than with that
+    // language's words.
+    await chooseLanguage(mainWindow, 'de');
+    await expect(titleField).toHaveValue('Weiterlesen');
+    await expect(teaserField).toHaveValue('');
+
+    // Nothing is missing, since the required field holds its own default in
+    // both languages and the other field is optional.
+    const createButton = mainWindow.getByRole('button', {
+      name: 'Create Article',
+    });
+    await expect(createButton).toBeEnabled();
+    await createButton.click();
+    await expect(mainWindow.getByText('Entry created')).toBeVisible();
+
+    const [created] = await listEntriesViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    expect(created?.values['title']?.content).toEqual({
+      en: 'Read on',
+      de: 'Weiterlesen',
+    });
+    expect(created?.values['teaser']?.content).toEqual({
+      en: 'What it is about',
+      de: null,
+    });
+  });
+
   test('marks the language that misses a Value, in the switch and at the field', async ({
     mainWindow,
   }) => {
