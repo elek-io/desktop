@@ -1050,7 +1050,10 @@ test.describe('Entries', () => {
     await expect(teaserField).toHaveValue('');
 
     // Nothing is missing, since the required field holds its own default in
-    // both languages and the other field is optional.
+    // both languages and the other field is optional. A create waits for one
+    // edit all the same, so the German title is written over and what the
+    // other language holds is read off the Entry that was created.
+    await titleField.fill('Weiterlesen heute');
     const createButton = mainWindow.getByRole('button', {
       name: 'Create Article',
     });
@@ -1062,9 +1065,12 @@ test.describe('Entries', () => {
       projectId: project.id,
       collectionId: collection.id,
     });
+    // English kept its own default rather than the German that was written
+    // over it, and the language the other field's default leaves out was
+    // stored empty rather than filled from the one it covers.
     expect(created?.values['title']?.content).toEqual({
       en: 'Read on',
-      de: 'Weiterlesen',
+      de: 'Weiterlesen heute',
     });
     expect(created?.values['teaser']?.content).toEqual({
       en: 'What it is about',
