@@ -101,8 +101,9 @@ function syncDialogSentence(page: Page): Locator {
  *
  * Written out as an editor reads them, and typed against Core's own list, so a
  * cause a Core release adds fails this spec's type check until it is here with
- * a sentence of its own. Core carries a cause on the `PreconditionFailed` it
- * refuses a sync with, see its git-and-sync doc.
+ * a sentence of its own. Core carries a cause on every refusal of a sync, on
+ * the `PreconditionFailed` of each state below and on the `VersionSkew` of the
+ * two Core versions, see its git-and-sync doc.
  *
  * Four are arranged for real, each in a test of its own: a repository holding
  * something else, a file something outside the app left in the Project, a
@@ -114,9 +115,11 @@ function syncDialogSentence(page: Page): Locator {
  * version of its content, a git loader that fails or elek.io Cloud.
  *
  * Two of them no sync names at all, a theme's address without a tagged version
- * and a build that could not read an object of a provisioned copy. They are
- * worded all the same, because the map that words them is the one place Core's
- * list is kept, so each is injected here like the rest.
+ * and a build that could not read an object of a provisioned copy, and two it
+ * names as a `VersionSkew`, which the dialog does not answer: a Project an
+ * older or a newer elek.io Desktop saved. They are worded all the same, because
+ * the map that words them is the one place Core's list is kept, so each is
+ * injected here like the rest.
  */
 const SYNC_CAUSE_SENTENCES = {
   remote_holds_something_else:
@@ -153,6 +156,10 @@ const SYNC_CAUSE_SENTENCES = {
     'The Git repository a website of this Project is built from has tagged no version yet. Ask whoever set up this Project.',
   unreadable_objects:
     "Some of this Project's files can't be read, so they cannot be used as they are. Ask whoever set up this Project.",
+  older_core_version:
+    'An older elek.io Desktop saved this Project, so it has to be brought up to date first.',
+  newer_core_version:
+    'A newer elek.io Desktop saved this Project, here or in the Git repository, so install the update to work with it.',
 } satisfies Record<CoreErrorReason, string>;
 
 /** The line the dialog closes a cause's own sentence with. */
@@ -1529,7 +1536,7 @@ test.describe('Sync', () => {
     const project = await createProjectViaIpc(mainWindow);
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
-      isSingleEntry: true,
+      holdsOneEntry: true,
       name: {
         singular: { en: 'Contact details' },
         plural: { en: 'Contact details' },

@@ -102,7 +102,7 @@ export function collectionSettingsValuesOf({
     slug: collection.slug,
     description: collection.description,
     icon: collection.icon,
-    isSingleEntry: collection.isSingleEntry,
+    holdsOneEntry: collection.holdsOneEntry,
     entryTitleFieldDefinitionId: collection.entryTitleFieldDefinitionId,
     // The stored field definitions go back as they are, ids included, which is
     // what keeps the content of every Entry of this Collection: Core matches

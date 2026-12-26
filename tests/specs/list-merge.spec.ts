@@ -20,7 +20,6 @@ function object(id: string): BaseFile {
   return {
     objectType: 'entry',
     id,
-    coreVersion: '0.31.0',
     created: '2026-12-12T10:00:00.000Z',
     updated: null,
   };

@@ -128,9 +128,12 @@ export type SyncRefusalCauses = Record<CoreErrorReason, MessageDescriptor>;
  *
  * Two of them no sync names: Core raises `theme_without_version` while it reads
  * the git address a website's theme sits at, and `unreadable_objects` while a
- * build reads a provisioned copy, and a sync does neither. Both are worded all
- * the same, because this map is the one place Core's list is kept, and each
- * sentence says what its cause is about wherever it is met.
+ * build reads a provisioned copy, and a sync does neither. Two more a sync does
+ * name, but as a `VersionSkew`, which is not one of the types above: a Project
+ * an older elek.io Desktop saved, and one a newer elek.io Desktop saved here or
+ * in the Git repository. All four are worded all the same, because this map is
+ * the one place Core's list is kept, and each sentence says what its cause is
+ * about wherever it is met.
  */
 export const SYNC_REFUSAL_CAUSES: SyncRefusalCauses = {
   uncommitted_changes: msg`Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project.`,
@@ -150,6 +153,8 @@ export const SYNC_REFUSAL_CAUSES: SyncRefusalCauses = {
   git_host_unreachable: msg`elek.io Cloud could not reach this Project's Git host. Try again later.`,
   theme_without_version: msg`The Git repository a website of this Project is built from has tagged no version yet. Ask whoever set up this Project.`,
   unreadable_objects: msg`Some of this Project's files can't be read, so they cannot be used as they are. Ask whoever set up this Project.`,
+  older_core_version: msg`An older elek.io Desktop saved this Project, so it has to be brought up to date first.`,
+  newer_core_version: msg`A newer elek.io Desktop saved this Project, here or in the Git repository, so install the update to work with it.`,
 };
 
 /**
@@ -188,7 +193,7 @@ export const SYNC_CONFLICTS: SyncConflictSentences = {
   unreadable: msg`The files below can't be read any more, because the same file was changed here and on another computer. Ask whoever set up this Project.`,
   dangling_references: msg`Each field below points at an Entry or an Asset that no longer exists, because it was deleted here or on another computer. Open each Entry, choose something else or empty the field, then sync again.`,
   mapping_rows: msg`The websites below are set to fill something they no longer ask for, because the Project and the website changed apart. Ask whoever set up this Project.`,
-  crowded_single_entries: msg`The Entries below ended up in a Collection that holds one Entry only, because they were added here and on another computer. Delete all but one, then sync again.`,
+  crowded_one_entry_collections: msg`The Entries below ended up in a Collection that holds one Entry only, because they were added here and on another computer. Delete all but one, then sync again.`,
   unique_values: msg`The Entries below hold one Value in a field that has to differ in each, because they were changed here and on another computer. Open each and change all but one, then sync again.`,
   missing_components: msg`Each field below points at a Component that is no longer in this Project, because it was deleted here or on another computer. Open each and take that Component off the field, then sync again.`,
   component_rings: msg`The Components below hold each other in a ring, so each of them would contain itself. Open one of them and take the Component it holds off its field, then sync again.`,

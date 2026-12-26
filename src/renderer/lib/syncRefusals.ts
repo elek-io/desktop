@@ -22,8 +22,9 @@ import {
 // merged writes can bring in, throws `Conflict` on the first kind it finds and
 // puts that kind's items on the cause, one shape per kind (see Core's
 // git-and-sync doc). It names the kind nowhere else, so every reader is strict
-// about the shape Core documents: a Single Entry's `{ collectionId, entryIds }`
-// is otherwise a unique Value's item with the rest of its keys left off.
+// about the shape Core documents: the `{ collectionId, entryIds }` of a
+// Collection that holds one Entry is otherwise a unique Value's item with the
+// rest of its keys left off.
 //
 // One typed reader per shape, as the readers of an Entry's refusals are
 // (`lib/entryRefusals.ts`), so nothing branches on a raw `cause`. It holds no
@@ -110,7 +111,7 @@ const mappingRowSchema = z.strictObject({
 });
 
 /** One Collection that holds one Entry only, with the Entries it ended up with. */
-const crowdedSingleEntrySchema = z.strictObject({
+const crowdedOneEntryCollectionSchema = z.strictObject({
   collectionId: z.string(),
   entryIds: z.array(z.string()),
 });
@@ -140,7 +141,7 @@ const sharedKeyGroupSchema = z.strictObject({
 });
 
 /** One Collection that holds one Entry only, and the Entries it ended up with. */
-export interface CrowdedSingleEntry {
+export interface CrowdedOneEntryCollection {
   collectionId: string;
   entryIds: string[];
 }
@@ -186,7 +187,10 @@ export type SyncConflict =
   | { kind: 'unreadable'; objects: ObjectType[] }
   | { kind: 'dangling_references'; references: EntryFieldReference[] }
   | { kind: 'mapping_rows'; websiteIds: string[] }
-  | { kind: 'crowded_single_entries'; collections: CrowdedSingleEntry[] }
+  | {
+      kind: 'crowded_one_entry_collections';
+      collections: CrowdedOneEntryCollection[];
+    }
   | { kind: 'unique_values'; collisions: SyncUniqueValueCollision[] }
   | { kind: 'missing_components'; fields: MissingComponentField[] }
   | { kind: 'component_rings'; rings: string[][] }
@@ -273,8 +277,10 @@ export function mappingRowWebsitesOf(error: unknown): string[] {
  * The Collections that hold one Entry only and ended up with several, or an
  * empty list where the refusal is about something else.
  */
-export function crowdedSingleEntriesOf(error: unknown): CrowdedSingleEntry[] {
-  return itemsOf(error, crowdedSingleEntrySchema).map((crowded) => ({
+export function crowdedOneEntryCollectionsOf(
+  error: unknown
+): CrowdedOneEntryCollection[] {
+  return itemsOf(error, crowdedOneEntryCollectionSchema).map((crowded) => ({
     collectionId: crowded.collectionId,
     entryIds: crowded.entryIds,
   }));
@@ -407,9 +413,9 @@ export function syncConflictOf(error: unknown): SyncConflict | undefined {
     return { kind: 'mapping_rows', websiteIds };
   }
 
-  const collections = crowdedSingleEntriesOf(error);
+  const collections = crowdedOneEntryCollectionsOf(error);
   if (collections.length > 0) {
-    return { kind: 'crowded_single_entries', collections };
+    return { kind: 'crowded_one_entry_collections', collections };
   }
 
   const collisions = uniqueValueCollisionsOf(error);

@@ -949,7 +949,7 @@ test.describe('Collections', () => {
           label: { en: 'Teaser' },
           description: { en: 'Shown in lists and search results' },
           inputWidth: '6',
-          defaultValue: 'Read on',
+          defaultValue: { en: 'Read on' },
           min: 2,
           max: 200,
           isRequired: true,

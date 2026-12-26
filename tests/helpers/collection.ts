@@ -676,7 +676,7 @@ export function collectionUpdateProps(
     slug: collection.slug,
     description: collection.description,
     icon: collection.icon,
-    isSingleEntry: collection.isSingleEntry,
+    holdsOneEntry: collection.holdsOneEntry,
     entryTitleFieldDefinitionId: collection.entryTitleFieldDefinitionId,
     fieldDefinitions: collection.fieldDefinitions,
     ...changes,

@@ -151,7 +151,7 @@ function WhatCoreNamed({ conflict }: { conflict: SyncConflict }): ReactElement {
           loggedAs="Sync dialog read error"
         />
       );
-    case 'crowded_single_entries':
+    case 'crowded_one_entry_collections':
       return (
         <RefusedEntryList
           rows={conflict.collections.flatMap((crowded) =>

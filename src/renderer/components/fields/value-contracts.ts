@@ -1,7 +1,10 @@
-import { translatableDefault } from '@renderer/lib/utils';
 import type { ValueMark } from '@renderer/lib/valueMarks';
 
-import type { FieldDefinition, SupportedLanguage } from '@elek-io/core';
+import {
+  defaultValueOf,
+  type FieldDefinition,
+  type SupportedLanguage,
+} from '@elek-io/core';
 
 import type { ValueStateAt } from './module';
 
@@ -26,23 +29,25 @@ export function contentInLanguage(
 }
 
 /**
- * What a new Entry starts with: the same default in every language of the
- * Project, as a per-language record.
+ * What a new Entry starts with, as Core builds it: the content of Core's own
+ * `defaultValueOf()`, which is a per-language record for every type but
+ * `dynamic`.
  *
- * The default is the field definition's own `defaultValue`, which is why the
- * definition comes in rather than the value. A type that offers no Default
- * Value holds a list of references, which starts empty, so the empty list
- * stands where the definition carries none.
+ * Core is asked rather than the record being built here, so a new Entry in
+ * Desktop starts with exactly what Core puts into an Entry a Collection update
+ * adds the field to. A `text`, `textarea` and `markdown` definition holds one
+ * default per language and each language gets its own, every other type's one
+ * default goes into every language, and a language a definition leaves out
+ * stays empty. See Core's docs/fields.md#default-values-per-language.
+ *
+ * The definition comes in rather than the value, because the default is the
+ * definition's own `defaultValue`.
  */
 export function defaultInEveryLanguage(
   fieldDefinition: FieldDefinition,
   supportedLanguages: SupportedLanguage[]
-): Record<SupportedLanguage, unknown> {
-  return translatableDefault({
-    supportedLanguages,
-    defaultValue:
-      'defaultValue' in fieldDefinition ? fieldDefinition.defaultValue : [],
-  });
+): unknown {
+  return defaultValueOf(fieldDefinition, supportedLanguages).content;
 }
 
 /**

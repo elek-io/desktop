@@ -404,7 +404,7 @@ test.describe('A form filled from its query', () => {
       slug: collection.slug,
       description: { en: 'Guides from somewhere else' },
       icon: collection.icon,
-      isSingleEntry: collection.isSingleEntry,
+      holdsOneEntry: collection.holdsOneEntry,
       entryTitleFieldDefinitionId: collection.entryTitleFieldDefinitionId,
       fieldDefinitions: collection.fieldDefinitions,
     });

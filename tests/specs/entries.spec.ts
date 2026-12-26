@@ -1145,7 +1145,7 @@ test.describe('Entries', () => {
             slug: 'subtitle',
             label: { en: 'Subtitle' },
             isRequired: false,
-            defaultValue: 'Default subtitle',
+            defaultValue: { en: 'Default subtitle' },
           }),
         ],
       })

@@ -425,9 +425,9 @@ Two rules follow:
   reasons. react-hook-form infers the form's value type from its resolver, so
   a `values` written out with a key the schema does not have is a type error
   on that key. And a Core props schema names exactly the keys its call takes,
-  while a read answers with the file envelope on top: `objectType`,
-  `coreVersion`, `created` and `updated`, and the `id` too for a form whose
-  resolver is a create schema. The form's own parse drops them on the way to the
+  while a read answers with the file envelope on top: `objectType`, `created`
+  and `updated`, the `coreVersion` a Project carries, and the `id` too for a
+  form whose resolver is a create schema. The form's own parse drops them on the way to the
   save today, so nothing on screen says they are there, and a parse that refuses
   a key it does not know would answer the save with a refusal that belongs to no
   field.
