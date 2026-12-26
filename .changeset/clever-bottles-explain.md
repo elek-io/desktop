@@ -22,4 +22,8 @@ The three that nobody can fix in elek.io Desktop, which are the files it cannot 
 
 The History names a change to a website, and a change to what a website needs, as what it is rather than as "something". It shows nothing of what either holds, because elek.io Desktop reads neither.
 
-**A Project an older elek.io Desktop last saved does not open in this release.** Nothing of such a Project is migrated for you, and it also needs `"holdsOneEntry": false` in each `collections/<id>/collection.json`, and an empty `contracts/` and `destinations/` folder beside them, each with a `.gitkeep` so git keeps it, written by hand and committed.
+**A Project an older elek.io Desktop last saved does not open in this release.** Nothing of such a Project is migrated for you, so every file an older release wrote in another shape has to be written by hand and committed. These steps prepare the upgrade that opens the Project again, and the Project stays closed until that upgrade has run:
+
+- `"holdsOneEntry": false` in each `collections/<id>/collection.json`.
+- An empty `contracts/` and `destinations/` folder beside them, each with a `.gitkeep` so git keeps it.
+- Every `defaultValue` of a text, a textarea or a markdown field written per language, such as `{"en": "Contact", "de": "Kontakt"}` where it was `"Kontakt"`, or `null` for no default at all. It sits in each `collections/<id>/collection.json`, in each `components/<id>/component.json`, and in each copy of a Contract under `contracts/<id>/<version>.json`.
