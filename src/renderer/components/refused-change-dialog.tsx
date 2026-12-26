@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { i18n } from '@lingui/core';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
@@ -218,12 +219,14 @@ export function RefusedChangeDialog({
       <DialogContent className="sm:max-w-[560px]" finalFocus={returnFocusTo}>
         {shown === null ? null : (
           <RefusedChange
-            key={shown.issues
-              .map(
-                (issue) =>
-                  `${holderOf(issue)}.${issue.fieldSlug}.${issue.issue}`
-              )
-              .join('|')}
+            key={[
+              ...new Set(
+                shown.issues.map(
+                  (issue) =>
+                    `${holderOf(issue)}.${issue.fieldSlug}.${issue.issue}`
+                )
+              ),
+            ].join('|')}
             {...shown}
           />
         )}
@@ -232,12 +235,37 @@ export function RefusedChangeDialog({
   );
 }
 
-/** The Values an Entry needs, each with the field they are written under. */
+/** One Value the change needs, with the field it is written under. */
+interface NeededValueRow {
+  /** The first issue Core raised about it, which is what the Value is keyed by. */
+  issue: NeededValueIssue;
+  fieldDefinition: FieldDefinition;
+  /**
+   * The languages Core needs a Value in, or `null` where it needs the whole
+   * Value: a `type_mismatch` is about the Value of the old type, and a
+   * `dynamic` field holds one list for every language, so neither names a
+   * language.
+   */
+  languages: SupportedLanguage[] | null;
+}
+
+/**
+ * The Values an Entry needs, each with the field they are written under, one
+ * row per field of each holder.
+ *
+ * Core raises one issue per language a required field's default leaves empty
+ * and per language whose content a tightened rule refuses, so a field of one
+ * Entry can carry several. They are one Value and one row, because the
+ * resolution Core takes back is the whole Value of that field, and the row
+ * names the languages they stand for.
+ */
 function neededValuesWithFields(
   needed: NeededValueIssue[],
   newFieldDefinitions: FieldDefinition[]
-): { issue: NeededValueIssue; fieldDefinition: FieldDefinition }[] {
-  return needed.flatMap((issue) => {
+): NeededValueRow[] {
+  const rows = new Map<string, NeededValueRow>();
+
+  for (const issue of needed) {
     const fieldDefinition = newFieldDefinitions.find(
       (candidate) => candidate.id === issue.fieldDefinitionId
     );
@@ -245,8 +273,36 @@ function neededValuesWithFields(
     // A field the save does not declare has no Value to write. Core names one
     // for the loss of a removed field alone, which is accepted rather than
     // answered, so no row is dropped here.
-    return fieldDefinition === undefined ? [] : [{ issue, fieldDefinition }];
-  });
+    if (fieldDefinition === undefined) {
+      continue;
+    }
+
+    const key = `${holderOf(issue)}.${issue.fieldSlug}`;
+    const row = rows.get(key);
+
+    if (row === undefined) {
+      rows.set(key, {
+        issue,
+        fieldDefinition,
+        languages: issue.language === undefined ? null : [issue.language],
+      });
+      continue;
+    }
+    if (issue.language === undefined) {
+      // One issue about the whole Value outranks the languages beside it,
+      // since the whole Value is what the change then needs.
+      row.languages = null;
+      continue;
+    }
+    if (
+      row.languages !== null &&
+      row.languages.includes(issue.language) === false
+    ) {
+      row.languages.push(issue.language);
+    }
+  }
+
+  return [...rows.values()];
 }
 
 /**
@@ -260,7 +316,7 @@ function neededValuesWithFields(
  * the message stands below that field rather than on the form.
  */
 function resolutionsSchemaFor(
-  needed: { issue: NeededValueIssue; fieldDefinition: FieldDefinition }[],
+  needed: NeededValueRow[],
   valueSchemaOf: ValueSchemaOf
 ): z.ZodType<RefusedChangeFormValues, RefusedChangeFormValues> {
   return z
@@ -502,6 +558,58 @@ function RefusedChange({
     return issue.componentItemId === undefined
       ? null
       : (sectionPlace(issue) ?? componentName ?? null);
+  }
+
+  /**
+   * The languages a row needs a Value in, as Core named them, in the order the
+   * Project holds its languages.
+   *
+   * Nothing where the change needs the whole Value, and nothing in a Project of
+   * one language, which has no other language to tell this one from.
+   */
+  function neededIn(languages: SupportedLanguage[] | null): string | null {
+    if (languages === null || supportedLanguages.length < 2) {
+      return null;
+    }
+
+    const named = supportedLanguages
+      .filter((candidate) => languages.includes(candidate))
+      .map((candidate) => languageName(candidate));
+
+    if (named.length === 0) {
+      return null;
+    }
+    // Joined the way the language the app is read in joins a list. Each name
+    // comes from the system's own language data, which is why it is a
+    // placeholder in the sentence that words it, see `languageName`.
+    const list = new Intl.ListFormat(i18n.locale, {
+      // Intl's own option names, which nobody reads.
+      // eslint-disable-next-line lingui/no-unlocalized-strings
+      style: 'long',
+      type: 'conjunction',
+    }).format(named);
+
+    return t`Needed in ${list}`;
+  }
+
+  /**
+   * What a row says below the field and the Entry it names: where a Component
+   * item sits, the languages the change needs a Value in, or both.
+   *
+   * One line, so a row of two items of one Entry reads the same as every other
+   * row of this dialog, see `itemPlace`.
+   */
+  function rowPlace(
+    issue: SchemaChangeIssue,
+    languages: SupportedLanguage[] | null
+  ): string | null {
+    const place = itemPlace(issue);
+    const needed = neededIn(languages);
+
+    if (place === null || needed === null) {
+      return place ?? needed;
+    }
+    return t`${place}, ${needed}`;
   }
 
   /**
@@ -802,10 +910,10 @@ function RefusedChange({
               right here, which is what ci draws. */}
                 {written.length === 0 ? null : (
                   <div className="flex flex-col gap-4">
-                    {written.map(({ issue, fieldDefinition }) => {
+                    {written.map(({ issue, fieldDefinition, languages }) => {
                       const field = fieldName(issue, newFieldDefinitions);
                       const entry = entryName(issue);
-                      const place = itemPlace(issue);
+                      const place = rowPlace(issue, languages);
                       // The field and the Entry it belongs to, with the Entry
                       // leading there, as ci names the row. Both kinds of row
                       // read the same here, so the Entry keeps the whole line.
@@ -836,9 +944,10 @@ function RefusedChange({
                                     {named}
                                   </span>
                                   {/* Where the item sits, which is what tells
-                                  two items of one Entry apart. It wraps rather
-                                  than truncating, since the way to the item is
-                                  the whole point of it. */}
+                                  two items of one Entry apart, and which
+                                  languages the change needs a Value in. It
+                                  wraps rather than truncating, since the way to
+                                  the item is the whole point of it. */}
                                   <span
                                     data-slot="field-label-place"
                                     className="text-small text-muted-foreground"

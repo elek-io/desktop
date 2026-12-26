@@ -294,6 +294,10 @@ msgstr "{notSynced, plural, one {# change not synced} other {# changes not synce
 msgid "{offered} types"
 msgstr "{offered} types"
 
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "{place}, {needed}"
+msgstr "{place}, {needed}"
+
 #: src/renderer/routes/projects/create.tsx
 msgid "{projectName} was created, but not synced"
 msgstr "{projectName} was created, but not synced"
@@ -2296,6 +2300,10 @@ msgstr "Names this Collection in your code and in API paths."
 #: src/renderer/components/forms/component-form.tsx
 msgid "Names this Component in your code."
 msgstr "Names this Component in your code."
+
+#: src/renderer/components/refused-change-dialog.tsx
+msgid "Needed in {list}"
+msgstr "Needed in {list}"
 
 #: src/renderer/components/refused-change-dialog.tsx
 msgid "Needs a Value"

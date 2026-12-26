@@ -87,7 +87,7 @@ One thing is the source of truth for "what is implemented": the registry in [`fi
 
 ## Markdown: v1 simplifications
 
-- **Definition `defaultValue` stays null**: Core allows a default mdast tree applied to every language of a new Entry, but a markdown field's settings offer no editor for it. Authoring one would couple a mounted editor to the blocks being allowed in the same pane, and the recursive tree is deeper than react-hook-form's path type walks, so it is left out of the keys those settings can bind.
+- **Definition `defaultValue` stays null**: Core holds one default mdast tree per language and copies each language's own into a new Entry, but a markdown field's settings offer no editor for it. Authoring one would couple a mounted editor to the blocks being allowed in the same pane, and the recursive tree is deeper than react-hook-form's path type walks, so it is left out of the keys those settings can bind.
 - **Entry reference labels flatten to plain text**: Core's `entryReference` node carries phrasing children, the editor stores them as a single text child. Rich formatting inside a reference label (authored via the API) is flattened to plain text when such content is edited.
 - **Deep validation errors show without detail**: min/max block counts and feature violations surface as a message under the field, but zod issues addressed at nested tree paths may only mark the field invalid without a per-node explanation.
 
