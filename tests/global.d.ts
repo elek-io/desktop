@@ -267,6 +267,22 @@ declare var hangingCoreCalls: Promise<unknown>[] | undefined;
 declare var openedExternally: string[] | undefined;
 
 /**
+ * Every file the app asked the system to show in its folder, kept in the main
+ * process the same way. See tests/helpers/report.ts.
+ */
+// eslint-disable-next-line no-var
+declare var shownInFolder: string[] | undefined;
+
+/**
+ * Every file the app handed to a drag out of the window, kept in the main
+ * process the same way. A drag itself is nothing a test can carry across to
+ * another app, so what the app hands over is what a spec asserts. See
+ * tests/helpers/report.ts.
+ */
+// eslint-disable-next-line no-var
+declare var draggedFiles: string[] | undefined;
+
+/**
  * Every call a recorded Core channel took, by its channel name, kept in the
  * main process the same way. See tests/helpers/ipc.ts.
  */

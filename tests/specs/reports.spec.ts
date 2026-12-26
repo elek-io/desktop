@@ -1,23 +1,32 @@
 import { expect } from '@playwright/test';
+import path from 'node:path';
 
+import { reportAddress } from '../../src/shared/report.js';
 import { test } from '../fixtures/electronApp.js';
+import { lastSaveDialogOptions } from '../helpers/dialog.js';
+import { recordExternalOpensViaIpc } from '../helpers/external.js';
 import { navigate } from '../helpers/navigation.js';
 import {
+  answerSaveDialog,
   closeReportDialog,
+  draggedFiles,
+  lastOpenedMail,
   openReportDialogFromHeader,
+  recordLogFileWays,
+  savedLogFileRow,
+  shownInFolder,
   switchReportMode,
 } from '../helpers/report.js';
-import { setUserViaIpc, waitForUserLoaded } from '../helpers/user.js';
+import { setUserViaIpc } from '../helpers/user.js';
 
 /**
- * These cover opening, switching, validating and closing the report dialog, and
- * a send that cannot reach Cloud.
+ * These cover the dialog itself: opening it, switching it, saving the log
+ * file, writing the mail and what the dialog says once the mail app has it.
  *
- * A send really does go through `core.cloud.reports.create`. Here it cannot
- * reach elek.io Cloud: the fixture points `ELEK_IO_CLOUD_URL` at a closed
- * loopback port, so every send fails as `PreconditionFailed`, the one failure
- * the dialog is built to survive. What Cloud answers, an accepted report or a
- * refused one, is covered against a local stub in report-delivery.spec.ts.
+ * Nothing is sent here and nothing can be. The editor writes the report in
+ * their own mail app, so what a spec can see of it is the address the app
+ * hands the system, which `recordExternalOpensViaIpc` collects. What that
+ * address carries is covered in report-delivery.spec.ts.
  */
 test.describe('Reporting a bug or feedback', () => {
   test('the report dialog opens from the header on any route', async ({
@@ -33,7 +42,19 @@ test.describe('Reporting a bug or feedback', () => {
       dialog.getByRole('heading', { name: 'Report a bug' })
     ).toBeVisible();
 
-    // The GitHub fallback is offered but is not the primary path.
+    // The line says where the mail goes and that it goes from the editor's
+    // own address, which is why the dialog asks for no name and no email.
+    await expect(
+      dialog.getByText(
+        `Write it in your mail app. It goes to ${reportAddress} from your own address.`
+      )
+    ).toBeVisible();
+
+    // Write email is the one primary button, and the GitHub way is offered
+    // beside it without being the primary path.
+    await expect(
+      dialog.getByRole('button', { name: 'Write email' })
+    ).toBeVisible();
     await expect(
       dialog.getByRole('button', { name: 'Open an issue on GitHub' })
     ).toBeVisible();
@@ -56,60 +77,14 @@ test.describe('Reporting a bug or feedback', () => {
     await expect(
       dialog.getByRole('heading', { name: 'Report a bug' })
     ).toBeVisible();
-
-    // Core takes a whole User or null and nothing in between, so with no User
-    // the contact is empty rather than absent. Both halves stay fillable, which
-    // is what keeps a first run reportable and answerable.
-    await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('');
-    await expect(dialog.getByLabel('Email', { exact: true })).toHaveValue('');
-
-    await closeReportDialog(mainWindow);
-  });
-
-  test('the contact block is prefilled from the local User', async ({
-    mainWindow,
-  }) => {
-    await setUserViaIpc(mainWindow);
-    await navigate(mainWindow, '#/projects');
-    await waitForUserLoaded(mainWindow);
-
-    const dialog = await openReportDialogFromHeader(mainWindow);
-
-    // Core does not read the User for us, so what the dialog shows is exactly
-    // what gets sent. Both stay editable, so somebody can be answered at an
-    // address their commits are not signed with.
-    await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue(
-      'Test User'
-    );
-    await expect(dialog.getByLabel('Email', { exact: true })).toHaveValue(
-      'test@elek.io'
-    );
-
-    await closeReportDialog(mainWindow);
-  });
-
-  test('reopening returns to the mode the caller asked for', async ({
-    mainWindow,
-  }) => {
-    await setUserViaIpc(mainWindow);
-    await navigate(mainWindow, '#/projects');
-
-    const dialog = await openReportDialogFromHeader(mainWindow);
-    await switchReportMode(dialog, 'Share feedback');
-    await closeReportDialog(mainWindow);
-
-    // The dialog never fires onOpenChange for an open driven by the `open` prop, so
-    // the reset runs from an effect instead. Without it this reopens on the
-    // feedback form.
-    const reopened = await openReportDialogFromHeader(mainWindow);
     await expect(
-      reopened.getByRole('heading', { name: 'Report a bug' })
+      dialog.getByRole('button', { name: 'Write email' })
     ).toBeVisible();
 
     await closeReportDialog(mainWindow);
   });
 
-  test('switching between the bug and feedback forms swaps the fields', async ({
+  test('switching between the bug and feedback forms swaps the log file switch', async ({
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
@@ -117,29 +92,22 @@ test.describe('Reporting a bug or feedback', () => {
 
     const dialog = await openReportDialogFromHeader(mainWindow);
 
-    // Each form asks its one question its own way, and the log switch belongs
-    // to the bug form alone.
-    await expect(dialog.getByLabel('What went wrong?')).toBeVisible();
+    // The log file belongs to the bug form alone: a piece of feedback is about
+    // nothing that went wrong on this computer.
     await expect(
-      dialog.getByRole('switch', { name: 'Also send my logs' })
+      dialog.getByRole('switch', { name: 'Add my log file' })
     ).toBeVisible();
 
     await switchReportMode(dialog, 'Share feedback');
 
-    // Feedback never carries logs, in Core as well as here, so there is nothing
-    // to consent to.
-    await expect(dialog.getByLabel('What went wrong?')).toBeHidden();
     await expect(
-      dialog.getByRole('switch', { name: 'Also send my logs' })
+      dialog.getByRole('switch', { name: 'Add my log file' })
     ).toBeHidden();
-    await expect(
-      dialog.getByLabel('What would you like to tell us?')
-    ).toBeVisible();
 
     await closeReportDialog(mainWindow);
   });
 
-  test('the log switch is off by default when reporting from the header', async ({
+  test('the log file switch is off by default when reporting from the header', async ({
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
@@ -147,101 +115,163 @@ test.describe('Reporting a bug or feedback', () => {
 
     const dialog = await openReportDialogFromHeader(mainWindow);
 
-    // Nothing the user did not type is attached unless they say so. The error
+    // Nothing of this computer is saved unless the editor says so. The error
     // boundary is the one place this defaults the other way, which
-    // error-boundary.spec.ts covers.
+    // report-delivery.spec.ts covers.
     await expect(
-      dialog.getByRole('switch', { name: 'Also send my logs' })
+      dialog.getByRole('switch', { name: 'Add my log file' })
     ).not.toBeChecked();
 
     await closeReportDialog(mainWindow);
   });
 
-  test('an empty report reports what is missing instead of doing nothing', async ({
+  test('the dialog stays open after the mail app has the mail and names the address', async ({
+    electronApp,
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
     await navigate(mainWindow, '#/projects');
+    await recordExternalOpensViaIpc(electronApp);
 
     const dialog = await openReportDialogFromHeader(mainWindow);
+    await dialog.getByRole('button', { name: 'Write email' }).click();
 
-    // Nothing is disabled to express "invalid", so Send is available on an
-    // untouched form and validation runs on the click. See
-    // contributing/renderer/forms.md.
-    const send = dialog.getByRole('button', { name: 'Send report' });
-    await expect(send).toBeEnabled();
-    await send.click();
+    // The system was asked to open the mail, and nothing was sent.
+    await expect
+      .poll(async () => (await lastOpenedMail(electronApp))?.address)
+      .toBe(reportAddress);
 
-    // The one required field reports on itself, and the dialog stays open.
+    // An editor whose mail app does not open, or who writes from webmail,
+    // reads the address here instead, so the dialog stays open and says it.
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel('What went wrong?')).toHaveAttribute(
-      'aria-invalid',
-      'true'
-    );
+    await expect(
+      dialog.getByText(`Send the email to ${reportAddress}.`)
+    ).toBeVisible();
+
+    // Without the log file there is no file to drag either.
+    await expect(savedLogFileRow(dialog)).toHaveCount(0);
+
+    // Cancel becomes Close, because there is nothing left to cancel.
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible();
 
     await closeReportDialog(mainWindow);
   });
 
-  test('half a contact is reported rather than silently dropped', async ({
+  test('the editor is asked where to save the log file, and the dialog shows it', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects');
+    await recordExternalOpensViaIpc(electronApp);
+    await recordLogFileWays(electronApp);
+
+    const filePath = testInfo.outputPath('elek-io-desktop-log.txt');
+    await answerSaveDialog(electronApp, { filePath });
+
+    const dialog = await openReportDialogFromHeader(mainWindow);
+    await dialog.getByRole('switch', { name: 'Add my log file' }).click();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    // The save panel comes first, under a name of its own, and only then does
+    // the mail open.
+    await expect
+      .poll(async () => (await lastSaveDialogOptions(electronApp))?.defaultPath)
+      .toMatch(/^elek-io-desktop-log-\d{4}-\d{2}-\d{2}\.txt$/);
+
+    // The dialog says what is left and shows the file by its name, which is
+    // what the mail asks the editor to attach.
+    const fileName = path.basename(filePath);
+    await expect(
+      dialog.getByText(
+        `Drag ${fileName} into the email, then send it to ${reportAddress}.`
+      )
+    ).toBeVisible();
+
+    const row = savedLogFileRow(dialog);
+    await expect(row).toBeVisible();
+    await expect(row).toContainText(fileName);
+
+    // The file is dragged out of the main process, which drags the one it
+    // wrote, so the renderer never names a path.
+    await row.dispatchEvent('dragstart');
+    await expect
+      .poll(async () => draggedFiles(electronApp))
+      .toEqual([filePath]);
+
+    // Show in folder is the way to the same file for everybody who does not
+    // drag, which is what WCAG 2.5.7 asks for.
+    await row.getByRole('button', { name: 'Show in folder' }).click();
+    await expect
+      .poll(async () => shownInFolder(electronApp))
+      .toEqual([filePath]);
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('a cancelled save of the log file opens no mail', async ({
+    electronApp,
     mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
     await navigate(mainWindow, '#/projects');
-    await waitForUserLoaded(mainWindow);
+    await recordExternalOpensViaIpc(electronApp);
+    await answerSaveDialog(electronApp, 'cancel');
 
     const dialog = await openReportDialogFromHeader(mainWindow);
-    await dialog
-      .getByLabel('What went wrong?')
-      .fill('Creating a Collection leaves the list empty until I reload.');
-    await dialog.getByLabel('Email', { exact: true }).fill('');
-    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await dialog.getByRole('switch', { name: 'Add my log file' }).click();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
 
-    // Core takes a whole User or null, so clearing one half would otherwise
-    // send the report with no way back at all. Both empty is fine and means
-    // anonymous, one empty is a mistake worth naming.
-    await expect(dialog.getByLabel('Email', { exact: true })).toHaveAttribute(
-      'aria-invalid',
-      'true'
-    );
+    // The editor took the way out, so the flow ends there: no file, no mail
+    // and the dialog as it stood.
+    await expect
+      .poll(async () => lastSaveDialogOptions(electronApp))
+      .not.toBeNull();
+    expect(await lastOpenedMail(electronApp)).toBeNull();
     await expect(dialog).toBeVisible();
+    await expect(savedLogFileRow(dialog)).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
 
     await closeReportDialog(mainWindow);
   });
 
-  test('a send that cannot reach Cloud keeps the dialog and the text', async ({
+  test('a log file that cannot be saved says why and opens no mail', async ({
+    electronApp,
     mainWindow,
-  }) => {
+  }, testInfo) => {
     await setUserViaIpc(mainWindow);
     await navigate(mainWindow, '#/projects');
-    await waitForUserLoaded(mainWindow);
+    await recordExternalOpensViaIpc(electronApp);
+
+    // A folder that is not there, which Core refuses to write into rather than
+    // making it. Nothing else about the machine has to be arranged for it.
+    await answerSaveDialog(electronApp, {
+      filePath: testInfo.outputPath('no-such-folder/elek-io-desktop-log.txt'),
+    });
 
     const dialog = await openReportDialogFromHeader(mainWindow);
+    await dialog.getByRole('switch', { name: 'Add my log file' }).click();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
 
-    const message = 'Deleting a Collection spins forever after I confirm.';
-    await dialog.getByLabel('What went wrong?').fill(message);
-    await dialog.getByRole('button', { name: 'Send report' }).click();
-
-    // The fixture points Core at a closed port, so the send fails as
-    // PreconditionFailed. That is handled in place rather than at the root
-    // error boundary, precisely so what somebody wrote survives the failure.
-    await expect(dialog.getByText('Could not send this report')).toBeVisible();
-    await expect(dialog.getByLabel('What went wrong?')).toHaveValue(message);
+    // The dialog says why, and no mail names a file that is not there.
+    await expect(
+      dialog.getByText('Could not save your log file')
+    ).toBeVisible();
+    expect(await lastOpenedMail(electronApp)).toBeNull();
+    await expect(savedLogFileRow(dialog)).toHaveCount(0);
 
     await closeReportDialog(mainWindow);
   });
 
-  test('Escape and a click outside keep the dialog and the text', async ({
-    mainWindow,
-  }) => {
+  test('Escape and a click outside keep the dialog', async ({ mainWindow }) => {
     await setUserViaIpc(mainWindow);
     await navigate(mainWindow, '#/projects');
 
     const dialog = await openReportDialogFromHeader(mainWindow);
-    const message = 'The Entry list jumps back to page one after every save.';
-    await dialog.getByLabel('What went wrong?').fill(message);
 
-    // Either would close an ordinary dialog and throw away what was written,
-    // so only Cancel closes this one.
+    // Either would close an ordinary dialog and take away the address and the
+    // file the editor still needs, so only Cancel and Close close this one.
     await mainWindow.keyboard.press('Escape');
     await expect(dialog).toBeVisible();
 
@@ -254,35 +284,6 @@ test.describe('Reporting a bug or feedback', () => {
     }
     await overlay.click({ position: { x: 5, y: box.height - 5 } });
     await expect(dialog).toBeVisible();
-
-    await expect(dialog.getByLabel('What went wrong?')).toHaveValue(message);
-    await closeReportDialog(mainWindow);
-  });
-
-  test('the report form emits no native constraint attributes', async ({
-    mainWindow,
-  }) => {
-    await setUserViaIpc(mainWindow);
-    await navigate(mainWindow, '#/projects');
-
-    const dialog = await openReportDialogFromHeader(mainWindow);
-
-    // zod through react-hook-form is the sole validator and the form is
-    // noValidate, so the browser must have nothing to reject before
-    // handleSubmit runs. A native constraint here would block submit silently.
-    const message = dialog.getByLabel('What went wrong?');
-    await expect(message).toBeVisible();
-    for (const attribute of ['required', 'minlength', 'maxlength']) {
-      await expect(message).not.toHaveAttribute(attribute);
-    }
-
-    // Required reaches assistive tech as the ARIA state instead, which never
-    // blocks a submit, and the rules beside the label say it on screen. The
-    // contact block is optional, so neither marks it.
-    await expect(message).toHaveAttribute('aria-required', 'true');
-    const email = dialog.getByLabel('Email', { exact: true });
-    await expect(email).toBeVisible();
-    await expect(email).not.toHaveAttribute('aria-required');
 
     await closeReportDialog(mainWindow);
   });

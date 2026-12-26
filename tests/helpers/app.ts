@@ -7,6 +7,17 @@ import { readFileSync } from 'node:fs';
 
 import { closeApp, launchApp, testDataDirs } from '../fixtures/electronApp.js';
 
+/** `package.json` as an object, read rather than imported, see `branding.spec.ts`. */
+function manifestOfThisCommit(): Record<string, unknown> {
+  const manifest: unknown = JSON.parse(readFileSync('package.json', 'utf8'));
+
+  if (typeof manifest !== 'object' || manifest === null) {
+    throw new Error('package.json holds no object');
+  }
+
+  return manifest as Record<string, unknown>;
+}
+
 /**
  * The version `package.json` names.
  *
@@ -15,18 +26,31 @@ import { closeApp, launchApp, testDataDirs } from '../fixtures/electronApp.js';
  * is how the update check builds the version before this one.
  */
 export function versionOfThisCommit(): string {
-  const manifest: unknown = JSON.parse(readFileSync('package.json', 'utf8'));
+  const version = manifestOfThisCommit()['version'];
 
-  if (
-    typeof manifest === 'object' &&
-    manifest !== null &&
-    'version' in manifest &&
-    typeof manifest.version === 'string'
-  ) {
-    return manifest.version;
+  if (typeof version !== 'string') {
+    throw new Error('package.json names no version');
   }
 
-  throw new Error('package.json names no version');
+  return version;
+}
+
+/**
+ * The version of `@elek-io/core` this commit installs, which is the version a
+ * report names beside Desktop's own.
+ */
+export function coreVersionOfThisCommit(): string {
+  const dependencies = manifestOfThisCommit()['dependencies'];
+  const version =
+    typeof dependencies === 'object' && dependencies !== null
+      ? (dependencies as Record<string, unknown>)['@elek-io/core']
+      : undefined;
+
+  if (typeof version !== 'string') {
+    throw new Error('package.json names no version of @elek-io/core');
+  }
+
+  return version;
 }
 
 /**

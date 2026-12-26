@@ -5,8 +5,11 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import path from 'node:path';
 
-import { test as base } from './cloudStub.js';
-import { findUnpackedBuild, testDataDirs } from './electronApp.js';
+import {
+  test as base,
+  findUnpackedBuild,
+  testDataDirs,
+} from './electronApp.js';
 
 /**
  * Every file the stub's feed names, one per kind of install, so each of
@@ -122,8 +125,7 @@ function feedOf(release: UpdateRelease, file: Buffer): string {
 }
 
 /**
- * A local stand-in for the feed on elek.io's download server, as
- * `cloudStub.ts` stands in for elek.io Cloud.
+ * A local stand-in for the feed on elek.io's download server.
  *
  * It answers the two feeds and the file they name, records every request with
  * its headers, and answers everything else, such as the blockmap of a Windows

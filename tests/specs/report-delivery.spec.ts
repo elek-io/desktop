@@ -1,156 +1,287 @@
-import { expect } from '@playwright/test';
-import { gunzipSync } from 'node:zlib';
+import { expect, type ElectronApplication, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import path from 'node:path';
 
-import { test } from '../fixtures/cloudStub.js';
-import { navigate } from '../helpers/navigation.js';
+import { reportAddress } from '../../src/shared/report.js';
+import { test } from '../fixtures/electronApp.js';
 import {
+  coreVersionOfThisCommit,
+  versionOfThisCommit,
+} from '../helpers/app.js';
+import { errorScreenTitle } from '../helpers/error.js';
+import { recordExternalOpensViaIpc } from '../helpers/external.js';
+import { stubCoreRejectWithType } from '../helpers/ipc.js';
+import { navigate } from '../helpers/navigation.js';
+import { createProjectViaIpc } from '../helpers/project.js';
+import {
+  answerSaveDialog,
   closeReportDialog,
+  lastOpenedMail,
   openReportDialogFromHeader,
+  reportDialog,
   switchReportMode,
 } from '../helpers/report.js';
-import { setUserViaIpc, waitForUserLoaded } from '../helpers/user.js';
+import { setUserViaIpc } from '../helpers/user.js';
 
 /**
- * These cover what happens once elek.io Cloud answers a send. The fixture
- * launches the app against a local stub that validates each report against
- * Core's own request schema and answers like Cloud, since no test may send to
- * a real Cloud. A send that cannot reach Cloud at all is in reports.spec.ts.
+ * These cover what the mail carries, which is what reaches whoever answers the
+ * report.
+ *
+ * Nothing is sent and nothing can be: the app hands the system an address and
+ * the editor's own mail app draws the mail from it, so the address is what a
+ * spec reads. The dialog around it is covered in reports.spec.ts.
  */
-test.describe('Delivering a report to Cloud', () => {
-  test('an accepted bug report closes the dialog and arrives as written', async ({
-    mainWindow,
-    cloudStub,
-  }) => {
-    await setUserViaIpc(mainWindow);
-    await navigate(mainWindow, '#/projects');
-    await waitForUserLoaded(mainWindow);
 
-    const dialog = await openReportDialogFromHeader(mainWindow);
-    const message = 'Deleting a Collection spins forever after I confirm.';
-    await dialog.getByLabel('What went wrong?').fill(message);
-    await dialog.getByRole('button', { name: 'Send report' }).click();
+/** What `package.json` names, which is what a report says of this build. */
+const desktopVersion = versionOfThisCommit();
+const coreVersion = coreVersionOfThisCommit();
 
-    // The dialog closes and the toast is the only evidence it worked, so a
-    // missing one would make the user send it again.
-    await expect(dialog).toBeHidden();
-    await expect(mainWindow.getByText('Report sent')).toBeVisible();
+/**
+ * A token nothing else on this machine carries, so finding it in the mail can
+ * only come from this error.
+ */
+const SENTINEL_TOKEN = 'ghp_sentinel00000000000000000000000000';
 
-    expect(cloudStub.reports).toHaveLength(1);
-    const [report] = cloudStub.reports;
-    expect(report).toMatchObject({
-      type: 'bug',
-      message,
-      user: { name: 'Test User', email: 'test@elek.io' },
-      core: { platform: process.platform },
-      // Off by default from the header, so nothing was attached
-      logs: null,
-    });
+/** An email address, which Core masks as `[email]` wherever it stands. */
+const SENTINEL_EMAIL = 'mara.klein@autohaus-ebersfelde.de';
+
+/**
+ * A `CoreError` carrying a credential in an address, an email address and the
+ * home folder of this computer, shaped like Core's message for a git command
+ * that failed. No repository a spec can arrange raises all three in one error,
+ * so it is injected, the way the error screen's own spec injects it.
+ */
+const errorWithSecrets = {
+  message: `Git command "git clone --branch draft https://mara-klein:${SENTINEL_TOKEN}@example.invalid/website.git ${homedir()}/elek.io/tmp/website" failed with exit code "128": ${SENTINEL_EMAIL}: Permission denied`,
+  stack:
+    'CoreError: Git command failed\n    at GitService.git (file:///app/core.mjs:2290:24)',
+};
+
+/**
+ * Drive the app onto the root error boundary with one error of our own,
+ * through the Project a route reads above every pane, as
+ * error-boundary.spec.ts does.
+ */
+async function openErrorScreen(
+  electronApp: ElectronApplication,
+  mainWindow: Page,
+  text: { message: string; stack: string }
+): Promise<void> {
+  const project = await createProjectViaIpc(mainWindow);
+  await stubCoreRejectWithType(electronApp, 'core:projects:read', 'Internal', {
+    text,
   });
+  await navigate(mainWindow, `#/projects/${project.id}/dashboard`);
+  await expect(errorScreenTitle(mainWindow)).toBeVisible({ timeout: 20000 });
+}
 
-  test('a bug report with consent carries this machine’s log tail', async ({
+/** Open the report dialog from the error screen, where it opens itself. */
+async function openReportDialogFromErrorScreen(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Report an issue' }).click();
+  await expect(reportDialog(page)).toBeVisible();
+}
+
+test.describe('What a report mail carries', () => {
+  test('a bug mail goes to elek.io with the versions and the system', async ({
+    electronApp,
     mainWindow,
-    cloudStub,
   }) => {
     await setUserViaIpc(mainWindow);
     await navigate(mainWindow, '#/projects');
+    await recordExternalOpensViaIpc(electronApp);
 
     const dialog = await openReportDialogFromHeader(mainWindow);
-    await dialog
-      .getByLabel('What went wrong?')
-      .fill('The sidebar stays collapsed after a restart.');
-    await dialog.getByRole('switch', { name: 'Also send my logs' }).click();
-    await dialog.getByRole('button', { name: 'Send report' }).click();
-    await expect(dialog).toBeHidden();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
 
-    expect(cloudStub.reports).toHaveLength(1);
-    const logs = cloudStub.reports[0]?.logs;
-    expect(logs?.encoding).toBe('gzip+base64');
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
 
-    // The tail is this app's own log, which every start opens with the runtime
-    // it is running on.
-    const tail = gunzipSync(Buffer.from(logs?.data ?? '', 'base64')).toString(
-      'utf8'
+    // It goes to the one address elek.io reads its mail at, and nowhere else.
+    expect(mail?.address).toBe(reportAddress);
+
+    // The subject says which app and which version it is about, so whoever
+    // answers reads that before they open the mail.
+    expect(mail?.subject).toBe(
+      `Bug report from elek.io Desktop ${desktopVersion}`
     );
-    expect(tail).toContain('starting (electron');
+
+    // The versions of Desktop, Core and the runtime under them, and the
+    // system, which is what the editor cannot be asked to look up.
+    expect(mail?.body).toContain(`elek.io Desktop ${desktopVersion}`);
+    expect(mail?.body).toContain(`elek.io Core ${coreVersion}`);
+    expect(mail?.body).toMatch(
+      /Electron \d+[^,]*, Chromium \d+[^,]*, Node \d+/
+    );
+    expect(mail?.body).toContain(process.platform);
+
+    // A mail body ends its lines with a carriage return and a line feed, which
+    // is what every mail app reads as one line break.
+    expect(mail?.body).toContain('\r\n');
+    expect(mail?.body.replaceAll('\r\n', '')).not.toContain('\n');
+
+    // Without the log file the mail names no file to attach.
+    expect(mail?.body).not.toContain('Attach the file');
+
+    await closeReportDialog(mainWindow);
   });
 
-  test('feedback arrives without logs', async ({ mainWindow, cloudStub }) => {
+  test('a feedback mail carries its own subject and no log file', async ({
+    electronApp,
+    mainWindow,
+  }) => {
     await setUserViaIpc(mainWindow);
     await navigate(mainWindow, '#/projects');
+    await recordExternalOpensViaIpc(electronApp);
 
     const dialog = await openReportDialogFromHeader(mainWindow);
     await switchReportMode(dialog, 'Share feedback');
-    const message = 'A dark mode for the markdown editor would be lovely.';
-    await dialog.getByLabel('What would you like to tell us?').fill(message);
-    await dialog.getByRole('button', { name: 'Send feedback' }).click();
-    await expect(dialog).toBeHidden();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
 
-    expect(cloudStub.reports).toHaveLength(1);
-    expect(cloudStub.reports[0]).toMatchObject({
-      type: 'feedback',
-      message,
-      logs: null,
-    });
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    expect(mail?.subject).toBe(`Feedback on elek.io Desktop ${desktopVersion}`);
+    expect(mail?.body).toContain('Write what you would like to tell us');
+    expect(mail?.body).not.toContain('Attach the file');
+
+    await closeReportDialog(mainWindow);
   });
 
-  test('a report with both contact fields cleared is sent anonymously', async ({
+  test('a bug mail with the log file names it, and the file reads as plain text', async ({
+    electronApp,
     mainWindow,
-    cloudStub,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects');
+    await recordExternalOpensViaIpc(electronApp);
+
+    const filePath = testInfo.outputPath('elek-io-desktop-log.txt');
+    await answerSaveDialog(electronApp, { filePath });
+
+    const dialog = await openReportDialogFromHeader(mainWindow);
+    await dialog.getByRole('switch', { name: 'Add my log file' }).click();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    // The mail names the file by its name, because a mail app attaches
+    // nothing a link can hand it.
+    expect(mail?.body).toContain(`Attach the file ${path.basename(filePath)}`);
+
+    // The editor can open what they send and read it: plain text, with Core's
+    // own header saying what is in it, and this app's own records below.
+    const saved = await readFile(filePath, 'utf8');
+    expect(saved).toContain('# elek.io Core log tail');
+    expect(saved).toContain('starting (electron');
+
+    // One record per line below the header, each of them readable JSON, which
+    // is what Core writes and what the editor opens the file to read.
+    const records = saved
+      .split('\n')
+      .filter((line) => line.startsWith('{'))
+      .map((line) => JSON.parse(line) as { message?: unknown });
+    expect(records.length).toBeGreaterThan(0);
+    expect(records.some((record) => typeof record.message === 'string')).toBe(
+      true
+    );
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('from the error screen the mail carries the masked error with the log file', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    await recordExternalOpensViaIpc(electronApp);
+    await answerSaveDialog(electronApp, {
+      filePath: testInfo.outputPath('elek-io-desktop-log.txt'),
+    });
+    await openErrorScreen(electronApp, mainWindow, errorWithSecrets);
+    await openReportDialogFromErrorScreen(mainWindow);
+
+    const dialog = reportDialog(mainWindow);
+
+    // The log file starts on here, where it is the point, so one click writes
+    // the mail.
+    await expect(
+      dialog.getByRole('switch', { name: 'Add my log file' })
+    ).toBeChecked();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    // The error that opened the dialog, opened the way the error screen's
+    // Details open it.
+    expect(mail?.body).toContain('The error this report is about:');
+    expect(mail?.body).toContain('CoreError [Internal]:');
+
+    // Masked as Core masks its log: no credential in an address, no email
+    // address and no home folder.
+    expect(mail?.body).not.toContain(SENTINEL_TOKEN);
+    expect(mail?.body).not.toContain(SENTINEL_EMAIL);
+    expect(mail?.body).not.toContain(homedir());
+
+    // The stack stays in the log file, which the mail says, so nobody looks
+    // for it in the mail.
+    expect(mail?.body).toContain('The whole error is in the log file.');
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('from the error screen without the log file the mail carries no error', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    await recordExternalOpensViaIpc(electronApp);
+    await openErrorScreen(electronApp, mainWindow, errorWithSecrets);
+    await openReportDialogFromErrorScreen(mainWindow);
+
+    const dialog = reportDialog(mainWindow);
+
+    // Switched off again, which is the editor saying that nothing of this
+    // computer goes along. The error goes with the log file and only with it.
+    await dialog.getByRole('switch', { name: 'Add my log file' }).click();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    expect(mail?.body).not.toContain('The error this report is about:');
+    expect(mail?.body).not.toContain('CoreError');
+    expect(mail?.body).not.toContain('Attach the file');
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('nothing of a report reaches elek.io Cloud', async ({
+    electronApp,
+    mainWindow,
   }) => {
     await setUserViaIpc(mainWindow);
     await navigate(mainWindow, '#/projects');
-    await waitForUserLoaded(mainWindow);
+    await recordExternalOpensViaIpc(electronApp);
+
+    // The window can no longer ask Core to send a report at all: the bridge
+    // carries no Cloud surface, so there is nothing a report could be sent
+    // through.
+    expect(
+      await mainWindow.evaluate(() => Object.keys(window.ipc.core))
+    ).not.toContain('cloud');
 
     const dialog = await openReportDialogFromHeader(mainWindow);
-    await dialog
-      .getByLabel('What went wrong?')
-      .fill('Renaming a Project does not update the breadcrumb.');
-    await dialog.getByLabel('Name', { exact: true }).fill('');
-    await dialog.getByLabel('Email', { exact: true }).fill('');
-    await dialog.getByRole('button', { name: 'Send report' }).click();
-    await expect(dialog).toBeHidden();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
 
-    // Core takes a whole User or null, so an emptied contact folds to null
-    // rather than sending the rest of the local User along.
-    expect(cloudStub.reports).toHaveLength(1);
-    expect(cloudStub.reports[0]?.user).toBeNull();
+    // What a whole report asks the system for is one mail to elek.io, and
+    // nothing else leaves.
+    await expect
+      .poll(async () => (await lastOpenedMail(electronApp))?.address)
+      .toBe(reportAddress);
+
+    await closeReportDialog(mainWindow);
   });
-
-  for (const { status, type, copy } of [
-    {
-      status: 400,
-      type: 'BadRequest',
-      copy: 'Shortening it, or sending it without the logs, usually helps.',
-    },
-    {
-      status: 429,
-      type: 'RateLimited',
-      copy: 'Too many reports were sent from here recently.',
-    },
-  ]) {
-    test(`a refused send (${type}) keeps the dialog and the text`, async ({
-      mainWindow,
-      cloudStub,
-    }) => {
-      cloudStub.refuseWith(status);
-      await setUserViaIpc(mainWindow);
-      await navigate(mainWindow, '#/projects');
-
-      const dialog = await openReportDialogFromHeader(mainWindow);
-      const message = 'Pressing Save twice creates two Entries.';
-      await dialog.getByLabel('What went wrong?').fill(message);
-      await dialog.getByRole('button', { name: 'Send report' }).click();
-
-      // Every type is handled in place with its own copy, never at the root
-      // error boundary, so what the user wrote survives the refusal.
-      await expect(
-        dialog.getByText('Could not send this report')
-      ).toBeVisible();
-      await expect(dialog.getByText(copy)).toBeVisible();
-      await expect(dialog.getByLabel('What went wrong?')).toHaveValue(message);
-      expect(cloudStub.reports).toHaveLength(0);
-
-      await closeReportDialog(mainWindow);
-    });
-  }
 });

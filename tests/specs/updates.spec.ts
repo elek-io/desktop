@@ -5,8 +5,8 @@ import {
   type Page,
 } from '@playwright/test';
 import { chmodSync, existsSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { gunzipSync } from 'node:zlib';
 
 import { STAGING_ID } from '../../src/main/updater.js';
 import type { UpdateState } from '../../src/shared/updateState.js';
@@ -19,7 +19,11 @@ import {
 } from '../fixtures/updateStub.js';
 import { versionOfThisCommit } from '../helpers/app.js';
 import { navigate } from '../helpers/navigation.js';
-import { openReportDialogFromHeader } from '../helpers/report.js';
+import {
+  answerSaveDialog,
+  closeReportDialog,
+  openReportDialogFromHeader,
+} from '../helpers/report.js';
 import { navigateToUserProfile, setUserViaIpc } from '../helpers/user.js';
 import {
   recordUnsavedChangesClaims,
@@ -526,9 +530,9 @@ test.describe('Updating elek.io Desktop', () => {
     expect(JSON.stringify(updateStub.requests)).not.toContain(installId);
   });
 
-  test('keeps the id of the install out of the logs a report sends', async ({
+  test('keeps the id of the install out of the log file a report carries', async ({
+    electronApp,
     mainWindow,
-    cloudStub,
   }, testInfo) => {
     await openTheApp(mainWindow);
     await expect(
@@ -539,19 +543,20 @@ test.describe('Updating elek.io Desktop', () => {
       'utf8'
     );
 
-    const dialog = await openReportDialogFromHeader(mainWindow);
-    await dialog.getByLabel('What went wrong?').fill('The update took long.');
-    await dialog.getByRole('switch', { name: 'Also send my logs' }).click();
-    await dialog.getByRole('button', { name: 'Send report' }).click();
-    await expect(dialog).toBeHidden();
+    const filePath = testInfo.outputPath('elek-io-desktop-log.txt');
+    await answerSaveDialog(electronApp, { filePath });
 
-    const logs = cloudStub.reports[0]?.logs;
-    const tail = gunzipSync(Buffer.from(logs?.data ?? '', 'base64')).toString(
-      'utf8'
-    );
+    const dialog = await openReportDialogFromHeader(mainWindow);
+    await dialog.getByRole('switch', { name: 'Add my log file' }).click();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+    await expect(dialog.getByText('Drag')).toBeVisible();
+
+    const tail = await readFile(filePath, 'utf8');
     // The updater's own lines are there, so the one left out is missed.
     expect(tail).toContain('Checking for update');
     expect(tail).not.toContain(installId);
+
+    await closeReportDialog(mainWindow);
   });
 });
 

@@ -44,10 +44,10 @@ export interface AllowedConnection {
  * for. The spellchecker is why: Chromium downloads its dictionaries from a
  * host of Google's, which is why `createWindow` turns it off.
  *
- * It covers the requests of Chromium alone. git runs as a child process and
- * Core sends a report with Node's own `fetch`, so neither reaches a session of
- * Electron and no guard here sees them. git goes to the remote the editor set,
- * and a report only when the editor sends one.
+ * It covers the requests of Chromium alone. git runs as a child process, so it
+ * reaches no session of Electron and no guard here sees it. It goes to the
+ * remote the editor set. A report reaches no session either: it is a mail the
+ * editor writes in their own mail app, see `report.ts`.
  */
 export function allowedConnections({
   feedUrl,

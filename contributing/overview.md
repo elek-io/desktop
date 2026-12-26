@@ -240,7 +240,7 @@ Three lists in [`src/main/connections.ts`](/src/main/connections.ts) say what el
 
 A request whose scheme is not `http:`, `https:`, `ws:` or `wss:` reaches no other computer, so it is sent whatever host it names: the app's own documents over `file:`, an Asset over `elek-io-local-file:` and the developer tools over `devtools:`. So the guard decides by the host of every other request, and refuses one whose address it cannot read. The filter it listens with names each of those four schemes, because the wildcard a pattern allows in place of a scheme stands for `http` and `https` alone. A filter written with that wildcard never sees a WebSocket, so the spec sends one to a host nobody allowed and reads back that it was refused.
 
-**The guard sees Chromium alone.** git runs as a child process through dugite and Core sends a report with Node's own `fetch`, so neither reaches an Electron session. git goes to the remote the editor set, and a report goes to elek.io Cloud only when the editor sends one. Both are held by what the app calls rather than by a guard of its own.
+**The guard sees Chromium alone.** git runs as a child process through dugite, so it reaches no Electron session. It goes to the remote the editor set, and is held by what the app calls rather than by a guard of its own. A report reaches no session either: it is a mail the editor writes in their own mail app, see [Error Handling](./error-handling.md#user-initiated-reports).
 
 **The spellchecker is off**, so no word is checked and nothing downloads a dictionary. Electron turns it on by default, and Chromium takes its dictionaries from a host of Google's that nobody chose. Two settings turn it off, and only one of them keeps the dictionary away:
 
@@ -259,7 +259,7 @@ The request is the browser process's own rather than a session's, so no guard ab
 
 **Navigation**: `allowedNavigationOrigins` holds the origins the window may navigate to, which a `will-navigate` handler holds every navigation to. It is empty in a packaged build and holds the Vite dev server in development, so navigating the window away from the app is disabled in production. It is matched against the `origin` of an address, while the link list is matched against its `hostname`.
 
-**A refusal names the host and nothing else.** A link an Entry holds can carry a credential and a log file can be sent with a report, so each of the three refusals writes down the host of the address and drops the rest.
+**A refusal names the host and nothing else.** A link an Entry holds can carry a credential and a log file can go with a report, so each of the three refusals writes down the host of the address and drops the rest.
 
 **Custom File Protocol**:
 

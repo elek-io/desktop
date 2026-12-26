@@ -45,9 +45,9 @@ export function UserIdentityFields({
 /**
  * What Desktop keeps of the name and the email address, and where they go.
  *
- * It is true of the build: nothing but a commit Core writes carries them, and
- * Report an issue fills them in for the person to change or clear before they
- * send it.
+ * It is true of the build: nothing but a commit Core writes carries them.
+ * Report an issue asks for neither, because the report is a mail the person
+ * sends from their own address, see `components/report-dialog.tsx`.
  */
 export function UserIdentityNote(): ReactElement {
   return (

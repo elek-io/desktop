@@ -39,7 +39,7 @@ The main process map is kept, at well under a tenth of a MB. It is the process w
 
 ## Which elek.io Cloud a build talks to
 
-Core sends everything bound for elek.io Cloud, which today is a report, to its `cloud.url` option. Core defaults that to production. The main process passes the option itself in [src/main/index.ts](../src/main/index.ts), so the build decides where reports go, not Core:
+Core reaches elek.io Cloud at its `cloud.url` option, which it defaults to production. Nothing in the app sends anything there today: a report is a mail the editor writes in their own mail app (see [Error Handling](./error-handling.md#user-initiated-reports)), and what is left of the option is the address Core signs a git request to elek.io Cloud's hosts with. The main process passes the option itself in [src/main/index.ts](../src/main/index.ts), so the build decides which Cloud it is, not Core:
 
 | Build                                                                                            | Cloud API                 |
 | ------------------------------------------------------------------------------------------------ | ------------------------- |
@@ -48,9 +48,9 @@ Core sends everything bound for elek.io Cloud, which today is a report, to its `
 
 A release is marked by `MAIN_VITE_IS_RELEASE=true`, which only CD sets, with the `release-build` input of the shared build workflow. electron-vite exposes every `MAIN_VITE_` variable of the build environment on `import.meta.env` in the main process and inlines its value, so the choice is fixed at build time and a shipped app carries no switch. It has to be an explicit flag. Neither `app.isPackaged` nor the Vite mode tells a release apart, because CI runs the same `pnpm run build` as CD and its installers are packaged too.
 
-Dev is the default, so nothing but a release can send to production. The cost is that a release built without the flag would quietly send reports to dev, so keep that input in cd.yml's call. To try a release build locally, run `MAIN_VITE_IS_RELEASE=true pnpm build`.
+Dev is the default, so nothing but a release can reach production. To try a release build locally, run `MAIN_VITE_IS_RELEASE=true pnpm build`.
 
-`ELEK_IO_CLOUD_URL` set at launch wins over both, in every build. Core ranks its option above that variable, so the main process reads the variable first and only falls back to the build's URL. The E2E fixture relies on this to point every launch at a closed port (see [testing.md](./testing.md)), and it is how you point a build at a local stub.
+`ELEK_IO_CLOUD_URL` set at launch wins over both, in every build. Core ranks its option above that variable, so the main process reads the variable first and only falls back to the build's URL. The E2E fixture relies on this to point every launch at a closed port (see [testing.md](./testing.md)).
 
 ## Which feed a build asks for an update
 
