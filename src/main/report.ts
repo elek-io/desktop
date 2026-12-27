@@ -188,10 +188,11 @@ export class Report {
     const errorFrame = errorText === null ? [] : [''];
 
     // The editor names the log file themselves, so its name is the one part of
-    // this mail that has no length of its own. It goes where the mail would
-    // not fit with it, or where it would leave the error no room at all, since
-    // the dialog shows the saved file either way while the error stands in the
-    // mail alone. A name is never cut, because half a name points at no file.
+    // this mail that has no length of its own. It goes where the mail would not
+    // fit with it, or where the mail would have no room left to say what became
+    // of the error, since the dialog shows the saved file either way while the
+    // error stands in the mail alone. A name is never cut, because half a name
+    // points at no file.
     const fileName =
       mailOf(savedFileName, errorFrame, errorText !== null).length <
       addressLengthLimit
@@ -250,9 +251,10 @@ export class Report {
     const cut = cutToEncodedLength(first, room);
 
     // Where not one character of the first line fits, the mail carries none of
-    // the error rather than an empty line under its heading. It still says
-    // that it shortened the error and where the whole of it is, which it has
-    // the room for because the log file's name gave way for exactly that.
+    // the error rather than an empty line under its heading. It still says that
+    // it shortened the error and where the whole of it is, which there is
+    // always room for: the log file's name is kept only where those two
+    // sentences fit beside it.
     return [cut === '' ? [] : [cut], true];
   }
 

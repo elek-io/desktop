@@ -193,9 +193,9 @@ export async function shownInFolder(
  * Hand the channel that opens a mail something that is no report, and read
  * back what it refused it with.
  *
- * Each shape is built inside the window, because one of them points at itself
- * and Playwright cannot carry that into the page. No screen can send any of
- * them, so the guard is observed here rather than through the dialog.
+ * Each shape is named here and built inside the window, where a renderer would
+ * build it. No screen can send any of them, so the guard is observed here
+ * rather than through the dialog, as the masking guard beside it is.
  */
 export async function openMailViaIpc(
   page: Page,

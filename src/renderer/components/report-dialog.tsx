@@ -207,9 +207,10 @@ function SavedLogFile({ fileName }: { fileName: string }): ReactElement {
  *
  * It is said where the editor is looking rather than in a message that takes
  * the focus away from it, which is what `role="status"` answers. The paragraph
- * stands empty from the start, because a live region that enters the document
- * together with its text is not announced by every screen reader, and this
- * sentence is the one sign a blind editor has that the mail app got the mail.
+ * stands in the document from the start and is empty until the mail app has the
+ * mail, so the live region is there before its text arrives, which is the
+ * pattern the update message of `app-header.tsx` follows as well. It is the one
+ * sign an editor who does not watch the screen has that the mail app got it.
  */
 function WhatIsLeft({
   written,
