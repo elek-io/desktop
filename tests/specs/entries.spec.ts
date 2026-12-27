@@ -3295,7 +3295,7 @@ test.describe('An Entry in three panes', () => {
 
   /**
    * What one keystroke may cost in a long Entry, out of what it costs in an
-   * Entry of three fields: three times as much, or three milliseconds more,
+   * Entry of three fields: three times as much, or five milliseconds more,
    * whichever leaves more room.
    *
    * The only work per keystroke that grows with the Entry is reading how many
@@ -3306,9 +3306,15 @@ test.describe('An Entry in three panes', () => {
    * 1.1 ms for three, and with it drawn once 0.9 ms against 0.6 ms. Two bounds
    * rather than one, because a faster machine shrinks the difference while a
    * slower one shrinks the ratio.
+   *
+   * Five milliseconds rather than three, because a busy computer measures the
+   * short Entry at its fastest and the long one at its slowest in the same
+   * run: 4.9 ms against 1.1 ms once in a full suite here, where four runs of
+   * this test on its own passed. The bound still stands far below the 12.7 ms
+   * a redraw per keystroke costs, which is what it is here to catch.
    */
   function keystrokeBudget(inShortEntry: number): number {
-    return Math.max(inShortEntry * 3, inShortEntry + 3);
+    return Math.max(inShortEntry * 3, inShortEntry + 5);
   }
 
   test('shows each keystroke of a long Entry as quickly as one of a short Entry', async ({
