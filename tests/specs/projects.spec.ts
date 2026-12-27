@@ -60,9 +60,14 @@ import {
   readProjectFile,
   saveProjectWithCoreVersion,
   setRemoteOriginUrlViaIpc,
+  UPGRADE_RUNS,
 } from '../helpers/project.js';
 import { createReleaseViaIpc } from '../helpers/release.js';
-import { renameBranchesOnRemote, setupRemote } from '../helpers/remote.js';
+import {
+  refusePushOnRemote,
+  renameBranchesOnRemote,
+  setupRemote,
+} from '../helpers/remote.js';
 import { setTheme } from '../helpers/theme.js';
 import { sendUpdateState } from '../helpers/update.js';
 import { setUserViaIpc } from '../helpers/user.js';
@@ -1743,7 +1748,7 @@ test.describe("A Project's Settings", () => {
     // broken, which is the state a Project Core cannot read is often in.
     const confirm = mainWindow.getByRole('alertdialog');
     const warning = confirm.getByText(
-      "Changes that aren't synced may be lost. elek.io Desktop could not count them.",
+      "Changes that aren't synced may be lost. Desktop could not count them.",
       { exact: false }
     );
     await expect(warning).toBeVisible();
@@ -1752,6 +1757,9 @@ test.describe("A Project's Settings", () => {
     // The sentence above says where the other copies are, so only the warning
     // itself is held to naming no Git repository.
     await expect(warning).not.toContainText('Git repository');
+    // And it names the app the way the sentence beside it does, which is what
+    // keeps the two lines of one dialog reading as one.
+    await expect(warning).not.toContainText('elek.io Desktop');
 
     // And the failed check is in the log file with its type, the way a pane's
     // boundary writes one, so what the dialog says is never only on screen.
@@ -1865,6 +1873,16 @@ test.describe('A Project that does not open in this version', () => {
     // the id, which tells nobody which Project it is.
     const unnamed = projectCardOf(mainWindow, "A Project that can't be read");
     await expect(unnamed).toBeVisible();
+
+    // Core answers no Git repository for a Project it could not read both
+    // where the folder names none and where its git could not answer, so the
+    // card says what elek.io Desktop does not know rather than that this
+    // folder is the only copy.
+    await expect(unnamed.getByText("Can't read where it syncs")).toBeVisible();
+    await expect(unnamed.getByText('This computer only')).toHaveCount(0);
+    await expect(
+      projectCardOf(mainWindow, 'Opens').getByText('This computer only')
+    ).toBeVisible();
     await expect(mainWindow.getByText(broken.id)).toBeHidden();
     await expect(mainWindow.getByText('Broken')).toBeHidden();
 
@@ -1900,14 +1918,39 @@ test.describe('A Project that does not open in this version', () => {
     mainWindow,
   }, testInfo) => {
     await setUserViaIpc(mainWindow);
+    // Two of them, so the message reads in the plural: every sentence of it
+    // counts the Projects it is about.
     const newer = await createProjectViaIpc(mainWindow, { name: 'Newer' });
+    const alsoNewer = await createProjectViaIpc(mainWindow, { name: 'Later' });
     saveProjectWithCoreVersion(testInfo, newer.id, '0.33.0');
+    saveProjectWithCoreVersion(testInfo, alsoNewer.id, '0.33.0');
     await navigate(mainWindow, '#/projects');
 
     // A build that asks no feed found no update when it started, so the
     // message says to start elek.io Desktop again and whom to ask.
     await expect(groupMessages(mainWindow)).toHaveText([
-      'A newer version of elek.io saved 1 Project on this computer. Start elek.io Desktop again to look for an update, and ask whoever set up this Project if none opens it.',
+      'A newer version of elek.io saved 2 Projects on this computer. Start elek.io Desktop again to look for an update, and ask whoever set up each one if none opens them.',
+    ]);
+    await expect(
+      mainWindow.getByRole('button', { name: 'Install update' })
+    ).toHaveCount(0);
+
+    // While it looks for one, the message says that and offers nothing to
+    // press yet.
+    await sendUpdateState(electronApp, { status: 'checking' });
+    await expect(groupMessages(mainWindow)).toHaveText([
+      'A newer version of elek.io saved 2 Projects on this computer. elek.io Desktop is looking for an update.',
+    ]);
+    await expect(
+      mainWindow.getByRole('button', { name: 'Install update' })
+    ).toHaveCount(0);
+
+    // A check that could not be made says so, and says to check the
+    // connection and start elek.io Desktop again, since neither a check nor a
+    // download that failed says whether an update exists at all.
+    await sendUpdateState(electronApp, { status: 'failed' });
+    await expect(groupMessages(mainWindow)).toHaveText([
+      'A newer version of elek.io saved 2 Projects on this computer. elek.io Desktop could not get an update. Check your internet connection and start elek.io Desktop again.',
     ]);
     await expect(
       mainWindow.getByRole('button', { name: 'Install update' })
@@ -1922,7 +1965,7 @@ test.describe('A Project that does not open in this version', () => {
       isPasswordAsked: false,
     });
     await expect(groupMessages(mainWindow)).toContainText([
-      'A newer version of elek.io saved 1 Project on this computer. Install the update to open it.',
+      'A newer version of elek.io saved 2 Projects on this computer. Install the update to open them.',
     ]);
     await groupMessages(mainWindow)
       .getByRole('button', { name: 'Install update' })
@@ -1984,15 +2027,11 @@ test.describe('A Project that does not open in this version', () => {
     ).toBeVisible();
     const card = projectCardOf(mainWindow, 'Older');
 
-    for (let i = 0; i < 8; i += 1) {
-      console.log(
-        'DIAG',
-        i,
-        await mainWindow.locator('[data-slot="dialog-content"]').count(),
-        await mainWindow.getByRole('main').count()
-      );
-      await mainWindow.waitForTimeout(1000);
-    }
+    // The dialog closes as soon as the upgrade is done, so the page behind it
+    // is the editor's again right away rather than inert while every read of
+    // the Project is made again.
+    await expect(upgradeDialog(mainWindow, 'Older')).toBeHidden();
+    await expect(mainWindow.getByRole('main')).toHaveCount(1);
     await expect(card.getByRole('link')).toHaveAttribute(
       'href',
       /\/projects\/[^/]+\/dashboard/
@@ -2089,6 +2128,11 @@ test.describe('A Project that does not open in this version', () => {
       .click();
     const dialog = upgradeDialog(mainWindow, 'Older');
     await dialog.getByRole('button', { name: 'Upgrade Project' }).click();
+    // The line stands first, because it is the one thing the editor who just
+    // pressed Upgrade needs, and the message follows it.
+    await expect(dialog.getByRole('alert')).toContainText(
+      'Nothing was upgraded, and this Project is exactly as it was.'
+    );
     await expect(dialog.getByRole('alert')).toContainText(
       'On another computer, a newer version of elek.io saved changes to this Project. Install the update, then upgrade this Project again.'
     );
@@ -2096,11 +2140,28 @@ test.describe('A Project that does not open in this version', () => {
       dialog.getByRole('button', { name: 'Install update' })
     ).toBeVisible();
     expect(readProjectFile(testInfo, older.id)['coreVersion']).toBe('0.31.0');
+    await dismissDialog(mainWindow);
+
+    // A failure of no type the dialog answers is unexpected, so it takes the
+    // whole window to the error screen rather than becoming a line in the
+    // dialog: nothing here is opted out of the boundary as a whole.
+    await stubCoreReject(electronApp, 'core:projects:upgrade');
+    await projectCardOf(mainWindow, 'Older')
+      .getByRole('button', { name: 'Upgrade Older' })
+      .click();
+    await upgradeDialog(mainWindow, 'Older')
+      .getByRole('button', { name: 'Upgrade Project' })
+      .click();
+    await expect(errorScreenTitle(mainWindow)).toBeVisible();
+    await expect(upgradeDialog(mainWindow, 'Older')).toHaveCount(0);
   });
 
   test('keeps the upgrade on this computer where only a rule of the sync breaks', async ({
     mainWindow,
   }, testInfo) => {
+    // A real upgrade of a real Project, with a Git repository to share it
+    // with, which is minutes rather than seconds on the slowest runner.
+    test.slow();
     await setUserViaIpc(mainWindow);
     const project = await createProjectViaIpc(mainWindow, { name: 'Older' });
     const collection = await createCollectionViaIpc(mainWindow, {
@@ -2157,7 +2218,10 @@ test.describe('A Project that does not open in this version', () => {
     const refused = mainWindow.getByRole('alertdialog', {
       name: 'Sync failed',
     });
-    await expect(refused).toBeVisible();
+    // A whole upgrade, the check of its result and a push stand between the
+    // press and this dialog, which takes seconds on a slower computer, so the
+    // wait is the test's own rather than the default of one assertion.
+    await expect(refused).toBeVisible({ timeout: UPGRADE_RUNS });
     await expect(
       refused.getByText('Older was upgraded on this computer.')
     ).toBeVisible();
@@ -2182,6 +2246,64 @@ test.describe('A Project that does not open in this version', () => {
     await refused.getByRole('button', { name: 'Close' }).click();
     const card = projectCardOf(mainWindow, 'Older');
     await expect(card.getByRole('link')).toBeFocused();
+    await expect(groupMessages(mainWindow)).toHaveCount(0);
+  });
+
+  test('keeps the upgrade on this computer where the Git repository refuses the push', async ({
+    mainWindow,
+  }, testInfo) => {
+    // A real upgrade of a real Project, with a Git repository to share it
+    // with, which is minutes rather than seconds on the slowest runner.
+    test.slow();
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, { name: 'Older' });
+    const remote = setupRemote(testInfo, {
+      mirror: projectPathOf(testInfo, project.id),
+    });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    // Core writes the upgrade, squash-merges it and tags it before it pushes,
+    // so a Git repository that takes the fetch and refuses the push leaves the
+    // Project upgraded on this computer and unshared.
+    refusePushOnRemote(remote.path);
+    saveProjectWithCoreVersion(testInfo, project.id, '0.31.0');
+    await navigate(mainWindow, '#/projects');
+
+    await projectCardOf(mainWindow, 'Older')
+      .getByRole('button', { name: 'Upgrade Older' })
+      .click();
+    await upgradeDialog(mainWindow, 'Older')
+      .getByRole('button', { name: 'Upgrade Project' })
+      .click();
+
+    // So the dialog says what the sync dialog says rather than that nothing
+    // was upgraded, which the Project's own version on disk is what it reads.
+    const refusedPush = mainWindow.getByRole('alertdialog', {
+      name: 'Sync failed',
+    });
+    await expect(refusedPush).toBeVisible({ timeout: UPGRADE_RUNS });
+    await expect(
+      refusedPush.getByText('Older was upgraded on this computer.')
+    ).toBeVisible();
+    await expect(
+      refusedPush.getByText(
+        'Nothing was synced, and your changes stay on this computer.'
+      )
+    ).toBeVisible();
+    await expect(refusedPush.getByText('Nothing was upgraded')).toHaveCount(0);
+    await expect(refusedPush.getByRole('button')).toHaveText(['Close']);
+    expect(readProjectFile(testInfo, project.id)['coreVersion']).toBe('0.32.0');
+
+    // And the card joins the Projects that open, with the focus on it, so the
+    // editor can sync from inside the Project rather than press an Upgrade
+    // that answers that the Project is already upgraded.
+    await refusedPush.getByRole('button', { name: 'Close' }).click();
+    await expect(
+      projectCardOf(mainWindow, 'Older').getByRole('link')
+    ).toBeFocused();
     await expect(groupMessages(mainWindow)).toHaveCount(0);
   });
 
@@ -2211,14 +2333,19 @@ test.describe('A Project that does not open in this version', () => {
     await expect(
       confirm.getByRole('heading', { name: 'Delete this Project?' })
     ).toBeVisible();
+    // Where the Project syncs is exactly what could not be read, so the dialog
+    // says only what goes, and never that this folder is the only copy.
+    await expect(
+      confirm.getByText('Its folder here goes, with everything in it.')
+    ).toBeVisible();
     await expect(
       confirm.getByText(
-        'Its folder here is its only copy, since it has no Git repository.'
+        'elek.io Desktop could not read where this Project syncs, so its folder here may be its only copy.'
       )
     ).toBeVisible();
     await expect(
       confirm.getByText("Once deleted, it can't be brought back.")
-    ).toBeVisible();
+    ).toHaveCount(0);
 
     // The delete goes through for a Project Core cannot read at all, the
     // dialog closes onto the Projects page, and the toast names what went.
@@ -2232,6 +2359,56 @@ test.describe('A Project that does not open in this version', () => {
     await expect(mainWindow).toHaveURL(/#\/projects$/);
     expect((await listProjectsViaIpc(mainWindow)).total).toBe(3);
     expect(broken.id).not.toBe('');
+  });
+
+  test('leaves the focus on the next card, the page title, or the Welcome screen', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    await createProjectViaIpc(mainWindow, { name: 'Alpha' });
+    await createProjectViaIpc(mainWindow, { name: 'Beta' });
+    const older = await createProjectViaIpc(mainWindow, { name: 'Older' });
+    saveProjectWithCoreVersion(testInfo, older.id, '0.31.0');
+    await navigate(mainWindow, '#/projects');
+
+    const deleteFromCard = async (name: string): Promise<void> => {
+      const menu = await openProjectCardMenu(mainWindow, name);
+      await menu.getByRole('menuitem', { name: 'Delete Project' }).click();
+      await confirmDialog(mainWindow, 'Delete Project');
+    };
+
+    // The two cards that open, in the order the page draws them, since the
+    // focus follows that order rather than the order they were made in.
+    const [first, second] = await mainWindow
+      .getByRole('main')
+      .locator('[data-slot="project-card"]')
+      .getByRole('link')
+      .allInnerTexts();
+
+    if (first === undefined || second === undefined) {
+      throw new Error('The page draws fewer than two Projects that open');
+    }
+
+    // A card with a card after it leaves the focus on that one, which is the
+    // link where the Project opens.
+    await deleteFromCard(first);
+    await expect(
+      projectCardOf(mainWindow, second).getByRole('link')
+    ).toBeFocused();
+
+    // The last card of the last group leaves it on the page's own title, since
+    // no card took its place.
+    await deleteFromCard('Older');
+    await expect(
+      mainWindow.locator('h1[data-slot="page-title"]')
+    ).toBeFocused();
+
+    // And the last Project on this computer leaves the Welcome screen in place
+    // of the whole page, head and all, so its own title takes the focus.
+    await deleteFromCard(second);
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Create your first Project' })
+    ).toBeFocused();
   });
 
   test('downloads with its Upgrade where an older version saved it', async ({
@@ -2262,6 +2439,7 @@ test.describe('A Project that does not open in this version', () => {
   });
 
   test('says above Download that a newer version saved the Project, and downloads nothing', async ({
+    electronApp,
     mainWindow,
   }, testInfo) => {
     await setUserViaIpc(mainWindow);
@@ -2284,5 +2462,20 @@ test.describe('A Project that does not open in this version', () => {
     ).toBeEnabled();
     await expect(errorScreenTitle(mainWindow)).toBeHidden();
     expect((await listProjectsViaIpc(mainWindow)).total).toBe(0);
+
+    // Once an update is ready, the next step is this dialog's own: install it,
+    // then download the Project again, since nothing of it is on this computer.
+    await sendUpdateState(electronApp, {
+      status: 'ready',
+      version: '99.0.0',
+      releaseNotes: null,
+      isPasswordAsked: false,
+    });
+    await expect(dialog.getByRole('alert')).toContainText(
+      'A newer version of elek.io saved this Project. Install the update, then download it again.'
+    );
+    await expect(
+      dialog.getByRole('button', { name: 'Install update' })
+    ).toBeVisible();
   });
 });

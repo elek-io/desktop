@@ -266,10 +266,10 @@ function ProjectsPane({
   // it inert.
   const [upgrading, setUpgrading] = useState<UnreadableProject | null>(null);
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
-  // Held in a ref rather than in state, because the dialog says that the
-  // Project opens now and closes in one step, and the handler that closes it
-  // reads this in that same step.
-  const upgradedId = useRef<string | null>(null);
+  // The Project whose upgrade is in place, which takes the focus once the
+  // Projects are read again: the card the dialog was opened from is gone then,
+  // and the card drawn in its place is a Project that opens.
+  const [upgradedId, setUpgradedId] = useState<string | null>(null);
   const title = useRef<HTMLHeadingElement | null>(null);
   // Whether the last Project on this computer was just removed from its card,
   // which is what leaves the Welcome screen to take the focus.
@@ -279,6 +279,25 @@ function ProjectsPane({
       limit: 0,
     })
   );
+  /** Whether this Project opens in this version, off the list just read. */
+  const opensNow = (id: string): boolean =>
+    isListingProjects === false &&
+    projects.list.some((project) => project.id === id);
+  // Whether the upgraded Project's own card is drawn among the ones that open
+  // by now, which is what the read after an upgrade brings.
+  const isUpgradedDrawn = upgradedId !== null && opensNow(upgradedId);
+
+  useEffect(() => {
+    if (upgradedId === null || isUpgradeOpen || isUpgradedDrawn === false) {
+      return;
+    }
+
+    // The card that took the older one's place is drawn, so it takes the
+    // focus. It waits for that card, because the Projects are read again
+    // while the dialog closes and the older card is still the one on screen.
+    setFocusId(upgradedId);
+    setUpgradedId(null);
+  }, [upgradedId, isUpgradeOpen, isUpgradedDrawn]);
 
   if (isListingProjects === false && projects.total === 0) {
     return <Welcome onDownload={onDownload} isFocused={isEmptied} />;
@@ -321,10 +340,7 @@ function ProjectsPane({
   // nothing was upgraded. Read off the one list this page already read, so the
   // card and the dialog can never disagree. The filter is left out, since it
   // narrows what is drawn and says nothing about the Project's own version.
-  const isUpgraded =
-    isListingProjects === false &&
-    upgrading !== null &&
-    projects.list.some((project) => project.id === upgrading.id);
+  const isUpgraded = upgrading !== null && opensNow(upgrading.id);
   // Whether this is the one Project on this computer, so that removing it
   // leaves the Welcome screen in place of the whole page.
   const isLastProject = isListingProjects === false && projects.total === 1;
@@ -499,20 +515,14 @@ function ProjectsPane({
           open={isUpgradeOpen}
           onOpenChange={(isOpen) => {
             setIsUpgradeOpen(isOpen);
-            if (isOpen) {
-              return;
-            }
-            // The card joined the Projects that open, so the focus goes to it
-            // once the dialog has had its say: either the press went through,
-            // or it was refused after Core had written the upgrade.
-            if (upgradedId.current === upgrading.id || isUpgraded) {
-              setFocusId(upgrading.id);
-              upgradedId.current = null;
+            // An upgrade that was refused after Core had written it leaves the
+            // dialog saying so, with the card already among the Projects that
+            // open, so closing it is what hands the focus over.
+            if (isOpen === false && isUpgraded) {
+              setUpgradedId(upgrading.id);
             }
           }}
-          onUpgraded={() => {
-            upgradedId.current = upgrading.id;
-          }}
+          onUpgraded={() => setUpgradedId(upgrading.id)}
         />
       )}
     </Page>

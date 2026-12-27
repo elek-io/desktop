@@ -161,6 +161,18 @@ export async function deleteProjectViaIpc(
   await page.evaluate(async (p) => window.ipc.core.projects.delete(p), props);
 }
 
+/**
+ * How long a real upgrade of a Project takes before its dialog answers.
+ *
+ * Core fetches the Git repository, takes in what it holds, writes every file
+ * it migrates, commits, tags, squash-merges, checks the result the way a sync
+ * does and pushes. The whole press answers in about a second on this
+ * developer's computer, while one git call of it costs about ten times as much
+ * on the Windows runner, so an assertion that waits for it takes this rather
+ * than the default of one assertion, and its test takes `test.slow()`.
+ */
+export const UPGRADE_RUNS = 30000;
+
 /** Where a Project's own git repository sits on this computer. */
 export function projectPathOf(testInfo: TestInfo, projectId: string): string {
   return join(testDataDirs(testInfo).dataDir, 'projects', projectId);

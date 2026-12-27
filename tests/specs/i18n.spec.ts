@@ -578,13 +578,28 @@ test.describe('The app in German', () => {
       })
     ).toBeVisible();
 
-    // The card's menu holds what the Project's Settings hold, in the German
-    // that keeps Löschen and Entfernen apart.
-    await unnamed.getByRole('button', { name: /Mehr für/ }).click();
+    // Core could not read where such a Project syncs, so its card says that
+    // rather than that this computer holds its only copy.
     await expect(
-      mainWindow.getByRole('menuitem', { name: 'Projekt löschen' })
+      unnamed.getByText('Nicht lesbar, wo es synchronisiert wird')
     ).toBeVisible();
-    await mainWindow.keyboard.press('Escape');
+
+    // The card's menu holds what the Project's Settings hold, in the German
+    // that keeps Löschen and Entfernen apart, and the dialog it opens says
+    // what goes and what elek.io Desktop could not read.
+    await unnamed.getByRole('button', { name: /Mehr für/ }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Projekt löschen' }).click();
+    const confirm = mainWindow.getByRole('alertdialog');
+    await expect(
+      confirm.getByText('Sein Ordner hier wird mit allem darin gelöscht.')
+    ).toBeVisible();
+    await expect(
+      confirm.getByText(
+        'elek.io Desktop konnte nicht lesen, wo dieses Projekt synchronisiert wird. Sein Ordner hier ist vielleicht die einzige Kopie.'
+      )
+    ).toBeVisible();
+    await confirm.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(confirm).toBeHidden();
 
     // And the Upgrade dialog, named for its Project.
     await projectCardOf(mainWindow, 'Website')

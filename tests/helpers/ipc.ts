@@ -355,7 +355,8 @@ export async function releaseHeldCoreCalls(
  *
  * It wraps the registered handler rather than replacing it, like
  * `stubCoreRejectWithTypeOnce`, which needs Electron's own handler map, see
- * `tests/electron-internals.d.ts`.
+ * `tests/electron-internals.d.ts`. A second call adds nothing, so a stop that
+ * is reached twice in one app still lists one Project of this id.
  */
 export async function listOneUnreadableProject(
   electronApp: ElectronApplication,
@@ -375,8 +376,15 @@ export async function listOneUnreadableProject(
     handlers.set(channel, async (event, ...args) => {
       const list = (await handler(event, ...args)) as {
         total: number;
-        unreadable: unknown[];
+        unreadable: { id: string }[];
       };
+
+      // By the Project's id, so a stop that is reached twice in one app, such
+      // as a walk run again at another window size, still lists exactly one of
+      // it rather than two cards under one id.
+      if (list.unreadable.some((project) => project.id === added.id)) {
+        return list;
+      }
 
       return {
         ...list,
