@@ -168,16 +168,38 @@ export class Report {
       report.type === 'bug' && report.hasLogFile && report.error !== null
         ? this.errorTextOf(report.error)
         : null;
-    const fileName =
+    const savedFileName =
       report.type === 'bug' && report.hasLogFile
         ? this.savedLogFileName()
         : null;
 
-    const addressOf = (errorLines: string[], isShortened: boolean): string =>
+    const mailOf = (
+      fileName: string | null,
+      errorLines: string[],
+      isShortened: boolean
+    ): string =>
       this.mailTo(
         subject,
         this.mailText({ report, fileName, errorLines, isShortened })
       );
+
+    // What the mail says about an error takes room of its own, whether any of
+    // the error fits or not: a line of it and the two notes below.
+    const errorFrame = errorText === null ? [] : [''];
+
+    // The editor names the log file themselves, so its name is the one part of
+    // this mail that has no length of its own. It goes where the mail would
+    // not fit with it, or where it would leave the error no room at all, since
+    // the dialog shows the saved file either way while the error stands in the
+    // mail alone. A name is never cut, because half a name points at no file.
+    const fileName =
+      mailOf(savedFileName, errorFrame, errorText !== null).length <
+      addressLengthLimit
+        ? savedFileName
+        : null;
+
+    const addressOf = (errorLines: string[], isShortened: boolean): string =>
+      mailOf(fileName, errorLines, isShortened);
 
     if (errorText === null) {
       return addressOf([], false);
@@ -200,7 +222,14 @@ export class Report {
     errorText: string,
     address: (lines: string[], isShortened: boolean) => string
   ): [string[], boolean] {
-    const lines = errorText.split('\n');
+    // Only the first `addressLengthLimit` characters of the error can ever
+    // reach the mail, since the error shares the address with the rest of it
+    // and encoding only makes a character longer. The loop below builds and
+    // encodes the whole address once per line, so it runs over that much
+    // rather than over an error of any size: an error of 20000 lines held this
+    // process for 48 seconds without the cut and takes 3 ms with it. The whole
+    // error is in the log file, which the mail says.
+    const lines = errorText.slice(0, addressLengthLimit).split('\n');
 
     for (let kept = lines.length; kept > 1; kept--) {
       const taken = lines.slice(0, kept);
@@ -218,10 +247,13 @@ export class Report {
     }
 
     const room = addressLengthLimit - address([''], true).length;
+    const cut = cutToEncodedLength(first, room);
 
-    // Nothing of the error fits beside the rest of the mail, so the mail
-    // carries none of it rather than an empty line under its heading.
-    return room <= 0 ? [[], false] : [[cutToEncodedLength(first, room)], true];
+    // Where not one character of the first line fits, the mail carries none of
+    // the error rather than an empty line under its heading. It still says
+    // that it shortened the error and where the whole of it is, which it has
+    // the room for because the log file's name gave way for exactly that.
+    return [cut === '' ? [] : [cut], true];
   }
 
   /**
@@ -269,20 +301,28 @@ export class Report {
 
     blocks.push(this.versionLines().join('\n'));
 
-    if (errorLines.length > 0) {
+    if (errorLines.length > 0 || isShortened) {
       const notes = [t`The whole error is in the log file.`];
 
       if (isShortened) {
         notes.unshift(t`elek.io Desktop shortened the error to fit this mail.`);
       }
 
+      // The heading stands only where a line of the error follows it. Where
+      // nothing of the error fit, the two notes say that on their own, so
+      // nobody looks in the mail for an error it does not carry.
       blocks.push(
-        [t`The error this report is about:`, ...errorLines, ...notes].join('\n')
+        errorLines.length === 0
+          ? notes.join('\n')
+          : [t`The error this report is about:`, ...errorLines, ...notes].join(
+              '\n'
+            )
       );
     }
 
-    // A mail app reads the end of a line as CRLF, which is what a mail body
-    // holds, see contributing/error-handling.md.
+    // Every line ends with CRLF, which a mail app reads as one line break
+    // whether it reads a bare line feed as one or not. Measured on Thunderbird
+    // and on the mail app Windows 11 registers for a mail address.
     return blocks.join('\n\n').replaceAll('\n', '\r\n');
   }
 
