@@ -9,6 +9,7 @@ import {
   coreVersionOfThisCommit,
   versionOfThisCommit,
 } from '../helpers/app.js';
+import { lastSaveDialogOptions } from '../helpers/dialog.js';
 import { errorScreenTitle } from '../helpers/error.js';
 import {
   externalOpens,
@@ -85,6 +86,17 @@ async function openReportDialogFromErrorScreen(page: Page): Promise<void> {
   await expect(reportDialog(page)).toBeVisible();
 }
 
+/**
+ * Open the report dialog from Help with the app in German, which the helper
+ * cannot do: it finds Help and the item by the words they read in English.
+ */
+async function openReportDialogInGerman(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Hilfe' }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Problem melden' }).click();
+  await expect(reportDialog(page)).toBeVisible();
+}
+
 test.describe('What a report mail carries', () => {
   test('a bug mail goes to elek.io with the versions and the system', async ({
     electronApp,
@@ -101,7 +113,11 @@ test.describe('What a report mail carries', () => {
     const mail = await lastOpenedMail(electronApp);
 
     // It goes to the one address elek.io reads its mail at, and nowhere else.
-    expect(mail?.address).toBe(reportAddress);
+    // Written out here rather than read from the app's own constant, which
+    // every other assertion of an address in these specs compares against, so
+    // an address that changed would pass all of them.
+    expect(mail?.address).toBe('info@elek.io');
+    expect(reportAddress).toBe('info@elek.io');
 
     // The subject says which app and which version it is about, so whoever
     // answers reads that before they open the mail.
@@ -340,6 +356,51 @@ test.describe('What a report mail carries', () => {
     expect(mail?.body).not.toContain('Attach the file');
 
     await closeReportDialog(mainWindow);
+  });
+
+  test("the save panel and the mail are worded in the editor's own language", async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    // The window reads the editor's language off their profile, and so do the
+    // two things the main process words itself: the save panel and the mail.
+    await setUserViaIpc(mainWindow, { language: 'de' });
+    await recordExternalOpensViaIpc(electronApp);
+
+    const filePath = testInfo.outputPath('elek-io-desktop-log.txt');
+    await answerSaveDialog(electronApp, { filePath });
+
+    await openReportDialogInGerman(mainWindow);
+    const dialog = reportDialog(mainWindow);
+
+    await dialog
+      .getByRole('switch', { name: 'Meine Logdatei hinzufügen' })
+      .click();
+    await dialog.getByRole('button', { name: 'E-Mail schreiben' }).click();
+
+    // The save panel comes up in German, under a name of its own.
+    await expect
+      .poll(async () => (await lastSaveDialogOptions(electronApp))?.title)
+      .toBe('Deine Logdatei speichern');
+
+    // So does the mail, whose subject and every word of whose text the main
+    // process writes.
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    expect(mail?.subject).toBe(
+      `Fehlerbericht aus elek.io Desktop ${desktopVersion}`
+    );
+    expect(mail?.body).toContain('Schreib, was schiefgegangen ist');
+    expect(mail?.body).toContain(
+      `Hänge die Datei ${path.basename(filePath)} an`
+    );
+
+    // The versions stand as they are in every language.
+    expect(mail?.body).toContain(`elek.io Core ${coreVersion}`);
+
+    await dialog.getByRole('button', { name: 'Schließen' }).click();
+    await expect(dialog).toBeHidden();
   });
 
   test('nothing of a report reaches elek.io Cloud', async ({
