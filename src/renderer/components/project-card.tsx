@@ -1,9 +1,10 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
-import { CircleFadingArrowUp, Ellipsis, FolderX, Trash2 } from 'lucide-react';
+import { Ellipsis, FolderX, Trash2 } from 'lucide-react';
 import * as React from 'react';
 
 import {
+  CannotReadWhereItSyncs,
   CheckFailureLine,
   LastReleaseLine,
   SyncStateLines,
@@ -120,7 +121,7 @@ function ProjectCardShell({
   children,
   below,
 }: {
-  project: ProjectToRemove;
+  project: Omit<ProjectToRemove, 'opens'>;
   /** Whether the Project opens in this version, which is what names the link. */
   opens: boolean;
   description?: string | undefined;
@@ -137,6 +138,9 @@ function ProjectCardShell({
   // A Project whose own file holds no name reads as what it is, never as its
   // id, which tells nobody which Project it is.
   const shownName = name ?? t`A Project that can't be read`;
+  // Whether elek.io Desktop could read the Project is what words the dialog
+  // that takes it off this computer, so the card hands it over with it.
+  const toRemove: ProjectToRemove = { ...project, opens };
 
   React.useEffect(() => {
     if (isFocused === false) {
@@ -204,7 +208,13 @@ function ProjectCardShell({
                 variant="ghost"
                 size="icon-sm"
                 Icon={Ellipsis}
-                className={cn('relative', languages === undefined && 'ml-auto')}
+                // At the card's top line, where ci puts it, so it stands at
+                // the same height as the language codes beside it rather than
+                // centered on a card two lines of name made taller.
+                className={cn(
+                  'relative self-start',
+                  languages === undefined && 'ml-auto'
+                )}
                 aria-label={
                   name === null
                     ? t`More for a Project that can't be read`
@@ -220,7 +230,7 @@ function ProjectCardShell({
                 onClick={() => setIsRemoveOpen(true)}
               >
                 <Trash2 />
-                <RemoveProjectAction project={project} />
+                <RemoveProjectAction project={toRemove} />
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenuPortal>
@@ -232,14 +242,22 @@ function ProjectCardShell({
         its own, so each line is as tall as its own words.
       */}
       <div className="flex flex-col gap-1.5 text-muted-foreground [--state-line-height:auto]">
-        <WhereItSyncs remoteOriginUrl={project.remoteOriginUrl} />
+        {/* A Project the list could not read answers no Git repository both
+        where it has none and where its own git could not answer, so its card
+        says what elek.io Desktop does not know rather than that this folder is
+        the only copy. */}
+        {opens === false && project.remoteOriginUrl === null ? (
+          <CannotReadWhereItSyncs />
+        ) : (
+          <WhereItSyncs remoteOriginUrl={project.remoteOriginUrl} />
+        )}
         {children}
       </div>
 
       {below}
 
       <RemoveProjectDialog
-        project={project}
+        project={toRemove}
         open={isRemoveOpen}
         onOpenChange={setIsRemoveOpen}
         onRemoved={() => {
@@ -317,19 +335,22 @@ function UnreadableProjectCard({
       {...actions}
       below={
         onUpgrade === undefined ? null : (
-          <div className="grid">
-            <Button
-              variant="outline"
-              size="sm"
-              Icon={CircleFadingArrowUp}
-              aria-label={
-                name === null ? t`Upgrade this Project` : t`Upgrade ${name}`
-              }
-              onClick={onUpgrade}
-            >
-              <Trans>Upgrade</Trans>
-            </Button>
-          </div>
+          // As wide as its own words, like every other button in the app, so
+          // it does not read louder than the page's one primary button. It
+          // carries no icon: the one that would fit it is the one ci gives the
+          // update of elek.io Desktop, which every word of this screen keeps
+          // apart from the upgrade of a Project.
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            aria-label={
+              name === null ? t`Upgrade this Project` : t`Upgrade ${name}`
+            }
+            onClick={onUpgrade}
+          >
+            <Trans>Upgrade</Trans>
+          </Button>
         )
       }
     />

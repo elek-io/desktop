@@ -949,6 +949,10 @@ msgstr "Can't read how many Entries use it, {fields, plural, one {# field} other
 msgid "Can't read the Releases"
 msgstr "Can't read the Releases"
 
+#: src/renderer/components/project-state.tsx
+msgid "Can't read where it syncs"
+msgstr "Can't read where it syncs"
+
 #: src/renderer/components/add-asset-button.tsx
 #: src/renderer/components/delete-dialog.tsx
 #: src/renderer/components/forms/project-form.tsx
@@ -989,12 +993,12 @@ msgid "Changes synced"
 msgstr "Changes synced"
 
 #: src/renderer/components/remove-project.tsx
-msgid "Changes that aren't synced may be lost. Desktop is still counting them."
-msgstr "Changes that aren't synced may be lost. Desktop is still counting them."
+msgid "Changes that aren't synced may be lost. Desktop could not count them."
+msgstr "Changes that aren't synced may be lost. Desktop could not count them."
 
 #: src/renderer/components/remove-project.tsx
-msgid "Changes that aren't synced may be lost. elek.io Desktop could not count them."
-msgstr "Changes that aren't synced may be lost. elek.io Desktop could not count them."
+msgid "Changes that aren't synced may be lost. Desktop is still counting them."
+msgstr "Changes that aren't synced may be lost. Desktop is still counting them."
 
 #: src/renderer/lib/release.ts
 msgid "Changes were saved or a Release was made on another computer, so synchronize this Project first."
@@ -1676,6 +1680,10 @@ msgstr "elek.io Desktop could not get an update. Check your internet connection 
 msgid "elek.io Desktop could not prepare the details of this error, so there is nothing to show or copy here."
 msgstr "elek.io Desktop could not prepare the details of this error, so there is nothing to show or copy here."
 
+#: src/renderer/components/remove-project.tsx
+msgid "elek.io Desktop could not read where this Project syncs, so its folder here may be its only copy."
+msgstr "elek.io Desktop could not read where this Project syncs, so its folder here may be its only copy."
+
 #: src/main/index.ts
 msgid "elek.io Desktop could not start"
 msgstr "elek.io Desktop could not start"
@@ -2140,6 +2148,10 @@ msgstr "It goes in {languagesItGoesIn}, and from this Project on this computer."
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Italic"
 msgstr "Italic"
+
+#: src/renderer/components/remove-project.tsx
+msgid "Its folder here goes, with everything in it."
+msgstr "Its folder here goes, with everything in it."
 
 #: src/renderer/components/remove-project.tsx
 msgid "Its folder here goes. Its Git repository and the copies on other computers stay."

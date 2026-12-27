@@ -950,6 +950,10 @@ msgstr "Nicht lesbar, wie viele Einträge sie nutzen, {fields, plural, one {# Fe
 msgid "Can't read the Releases"
 msgstr "Releases nicht lesbar"
 
+#: src/renderer/components/project-state.tsx
+msgid "Can't read where it syncs"
+msgstr "Nicht lesbar, wo es synchronisiert wird"
+
 #: src/renderer/components/add-asset-button.tsx
 #: src/renderer/components/delete-dialog.tsx
 #: src/renderer/components/forms/project-form.tsx
@@ -990,12 +994,12 @@ msgid "Changes synced"
 msgstr "Änderungen synchronisiert"
 
 #: src/renderer/components/remove-project.tsx
-msgid "Changes that aren't synced may be lost. Desktop is still counting them."
-msgstr "Änderungen, die nicht synchron sind, können verloren gehen. Desktop zählt sie noch."
+msgid "Changes that aren't synced may be lost. Desktop could not count them."
+msgstr "Änderungen, die nicht synchron sind, können verloren gehen. Desktop konnte sie nicht zählen."
 
 #: src/renderer/components/remove-project.tsx
-msgid "Changes that aren't synced may be lost. elek.io Desktop could not count them."
-msgstr "Nicht synchronisierte Änderungen gehen möglicherweise verloren. elek.io Desktop konnte sie nicht zählen."
+msgid "Changes that aren't synced may be lost. Desktop is still counting them."
+msgstr "Änderungen, die nicht synchron sind, können verloren gehen. Desktop zählt sie noch."
 
 #: src/renderer/lib/release.ts
 msgid "Changes were saved or a Release was made on another computer, so synchronize this Project first."
@@ -1677,6 +1681,10 @@ msgstr "elek.io Desktop konnte kein Update abrufen. Prüfe deine Internetverbind
 msgid "elek.io Desktop could not prepare the details of this error, so there is nothing to show or copy here."
 msgstr "elek.io Desktop konnte die Details dieses Fehlers nicht aufbereiten, deshalb gibt es hier nichts zu zeigen oder zu kopieren."
 
+#: src/renderer/components/remove-project.tsx
+msgid "elek.io Desktop could not read where this Project syncs, so its folder here may be its only copy."
+msgstr "elek.io Desktop konnte nicht lesen, wo dieses Projekt synchronisiert wird. Sein Ordner hier ist vielleicht die einzige Kopie."
+
 #: src/main/index.ts
 msgid "elek.io Desktop could not start"
 msgstr "elek.io Desktop konnte nicht starten"
@@ -2141,6 +2149,10 @@ msgstr "Auf {languagesItGoesIn} verschwindet der Eintrag aus diesem Projekt auf 
 #: src/renderer/components/markdown/markdown-toolbar.tsx
 msgid "Italic"
 msgstr "Kursiv"
+
+#: src/renderer/components/remove-project.tsx
+msgid "Its folder here goes, with everything in it."
+msgstr "Sein Ordner hier wird mit allem darin gelöscht."
 
 #: src/renderer/components/remove-project.tsx
 msgid "Its folder here goes. Its Git repository and the copies on other computers stay."

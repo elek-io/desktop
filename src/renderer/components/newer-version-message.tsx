@@ -29,11 +29,12 @@ export type NewerVersionPlace = 'projects' | 'sync' | 'download' | 'upgrade';
  * every screen reads, see `components/app-header.tsx`.
  *
  * The first sentence says what a newer version saved, named for the place it
- * is read in. The second says what to do, by the update's state, and it is a
- * status message, so a screen reader hears it change while the focus stays
- * where it is. Install update opens the update dialog as this message's own
- * instance of it, the way the header's button does, and that dialog waits
- * while the update downloads.
+ * is read in. The second says what to do, by the update's state. Both of them
+ * are one status message, which is read as a whole, so a screen reader hears
+ * the step change while the focus stays where it is and never hears that step
+ * without the sentence that says why. Install update opens the update dialog
+ * as this message's own instance of it, the way the header's button does, and
+ * that dialog waits while the update downloads.
  *
  * elek.io Desktop looks for an update only when it starts, so "found none"
  * holds for that start alone and no sentence says that no update opens the
@@ -134,11 +135,15 @@ export function NewerVersionMessage({
       data-slot="newer-version-message"
       className={cn('flex flex-col items-start gap-2', className)}
     >
-      <p>
-        <span>{saved}</span>{' '}
-        {/* Always there, so a screen reader hears the step change while the
-        update moves on without anybody pressing anything. */}
-        <span role="status">{nextStep}</span>
+      {/*
+        The whole message is the status region, and it is read as a whole, so a
+        screen reader never hears the next step without the sentence that says
+        why: the step changes while the update moves on without anybody
+        pressing anything, and on its own it names nothing. Install update
+        stands outside the region, so it is not read out again with it.
+      */}
+      <p role="status" aria-atomic="true">
+        <span>{saved}</span> <span>{nextStep}</span>
       </p>
       {isInstallable ? (
         <>

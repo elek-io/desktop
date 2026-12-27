@@ -46,15 +46,18 @@ export const Route = createFileRoute('/projects/$projectId/settings/general')({
 function RemoveProject({ project }: { project: Project }): ReactElement {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  // A Project whose Settings are open is one elek.io Desktop read, so the Git
+  // repository it names is the one Core read for it.
+  const toRemove = { ...project, opens: true };
 
   return (
     <section className="mt-7 border-t pt-5">
       <div className="mb-5">
         <h2 className="text-h4">
-          <RemoveProjectAction project={project} />
+          <RemoveProjectAction project={toRemove} />
         </h2>
         <p className="mt-1 text-small text-muted-foreground">
-          <WhatGoesWithIt project={project} />
+          <WhatGoesWithIt project={toRemove} />
         </p>
       </div>
 
@@ -65,11 +68,11 @@ function RemoveProject({ project }: { project: Project }): ReactElement {
         className="text-error"
         onClick={() => setIsOpen(true)}
       >
-        <RemoveProjectAction project={project} />
+        <RemoveProjectAction project={toRemove} />
       </Button>
 
       <RemoveProjectDialog
-        project={project}
+        project={toRemove}
         open={isOpen}
         onOpenChange={setIsOpen}
         onRemoved={async () => {

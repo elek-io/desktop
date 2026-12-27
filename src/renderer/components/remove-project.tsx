@@ -42,6 +42,17 @@ export interface ProjectToRemove {
   id: string;
   name: string | null;
   remoteOriginUrl: string | null;
+  /**
+   * Whether the Project opens in this version, which is whether elek.io
+   * Desktop could read it at all.
+   *
+   * For a Project it could not read, `remoteOriginUrl` is null both where the
+   * folder's git names no remote and where that git could not answer, and
+   * nothing tells the two apart. So the dialog says that it could not read
+   * where such a Project syncs, rather than that this folder is the only copy,
+   * which is false for every one of them that does sync.
+   */
+  opens: boolean;
 }
 
 /**
@@ -65,21 +76,30 @@ export function RemoveProjectAction({
 
 /**
  * What goes with the Project and where its other copies are, in one sentence.
+ *
+ * A Project elek.io Desktop could not read says only what goes, because
+ * whether it syncs is exactly what could not be read.
  */
 export function WhatGoesWithIt({
   project,
 }: {
   project: ProjectToRemove;
 }): ReactElement {
-  return project.remoteOriginUrl === null ? (
+  if (project.remoteOriginUrl !== null) {
+    return (
+      <Trans>
+        Its folder here goes. Its Git repository and the copies on other
+        computers stay.
+      </Trans>
+    );
+  }
+
+  return project.opens ? (
     <Trans>
       Its folder here is its only copy, since it has no Git repository.
     </Trans>
   ) : (
-    <Trans>
-      Its folder here goes. Its Git repository and the copies on other computers
-      stay.
-    </Trans>
+    <Trans>Its folder here goes, with everything in it.</Trans>
   );
 }
 
@@ -93,7 +113,10 @@ export function WhatGoesWithIt({
  * changes have not left this computer. A failed check says only that the
  * changes could not be counted, since the check fails on this computer too
  * when the Project's git is broken, which is the state a Project Core cannot
- * read is often in. See contributing/error-handling.md.
+ * read is often in. A Project with no Git repository to check says what is
+ * gone for good instead, and one elek.io Desktop could not read says that it
+ * could not read where the Project syncs, since it is not the Project that
+ * names none. See contributing/error-handling.md.
  *
  * It reads the check alone rather than everything `useProjectState` reads, so
  * a Project that does not open asks for no Releases, which Core refuses for
@@ -115,14 +138,23 @@ export function WhatCannotBeRecovered({
   );
 
   if (project.remoteOriginUrl === null) {
-    return line(<Trans>Once deleted, it can&apos;t be brought back.</Trans>);
+    return line(
+      project.opens ? (
+        <Trans>Once deleted, it can&apos;t be brought back.</Trans>
+      ) : (
+        <Trans>
+          elek.io Desktop could not read where this Project syncs, so its folder
+          here may be its only copy.
+        </Trans>
+      )
+    );
   }
 
   if (check.error !== null) {
     return line(
       <Trans>
-        Changes that aren&apos;t synced may be lost. elek.io Desktop could not
-        count them.
+        Changes that aren&apos;t synced may be lost. Desktop could not count
+        them.
       </Trans>
     );
   }
