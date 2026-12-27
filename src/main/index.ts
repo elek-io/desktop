@@ -791,8 +791,13 @@ class Main {
    * The renderer is the process that runs content somebody else wrote, so
    * nothing it sends over one of those channels is taken as it arrives. A value
    * the schema does not accept rejects the call and is logged like the other
-   * refusals in this process, and the rejection's message says which value was
-   * refused, which is what the caller sees.
+   * refusals in this process, and the rejection's message names every problem
+   * the schema found and where it sits, which is what the caller sees.
+   *
+   * The message is built from those problems rather than from the value
+   * itself: `ipcRenderer.invoke` carries a BigInt and a value that points at
+   * itself, and `JSON.stringify` throws on both, which would leave the refusal
+   * without a record at all.
    */
   private fromRenderer<T>(
     core: ElekIoCore,
@@ -803,7 +808,14 @@ class Main {
     const parsed = schema.safeParse(value);
 
     if (parsed.success === false) {
-      const errorMessage = `${refusal}: ${JSON.stringify(value)}`;
+      const problems = parsed.error.issues
+        .map((issue) => {
+          const at = issue.path.map((part) => String(part)).join('.');
+
+          return at === '' ? issue.message : `${at}: ${issue.message}`;
+        })
+        .join('; ');
+      const errorMessage = `${refusal}: ${problems}`;
       core.logger.error({
         source: 'desktop',
         message: errorMessage,
