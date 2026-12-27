@@ -228,8 +228,10 @@ function WhatIsLeft({
 
   return (
     <>
-      {/* `empty:mb-0` keeps the body's 8 px off the empty paragraph, so the
-          dialog stands as it did before the mail was written. */}
+      {/* `empty:mb-0` takes the body's 8 px off the paragraph while it is
+          empty, so the dialog stands as it did before the mail was written.
+          The feedback form needs it, where the paragraph is the body's first
+          child and has no margin above it to collapse with. */}
       <p role="status" className="text-sm text-foreground empty:mb-0">
         {written === null ? null : leftToDo}
       </p>
