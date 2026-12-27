@@ -91,6 +91,8 @@ const ipc: ContextBridgeApi = {
         ipcRenderer.invoke('core:projects:history', ...args),
       update: async (...args) =>
         ipcRenderer.invoke('core:projects:update', ...args),
+      upgrade: async (...args) =>
+        ipcRenderer.invoke('core:projects:upgrade', ...args),
       getChanges: async (...args) =>
         ipcRenderer.invoke('core:projects:getChanges', ...args),
       synchronize: async (...args) =>

@@ -34,6 +34,8 @@ type LogableMutationMeta = {
     | 'update'
     | 'delete'
     | 'clone'
+    // A Project of an older major or minor
+    | 'upgrade'
     // User and Assets
     | 'set'
     | 'save'

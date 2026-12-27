@@ -135,6 +135,7 @@ declare global {
         read: ElekIoCore['projects']['read'];
         history: ElekIoCore['projects']['history'];
         update: ElekIoCore['projects']['update'];
+        upgrade: ElekIoCore['projects']['upgrade'];
         getChanges: ElekIoCore['projects']['getChanges'];
         synchronize: ElekIoCore['projects']['synchronize'];
         clone: ElekIoCore['projects']['clone'];

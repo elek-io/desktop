@@ -20,10 +20,12 @@ export type CacheWrite<T extends BaseFile> =
 /**
  * The list one write leaves behind.
  *
- * A delete takes its object's row out and counts one down. A delete of an
- * object the list does not hold leaves the list as it is: it used to add a row
- * carrying only an id and count one up, which is what a list read before a
- * sync Core refused was left with.
+ * A delete takes its object's row out and counts one down, whether the list
+ * read that object or named it among the ones it could not read, so deleting a
+ * Project whose files Core cannot read takes its card off the page too. A
+ * delete of an object the list does not hold at all leaves the list as it is:
+ * it used to add a row carrying only an id and count one up, which is what a
+ * list read before a sync Core refused was left with.
  *
  * A create and an update write the object itself, in place where the list
  * already holds it and at the end where it does not. What the list could not
@@ -36,10 +38,21 @@ export function mergeListWithObject<T extends BaseFile>(
 ): PaginatedList<T> {
   if (write.method === 'delete') {
     const kept = list.list.filter((object) => object.id !== write.id);
+    const keptUnreadable = list.unreadable.filter(
+      (object) => object.id !== write.id
+    );
+    const wasHeld =
+      kept.length !== list.list.length ||
+      keptUnreadable.length !== list.unreadable.length;
 
-    return kept.length === list.list.length
-      ? list
-      : { ...list, total: list.total - 1, list: kept };
+    return wasHeld
+      ? {
+          ...list,
+          total: list.total - 1,
+          list: kept,
+          unreadable: keptUnreadable,
+        }
+      : list;
   }
 
   const isInTheList = list.list.some((object) => object.id === write.object.id);

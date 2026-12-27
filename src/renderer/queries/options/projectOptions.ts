@@ -7,13 +7,26 @@ import {
 import type {
   DeleteProjectProps,
   ListProjectsProps,
-  Project,
   ProjectHistoryProps,
   ReadProjectProps,
 } from '@elek-io/core';
 
 import { queryClient } from '../client';
 import { customMutationOptions, writeToCache } from '../util';
+
+/**
+ * What the check of a Project's Git repository needs to know about it: which
+ * Project it is, and whether it has a Git repository at all.
+ *
+ * Narrower than a `Project`, because a Project of another version and one
+ * whose files Core cannot read are checked too, and the list answers each of
+ * those with its id and its Git repository alone. Every `Project` is one of
+ * these.
+ */
+export interface CheckableProject {
+  id: string;
+  remoteOriginUrl: string | null;
+}
 
 /** The commits a Project's branch is ahead of and behind its remote. Core declares no name for it. */
 export type ProjectChanges = Awaited<
@@ -34,20 +47,65 @@ export async function fetchProjectChanges(id: string): Promise<ProjectChanges> {
 }
 
 /**
- * The name a deleted Project was last shown under, or `undefined` when the
- * cache no longer holds it.
+ * What a Project was last shown as, or `undefined` when the cache no longer
+ * holds it.
  *
- * A delete answers with nothing, so the Project itself is only still reachable
- * under its own read key. The toast is built before the mutation's own
- * `onSuccess` writes to the cache, see `queries/util.ts`.
+ * A delete and an upgrade both answer with nothing, so the Project itself is
+ * only still reachable out of the cache. Its own read key holds one that
+ * opens, and the list holds one that does not: a Project of another version
+ * and one whose files Core cannot read stand in the list's `unreadable`, with
+ * the name and the Git repository Core read for them anyway. The toast is
+ * built before the mutation's own `onSuccess` writes to the cache, see
+ * `queries/util.ts`.
+ *
+ * `name` is `null` for a Project whose own file holds no name to read, which
+ * is what leaves a toast saying "Project" in place of one.
  */
-function deletedProjectName(
+function shownProject(
+  id: string,
+  context: MutationFunctionContext
+): { name: string | null; hasGitRepository: boolean } | undefined {
+  const read = context.client.getQueryData(
+    projectOptions.read({ id }).queryKey
+  );
+
+  if (read !== undefined) {
+    return { name: read.name, hasGitRepository: read.remoteOriginUrl !== null };
+  }
+
+  const list = context.client.getQueryData(projectOptions.list().queryKey);
+  const unreadable = list?.unreadable.find((project) => project.id === id);
+
+  return unreadable === undefined
+    ? undefined
+    : {
+        name: unreadable.name,
+        hasGitRepository: unreadable.remoteOriginUrl !== null,
+      };
+}
+
+/**
+ * What the toast of a delete says, which is what the dialog that asked said:
+ * a Project with a Git repository is removed from this computer, and one
+ * without it is deleted, because its folder here was its only copy.
+ */
+function deletedProjectWords(
   variables: DeleteProjectProps,
   context: MutationFunctionContext
-): string | undefined {
-  return context.client.getQueryData(
-    projectOptions.read({ id: variables.id }).queryKey
-  )?.name;
+): string {
+  const project = shownProject(variables.id, context);
+
+  if (project === undefined || project.name === null) {
+    return project?.hasGitRepository === true
+      ? t`Project removed from this computer`
+      : t`Project deleted`;
+  }
+
+  const { name } = project;
+
+  return project.hasGitRepository
+    ? t`${name} removed from this computer`
+    : t`${name} deleted`;
 }
 
 export const projectOptions = {
@@ -117,6 +175,46 @@ export const projectOptions = {
       );
     },
   }),
+  /**
+   * Brings a Project an older version of elek.io Desktop saved to this one,
+   * which is the only way such a Project opens again.
+   *
+   * It never runs on its own: the editor asks for it on the Project's card,
+   * and the dialog there says what the upgrade means for everyone on the
+   * Project before anything changes. Core reads every file first and changes
+   * nothing while one does not read, so a refusal leaves the Project exactly
+   * as it was, see Core's `docs/schema-changes.md`.
+   *
+   * The whole Project changes with it, so every read of it is invalidated, the
+   * way a synchronization invalidates them.
+   */
+  upgrade: customMutationOptions({
+    mutationFn: window.ipc.core.projects.upgrade,
+    meta: {
+      method: 'upgrade',
+      objectType: 'project',
+    },
+    toasts: {
+      success: (_upgradedProject, variables, context) => {
+        const name = shownProject(variables.id, context)?.name;
+
+        return name === undefined || name === null
+          ? t`Project upgraded`
+          : t`${name} upgraded`;
+      },
+      error: () => t`Could not upgrade the Project`,
+    },
+    onSuccess: async (_data, variables, _result, context) => {
+      await context.client.invalidateQueries({
+        queryKey: ['projects', 'list'],
+        refetchType: 'all',
+      });
+      await context.client.invalidateQueries({
+        queryKey: ['projects', variables.id],
+        refetchType: 'all',
+      });
+    },
+  }),
   delete: customMutationOptions({
     mutationFn: window.ipc.core.projects.delete,
     meta: {
@@ -124,15 +222,8 @@ export const projectOptions = {
       objectType: 'project',
     },
     toasts: {
-      success: (_deletedProject, variables, context) => {
-        const name = deletedProjectName(variables, context);
-
-        if (name === undefined) {
-          return t`Project deleted`;
-        }
-
-        return t`Project ${name} deleted`;
-      },
+      success: (_deletedProject, variables, context) =>
+        deletedProjectWords(variables, context),
       error: () => t`Could not delete the Project`,
     },
     onSuccess: (_deletedProject, variables, _result, context) => {
@@ -202,7 +293,7 @@ export const projectOptions = {
    * card's reads are the exception to the rule that a screen does not catch a
    * failed read, see contributing/error-handling.md.
    */
-  getChanges: (project?: Project) =>
+  getChanges: (project?: CheckableProject) =>
     queryOptions({
       enabled: project !== undefined && project.remoteOriginUrl !== null,
       queryKey: ['projects', project?.id, 'current', 'changes'],
