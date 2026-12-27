@@ -50,9 +50,12 @@ const DEFAULT_CORE_ERROR_TEXT = msg`Something went wrong. Please try again.`;
  * them, and every other refusal gets the sentence of the reason it carries
  * rather than the one of its type, which could only name one of the two.
  */
+export const NEWER_CORE_VERSION = msg`A newer version of elek.io saved this Project. Install the update to open it.`;
+export const OLDER_CORE_VERSION = msg`An older version of elek.io saved this Project. Upgrade it on the Projects page to open it in this version.`;
+
 const VERSION_SKEW_TEXT: Partial<Record<CoreErrorReason, MessageDescriptor>> = {
-  newer_core_version: msg`A newer version of elek.io saved this Project. Install the update to open it.`,
-  older_core_version: msg`An older version of elek.io saved this Project. Upgrade it on the Projects page to open it in this version.`,
+  newer_core_version: NEWER_CORE_VERSION,
+  older_core_version: OLDER_CORE_VERSION,
 };
 
 /**

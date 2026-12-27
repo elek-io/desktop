@@ -471,9 +471,12 @@ function ProjectsPane({
  * whole window would go to the error screen. See
  * contributing/renderer/forms.md.
  *
- * It `handles` only `PreconditionFailed`, which Core raises for a repository
- * without a `draft` branch, so the dialog stays open with the address to
- * correct. Every other failure reaches the root error screen, see
+ * It `handles` `PreconditionFailed`, which Core raises for a repository
+ * without a `draft` branch, and `VersionSkew`, which it raises for a Project a
+ * newer version of elek.io saved and which leaves nothing on this computer, so
+ * the dialog stays open with the address to correct. A Project an older
+ * version saved downloads, and the Projects page then shows it with Upgrade.
+ * Every other failure reaches the root error screen, see
  * contributing/error-handling.md.
  */
 function DownloadDialog({
@@ -495,10 +498,15 @@ function DownloadDialog({
   // the same type, which the renderer cannot tell apart.
   // See contributing/error-handling.md.
   const [isCloneRefused, setIsCloneRefused] = useState(false);
+  // A Project a newer version of elek.io saved, which Core refuses before it
+  // leaves anything on this computer. What to do about it is the update of
+  // elek.io Desktop, so the message about a newer version says it.
+  const [isNewerVersion, setIsNewerVersion] = useState(false);
   const { mutateAsync: cloneProject, handleError: handleCloneError } =
     useAppMutation(queryOptions.projects.clone, {
       handled: {
         PreconditionFailed: () => setIsCloneRefused(true),
+        VersionSkew: () => setIsNewerVersion(true),
       },
     });
   const formId = useId();
@@ -508,6 +516,7 @@ function DownloadDialog({
 
   const onDownloadProject: SubmitHandler<CloneProjectProps> = async (props) => {
     setIsCloneRefused(false);
+    setIsNewerVersion(false);
     try {
       await cloneProject(props);
       onOpenChange(false);
@@ -522,6 +531,7 @@ function DownloadDialog({
       onOpenChange={(isOpen) => {
         onOpenChange(isOpen);
         setIsCloneRefused(false);
+        setIsNewerVersion(false);
       }}
     >
       <DialogContent>
@@ -566,6 +576,11 @@ function DownloadDialog({
                   version of elek.io Desktop. Ask whoever set it up.
                 </Trans>
               </p>
+            ) : null}
+            {isNewerVersion ? (
+              <div role="alert" className="mt-4 text-sm text-error">
+                <NewerVersionMessage place="download" />
+              </div>
             ) : null}
           </AppForm>
         </DialogBody>

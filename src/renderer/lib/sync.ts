@@ -3,7 +3,11 @@ import { msg } from '@lingui/core/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 
 import { type CoreErrorHandlers } from '@renderer/hooks/useAppMutation';
-import { refusalMessage } from '@renderer/lib/coreErrorText';
+import {
+  NEWER_CORE_VERSION,
+  OLDER_CORE_VERSION,
+  refusalMessage,
+} from '@renderer/lib/coreErrorText';
 import { syncConflictOf, type SyncConflict } from '@renderer/lib/syncRefusals';
 
 import { type CoreErrorReason, type CoreErrorType } from '@elek-io/core';
@@ -12,7 +16,7 @@ import { type CoreErrorReason, type CoreErrorType } from '@elek-io/core';
  * Everything Desktop says about a synchronization that did not go through, and
  * about a check of the Git repository that did not either.
  *
- * A sync the editor started is answered in the sync dialog for the four types
+ * A sync the editor started is answered in the sync dialog for the five types
  * below and reaches the root error screen for every other one, see
  * [`contributing/error-handling.md`](../../../contributing/error-handling.md).
  * A failed check is answered as a state line in the Project card, which is one
@@ -43,6 +47,7 @@ export const SYNC_REFUSAL_TYPES = [
   'PreconditionFailed',
   'Unauthorized',
   'Internal',
+  'VersionSkew',
 ] as const satisfies readonly CoreErrorType[];
 
 export type SyncRefusalType = (typeof SYNC_REFUSAL_TYPES)[number];
@@ -76,24 +81,27 @@ export const NOTHING_SYNCED_TRY_AGAIN = msg`Nothing was synced, and your changes
  *
  * Each sentence names what stopped the sync and what to do next. The two that
  * name something leave out that nothing was synced, which the dialog says once
- * below what it lists, and the two that can name nothing are that fact itself,
- * which is the slot below.
+ * below what it lists, and the three that can name nothing are that fact
+ * itself, which is the slot below.
  *
  * The types are Core's, read off its
  * [git-and-sync doc](../../../node_modules/@elek-io/core/docs/git-and-sync.md#errors-during-git-operations):
  * the scan of the integrated tree before the push raises `Conflict`, refused
  * credentials raise `Unauthorized`, and a git command that failed at all, most
- * often a repository nothing can reach, raises `Internal`. Two of the types
- * carry what stopped the sync beside themselves, so neither keeps a sentence of
- * its own worth writing: a `PreconditionFailed` names a cause, which
- * `SYNC_REFUSAL_CAUSES` words, and a `Conflict` names a kind of refusal by what
- * it puts on its cause, which `SYNC_CONFLICTS` words. Their slots here are what
- * a refusal naming neither is left with: that nothing was synced and to try
- * again, since every cause or kind the type stands for would be a guess.
+ * often a repository nothing can reach, raises `Internal`. Three of the types
+ * carry what stopped the sync beside themselves, so none of them keeps a
+ * sentence of its own worth writing: a `PreconditionFailed` names a cause,
+ * which `SYNC_REFUSAL_CAUSES` words, a `Conflict` names a kind of refusal by
+ * what it puts on its cause, which `SYNC_CONFLICTS` words, and a `VersionSkew`
+ * names which way the Project's version differs, which is one of those causes.
+ * Their slots here are what a refusal naming neither is left with: that
+ * nothing was synced and to try again, since every cause or kind the type
+ * stands for would be a guess.
  */
 export const SYNC_REFUSALS: Record<SyncRefusalType, MessageDescriptor> = {
   Conflict: NOTHING_SYNCED_TRY_AGAIN,
   PreconditionFailed: NOTHING_SYNCED_TRY_AGAIN,
+  VersionSkew: NOTHING_SYNCED_TRY_AGAIN,
   Unauthorized: msg`The Git repository refused access, so ask whoever set up this Project.`,
   Internal: msg`The Git repository could not be reached, so check your connection and try again.`,
 };
@@ -128,12 +136,16 @@ export type SyncRefusalCauses = Record<CoreErrorReason, MessageDescriptor>;
  *
  * Two of them no sync names: Core raises `theme_without_version` while it reads
  * the git address a website's theme sits at, and `unreadable_objects` while a
- * build reads a provisioned copy, and a sync does neither. Two more a sync does
- * name, but as a `VersionSkew`, which is not one of the types above: a Project
- * an older elek.io Desktop saved, and one a newer elek.io Desktop saved here or
- * in the Git repository. All four are worded all the same, because this map is
- * the one place Core's list is kept, and each sentence says what its cause is
- * about wherever it is met.
+ * build reads a provisioned copy, and a sync does neither. Both are worded all
+ * the same, because this map is the one place Core's list is kept, and each
+ * sentence says what its cause is about wherever it is met.
+ *
+ * The two a Project of another version is refused with take the sentences
+ * [`coreErrorText.ts`](./coreErrorText.ts) holds for them, so one sentence
+ * stands for each wherever it is met. A sync that meets a newer version shows
+ * the message about one in place of that sentence, which says what to do by
+ * where the update of elek.io Desktop stands, see
+ * [`components/newer-version-message.tsx`](../components/newer-version-message.tsx).
  */
 export const SYNC_REFUSAL_CAUSES: SyncRefusalCauses = {
   uncommitted_changes: msg`Something outside elek.io Desktop changed this Project's files, so they cannot be synced as they are. Ask whoever set up this Project.`,
@@ -153,8 +165,8 @@ export const SYNC_REFUSAL_CAUSES: SyncRefusalCauses = {
   git_host_unreachable: msg`elek.io Cloud could not reach this Project's Git host. Try again later.`,
   theme_without_version: msg`The Git repository a website of this Project is built from has tagged no version yet. Ask whoever set up this Project.`,
   unreadable_objects: msg`Some of this Project's files can't be read, so they cannot be used as they are. Ask whoever set up this Project.`,
-  older_core_version: msg`An older elek.io Desktop saved this Project, so it has to be brought up to date first.`,
-  newer_core_version: msg`A newer elek.io Desktop saved this Project, here or in the Git repository, so install the update to work with it.`,
+  older_core_version: OLDER_CORE_VERSION,
+  newer_core_version: NEWER_CORE_VERSION,
 };
 
 /**
@@ -218,6 +230,13 @@ export interface SyncRefusalSentence {
    * refusal this is.
    */
   conflict: SyncConflict | undefined;
+  /**
+   * Whether a newer version of elek.io saved the Project in the Git
+   * repository, which the dialog answers with the message about a newer
+   * version in place of the sentence: what to do then is the update of elek.io
+   * Desktop rather than anything in the Project.
+   */
+  isNewerVersion: boolean;
 }
 
 /**
@@ -255,6 +274,7 @@ export function syncRefusalSentence(error: unknown): SyncRefusalSentence {
     text: i18n._(message),
     saysNothingWasSynced: message === NOTHING_SYNCED_TRY_AGAIN,
     conflict,
+    isNewerVersion: type === 'VersionSkew' && reason === 'newer_core_version',
   };
 }
 
