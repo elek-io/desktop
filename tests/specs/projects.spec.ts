@@ -1834,6 +1834,27 @@ test.describe('A Project that does not open in this version', () => {
       'elek.io Desktop cannot read 1 Project on this computer. Ask whoever set it up.',
     ]);
 
+    // With no Project that opens, the messages stand in place of the cards,
+    // where the page says that no Project matches the filter.
+    await mainWindow
+      .getByRole('textbox', { name: 'Filter Projects' })
+      .fill('Older');
+    await expect(projectCardOf(mainWindow, 'Opens')).toHaveCount(0);
+    await expect(
+      mainWindow.getByText('No Project matches the filter.')
+    ).toBeHidden();
+    await expect(groupMessages(mainWindow)).toHaveText([
+      'An older version of elek.io saved 1 Project on this computer. Upgrade it to open it in this version.',
+    ]);
+    // And a filter nothing matches says so, since the page itself is not empty.
+    await mainWindow
+      .getByRole('textbox', { name: 'Filter Projects' })
+      .fill('Nothing');
+    await expect(
+      mainWindow.getByText('No Project matches the filter.')
+    ).toBeVisible();
+    await mainWindow.getByRole('textbox', { name: 'Filter Projects' }).fill('');
+
     // A card whose Project's name could not be read says what it is, and never
     // the id, which tells nobody which Project it is.
     const unnamed = projectCardOf(mainWindow, "A Project that can't be read");
