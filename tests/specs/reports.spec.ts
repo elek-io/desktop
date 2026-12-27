@@ -159,7 +159,9 @@ test.describe('Reporting a bug or feedback', () => {
 
     // What is left to do stands in the document before it says anything, so a
     // screen reader meets the live region before its sentence arrives in it.
-    const whatIsLeft = dialog.locator('[role="status"]');
+    // The paragraph, which is the only `role="status"` of the dialog itself:
+    // the spinner inside Write email carries that role too while it runs.
+    const whatIsLeft = dialog.locator('p[role="status"]');
     await expect(whatIsLeft).toHaveCount(1);
     await expect(whatIsLeft).toHaveText('');
 

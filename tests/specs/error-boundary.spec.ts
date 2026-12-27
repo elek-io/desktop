@@ -546,12 +546,16 @@ test.describe('Root error boundary', () => {
     await report.click();
 
     // It opens the bug form, not the feedback one: the user is not here to
-    // share an opinion.
+    // share an opinion. The title says what the dialog is, the pressed kind
+    // which of the two forms it shows.
     const dialog = reportDialog(mainWindow);
     await expect(dialog).toBeVisible();
     await expect(
-      dialog.getByRole('heading', { name: 'Report a bug' })
+      dialog.getByRole('heading', { name: 'Report an issue' })
     ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: 'Report a bug', exact: true })
+    ).toHaveAttribute('aria-pressed', 'true');
 
     // The report is written in the user's own mail app, so the dialog asks
     // for no text, and for no name and no email address either.
