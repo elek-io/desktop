@@ -242,12 +242,16 @@ export function UpgradeDialog({
   const refusal = error === null ? null : upgradeRefusalOf(error);
   const { name } = project;
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Set here as well, because React's StrictMode runs this setup, its cleanup
+    // and this setup again in development. A dialog that only cleared the ref
+    // would answer that it is gone while it stands on screen.
+    isCurrent.current = true;
+
+    return () => {
       isCurrent.current = false;
-    },
-    []
-  );
+    };
+  }, []);
 
   const onUpgrade = async (): Promise<void> => {
     setError(null);
