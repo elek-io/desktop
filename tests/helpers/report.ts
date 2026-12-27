@@ -9,7 +9,8 @@ import { externalOpens } from './external.js';
 
 /**
  * The report dialog, scoped so its controls are never confused with the
- * triggers that opened it (both say "Report a bug").
+ * triggers that opened it (the dialog's title, the Help item and the error
+ * screen's button all say "Report an issue").
  */
 export function reportDialog(page: Page): Locator {
   return page.getByRole('dialog');
@@ -42,16 +43,18 @@ export async function openHelpMenu(page: Page): Promise<Locator> {
 }
 
 /**
- * Switch the open dialog between its two forms. The segmented control and the
- * dialog title share a label, so this asserts the title, which only the active
- * form sets.
+ * Switch the open dialog between its two forms. The dialog's title says
+ * "Report an issue" in both, so this asserts the pressed button, which is what
+ * says which form is shown.
  */
 export async function switchReportMode(
   dialog: Locator,
   mode: 'Report a bug' | 'Share feedback'
 ): Promise<void> {
-  await dialog.getByRole('button', { name: mode, exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: mode })).toBeVisible();
+  const kind = dialog.getByRole('button', { name: mode, exact: true });
+
+  await kind.click();
+  await expect(kind).toHaveAttribute('aria-pressed', 'true');
 }
 
 /**

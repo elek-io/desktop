@@ -9,6 +9,7 @@ import {
   type MailReport,
   type ReportError,
 } from '@root/src/shared/report';
+import { useMutation } from '@tanstack/react-query';
 import {
   AlertCircle,
   ExternalLink,
@@ -101,7 +102,7 @@ function reportErrorOf(error: unknown): ReportError | null {
 }
 
 /**
- * Writing the mail handles **every** `CoreError` type in place, which is the
+ * Saving the log file handles **every** `CoreError` type in place, which is the
  * one deliberate departure from the usual recipe in
  * contributing/error-handling.md. Two reasons, and the second is the load
  * bearing one:
@@ -122,6 +123,11 @@ function reportErrorOf(error: unknown): ReportError | null {
  * not cover is an error carrying no type at all (a bug in our own IPC plumbing
  * rather than a Core failure), which `useAppMutation` still routes to the
  * boundary by design.
+ *
+ * Writing the mail handles no type, because its channel carries none: a mail
+ * app that does not open is answered where that happens and rejects nothing,
+ * which leaves the refused parse of the report, and that one carries no type
+ * either. So its one refusal is the untyped error the boundary answers.
  */
 function reportErrorHandlers(
   onFailure: (error: unknown) => void
@@ -200,19 +206,32 @@ function SavedLogFile({ fileName }: { fileName: string }): ReactElement {
  * What is left to do once the mail app has the mail, and the file it needs.
  *
  * It is said where the editor is looking rather than in a message that takes
- * the focus away from it, which is what `role="status"` answers.
+ * the focus away from it, which is what `role="status"` answers. The paragraph
+ * stands empty from the start, because a live region that enters the document
+ * together with its text is not announced by every screen reader, and this
+ * sentence is the one sign a blind editor has that the mail app got the mail.
  */
-function WhatIsLeft({ fileName }: { fileName: string | null }): ReactElement {
+function WhatIsLeft({
+  written,
+}: {
+  written: { fileName: string | null } | null;
+}): ReactElement {
+  const fileName = written?.fileName ?? null;
+  const leftToDo =
+    fileName === null ? (
+      <Trans>Send the email to {reportAddress}.</Trans>
+    ) : (
+      <Trans>
+        Drag {fileName} into the email, then send it to {reportAddress}.
+      </Trans>
+    );
+
   return (
     <>
-      <p role="status" className="text-sm text-foreground">
-        {fileName === null ? (
-          <Trans>Send the email to {reportAddress}.</Trans>
-        ) : (
-          <Trans>
-            Drag {fileName} into the email, then send it to {reportAddress}.
-          </Trans>
-        )}
+      {/* `empty:mb-0` keeps the body's 8 px off the empty paragraph, so the
+          dialog stands as it did before the mail was written. */}
+      <p role="status" className="text-sm text-foreground empty:mb-0">
+        {written === null ? null : leftToDo}
       </p>
       {fileName === null ? null : <SavedLogFile fileName={fileName} />}
     </>
@@ -247,10 +266,7 @@ function ReportBody({
     useAppMutation(queryOptions.report.saveLog, {
       handled: reportErrorHandlers(setFailure),
     });
-  const { mutateAsync: openMail } = useAppMutation(
-    queryOptions.report.openMail,
-    { handled: reportErrorHandlers(() => undefined) }
-  );
+  const { mutateAsync: openMail } = useMutation(queryOptions.report.openMail);
 
   const form = useAppForm({
     resolver: zodResolver(reportFormSchema),
@@ -349,7 +365,7 @@ function ReportBody({
             </AppField>
           ) : null}
 
-          {written === null ? null : <WhatIsLeft fileName={written.fileName} />}
+          <WhatIsLeft written={written} />
 
           <p className="text-sm text-muted-foreground">
             <Trans>Prefer to report this in the open?</Trans>{' '}
@@ -419,6 +435,7 @@ export function ReportDialog({
   defaultHasLogFile = false,
   error,
 }: ReportDialogProps): ReactElement {
+  const { t } = useLingui();
   const [mode, setMode] = useState<ReportMode>(OPENS_ON);
 
   // Reset on open, in an effect rather than from onOpenChange. The dialog calls
@@ -451,12 +468,12 @@ export function ReportDialog({
     >
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
+          {/* The same words in both modes: Help and the error screen both send
+              the editor here under this name, and a title that changes under
+              them on every press is no name. Which of the two kinds it is, is
+              what the two buttons below say. */}
           <DialogTitle>
-            {mode === 'bug' ? (
-              <Trans>Report a bug</Trans>
-            ) : (
-              <Trans>Share feedback</Trans>
-            )}
+            <Trans>Report an issue</Trans>
           </DialogTitle>
           <DialogDescription>
             <Trans>
@@ -466,7 +483,9 @@ export function ReportDialog({
           </DialogDescription>
           {/* Which of the two forms is shown, not a word. */}
           {/* eslint-disable lingui/no-unlocalized-strings */}
-          <ButtonGroup className="mt-2">
+          {/* The two kinds are the one choice this dialog holds, so the group
+              is named, and it takes the name of the dialog it sits in. */}
+          <ButtonGroup className="mt-2" aria-label={t`Report an issue`}>
             <Button
               variant="outline"
               aria-pressed={mode === 'bug'}

@@ -2939,6 +2939,7 @@ msgid "Report a bug"
 msgstr "Fehler melden"
 
 #: src/renderer/components/app-header.tsx
+#: src/renderer/components/report-dialog.tsx
 #: src/renderer/routes/__root.tsx
 msgid "Report an issue"
 msgstr "Problem melden"

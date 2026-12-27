@@ -40,9 +40,22 @@ test.describe('Reporting a bug or feedback', () => {
 
     const dialog = await openReportDialogFromHeader(mainWindow);
 
-    // Opens on the bug form, since that is what the alpha needs most.
+    // The title is what Help and the error screen send the editor here under,
+    // so it reads the same in both forms and says nothing about the kind.
     await expect(
-      dialog.getByRole('heading', { name: 'Report a bug' })
+      dialog.getByRole('heading', { name: 'Report an issue' })
+    ).toBeVisible();
+
+    // Opens on the bug form, since that is what the alpha needs most, which
+    // the pressed kind says.
+    await expect(
+      dialog.getByRole('button', { name: 'Report a bug', exact: true })
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // The two kinds are the one choice in the dialog, so the group that holds
+    // them has a name of its own.
+    await expect(
+      dialog.getByRole('group', { name: 'Report an issue' })
     ).toBeVisible();
 
     // The line says where the mail goes and that it goes from the editor's
@@ -78,7 +91,7 @@ test.describe('Reporting a bug or feedback', () => {
 
     const dialog = await openReportDialogFromHeader(mainWindow);
     await expect(
-      dialog.getByRole('heading', { name: 'Report a bug' })
+      dialog.getByRole('heading', { name: 'Report an issue' })
     ).toBeVisible();
     await expect(
       dialog.getByRole('button', { name: 'Write email' })
@@ -106,6 +119,12 @@ test.describe('Reporting a bug or feedback', () => {
     await expect(
       dialog.getByRole('switch', { name: 'Add my log file' })
     ).toBeHidden();
+
+    // The title stands still under the editor, so the name they were sent here
+    // under is the name they read whichever kind they pick.
+    await expect(
+      dialog.getByRole('heading', { name: 'Report an issue' })
+    ).toBeVisible();
 
     await closeReportDialog(mainWindow);
   });
@@ -137,6 +156,13 @@ test.describe('Reporting a bug or feedback', () => {
     await recordExternalOpensViaIpc(electronApp);
 
     const dialog = await openReportDialogFromHeader(mainWindow);
+
+    // What is left to do stands in the document before it says anything, so a
+    // screen reader meets the live region before its sentence arrives in it.
+    const whatIsLeft = dialog.locator('[role="status"]');
+    await expect(whatIsLeft).toHaveCount(1);
+    await expect(whatIsLeft).toHaveText('');
+
     await dialog.getByRole('button', { name: 'Write email' }).click();
 
     // The system was asked to open the mail, and nothing was sent.
@@ -147,9 +173,7 @@ test.describe('Reporting a bug or feedback', () => {
     // An editor whose mail app does not open, or who writes from webmail,
     // reads the address here instead, so the dialog stays open and says it.
     await expect(dialog).toBeVisible();
-    await expect(
-      dialog.getByText(`Send the email to ${reportAddress}.`)
-    ).toBeVisible();
+    await expect(whatIsLeft).toHaveText(`Send the email to ${reportAddress}.`);
 
     // Without the log file there is no file to drag either.
     await expect(savedLogFileRow(dialog)).toHaveCount(0);
