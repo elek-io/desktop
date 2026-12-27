@@ -5,6 +5,7 @@ import {
   type Page,
 } from '@playwright/test';
 
+import type { MailReport } from '../../src/shared/report.js';
 import { externalOpens } from './external.js';
 
 /**
@@ -186,6 +187,48 @@ export async function shownInFolder(
   electronApp: ElectronApplication
 ): Promise<string[]> {
   return electronApp.evaluate(() => globalThis.shownInFolder ?? []);
+}
+
+/**
+ * Hand the channel that opens a mail something that is no report, and read
+ * back what it refused it with.
+ *
+ * Each shape is built inside the window, because one of them points at itself
+ * and Playwright cannot carry that into the page. No screen can send any of
+ * them, so the guard is observed here rather than through the dialog.
+ */
+export async function openMailViaIpc(
+  page: Page,
+  shape: 'two problems at once' | 'a BigInt' | 'a value that points at itself'
+): Promise<{ accepted: boolean; text: string }> {
+  return page.evaluate(async (which) => {
+    const shapes: Record<string, () => unknown> = {
+      'two problems at once': () => ({
+        type: 'bug',
+        hasLogFile: 'yes',
+        error: { type: '' },
+      }),
+      'a BigInt': () => ({ type: 'bug', hasLogFile: 1n, error: null }),
+      'a value that points at itself': () => {
+        const loop: Record<string, unknown> = { type: 'bug', hasLogFile: true };
+        loop['error'] = loop;
+
+        return loop;
+      },
+    };
+    const value = shapes[which]?.();
+
+    try {
+      // The cast is the point of the test: the bridge is typed to the one
+      // thing it takes, so handing it anything else needs the type out of the
+      // way. What the main process does with it is what this measures.
+      await window.ipc.electron.report.openMail(value as MailReport);
+
+      return { accepted: true, text: '' };
+    } catch (error) {
+      return { accepted: false, text: String(error) };
+    }
+  }, shape);
 }
 
 /** Every file the app handed to a drag, in order. */
