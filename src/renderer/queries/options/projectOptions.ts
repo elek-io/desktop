@@ -9,6 +9,7 @@ import type {
   ListProjectsProps,
   ProjectHistoryProps,
   ReadProjectProps,
+  UpgradeProjectProps,
 } from '@elek-io/core';
 
 import { queryClient } from '../client';
@@ -181,15 +182,33 @@ export const projectOptions = {
    *
    * It never runs on its own: the editor asks for it on the Project's card,
    * and the dialog there says what the upgrade means for everyone on the
-   * Project before anything changes. Core reads every file first and changes
-   * nothing while one does not read, so a refusal leaves the Project exactly
-   * as it was, see Core's `docs/schema-changes.md`.
+   * Project before anything changes.
+   *
+   * Core writes the upgrade before it checks the result and pushes it, and
+   * undoes everything it did when a step before that stopped it, see Core's
+   * `docs/schema-changes.md`. So a refusal leaves the Project either exactly
+   * as it was or upgraded and unshared, and which of the two it is stands in
+   * the Project's own file. The Projects are therefore read again before the
+   * refusal reaches the dialog, so the dialog and the card say the same thing
+   * about one Project.
    *
    * The whole Project changes with it, so every read of it is invalidated, the
    * way a synchronization invalidates them.
    */
   upgrade: customMutationOptions({
-    mutationFn: window.ipc.core.projects.upgrade,
+    mutationFn: async (props: UpgradeProjectProps) => {
+      try {
+        return await window.ipc.core.projects.upgrade(props);
+      } catch (refused) {
+        // Awaited, so the dialog that catches this refusal reads a list that
+        // already says whether the Project opens in this version.
+        await queryClient.invalidateQueries({
+          queryKey: projectOptions.list().queryKey,
+          refetchType: 'all',
+        });
+        throw refused;
+      }
+    },
     meta: {
       method: 'upgrade',
       objectType: 'project',
@@ -204,12 +223,16 @@ export const projectOptions = {
       },
       error: () => t`Could not upgrade the Project`,
     },
-    onSuccess: async (_data, variables, _result, context) => {
-      await context.client.invalidateQueries({
-        queryKey: ['projects', 'list'],
+    onSuccess: (_data, variables, _result, context) => {
+      // Not awaited: the editor waits in front of the Upgrade dialog, which
+      // closes as soon as the upgrade is done. Reading the whole Project again
+      // takes seconds, and the page behind the dialog shows what it brings
+      // when it lands.
+      void context.client.invalidateQueries({
+        queryKey: projectOptions.list().queryKey,
         refetchType: 'all',
       });
-      await context.client.invalidateQueries({
+      void context.client.invalidateQueries({
         queryKey: ['projects', variables.id],
         refetchType: 'all',
       });

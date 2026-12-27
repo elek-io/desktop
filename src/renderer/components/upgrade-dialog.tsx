@@ -3,7 +3,7 @@ import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 import { TriangleAlert } from 'lucide-react';
-import { type ReactElement, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useRef, useState } from 'react';
 
 import { NewerVersionMessage } from '@renderer/components/newer-version-message';
 import { WhatCoreNamed } from '@renderer/components/sync-dialog';
@@ -56,11 +56,13 @@ const UPGRADE_REFUSAL_TYPES = [
 ] as const satisfies readonly CoreErrorType[];
 
 /**
- * That nothing was upgraded, which the dialog leads every refusal with.
+ * That nothing was upgraded, which the dialog leads a refusal with that
+ * stopped before Core wrote anything.
  *
- * It holds for every refusal the upgrade itself was stopped by: Core reads
- * every file first, changes nothing while one does not read, and puts `draft`
- * back where it found it when the integrated tree does not read either.
+ * Core reads every file first, changes nothing while one does not read, and
+ * puts `draft` back where it found it when the integrated tree does not read
+ * either. A refusal of the sharing that follows the write is the other state,
+ * which `isUpgraded` says.
  */
 const NOTHING_UPGRADED = msg`Nothing was upgraded, and this Project is exactly as it was.`;
 
@@ -113,16 +115,9 @@ function upgradeRefusalHandlers(
 /** What an upgrade Core refused left behind, and what the dialog says about it. */
 interface UpgradeRefusal {
   /**
-   * Whether the upgrade itself is in place and only sharing it was refused,
-   * which is what a rule of the sync breaking leaves: Core checks the result
-   * the way a synchronization does, after the upgrade is written, and keeps
-   * the upgraded Project without pushing it.
-   */
-  isUpgraded: boolean;
-  /**
    * Whether a newer version of elek.io upgraded the Project in the Git
    * repository, which is the one refusal the message about a newer version
-   * answers in place of a sentence.
+   * follows the line with.
    */
   isNewerVersion: boolean;
   /** What stopped it and what to do next, in the words of the catalog. */
@@ -135,12 +130,11 @@ interface UpgradeRefusal {
  * What a refused upgrade says: the cause Core named, the kind of refusal it
  * put on the cause, or, where it named neither, the one next step left.
  *
- * A file Core cannot read is the one kind that always means nothing was
- * upgraded: Core reads every file before it writes and reads the integrated
- * tree again before it writes, and both refusals leave the Project as it was.
- * Every other kind comes from the check Core runs on the result, after the
- * upgrade is in place, so the upgrade stays on this computer and only the push
- * was refused.
+ * It says nothing about which of the two states the Project is left in, since
+ * no type, cause or kind tells them apart: a git command that failed while
+ * Core fetched and one that failed while it pushed are both `Internal`. The
+ * Project's own version answers that instead, which the Projects page reads
+ * back with its list, see `isUpgraded` below.
  *
  * The cause wins over the kind, the way a refused sync reads them, so a
  * refusal that names what stopped it says that rather than what its type could
@@ -165,7 +159,6 @@ function upgradeRefusalOf(error: unknown): UpgradeRefusal {
         : SYNC_CONFLICTS[conflict.kind];
 
   return {
-    isUpgraded: conflict !== undefined && conflict.kind !== 'unreadable',
     isNewerVersion,
     text: i18n._(message),
     conflict,
@@ -191,12 +184,13 @@ export interface ProjectToUpgrade {
  * for everyone else on the Project, and that an upgrade can fail in the Alpha
  * and then changes nothing.
  *
- * A refusal leads with the fact that nothing was upgraded, since Core leaves
- * nothing half made, and Upgrade Project stays, because the same press tries
- * again. The one refusal that leaves the upgrade in place is a rule of the
- * sync breaking, which Core checks after it wrote the upgrade: the Project
- * then opens in this version and only sharing it was refused, so the dialog
- * says what the sync dialog says and the card joins the Projects that open.
+ * A refusal that stopped the upgrade before anything was written leads with
+ * the fact that nothing was upgraded, and Upgrade Project stays, because the
+ * same press tries again. Core writes the upgrade before it shares it, so a
+ * refusal of that sharing leaves the Project upgraded and open in this
+ * version: the dialog then says what the sync dialog says and the card joins
+ * the Projects that open. Which of the two it is comes from `isUpgraded`,
+ * never from the type, the cause or the kind.
  *
  * It never shows Core's error type, the cause's own name, Core's own message or
  * what git wrote, since a Git repository's address can carry a credential, see
@@ -204,50 +198,67 @@ export interface ProjectToUpgrade {
  */
 export function UpgradeDialog({
   project,
+  isUpgraded,
   open,
   onOpenChange,
   onUpgraded,
 }: {
   project: ProjectToUpgrade;
+  /**
+   * Whether the Project opens in this version by now, off the Projects the
+   * page listed. Core writes the upgrade, switches back to `draft` and
+   * squash-merges before it checks the result and pushes, and undoes
+   * everything it did when a step before that stopped it. So the version in
+   * the Project's own file says which of the two states a refusal left, and
+   * the card and the dialog read it from the one list.
+   */
+  isUpgraded: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /**
-   * The Project opens in this version now, whether the upgrade was shared or
-   * not, so the card it was started from joins the Projects that open.
+   * The press went through, which the Projects the page lists may not say yet
+   * while the dialog closes in the same step.
    */
   onUpgraded: () => void;
 }): ReactElement {
   const { t } = useLingui();
   const [error, setError] = useState<unknown>(null);
-  // Whether the Project opens in this version by now, which is what decides
-  // where the focus goes when the dialog closes: the card the dialog was
-  // opened from is gone then, because that card took a shape of its own.
-  const isUpgraded = useRef(false);
+  // Whether this dialog's own press went through, which is what decides where
+  // the focus goes when it closes right after: the card the dialog was opened
+  // from is gone then, because that card took a shape of its own, and the
+  // Projects the page lists are still the ones from before.
+  const wentThrough = useRef(false);
+  // Whether this dialog is still the one on screen. Cancel does not stop the
+  // upgrade it started, so another Project's Upgrade can take this dialog's
+  // place while that one runs, and what comes back then closes nothing.
+  const isCurrent = useRef(true);
   const {
     mutateAsync: upgradeProject,
     isPending: isUpgrading,
     handleError: handleUpgradeError,
   } = useAppMutation(queryOptions.projects.upgrade, {
-    handled: upgradeRefusalHandlers((refused) => {
-      setError(refused);
-      // The Project opens in this version where only sharing the upgrade was
-      // refused, so its card joins the Projects that open right away.
-      if (upgradeRefusalOf(refused).isUpgraded) {
-        isUpgraded.current = true;
-        onUpgraded();
-      }
-    }),
+    handled: upgradeRefusalHandlers((refused) => setError(refused)),
   });
   const refusal = error === null ? null : upgradeRefusalOf(error);
   const { name } = project;
+
+  useEffect(
+    () => () => {
+      isCurrent.current = false;
+    },
+    []
+  );
 
   const onUpgrade = async (): Promise<void> => {
     setError(null);
     try {
       await upgradeProject({ id: project.id });
-      isUpgraded.current = true;
-      onUpgraded();
-      onOpenChange(false);
+      wentThrough.current = true;
+
+      if (isCurrent.current) {
+        onUpgraded();
+        onOpenChange(false);
+      }
     } catch (refused) {
       handleUpgradeError(refused);
     }
@@ -255,7 +266,7 @@ export function UpgradeDialog({
 
   // The upgrade is in place and only sharing it was refused, so the dialog
   // says what the sync dialog says about the same check.
-  const isShared = refusal !== null && refusal.isUpgraded;
+  const isShared = refusal !== null && isUpgraded;
 
   return (
     <Dialog
@@ -277,8 +288,9 @@ export function UpgradeDialog({
         // Once the Project is upgraded, the card the dialog was opened from is
         // drawn as a Project that opens, so the control the focus would go
         // back to is gone. The Projects page puts the focus on that card
-        // instead, which is what `onUpgraded` told it.
-        finalFocus={() => isUpgraded.current === false}
+        // instead. A refusal that changed nothing gives the focus back to
+        // Upgrade, which is still there.
+        finalFocus={() => isUpgraded === false && wentThrough.current === false}
       >
         <DialogHeader>
           <DialogTitle>
@@ -351,17 +363,25 @@ export function UpgradeDialog({
               </p>
 
               {/* One line above the buttons, as a Release that failed shows
-              it. A newer version in the Git repository takes the message about
-              one in place of that line, since what to do then is the update
-              rather than another press. */}
-              {refusal === null ? null : refusal.isNewerVersion ? (
-                <div role="alert" className="text-sm text-error">
-                  <NewerVersionMessage place="upgrade" />
+              it. A newer version in the Git repository follows that line with
+              the message about one, since what to do then is the update rather
+              than another press. */}
+              {refusal === null ? null : (
+                <div
+                  role="alert"
+                  className="flex flex-col items-start gap-2 text-sm text-error"
+                >
+                  {refusal.isNewerVersion ? (
+                    <>
+                      <p>{i18n._(NOTHING_UPGRADED)}</p>
+                      <NewerVersionMessage place="upgrade" />
+                    </>
+                  ) : (
+                    <p>
+                      {i18n._(NOTHING_UPGRADED)} {refusal.text}
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <p role="alert" className="text-sm text-error">
-                  {i18n._(NOTHING_UPGRADED)} {refusal.text}
-                </p>
               )}
             </>
           )}

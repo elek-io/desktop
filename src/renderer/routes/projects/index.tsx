@@ -7,6 +7,7 @@ import { Download, Plus, RefreshCw, Tag, WifiOff } from 'lucide-react';
 import {
   type ReactElement,
   type ReactNode,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -123,16 +124,35 @@ function WelcomeNotes(): ReactElement {
  *
  * It is the empty state of this page rather than a screen of its own, so the
  * page head with its filter is gone and nothing repeats the two actions.
+ *
+ * Its title takes the focus where the last Project on this computer was just
+ * removed from its card: this screen takes the place of the whole page then,
+ * page title and all, so there is no card and no title left for the focus to
+ * go to.
  */
-function Welcome({ onDownload }: { onDownload: () => void }): ReactElement {
+function Welcome({
+  onDownload,
+  isFocused,
+}: {
+  onDownload: () => void;
+  isFocused: boolean;
+}): ReactElement {
   const router = useRouter();
+  const title = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    if (isFocused) {
+      title.current?.focus();
+    }
+  }, [isFocused]);
 
   return (
     <Empty>
       <EmptyMedia variant="mark">
         <BrandMark className="size-16" />
       </EmptyMedia>
-      <EmptyTitle>
+      {/* Focusable only to be focused, never in the tab order. */}
+      <EmptyTitle ref={title} tabIndex={-1}>
         <Trans>Create your first Project</Trans>
       </EmptyTitle>
       <EmptyDescription>
@@ -251,6 +271,9 @@ function ProjectsPane({
   // reads this in that same step.
   const upgradedId = useRef<string | null>(null);
   const title = useRef<HTMLHeadingElement | null>(null);
+  // Whether the last Project on this computer was just removed from its card,
+  // which is what leaves the Welcome screen to take the focus.
+  const [isEmptied, setIsEmptied] = useState(false);
   const { data: projects, isPending: isListingProjects } = useQueryNoError(
     queryOptions.projects.list({
       limit: 0,
@@ -258,7 +281,7 @@ function ProjectsPane({
   );
 
   if (isListingProjects === false && projects.total === 0) {
-    return <Welcome onDownload={onDownload} />;
+    return <Welcome onDownload={onDownload} isFocused={isEmptied} />;
   }
 
   // The whole list is read at once, so the filter runs over what is already
@@ -292,6 +315,19 @@ function ProjectsPane({
   // The cards in the order the page draws them, which is what the focus
   // follows once one of them is gone.
   const drawn = [...shown, ...older, ...newer, ...unread];
+  // Whether the Project the Upgrade dialog stands on opens in this version by
+  // now. Core writes an upgrade before it shares it, so a refused upgrade can
+  // leave the Project upgraded, and the dialog says that rather than that
+  // nothing was upgraded. Read off the one list this page already read, so the
+  // card and the dialog can never disagree. The filter is left out, since it
+  // narrows what is drawn and says nothing about the Project's own version.
+  const isUpgraded =
+    isListingProjects === false &&
+    upgrading !== null &&
+    projects.list.some((project) => project.id === upgrading.id);
+  // Whether this is the one Project on this computer, so that removing it
+  // leaves the Welcome screen in place of the whole page.
+  const isLastProject = isListingProjects === false && projects.total === 1;
 
   /**
    * Puts the focus on the card beside the one that was just removed, and reads
@@ -302,6 +338,10 @@ function ProjectsPane({
 
     if (next === undefined) {
       // Nothing took the removed card's place, so the page's own title does.
+      // Where it was the last Project on this computer, the Welcome screen
+      // takes the place of the page, its title and all, so that screen takes
+      // the focus once it is drawn instead.
+      setIsEmptied(isLastProject);
       title.current?.focus();
     } else {
       setFocusId(next.id);
@@ -447,11 +487,15 @@ function ProjectsPane({
 
       {/*
         One dialog for whichever card asked for an upgrade, so the card it
-        belongs to can join the Projects that open while it is still open.
+        belongs to can join the Projects that open while it is still open. It
+        is keyed by that Project, so nothing one upgrade left behind is read
+        by the next Project's dialog.
       */}
       {upgrading === null ? null : (
         <UpgradeDialog
+          key={upgrading.id}
           project={upgrading}
+          isUpgraded={isUpgraded}
           open={isUpgradeOpen}
           onOpenChange={(isOpen) => {
             setIsUpgradeOpen(isOpen);
@@ -459,19 +503,15 @@ function ProjectsPane({
               return;
             }
             // The card joined the Projects that open, so the focus goes to it
-            // once the dialog has had its say.
-            if (upgradedId.current !== null) {
-              setFocusId(upgradedId.current);
+            // once the dialog has had its say: either the press went through,
+            // or it was refused after Core had written the upgrade.
+            if (upgradedId.current === upgrading.id || isUpgraded) {
+              setFocusId(upgrading.id);
               upgradedId.current = null;
             }
           }}
           onUpgraded={() => {
             upgradedId.current = upgrading.id;
-            // The Project opens in this version now, whether the upgrade was
-            // shared or not, so the page reads its Projects again.
-            void queryClient.invalidateQueries({
-              queryKey: queryOptions.projects.list().queryKey,
-            });
           }}
         />
       )}
