@@ -37,6 +37,16 @@ msgstr "{0, plural, one {# Abschnitt} other {# Abschnitte}}"
 msgid "{0, plural, one {Add # Asset} other {Add # Assets}}"
 msgstr "{0, plural, one {# Asset hinzufügen} other {# Assets hinzufügen}}"
 
+#. placeholder {0}: older.length
+#: src/renderer/routes/projects/index.tsx
+msgid "{0, plural, one {An older version of elek.io saved # Project on this computer. Upgrade it to open it in this version.} other {An older version of elek.io saved # Projects on this computer. Upgrade one to open it in this version.}}"
+msgstr "{0, plural, one {Eine ältere Version von elek.io hat # Projekt auf diesem Computer gespeichert. Aktualisiere es, um es in dieser Version zu öffnen.} other {Eine ältere Version von elek.io hat # Projekte auf diesem Computer gespeichert. Aktualisiere eines, um es in dieser Version zu öffnen.}}"
+
+#. placeholder {0}: unread.length
+#: src/renderer/routes/projects/index.tsx
+msgid "{0, plural, one {elek.io Desktop cannot read # Project on this computer. Ask whoever set it up.} other {elek.io Desktop cannot read # Projects on this computer. Ask whoever set up each one.}}"
+msgstr "{0, plural, one {elek.io Desktop kann # Projekt auf diesem Computer nicht lesen. Frag die Person, die es eingerichtet hat.} other {elek.io Desktop kann # Projekte auf diesem Computer nicht lesen. Frag für jedes die Person, die es eingerichtet hat.}}"
+
 #: src/renderer/components/history/settings-change.tsx
 msgid "{added, plural, one {# field added} other {# fields added}}"
 msgstr "{added, plural, one {# Feld hinzugefügt} other {# Felder hinzugefügt}}"
@@ -136,6 +146,10 @@ msgstr "{count, plural, one {Eine Sammlung} other {# Sammlungen}}"
 msgid "{count, plural, one {A Component} other {# Components}}"
 msgstr "{count, plural, one {Eine Komponente} other {# Komponenten}}"
 
+#: src/renderer/components/newer-version-message.tsx
+msgid "{count, plural, one {A newer version of elek.io saved # Project on this computer.} other {A newer version of elek.io saved # Projects on this computer.}}"
+msgstr "{count, plural, one {Eine neuere Version von elek.io hat # Projekt auf diesem Computer gespeichert.} other {Eine neuere Version von elek.io hat # Projekte auf diesem Computer gespeichert.}}"
+
 #: src/renderer/components/sync-dialog.tsx
 msgid "{count, plural, one {A Value} other {# Values}}"
 msgstr "{count, plural, one {Ein Wert} other {# Werte}}"
@@ -151,6 +165,14 @@ msgstr "{count, plural, one {Ein Asset} other {# Assets}}"
 #: src/renderer/components/sync-dialog.tsx
 msgid "{count, plural, one {An Entry} other {# Entries}}"
 msgstr "{count, plural, one {Ein Eintrag} other {# Einträge}}"
+
+#: src/renderer/components/newer-version-message.tsx
+msgid "{count, plural, one {Install the update to open it.} other {Install the update to open them.}}"
+msgstr "{count, plural, one {Installiere das Update, um es zu öffnen.} other {Installiere das Update, um sie zu öffnen.}}"
+
+#: src/renderer/components/newer-version-message.tsx
+msgid "{count, plural, one {Start elek.io Desktop again to look for an update, and ask whoever set up this Project if none opens it.} other {Start elek.io Desktop again to look for an update, and ask whoever set up each one if none opens them.}}"
+msgstr "{count, plural, one {Starte elek.io Desktop neu, um nach einem Update zu suchen, und frag die Person, die dieses Projekt eingerichtet hat, falls kein Update es öffnet.} other {Starte elek.io Desktop neu, um nach einem Update zu suchen, und frag für jedes die Person, die es eingerichtet hat, falls kein Update sie öffnet.}}"
 
 #: src/renderer/components/sync-dialog.tsx
 msgid "{count, plural, one {What a website needs} other {What a website needs, in # files}}"
@@ -246,13 +268,29 @@ msgstr "Auf {missing} {missingTexts, plural, one {fehlt # Übersetzung} other {f
 msgid "{missing} is missing {missingValues, plural, one {# Value} other {# Values}}"
 msgstr "Auf {missing} {missingValues, plural, one {fehlt # Wert} other {fehlen # Werte}}"
 
+#: src/renderer/queries/options/projectOptions.ts
+msgid "{name} deleted"
+msgstr "{name} gelöscht"
+
 #: src/renderer/components/drag-and-drop.tsx
 msgid "{name} is now {place}."
 msgstr "{name} ist jetzt {place}."
 
+#: src/renderer/queries/options/projectOptions.ts
+msgid "{name} removed from this computer"
+msgstr "{name} von diesem Computer entfernt"
+
 #: src/renderer/components/drag-and-drop.tsx
 msgid "{name} stays where it is."
 msgstr "{name} bleibt, wo es ist."
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "{name} upgraded"
+msgstr "{name} aktualisiert"
+
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "{name} was upgraded on this computer."
+msgstr "{name} wurde auf diesem Computer aktualisiert."
 
 #: src/renderer/components/drag-and-drop.tsx
 msgid "{name} would go {place}."
@@ -283,7 +321,7 @@ msgstr "{name}, mit einem abgelehnten Wert"
 msgid "{neededField} needs a Value in {0, plural, one {# Entry} other {# Entries}}."
 msgstr "{neededField} braucht einen Wert in {0, plural, one {# Eintrag} other {# Einträgen}}."
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "{notSynced, plural, one {# change isn't synced. Removing loses it.} other {# changes aren't synced. Removing loses them.}}"
 msgstr "{notSynced, plural, one {# Änderung ist nicht synchron. Beim Entfernen geht sie verloren.} other {# Änderungen sind nicht synchron. Beim Entfernen gehen sie verloren.}}"
 
@@ -461,9 +499,13 @@ msgstr "Ein Markdown-Feld kann nicht eindeutig sein."
 msgid "a new Entry"
 msgstr "einen neuen Eintrag"
 
-#: src/renderer/lib/sync.ts
-msgid "A newer elek.io Desktop saved this Project, here or in the Git repository, so install the update to work with it."
-msgstr "Ein neuerer elek.io Desktop hat dieses Projekt gespeichert, hier oder im Git-Repository. Installiere das Update, um damit zu arbeiten."
+#: src/renderer/components/newer-version-message.tsx
+msgid "A newer version of elek.io saved this Project."
+msgstr "Eine neuere Version von elek.io hat dieses Projekt gespeichert."
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "A newer version of elek.io saved this Project. Install the update to open it."
+msgstr "Eine neuere Version von elek.io hat dieses Projekt gespeichert. Installiere das Update, um es zu öffnen."
 
 #: src/renderer/components/fields/number/index.tsx
 #: src/renderer/components/fields/range/index.tsx
@@ -478,6 +520,10 @@ msgstr "Ein Projekt hält die Inhalte einer Website oder App. Es ist ein Ordner 
 #: src/renderer/routes/projects/index.tsx
 msgid "A Project on GitHub, GitLab or any other Git host, to work on it on this computer."
 msgstr "Ein Projekt auf GitHub, GitLab oder einem anderen Git-Host, um auf diesem Computer daran zu arbeiten."
+
+#: src/renderer/components/project-card.tsx
+msgid "A Project that can't be read"
+msgstr "Nicht lesbares Projekt"
 
 #: src/renderer/components/fields/range/index.tsx
 msgid "A range is always required, since the slider always holds a number."
@@ -686,9 +732,9 @@ msgstr "Ein Eintrag wurde geändert"
 msgid "An Entry was deleted"
 msgstr "Ein Eintrag wurde gelöscht"
 
-#: src/renderer/lib/sync.ts
-msgid "An older elek.io Desktop saved this Project, so it has to be brought up to date first."
-msgstr "Ein älterer elek.io Desktop hat dieses Projekt gespeichert, es muss deshalb zuerst aktualisiert werden."
+#: src/renderer/lib/coreErrorText.ts
+msgid "An older version of elek.io saved this Project. Upgrade it on the Projects page to open it in this version."
+msgstr "Eine ältere Version von elek.io hat dieses Projekt gespeichert. Aktualisiere es auf der Seite Projekte, um es in dieser Version zu öffnen."
 
 #: src/renderer/routes/__root.tsx
 msgid "An unexpected error stopped this screen"
@@ -725,6 +771,10 @@ msgstr "Ein anderes Feld nutzt diesen Slug schon. Wähle einen anderen."
 #: src/renderer/lib/gitHost.ts
 msgid "Another Git host"
 msgstr "Ein anderer Git-Host"
+
+#: src/renderer/lib/coreErrorText.ts
+msgid "Another version of elek.io saved this, so this version cannot open it. Ask whoever set up this Project."
+msgstr "Eine andere Version von elek.io hat das gespeichert, deshalb kann diese Version es nicht öffnen. Frag die Person, die dieses Projekt eingerichtet hat."
 
 #: src/renderer/components/forms/project-form.tsx
 msgid "Any content already translated into {languagePendingRemoval} stays in the Collection and Entry files but is no longer reachable, and saving does not remove it for you. This is a breaking change for anything consuming this Project's content. You can still discard it by leaving without saving."
@@ -908,8 +958,9 @@ msgstr "Releases nicht lesbar"
 #: src/renderer/components/pickers/entry-picker-dialog.tsx
 #: src/renderer/components/refused-change-dialog.tsx
 #: src/renderer/components/release-dialog.tsx
+#: src/renderer/components/remove-project.tsx
 #: src/renderer/components/report-dialog.tsx
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/upgrade-dialog.tsx
 #: src/renderer/routes/projects/index.tsx
 msgid "Cancel"
 msgstr "Abbrechen"
@@ -938,11 +989,11 @@ msgstr "Änderungen"
 msgid "Changes synced"
 msgstr "Änderungen synchronisiert"
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "Changes that aren't synced may be lost. Desktop can't reach the Git repository to count them."
 msgstr "Änderungen, die nicht synchron sind, können verloren gehen. Desktop erreicht das Git-Repository nicht, um sie zu zählen."
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "Changes that aren't synced may be lost. Desktop is still counting them."
 msgstr "Änderungen, die nicht synchron sind, können verloren gehen. Desktop zählt sie noch."
 
@@ -1039,6 +1090,7 @@ msgstr "Uhr"
 #: src/renderer/components/release-dialog.tsx
 #: src/renderer/components/report-dialog.tsx
 #: src/renderer/components/sync-dialog.tsx
+#: src/renderer/components/upgrade-dialog.tsx
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 #: src/renderer/routes/projects/$projectId/components/create.tsx
 msgid "Close"
@@ -1291,6 +1343,10 @@ msgstr "Die lokale API konnte nicht gestartet werden"
 msgid "Could not stop the local API"
 msgstr "Die lokale API konnte nicht gestoppt werden"
 
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Could not upgrade the Project"
+msgstr "Projekt konnte nicht aktualisiert werden"
+
 #: src/renderer/queries/options/reportOptions.ts
 msgid "Could not write your report"
 msgstr "Dein Bericht konnte nicht geschrieben werden"
@@ -1399,8 +1455,8 @@ msgstr "{entryName} löschen"
 msgid "Delete {fileName}?"
 msgstr "{fileName} löschen?"
 
+#: src/renderer/components/remove-project.tsx
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
 msgid "Delete {name}?"
 msgstr "{name} löschen?"
 
@@ -1420,9 +1476,13 @@ msgstr "Sammlung löschen"
 msgid "Delete Component"
 msgstr "Komponente löschen"
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "Delete Project"
 msgstr "Projekt löschen"
+
+#: src/renderer/components/remove-project.tsx
+msgid "Delete this Project?"
+msgstr "Dieses Projekt löschen?"
 
 #: src/renderer/components/forms/project-form.tsx
 msgid "Deleting the default language"
@@ -1609,6 +1669,10 @@ msgstr "elek.io Cloud hält dieses Projekt an einer anderen Stelle als der Adres
 msgid "elek.io Desktop could not copy the details"
 msgstr "elek.io Desktop konnte die Details nicht kopieren"
 
+#: src/renderer/components/newer-version-message.tsx
+msgid "elek.io Desktop could not get an update. Check your internet connection and start elek.io Desktop again."
+msgstr "elek.io Desktop konnte kein Update abrufen. Prüfe deine Internetverbindung und starte elek.io Desktop neu."
+
 #: src/renderer/components/error-details.tsx
 msgid "elek.io Desktop could not prepare the details of this error, so there is nothing to show or copy here."
 msgstr "elek.io Desktop konnte die Details dieses Fehlers nicht aufbereiten, deshalb gibt es hier nichts zu zeigen oder zu kopieren."
@@ -1629,9 +1693,17 @@ msgstr "elek.io Desktop kennt diese Art von Datei nicht, deshalb kann sie kein A
 msgid "elek.io Desktop has no screen at {hash}."
 msgstr "elek.io Desktop hat keinen Bildschirm unter {hash}."
 
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "elek.io Desktop is in Alpha, so an upgrade can fail. If it fails, this Project stays exactly as it was."
+msgstr "elek.io Desktop ist in der Alpha-Phase, deshalb kann eine Aktualisierung fehlschlagen. Wenn sie fehlschlägt, bleibt dieses Projekt genau wie vorher."
+
 #: src/renderer/components/update-dialog.tsx
 msgid "elek.io Desktop is in Alpha. It is for trying elek.io, not yet for a client's live content. An update can leave a Project unopenable."
 msgstr "elek.io Desktop ist in der Alpha-Phase. Er ist zum Ausprobieren von elek.io gedacht, noch nicht für die Live-Inhalte deiner Kundschaft. Nach einem Update lässt sich ein Projekt unter Umständen nicht mehr öffnen."
+
+#: src/renderer/components/newer-version-message.tsx
+msgid "elek.io Desktop is looking for an update."
+msgstr "elek.io Desktop sucht nach einem Update."
 
 #: src/renderer/hooks/useAddAssets.ts
 msgid "elek.io Desktop is set up to read content only, so it cannot add this file. Ask whoever set it up on this computer."
@@ -1771,6 +1843,10 @@ msgstr "Jeder neue Eintrag beginnt damit, in allen Sprachen."
 #: src/renderer/components/fields/datetime/index.tsx
 msgid "Every new Entry starts with it, in every language. It is shown in your local time and stored as UTC."
 msgstr "Jeder neue Eintrag beginnt damit, in allen Sprachen. Er wird in deiner lokalen Zeit angezeigt und als UTC gespeichert."
+
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "Everyone on this Project then needs this version of elek.io Desktop or a newer one to sync it. Until they update, their changes wait on their computer."
+msgstr "Alle, die an diesem Projekt arbeiten, brauchen dann diese Version von elek.io Desktop oder eine neuere, um es zu synchronisieren. Bis sie das Update installieren, warten ihre Änderungen auf ihrem Computer."
 
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "Everything is allowed."
@@ -1984,6 +2060,10 @@ msgstr "Wenn es ein Git-Repository hat, lade es erneut herunter, um hier daran z
 msgid "If this keeps happening, please open an issue at {issuesUrl}"
 msgstr "Wenn das weiter passiert, öffne bitte ein Issue unter {issuesUrl}"
 
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "If this Project syncs, the upgrade first syncs with its Git repository, so it needs a connection."
+msgstr "Wenn dieses Projekt synchronisiert wird, synchronisiert die Aktualisierung zuerst mit dem Git-Repository und braucht deshalb eine Verbindung."
+
 #: src/renderer/components/fields/markdown/definition.tsx
 msgid "Images from the web"
 msgstr "Bilder aus dem Web"
@@ -2028,7 +2108,20 @@ msgstr "Code im Text"
 msgid "Inside a line"
 msgstr "Innerhalb einer Zeile"
 
+#: src/renderer/components/newer-version-message.tsx
+msgid "Install the update, then download it again."
+msgstr "Installiere das Update, und lade es dann erneut herunter."
+
+#: src/renderer/components/newer-version-message.tsx
+msgid "Install the update, then upgrade this Project again."
+msgstr "Installiere das Update, und aktualisiere dieses Projekt dann erneut."
+
+#: src/renderer/components/newer-version-message.tsx
+msgid "Install the update, then upgrade this Project on the Projects page."
+msgstr "Installiere das Update, und aktualisiere dieses Projekt dann auf der Seite Projekte."
+
 #: src/renderer/components/app-header.tsx
+#: src/renderer/components/newer-version-message.tsx
 msgid "Install update"
 msgstr "Update installieren"
 
@@ -2049,11 +2142,11 @@ msgstr "Auf {languagesItGoesIn} verschwindet der Eintrag aus diesem Projekt auf 
 msgid "Italic"
 msgstr "Kursiv"
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "Its folder here goes. Its Git repository and the copies on other computers stay."
 msgstr "Sein Ordner hier verschwindet. Sein Git-Repository und die Kopien auf anderen Computern bleiben."
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "Its folder here is its only copy, since it has no Git repository."
 msgstr "Sein Ordner hier ist die einzige Kopie, da es kein Git-Repository hat."
 
@@ -2249,6 +2342,7 @@ msgstr "Mehr für {fileName}"
 msgid "More for {label}"
 msgstr "Mehr für {label}"
 
+#: src/renderer/components/project-card.tsx
 #: src/renderer/routes/projects/$projectId/components/$componentId.tsx
 msgid "More for {name}"
 msgstr "Mehr für {name}"
@@ -2256,6 +2350,10 @@ msgstr "Mehr für {name}"
 #: src/renderer/routes/projects/$projectId/collections/$collectionId/$entryId/update.tsx
 msgid "More for {title}"
 msgstr "Mehr für {title}"
+
+#: src/renderer/components/project-card.tsx
+msgid "More for a Project that can't be read"
+msgstr "Mehr für ein nicht lesbares Projekt"
 
 #: src/renderer/components/forms/field-definitions-editor.tsx
 msgid "Move down"
@@ -2496,6 +2594,10 @@ msgstr "Es wurde nichts synchronisiert, und deine Änderungen bleiben auf diesem
 msgid "Nothing was synced, and your changes stay on this computer. Try again, and ask whoever set up this Project if it keeps failing."
 msgstr "Es wurde nichts synchronisiert, und deine Änderungen bleiben auf diesem Computer. Versuche es erneut, und frag die Person, die dieses Projekt eingerichtet hat, wenn es weiter fehlschlägt."
 
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "Nothing was upgraded, and this Project is exactly as it was."
+msgstr "Es wurde nichts aktualisiert, und dieses Projekt ist genau wie vorher."
+
 #: src/renderer/components/fields/select/definition.tsx
 msgid "Number"
 msgstr "Zahl"
@@ -2528,11 +2630,15 @@ msgstr "Ok"
 msgid "On"
 msgstr "Ein"
 
+#: src/renderer/components/newer-version-message.tsx
+msgid "On another computer, a newer version of elek.io saved changes to this Project."
+msgstr "Auf einem anderen Computer hat eine neuere Version von elek.io Änderungen an diesem Projekt gespeichert."
+
 #: src/renderer/routes/projects/index.tsx
 msgid "On this computer"
 msgstr "Auf diesem Computer"
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "Once deleted, it can't be brought back."
 msgstr "Einmal gelöscht, kann es nicht zurückgeholt werden."
 
@@ -2724,16 +2830,20 @@ msgid "Project {name} created"
 msgstr "Projekt {name} angelegt"
 
 #: src/renderer/queries/options/projectOptions.ts
-msgid "Project {name} deleted"
-msgstr "Projekt {name} gelöscht"
-
-#: src/renderer/queries/options/projectOptions.ts
 msgid "Project {name} saved"
 msgstr "Projekt {name} gespeichert"
 
 #: src/renderer/queries/options/projectOptions.ts
 msgid "Project deleted"
 msgstr "Projekt gelöscht"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Project removed from this computer"
+msgstr "Projekt von diesem Computer entfernt"
+
+#: src/renderer/queries/options/projectOptions.ts
+msgid "Project upgraded"
+msgstr "Projekt aktualisiert"
 
 #: src/renderer/components/project-switcher.tsx
 #: src/renderer/routes/projects.tsx
@@ -2851,7 +2961,7 @@ msgstr "{languagePendingRemoval} aus diesem Projekt entfernen?"
 msgid "Remove {name} from {label}"
 msgstr "{name} aus {label} entfernen"
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "Remove {name} from this computer?"
 msgstr "{name} von diesem Computer entfernen?"
 
@@ -2873,7 +2983,7 @@ msgstr "Feld entfernen"
 msgid "Remove field group"
 msgstr "Feldgruppe entfernen"
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "Remove from this computer"
 msgstr "Von diesem Computer entfernen"
 
@@ -2885,7 +2995,7 @@ msgstr "Sprache entfernen"
 msgid "Remove option {position}"
 msgstr "Option {position} entfernen"
 
-#: src/renderer/routes/projects/$projectId/settings/general.tsx
+#: src/renderer/components/remove-project.tsx
 msgid "Remove Project"
 msgstr "Projekt entfernen"
 
@@ -2900,6 +3010,10 @@ msgstr "Das fehlende Asset aus {label} entfernen"
 #: src/renderer/components/fields/entry/control.tsx
 msgid "Remove the missing Entry from {label}"
 msgstr "Den fehlenden Eintrag aus {label} entfernen"
+
+#: src/renderer/components/remove-project.tsx
+msgid "Remove this Project from this computer?"
+msgstr "Dieses Projekt von diesem Computer entfernen?"
 
 #: src/renderer/components/ui/change-marks.tsx
 msgid "Removed"
@@ -3200,6 +3314,7 @@ msgstr "Synchronisieren"
 
 #: src/renderer/components/project-sidebar.tsx
 #: src/renderer/components/sync-dialog.tsx
+#: src/renderer/components/upgrade-dialog.tsx
 #: src/renderer/queries/options/projectOptions.ts
 msgid "Sync failed"
 msgstr "Sync fehlgeschlagen"
@@ -3805,6 +3920,10 @@ msgstr "Dieses Projekt ist eine Kopie, die zum Bauen einer Website gemacht wurde
 msgid "This Project is no longer on this computer"
 msgstr "Dieses Projekt ist nicht mehr auf diesem Computer"
 
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "This Project was upgraded on this computer."
+msgstr "Dieses Projekt wurde auf diesem Computer aktualisiert."
+
 #: src/renderer/components/sync-dialog.tsx
 msgid "This Project's own settings"
 msgstr "Die Einstellungen dieses Projekts"
@@ -3826,9 +3945,9 @@ msgstr "Diesen Bildschirm gibt es nicht"
 msgid "This text has too many levels inside it. Take some out to save."
 msgstr "Dieser Text hat zu viele Ebenen. Nimm einige heraus, um zu speichern."
 
-#: src/renderer/lib/coreErrorText.ts
-msgid "This was written by a newer version of elek.io. Update to open it."
-msgstr "Das wurde von einer neueren Version von elek.io geschrieben. Aktualisiere, um es zu öffnen."
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "This version of elek.io Desktop cannot read some of its files, so report an issue under Help."
+msgstr "Diese Version von elek.io Desktop kann einige seiner Dateien nicht lesen, melde deshalb ein Problem unter Hilfe."
 
 #: src/renderer/lib/settingsRefusals.ts
 msgid "This word is kept for elek.io. Choose another slug."
@@ -3858,6 +3977,10 @@ msgstr "Lastwagen"
 #: src/renderer/components/release-dialog.tsx
 msgid "Try again"
 msgstr "Erneut versuchen"
+
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "Try again, and ask whoever set up this Project if it keeps failing."
+msgstr "Versuche es erneut, und frag die Person, die dieses Projekt eingerichtet hat, wenn es weiter fehlschlägt."
 
 #: src/renderer/components/forms/field-definition-editor.tsx
 msgid "Type"
@@ -3904,6 +4027,30 @@ msgstr "höchstens {max}"
 #: src/renderer/components/update-dialog.tsx
 msgid "Update elek.io Desktop?"
 msgstr "Update für elek.io Desktop installieren?"
+
+#: src/renderer/components/project-card.tsx
+msgid "Upgrade"
+msgstr "Aktualisieren"
+
+#: src/renderer/components/project-card.tsx
+msgid "Upgrade {name}"
+msgstr "{name} aktualisieren"
+
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "Upgrade {name}?"
+msgstr "{name} aktualisieren?"
+
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "Upgrade Project"
+msgstr "Projekt aktualisieren"
+
+#: src/renderer/components/project-card.tsx
+msgid "Upgrade this Project"
+msgstr "Dieses Projekt aktualisieren"
+
+#: src/renderer/components/upgrade-dialog.tsx
+msgid "Upgrade this Project?"
+msgstr "Dieses Projekt aktualisieren?"
 
 #: src/renderer/lib/coreErrorText.ts
 msgid "Upgrading this Project did not work."
