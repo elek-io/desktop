@@ -16,6 +16,7 @@ import type {
   ProjectHistoryResult,
   SetRemoteOriginUrlProjectProps,
   SupportedLanguage,
+  UnreadableProject,
   UpdateProjectProps,
 } from '@elek-io/core';
 
@@ -53,9 +54,11 @@ export async function createProjectViaIpc(
  * Used to corroborate how many Projects a flow ended up making, which the
  * screen itself does not say.
  */
-export async function listProjectsViaIpc(
-  page: Page
-): Promise<{ list: Project[]; total: number }> {
+export async function listProjectsViaIpc(page: Page): Promise<{
+  list: Project[];
+  unreadable: UnreadableProject[];
+  total: number;
+}> {
   return page.evaluate(async () => window.ipc.core.projects.list({ limit: 0 }));
 }
 

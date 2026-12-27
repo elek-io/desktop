@@ -563,7 +563,7 @@ test.describe('Projects', () => {
 
     const measured = await mainWindow.evaluate(() => {
       const cards = Array.from(
-        document.querySelectorAll('a[href*="dashboard"]')
+        document.querySelectorAll('[data-slot="project-card"]')
       );
 
       return cards.map((card) => {

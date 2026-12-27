@@ -1063,6 +1063,9 @@ test.describe('A count in German', () => {
               list: manyOf(theProject, 1234, (index) => ({
                 id: idAt(index, theProject.id),
               })),
+              // Core answers what it could not read beside what it read, and
+              // the page counts both, so a stub of the list carries it too.
+              unreadable: [],
             }
           : projects
       );

@@ -15,6 +15,7 @@ import type {
   Entry,
   Project,
   ReleaseListItem,
+  UnreadableProject,
 } from '@elek-io/core';
 
 import { createAssetViaIpc } from './asset.js';
@@ -44,7 +45,7 @@ import {
   stringValue,
   updateEntryViaIpc,
 } from './entry.js';
-import { stubCoreRejectWithType } from './ipc.js';
+import { listOneUnreadableProject, stubCoreRejectWithType } from './ipc.js';
 import { navigate } from './navigation.js';
 import {
   createProjectViaIpc,
@@ -144,6 +145,24 @@ const MADE_WHILE_WALKING = {
   created: 'Gebrauchtwagen',
   synced: 'Gebrauchtwagen am Netz',
 };
+
+/**
+ * The Project an older version of elek.io saved, which a walk's list answers
+ * beside the Projects Core read.
+ *
+ * Its name is as long as the walked Project's, so a card and the dialogs it
+ * opens are held to the smallest window with a name that has to be cut. The
+ * same in both languages, since a Project's name is content rather than a word
+ * of the app.
+ */
+export const OLDER_PROJECT = {
+  id: '6b9f5b2e-0b2a-4b1e-9d6b-2f0a1e3c4d5e',
+  type: 'VersionSkew',
+  reason: 'older_core_version',
+  message: 'An older version wrote this Project',
+  name: 'Autohaus Niederrhein',
+  remoteOriginUrl: null,
+} as const satisfies UnreadableProject;
 
 /** The picked file every walk seeds its Asset from, which sets its type. */
 export const WALKED_ASSET_FILE = 'halle.png';
@@ -1437,6 +1456,22 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
         await openedDialog(walk.page, 'alertdialog');
       },
     },
+    // Last, because the Project it adds to the list stays in it for whatever
+    // follows, and nothing after this stop reads that list.
+    {
+      name: 'the Upgrade of a Project an older version saved',
+      route: '/projects/',
+      reach: async (walk) => {
+        await listOneUnreadableProject(walk.app, OLDER_PROJECT);
+        await navigate(walk.page, at.projects);
+        await walk.page
+          .getByRole('button', {
+            name: walk.say('Upgrade {name}', { name: OLDER_PROJECT.name }),
+          })
+          .click();
+        await openedDialog(walk.page);
+      },
+    },
   ];
 }
 
@@ -1483,8 +1518,9 @@ export const DIALOGS_THE_APP_DRAWS: Record<string, string> = {
     'a Component that could not be saved',
   'src/renderer/routes/projects/$projectId/components/create.tsx#1':
     'a Component that could not be created',
-  'src/renderer/routes/projects/$projectId/settings/general.tsx#1':
-    'Delete Project',
+  'src/renderer/components/remove-project.tsx#1': 'Delete Project',
+  'src/renderer/components/upgrade-dialog.tsx#1':
+    'the Upgrade of a Project an older version saved',
   'src/renderer/routes/projects/create.tsx#1':
     'a new Project that was created but not synced',
   'src/renderer/routes/projects/index.tsx#1': 'Download from another Git host',
