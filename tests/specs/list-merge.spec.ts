@@ -60,6 +60,21 @@ test.describe('A write into a cached list', () => {
     expect(merged.unreadable).toEqual(listOfTwo().unreadable);
   });
 
+  test('takes out the object a delete removed from what could not be read', () => {
+    // A Project Core could not read is deleted from its own card, so the row
+    // the list named it in goes with it and the count follows.
+    const merged = mergeListWithObject(listOfTwo(), {
+      method: 'delete',
+      id: 'aaaaaaaa-0000-4000-8000-00000000000f',
+    });
+
+    expect(merged.unreadable).toEqual([]);
+    expect(merged.total).toBe(1);
+    expect(merged.list.map((entry) => entry.id)).toEqual(
+      listOfTwo().list.map((entry) => entry.id)
+    );
+  });
+
   test('leaves a list a delete was never in alone', () => {
     const before = listOfTwo();
     const merged = mergeListWithObject(before, {

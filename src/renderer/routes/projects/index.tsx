@@ -293,22 +293,29 @@ function ProjectsPane({
   // follows once one of them is gone.
   const drawn = [...shown, ...older, ...newer, ...unread];
 
-  /** Puts the focus on the card beside the one that was just removed. */
-  const focusAfterRemoval = (id: string): void => {
+  /**
+   * Puts the focus on the card beside the one that was just removed, and reads
+   * the Projects again.
+   */
+  const afterRemoval = (id: string): void => {
     const next = drawn[drawn.findIndex((project) => project.id === id) + 1];
 
     if (next === undefined) {
+      // Nothing took the removed card's place, so the page's own title does.
       title.current?.focus();
-      return;
+    } else {
+      setFocusId(next.id);
     }
 
-    setFocusId(next.id);
+    void queryClient.invalidateQueries({
+      queryKey: queryOptions.projects.list().queryKey,
+    });
   };
 
   const actions = (id: string): ProjectCardActions => ({
     isFocused: focusId === id,
     onFocused: () => setFocusId(null),
-    onRemoved: () => focusAfterRemoval(id),
+    onRemoved: () => afterRemoval(id),
   });
 
   return (
