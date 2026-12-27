@@ -240,10 +240,9 @@ appTest.describe(
 
         // The note on the card, which is the claim this test holds to the build.
         await expect(
-          mainWindow.getByText(
-            'Desktop sends them nowhere else without asking.',
-            { exact: false }
-          )
+          mainWindow.getByText('Desktop sends them nowhere else.', {
+            exact: false,
+          })
         ).toBeVisible();
 
         const name = 'Mara Klein';

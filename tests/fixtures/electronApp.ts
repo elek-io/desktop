@@ -76,9 +76,9 @@ export function testDataDirs(testInfo: TestInfo): {
 }
 
 /**
- * A closed loopback port, where a send is refused at once. Core maps that to
- * `PreconditionFailed`, which is the failure the report dialog is built around,
- * and it needs neither a stub server nor a network.
+ * A closed loopback port, where a connection is refused at once. It needs
+ * neither a stub server nor a network, so every launch can name it where the
+ * address of elek.io Cloud goes.
  */
 const UNREACHABLE_CLOUD_URL = 'http://127.0.0.1:1';
 
@@ -93,8 +93,8 @@ const UNREACHABLE_CLOUD_URL = 'http://127.0.0.1:1';
  * (Chromium profile, localStorage, caches) via Chromium's --user-data-dir switch,
  * which Electron honors without any test-only code in the app. Both default to a
  * short per-test dir (see testDataDirs), overridable to reuse a dir across a
- * relaunch. ELEK_IO_CLOUD_URL points every launch at a closed port unless a
- * spec passes a local stub, so no test can send a report to a real Cloud.
+ * relaunch. ELEK_IO_CLOUD_URL is the address Core reaches elek.io Cloud at,
+ * and it points every launch at a closed port, so no run can reach a Cloud.
  */
 export async function launchApp(
   testInfo: TestInfo,
@@ -152,9 +152,9 @@ export async function launchApp(
     }
   }
   env['ELEK_IO_DATA_DIR'] = dataDir;
-  // Never let a test reach a real elek.io Cloud, dev included, or every run
-  // would file reports there. Sending a report is the one thing in the app that
-  // talks to elek.io and the reporting specs press Send.
+  // Never let a test reach a real elek.io Cloud, dev included. This is the
+  // address Core reaches a Cloud at, so a closed port is what keeps every run
+  // off one.
   env['ELEK_IO_CLOUD_URL'] = overrides.cloudUrl ?? UNREACHABLE_CLOUD_URL;
   // Electron based terminals like the one in VSCode set this variable,
   // which would turn the launched app into a plain Node process
@@ -236,8 +236,8 @@ export async function closeApp(app: ElectronApplication): Promise<void> {
  */
 export const test = base.extend<{
   /**
-   * Where the app sends a report. A closed port by default, overridden with a
-   * local stub by the specs that need Cloud to answer (see cloudStub.ts).
+   * The address Core reaches elek.io Cloud at, which is a closed port for
+   * every launch, so nothing a run does can reach a Cloud.
    */
   cloudUrl: string;
 

@@ -4153,8 +4153,8 @@ msgid "You upgraded this Project"
 msgstr "You upgraded this Project"
 
 #: src/renderer/components/forms/user-form.tsx
-msgid "Your name and email address mark your changes in the History. They're saved with each change, so whoever you sync a Project with sees them. Desktop sends them nowhere else without asking."
-msgstr "Your name and email address mark your changes in the History. They're saved with each change, so whoever you sync a Project with sees them. Desktop sends them nowhere else without asking."
+msgid "Your name and email address mark your changes in the History. They're saved with each change, so whoever you sync a Project with sees them. Desktop sends them nowhere else."
+msgstr "Your name and email address mark your changes in the History. They're saved with each change, so whoever you sync a Project with sees them. Desktop sends them nowhere else."
 
 #: src/renderer/routes/user.tsx
 msgid "your Profile"

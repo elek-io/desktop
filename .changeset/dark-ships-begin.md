@@ -6,7 +6,7 @@ Start with your name and your first Project, and see on every Project card where
 
 The first minutes with elek.io Desktop are new. Until now the app opened on an empty Projects list, and the only way to a User was the Profile, which you had to find yourself. Now there is a screen for it, and the Projects page says what to do next.
 
-**The first start.** Before any User exists, Desktop opens one card with your name and your email address, both marked as needed, and Continue. Every address settles on it until you have filled it in, because elek.io Core marks every change you make with those two, so nothing can be saved without them. The card says what they are for and where they go: they are saved with each change, so whoever you sync a Project with sees them, and Desktop sends them nowhere else without asking. The one thing that does send them is Report an issue, which fills them in for you to change or clear before you send it.
+**The first start.** Before any User exists, Desktop opens one card with your name and your email address, both marked as needed, and Continue. Every address settles on it until you have filled it in, because elek.io Core marks every change you make with those two, so nothing can be saved without them. The card says what they are for and where they go: they are saved with each change, so whoever you sync a Project with sees them, and Desktop sends them nowhere else.
 
 **Welcome.** A computer with no Project shows the elek.io mark, "Create your first Project", both ways to get one, and three short notes on working offline, syncing and publishing a Release. Nothing of it offers a service that does not exist yet.
 

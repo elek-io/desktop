@@ -57,7 +57,7 @@ export function UserIdentityNote(): ReactElement {
         <Trans>
           Your name and email address mark your changes in the History.
           They&apos;re saved with each change, so whoever you sync a Project
-          with sees them. Desktop sends them nowhere else without asking.
+          with sees them. Desktop sends them nowhere else.
         </Trans>
       </span>
     </p>
