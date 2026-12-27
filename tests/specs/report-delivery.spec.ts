@@ -183,14 +183,20 @@ test.describe('What a report mail carries', () => {
 
     // One record per line below the header, each of them readable JSON, which
     // is what Core writes and what the editor opens the file to read.
-    const records = saved
+    const records: unknown[] = saved
       .split('\n')
       .filter((line) => line.startsWith('{'))
-      .map((line) => JSON.parse(line) as { message?: unknown });
+      .map((line) => JSON.parse(line));
     expect(records.length).toBeGreaterThan(0);
-    expect(records.some((record) => typeof record.message === 'string')).toBe(
-      true
-    );
+    expect(
+      records.some(
+        (record) =>
+          typeof record === 'object' &&
+          record !== null &&
+          'message' in record &&
+          typeof record.message === 'string'
+      )
+    ).toBe(true);
 
     await closeReportDialog(mainWindow);
   });

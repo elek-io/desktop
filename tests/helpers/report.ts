@@ -130,11 +130,13 @@ export async function answerSaveDialog(
 ): Promise<void> {
   await electronApp.evaluate(({ dialog }, canned) => {
     globalThis.fileDialogCalls = globalThis.fileDialogCalls ?? [];
-    // The real one is async, so the replacement has to be too, and it has
-    // nothing to await, as `recordExternalOpensViaIpc` has not either.
-    dialog.showSaveDialog = (async (
-      first: unknown,
-      second?: unknown
+    // Both of Electron's own shapes in one, since the main process calls it
+    // with a window and without one. The real one is async, so the
+    // replacement has to be too, and it has nothing to await, as
+    // `recordExternalOpensViaIpc` has not either.
+    const answerPanel = async (
+      first: Electron.BrowserWindow | Electron.SaveDialogOptions,
+      second?: Electron.SaveDialogOptions
     ): Promise<Electron.SaveDialogReturnValue> => {
       await Promise.resolve(
         globalThis.fileDialogCalls?.push({
@@ -146,7 +148,9 @@ export async function answerSaveDialog(
       return canned === 'cancel'
         ? { canceled: true, filePath: '' }
         : { canceled: false, filePath: canned.filePath };
-    }) as typeof dialog.showSaveDialog;
+    };
+
+    dialog.showSaveDialog = answerPanel;
   }, answer);
 }
 

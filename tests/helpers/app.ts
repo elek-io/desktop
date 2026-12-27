@@ -8,14 +8,14 @@ import { readFileSync } from 'node:fs';
 import { closeApp, launchApp, testDataDirs } from '../fixtures/electronApp.js';
 
 /** `package.json` as an object, read rather than imported, see `branding.spec.ts`. */
-function manifestOfThisCommit(): Record<string, unknown> {
+function manifestOfThisCommit(): object {
   const manifest: unknown = JSON.parse(readFileSync('package.json', 'utf8'));
 
   if (typeof manifest !== 'object' || manifest === null) {
     throw new Error('package.json holds no object');
   }
 
-  return manifest as Record<string, unknown>;
+  return manifest;
 }
 
 /**
@@ -26,13 +26,13 @@ function manifestOfThisCommit(): Record<string, unknown> {
  * is how the update check builds the version before this one.
  */
 export function versionOfThisCommit(): string {
-  const version = manifestOfThisCommit()['version'];
+  const manifest = manifestOfThisCommit();
 
-  if (typeof version !== 'string') {
-    throw new Error('package.json names no version');
+  if ('version' in manifest && typeof manifest.version === 'string') {
+    return manifest.version;
   }
 
-  return version;
+  throw new Error('package.json names no version');
 }
 
 /**
@@ -40,17 +40,22 @@ export function versionOfThisCommit(): string {
  * report names beside Desktop's own.
  */
 export function coreVersionOfThisCommit(): string {
-  const dependencies = manifestOfThisCommit()['dependencies'];
-  const version =
-    typeof dependencies === 'object' && dependencies !== null
-      ? (dependencies as Record<string, unknown>)['@elek-io/core']
-      : undefined;
+  const manifest = manifestOfThisCommit();
 
-  if (typeof version !== 'string') {
-    throw new Error('package.json names no version of @elek-io/core');
+  if ('dependencies' in manifest) {
+    const { dependencies } = manifest;
+
+    if (
+      typeof dependencies === 'object' &&
+      dependencies !== null &&
+      '@elek-io/core' in dependencies &&
+      typeof dependencies['@elek-io/core'] === 'string'
+    ) {
+      return dependencies['@elek-io/core'];
+    }
   }
 
-  return version;
+  throw new Error('package.json names no version of @elek-io/core');
 }
 
 /**
