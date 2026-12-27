@@ -1887,11 +1887,13 @@ test.describe('A Project that does not open in this version', () => {
     await expect(mainWindow.getByText('Broken')).toBeHidden();
 
     // Only the card of a Project an older version saved offers the Upgrade.
-    await expect(
-      projectCardOf(mainWindow, 'Older').getByRole('button', {
-        name: 'Upgrade Older',
-      })
-    ).toBeVisible();
+    const upgrade = projectCardOf(mainWindow, 'Older').getByRole('button', {
+      name: 'Upgrade Older',
+    });
+    await expect(upgrade).toBeVisible();
+    // It carries no icon, because the one that would fit it is the one ci
+    // gives the update of elek.io Desktop itself.
+    await expect(upgrade.locator('svg')).toHaveCount(0);
     await expect(
       projectCardOf(mainWindow, 'Newer').getByRole('button', {
         name: /Upgrade/,
