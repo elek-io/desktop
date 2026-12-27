@@ -2421,12 +2421,20 @@ test.describe('A Project that does not open in this version', () => {
     };
 
     // The two cards that open, in the order the page draws them, since the
-    // focus follows that order rather than the order they were made in.
-    const [first, second] = await mainWindow
+    // focus follows that order rather than the order they were made in. Only a
+    // Project that opens draws a link, so the two of them are what the page
+    // ends up with.
+    const openCardLinks = mainWindow
       .getByRole('main')
       .locator('[data-slot="project-card"]')
-      .getByRole('link')
-      .allInnerTexts();
+      .getByRole('link');
+
+    // Waited for, because `allInnerTexts` is one read of the DOM and no card is
+    // there at all until `projects.list` has answered, which on a slow machine
+    // is after the page head and the section are.
+    await expect(openCardLinks).toHaveCount(2);
+
+    const [first, second] = await openCardLinks.allInnerTexts();
 
     if (first === undefined || second === undefined) {
       throw new Error('The page draws fewer than two Projects that open');
