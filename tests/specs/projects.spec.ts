@@ -1737,15 +1737,21 @@ test.describe("A Project's Settings", () => {
       .click();
 
     // The confirm says changes may be lost, never that there are none, so
-    // nothing goes without a warning.
+    // nothing goes without a warning. It says only that they could not be
+    // counted, and names neither the Git repository nor what it could not do:
+    // the check fails on this computer too when the Project's own git is
+    // broken, which is the state a Project Core cannot read is often in.
     const confirm = mainWindow.getByRole('alertdialog');
     const warning = confirm.getByText(
-      "Changes that aren't synced may be lost.",
+      "Changes that aren't synced may be lost. elek.io Desktop could not count them.",
       { exact: false }
     );
     await expect(warning).toBeVisible();
     expect(await textColorOf(warning)).toEqual(warningColor());
     await expect(confirm.getByText("aren't synced. Removing")).toBeHidden();
+    // The sentence above says where the other copies are, so only the warning
+    // itself is held to naming no Git repository.
+    await expect(warning).not.toContainText('Git repository');
 
     // And the failed check is in the log file with its type, the way a pane's
     // boundary writes one, so what the dialog says is never only on screen.

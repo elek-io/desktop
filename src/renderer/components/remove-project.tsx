@@ -121,8 +121,8 @@ export function WhatCannotBeRecovered({
   if (check.error !== null) {
     return line(
       <Trans>
-        Changes that aren&apos;t synced may be lost. Desktop can&apos;t reach
-        the Git repository to count them.
+        Changes that aren&apos;t synced may be lost. elek.io Desktop could not
+        count them.
       </Trans>
     );
   }

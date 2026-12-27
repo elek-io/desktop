@@ -989,12 +989,12 @@ msgid "Changes synced"
 msgstr "Changes synced"
 
 #: src/renderer/components/remove-project.tsx
-msgid "Changes that aren't synced may be lost. Desktop can't reach the Git repository to count them."
-msgstr "Changes that aren't synced may be lost. Desktop can't reach the Git repository to count them."
-
-#: src/renderer/components/remove-project.tsx
 msgid "Changes that aren't synced may be lost. Desktop is still counting them."
 msgstr "Changes that aren't synced may be lost. Desktop is still counting them."
+
+#: src/renderer/components/remove-project.tsx
+msgid "Changes that aren't synced may be lost. elek.io Desktop could not count them."
+msgstr "Changes that aren't synced may be lost. elek.io Desktop could not count them."
 
 #: src/renderer/lib/release.ts
 msgid "Changes were saved or a Release was made on another computer, so synchronize this Project first."
