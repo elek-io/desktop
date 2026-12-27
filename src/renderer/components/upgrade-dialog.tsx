@@ -3,7 +3,7 @@ import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 import { TriangleAlert } from 'lucide-react';
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, useRef, useState } from 'react';
 
 import { NewerVersionMessage } from '@renderer/components/newer-version-message';
 import { WhatCoreNamed } from '@renderer/components/sync-dialog';
@@ -219,6 +219,10 @@ export function UpgradeDialog({
 }): ReactElement {
   const { t } = useLingui();
   const [error, setError] = useState<unknown>(null);
+  // Whether the Project opens in this version by now, which is what decides
+  // where the focus goes when the dialog closes: the card the dialog was
+  // opened from is gone then, because that card took a shape of its own.
+  const isUpgraded = useRef(false);
   const {
     mutateAsync: upgradeProject,
     isPending: isUpgrading,
@@ -229,6 +233,7 @@ export function UpgradeDialog({
       // The Project opens in this version where only sharing the upgrade was
       // refused, so its card joins the Projects that open right away.
       if (upgradeRefusalOf(refused).isUpgraded) {
+        isUpgraded.current = true;
         onUpgraded();
       }
     }),
@@ -240,8 +245,9 @@ export function UpgradeDialog({
     setError(null);
     try {
       await upgradeProject({ id: project.id });
-      onOpenChange(false);
+      isUpgraded.current = true;
       onUpgraded();
+      onOpenChange(false);
     } catch (refused) {
       handleUpgradeError(refused);
     }
@@ -249,32 +255,62 @@ export function UpgradeDialog({
 
   // The upgrade is in place and only sharing it was refused, so the dialog
   // says what the sync dialog says about the same check.
-  if (refusal !== null && refusal.isUpgraded) {
-    return (
-      <Dialog
-        open={open}
-        onOpenChange={(isOpen) => {
-          onOpenChange(isOpen);
-          setError(null);
-        }}
-      >
-        {/* As wide as the sync dialog, since it lists what Core named. */}
-        <DialogContent role="alertdialog" className="sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>
-              <Trans>Sync failed</Trans>
-            </DialogTitle>
-            <DialogDescription render={<div />}>
-              <span className="block">
-                {name === null
-                  ? t`This Project was upgraded on this computer.`
-                  : t`${name} was upgraded on this computer.`}
-              </span>
-              <span className="block">{refusal.text}</span>
-            </DialogDescription>
-          </DialogHeader>
+  const isShared = refusal !== null && refusal.isUpgraded;
 
-          <DialogBody>
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        onOpenChange(isOpen);
+        setError(null);
+      }}
+    >
+      {/*
+        One popup for both of what the dialog says, so the one that answers the
+        upgrade takes the place of the question rather than mounting beside it:
+        a popup that is dropped while it is open leaves the screen behind it
+        inert. As wide as the sync dialog where it lists what Core named.
+      */}
+      <DialogContent
+        {...(isShared ? { role: 'alertdialog' } : {})}
+        className={isShared ? 'sm:max-w-xl' : undefined}
+        // Once the Project is upgraded, the card the dialog was opened from is
+        // drawn as a Project that opens, so the control the focus would go
+        // back to is gone. The Projects page puts the focus on that card
+        // instead, which is what `onUpgraded` told it.
+        finalFocus={() => isUpgraded.current === false}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {isShared ? (
+              <Trans>Sync failed</Trans>
+            ) : name === null ? (
+              t`Upgrade this Project?`
+            ) : (
+              t`Upgrade ${name}?`
+            )}
+          </DialogTitle>
+          <DialogDescription render={<div />}>
+            {isShared ? (
+              <>
+                <span className="block">
+                  {name === null
+                    ? t`This Project was upgraded on this computer.`
+                    : t`${name} was upgraded on this computer.`}
+                </span>
+                <span className="block">{refusal.text}</span>
+              </>
+            ) : (
+              <Trans>
+                If this Project syncs, the upgrade first syncs with its Git
+                repository, so it needs a connection.
+              </Trans>
+            )}
+          </DialogDescription>
+        </DialogHeader>
+
+        <DialogBody>
+          {isShared ? (
             <div className="grid gap-3">
               {refusal.conflict === undefined ? null : (
                 // Every row reads its object through the Project, which opens
@@ -287,91 +323,67 @@ export function UpgradeDialog({
                 {i18n._(NOTHING_SYNCED)}
               </p>
             </div>
-          </DialogBody>
-
-          <DialogFooter>
-            <DialogClose render={<Button type="button" />}>
-              <Trans>Close</Trans>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(isOpen) => {
-        onOpenChange(isOpen);
-        setError(null);
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {name === null ? t`Upgrade this Project?` : t`Upgrade ${name}?`}
-          </DialogTitle>
-          <DialogDescription>
-            <Trans>
-              If this Project syncs, the upgrade first syncs with its Git
-              repository, so it needs a connection.
-            </Trans>
-          </DialogDescription>
-        </DialogHeader>
-
-        <DialogBody>
-          {/* In the warning color, because elek.io Desktop cannot undo an
-          upgrade. */}
-          <div
-            data-slot="upgrade-warning"
-            className="flex gap-2 text-small text-warning"
-          >
-            <TriangleAlert
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0"
-            />
-            <p>
-              <Trans>
-                Everyone on this Project then needs this version of elek.io
-                Desktop or a newer one to sync it. Until they update, their
-                changes wait on their computer.
-              </Trans>
-            </p>
-          </div>
-          <p className="text-small text-muted-foreground">
-            <Trans>
-              elek.io Desktop is in Alpha, so an upgrade can fail. If it fails,
-              this Project stays exactly as it was.
-            </Trans>
-          </p>
-
-          {/* One line above the buttons, as a Release that failed shows it.
-          A newer version in the Git repository takes the message about one in
-          place of that line, since what to do then is the update rather than
-          another press. */}
-          {refusal === null ? null : refusal.isNewerVersion ? (
-            <div role="alert" className="text-sm text-error">
-              <NewerVersionMessage place="upgrade" />
-            </div>
           ) : (
-            <p role="alert" className="text-sm text-error">
-              {i18n._(NOTHING_UPGRADED)} {refusal.text}
-            </p>
+            <>
+              {/* In the warning color, because elek.io Desktop cannot undo an
+              upgrade. */}
+              <div
+                data-slot="upgrade-warning"
+                className="flex gap-2 text-small text-warning"
+              >
+                <TriangleAlert
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                <p>
+                  <Trans>
+                    Everyone on this Project then needs this version of elek.io
+                    Desktop or a newer one to sync it. Until they update, their
+                    changes wait on their computer.
+                  </Trans>
+                </p>
+              </div>
+              <p className="text-small text-muted-foreground">
+                <Trans>
+                  elek.io Desktop is in Alpha, so an upgrade can fail. If it
+                  fails, this Project stays exactly as it was.
+                </Trans>
+              </p>
+
+              {/* One line above the buttons, as a Release that failed shows
+              it. A newer version in the Git repository takes the message about
+              one in place of that line, since what to do then is the update
+              rather than another press. */}
+              {refusal === null ? null : refusal.isNewerVersion ? (
+                <div role="alert" className="text-sm text-error">
+                  <NewerVersionMessage place="upgrade" />
+                </div>
+              ) : (
+                <p role="alert" className="text-sm text-error">
+                  {i18n._(NOTHING_UPGRADED)} {refusal.text}
+                </p>
+              )}
+            </>
           )}
         </DialogBody>
 
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="ghost" />}>
-            <Trans>Cancel</Trans>
-          </DialogClose>
-          <Button
-            type="button"
-            isLoading={isUpgrading}
-            onClick={() => void onUpgrade()}
+          <DialogClose
+            render={
+              <Button type="button" variant={isShared ? 'default' : 'ghost'} />
+            }
           >
-            <Trans>Upgrade Project</Trans>
-          </Button>
+            {isShared ? <Trans>Close</Trans> : <Trans>Cancel</Trans>}
+          </DialogClose>
+          {isShared ? null : (
+            <Button
+              type="button"
+              isLoading={isUpgrading}
+              onClick={() => void onUpgrade()}
+            >
+              <Trans>Upgrade Project</Trans>
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

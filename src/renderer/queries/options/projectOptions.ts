@@ -268,16 +268,16 @@ export const projectOptions = {
       },
       error: () => t`Could not clone the Project`,
     },
-    onSuccess: (clonedProject, _variables, _result, context) => {
-      // A clone adds a Project, so the cache takes it the way a create does.
-      writeToCache(
-        context.client,
-        {
-          read: projectOptions.read({ id: clonedProject.id }).queryKey,
-          list: projectOptions.list().queryKey,
-        },
-        { method: 'create', object: clonedProject }
-      );
+    onSuccess: async (_clonedProject, _variables, _result, context) => {
+      // The Projects page reads its Projects again rather than taking the one
+      // Core answered with into the list it holds. Core clones a Project an
+      // older version of elek.io saved as well, and such a Project belongs
+      // among the ones the list could not read, with its Upgrade, rather than
+      // among the ones that open.
+      await context.client.invalidateQueries({
+        queryKey: projectOptions.list().queryKey,
+        refetchType: 'all',
+      });
     },
   }),
   /**

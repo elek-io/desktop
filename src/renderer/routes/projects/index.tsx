@@ -241,8 +241,15 @@ function ProjectsPane({
   // Which card takes the focus once it is drawn, which is how the focus
   // follows a card that is gone or one that joined the Projects that open.
   const [focusId, setFocusId] = useState<string | null>(null);
+  // The Project whose Upgrade was asked for, which stays while the dialog
+  // closes: a popup that is dropped while it is open leaves the screen behind
+  // it inert.
   const [upgrading, setUpgrading] = useState<UnreadableProject | null>(null);
-  const [upgradedId, setUpgradedId] = useState<string | null>(null);
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  // Held in a ref rather than in state, because the dialog says that the
+  // Project opens now and closes in one step, and the handler that closes it
+  // reads this in that same step.
+  const upgradedId = useRef<string | null>(null);
   const title = useRef<HTMLHeadingElement | null>(null);
   const { data: projects, isPending: isListingProjects } = useQueryNoError(
     queryOptions.projects.list({
@@ -378,7 +385,10 @@ function ProjectsPane({
                   <UnreadableProjectCard
                     key={project.id}
                     project={project}
-                    onUpgrade={() => setUpgrading(project)}
+                    onUpgrade={() => {
+                      setUpgrading(project);
+                      setIsUpgradeOpen(true);
+                    }}
                     {...actions(project.id)}
                   />
                 ))}
@@ -435,21 +445,21 @@ function ProjectsPane({
       {upgrading === null ? null : (
         <UpgradeDialog
           project={upgrading}
-          open
+          open={isUpgradeOpen}
           onOpenChange={(isOpen) => {
+            setIsUpgradeOpen(isOpen);
             if (isOpen) {
               return;
             }
-            setUpgrading(null);
             // The card joined the Projects that open, so the focus goes to it
             // once the dialog has had its say.
-            if (upgradedId !== null) {
-              setFocusId(upgradedId);
-              setUpgradedId(null);
+            if (upgradedId.current !== null) {
+              setFocusId(upgradedId.current);
+              upgradedId.current = null;
             }
           }}
           onUpgraded={() => {
-            setUpgradedId(upgrading.id);
+            upgradedId.current = upgrading.id;
             // The Project opens in this version now, whether the upgrade was
             // shared or not, so the page reads its Projects again.
             void queryClient.invalidateQueries({

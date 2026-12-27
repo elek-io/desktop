@@ -1,9 +1,4 @@
-import {
-  type ElectronApplication,
-  expect,
-  type Locator,
-  type Page,
-} from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -25,6 +20,7 @@ import {
   closeReportDialog,
   openReportDialogFromHeader,
 } from '../helpers/report.js';
+import { sendUpdateState, updateStateViaIpc } from '../helpers/update.js';
 import { navigateToUserProfile, setUserViaIpc } from '../helpers/user.js';
 import {
   recordUnsavedChangesClaims,
@@ -37,27 +33,6 @@ const CURRENT_VERSION = versionOfThisCommit();
 /** The update dialog, by the question it asks. */
 function updateDialog(page: Page): Locator {
   return page.getByRole('dialog', { name: 'Update elek.io Desktop?' });
-}
-
-/** Where the update stands, as the main process answers the window. */
-async function updateStateViaIpc(page: Page): Promise<UpdateState> {
-  return page.evaluate(async () => window.ipc.electron.update.getState());
-}
-
-/**
- * Tell the window that the update stands somewhere else, as the main process
- * does on every change, for what only the window decides.
- */
-async function sendUpdateState(
-  app: ElectronApplication,
-  state: UpdateState
-): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, next) => {
-    BrowserWindow.getAllWindows()[0]?.webContents.send(
-      'electron:update:stateChanged',
-      next
-    );
-  }, state);
 }
 
 /** Open the Projects page with a User, where the header shows the update. */
