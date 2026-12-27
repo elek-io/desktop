@@ -141,8 +141,17 @@ export function SyncDialog({
  * Which list a kind takes follows what the editor does with it: an Entry is
  * opened where its Values are, a Collection and a Component in their settings,
  * and neither a file Desktop cannot read nor a website can be opened at all.
+ *
+ * Every row reads the object by the id Core named, through the Project the
+ * screen around it is on, so the Upgrade dialog draws it inside a
+ * `ProjectProvider` of the Project it upgraded, see
+ * `components/upgrade-dialog.tsx`.
  */
-function WhatCoreNamed({ conflict }: { conflict: SyncConflict }): ReactElement {
+export function WhatCoreNamed({
+  conflict,
+}: {
+  conflict: SyncConflict;
+}): ReactElement {
   switch (conflict.kind) {
     case 'dangling_references':
       return (

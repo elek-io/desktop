@@ -1,4 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
+import * as React from 'react';
 import { type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
 
 import { PaneHead } from '@renderer/components/pane';
@@ -7,6 +8,12 @@ import { cn } from '@renderer/lib/utils';
 
 export interface PageProps extends HTMLAttributes<HTMLElement> {
   title: string;
+  /**
+   * The title itself, for a screen that puts the focus on it: the Projects
+   * page does once the last card of a group was removed, since the card the
+   * focus stood on is gone and no other card took its place.
+   */
+  titleRef?: React.Ref<HTMLHeadingElement> | undefined;
   /**
    * How many things the screen holds, which stands beside the title where ci
    * draws a count. The title says what is counted, so the number is read as it
@@ -48,6 +55,7 @@ export interface PageProps extends HTMLAttributes<HTMLElement> {
 export function Page({
   className,
   title,
+  titleRef,
   count,
   description,
   actions,
@@ -67,7 +75,13 @@ export function Page({
             which is what ci draws and what makes a screen reader read the
             number as a word of its own rather than run onto the title.
           */}
-          <h1 className="flex items-baseline gap-2 text-h3">
+          {/* Focusable only to be focused, never in the tab order. */}
+          <h1
+            ref={titleRef}
+            tabIndex={-1}
+            data-slot="page-title"
+            className="flex items-baseline gap-2 text-h3"
+          >
             <span>{title}</span>
             {count === undefined ? null : (
               <span className="text-ui font-normal text-muted-foreground">
