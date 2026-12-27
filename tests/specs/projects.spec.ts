@@ -2043,6 +2043,47 @@ test.describe('A Project that does not open in this version', () => {
     expect(readProjectFile(testInfo, older.id)['coreVersion']).toBe('0.32.0');
   });
 
+  test('gives the focus back to the Upgrade of a Project that was not upgraded', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const first = await createProjectViaIpc(mainWindow, { name: 'Older' });
+    const second = await createProjectViaIpc(mainWindow, { name: 'Other' });
+    saveProjectWithCoreVersion(testInfo, first.id, '0.31.0');
+    saveProjectWithCoreVersion(testInfo, second.id, '0.31.0');
+    await navigate(mainWindow, '#/projects');
+
+    // One Project is upgraded, which is what takes its card's Upgrade away and
+    // sends the focus to the card instead.
+    await projectCardOf(mainWindow, 'Older')
+      .getByRole('button', { name: 'Upgrade Older' })
+      .click();
+    await upgradeDialog(mainWindow, 'Older')
+      .getByRole('button', { name: 'Upgrade Project' })
+      .click();
+    await expect(
+      mainWindow.getByText('Older upgraded', { exact: true })
+    ).toBeVisible();
+    await expect(
+      projectCardOf(mainWindow, 'Older').getByRole('link')
+    ).toBeFocused();
+
+    // The next Project's dialog answers for itself: Cancel changed nothing, so
+    // the focus goes back to the Upgrade it was opened from, which is still
+    // there.
+    const upgradeOther = projectCardOf(mainWindow, 'Other').getByRole(
+      'button',
+      { name: 'Upgrade Other' }
+    );
+    await upgradeOther.click();
+    const dialog = upgradeDialog(mainWindow, 'Other');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(upgradeOther).toBeFocused();
+    expect(readProjectFile(testInfo, second.id)['coreVersion']).toBe('0.31.0');
+  });
+
   test('says in the Upgrade dialog what stopped it, and leaves the Project exactly as it was', async ({
     electronApp,
     mainWindow,
