@@ -320,9 +320,10 @@ export class Report {
       );
     }
 
-    // Every line ends with CRLF, which a mail app reads as one line break
-    // whether it reads a bare line feed as one or not. Measured on Thunderbird
-    // and on the mail app Windows 11 registers for a mail address.
+    // A mail body ends each of its lines with CRLF, which is what the mail
+    // format says. Thunderbird reads CRLF and a bare line feed alike as one
+    // line break and shows no carriage return as a character, on Windows and
+    // on Linux, so CRLF is the ending both readings accept.
     return blocks.join('\n\n').replaceAll('\n', '\r\n');
   }
 
