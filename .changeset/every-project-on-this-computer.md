@@ -8,7 +8,7 @@ Every Project on this computer now has a card, also one that does not open, and 
 
 **A Project an older version of elek.io saved can be upgraded.** Its card shows that it needs one and offers Upgrade, also right after a download. elek.io Desktop never upgrades a Project on its own, and the dialog says before the click what the upgrade means for everyone else on the Project: they then need this version of elek.io Desktop or a newer one to sync it. It also says that an upgrade can fail in the Alpha and then changes nothing.
 
-**A failed upgrade says why and leaves the Project exactly as it was.** Where every file reads and only a rule of the sync breaks, the upgrade stays on this computer, the Project opens, and the dialog says what to fix and that nothing was synced.
+**A failed upgrade says why, and what it left behind.** One that stopped before anything was written leaves the Project exactly as it was. Where the upgrade was written and only sharing it was refused, the Project opens in this version, and the dialog says what stopped the sync and that nothing was synced.
 
 **Every card offers Delete Project.** It stands in a More menu on the card, with the dialog and the warnings of the Project's own Settings, so a Project that no longer opens can still leave this computer.
 

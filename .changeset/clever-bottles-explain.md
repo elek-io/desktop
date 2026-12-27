@@ -21,5 +21,3 @@ Reopening one of these with Show why, after you did what it asked, leaves a row 
 The three that nobody can fix in elek.io Desktop, which are the files it cannot read and the two about a website, say to ask whoever set up the Project. Every other one says the next step in the app. A sync that stopped on something this release has no sentence for still says that nothing was synced and your changes stay on this computer, and to try again, rather than another cause's sentence.
 
 The History names a change to a website, and a change to what a website needs, as what it is rather than as "something". It shows nothing of what either holds, because elek.io Desktop reads neither.
-
-**A Project an older elek.io Desktop last saved does not open in this release.**
