@@ -214,6 +214,10 @@ test.describe('Reporting a bug or feedback', () => {
     const mail = await lastOpenedMail(electronApp);
 
     // The three parts in the order they are read in, each under its own label.
+    // Waited for first: the address stands the moment the mail was written and
+    // the other two arrive one IPC round trip later, while the snapshot below
+    // reads what matches right then and waits for nothing.
+    await expect(mailParts(dialog)).toHaveCount(3);
     expect(
       await mailParts(dialog).evaluateAll((parts) =>
         parts.map((part) => part.getAttribute('data-slot'))
