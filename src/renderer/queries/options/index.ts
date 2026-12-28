@@ -4,6 +4,7 @@ import { collectionOptions } from './collectionOptions';
 import { componentOptions } from './componentOptions';
 import { destinationOptions } from './destinationOptions';
 import { entryOptions } from './entryOptions';
+import { loggerOptions } from './loggerOptions';
 import { projectOptions } from './projectOptions';
 import { releaseOptions } from './releaseOptions';
 import { reportOptions } from './reportOptions';
@@ -22,6 +23,7 @@ export default {
   assets: assetOptions,
   entries: entryOptions,
   user: userOptions,
+  logger: loggerOptions,
   api: apiOptions,
   report: reportOptions,
   update: updateOptions,

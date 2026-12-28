@@ -125,6 +125,13 @@ declare global {
         warn: ElekIoCore['logger']['warn'];
         error: ElekIoCore['logger']['error'];
         /**
+         * What Core's own log file raised since Core started, each label once.
+         * Empty while nothing failed, which is what lets Report an issue say
+         * that the log file can miss what happened, see
+         * `components/report-dialog.tsx`.
+         */
+        fileErrors: ElekIoCore['logger']['fileErrors'];
+        /**
          * Masks a text with the rules Core runs over its own log tail, for text
          * Core wrote that somebody is about to read or copy. See
          * `shared/maskText.ts`.

@@ -76,6 +76,8 @@ const ipc: ContextBridgeApi = {
       warn: async (...args) => ipcRenderer.invoke('core:logger:warn', ...args),
       error: async (...args) =>
         ipcRenderer.invoke('core:logger:error', ...args),
+      fileErrors: async (...args) =>
+        ipcRenderer.invoke('core:logger:fileErrors', ...args),
       mask: async (...args) => ipcRenderer.invoke('core:logger:mask', ...args),
     },
     user: {

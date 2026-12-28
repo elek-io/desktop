@@ -1087,6 +1087,7 @@ class Main {
       'core:logger:info': core.logger.info.bind(core.logger),
       'core:logger:warn': core.logger.warn.bind(core.logger),
       'core:logger:error': core.logger.error.bind(core.logger),
+      'core:logger:fileErrors': core.logger.fileErrors.bind(core.logger),
       'core:user:get': core.user.get.bind(core.user),
       'core:user:set': core.user.set.bind(core.user),
       'core:projects:create': core.projects.create.bind(core.projects),
