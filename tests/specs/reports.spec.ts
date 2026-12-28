@@ -6,9 +6,12 @@ import { test } from '../fixtures/electronApp.js';
 import { withOneLineBreak } from '../helpers/clipboard.js';
 import { lastSaveDialogOptions } from '../helpers/dialog.js';
 import {
+  externalOpens,
   recordExternalOpensViaIpc,
   refuseExternalOpensViaIpc,
 } from '../helpers/external.js';
+import { stubCoreReject } from '../helpers/ipc.js';
+import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import { navigate } from '../helpers/navigation.js';
 import {
   answerSaveDialog,
@@ -251,6 +254,57 @@ test.describe('Reporting a bug or feedback', () => {
     // reach for anybody who does not use a pointer.
     await expect(shown).toHaveAttribute('tabindex', '0');
 
+    // Reading the mail for these three opens nothing and writes nothing: one
+    // mail went to the system, which is the press, and no save panel came up,
+    // which is the only thing that writes a file here.
+    expect(await externalOpens(electronApp)).toHaveLength(1);
+    expect(await lastSaveDialogOptions(electronApp)).toBeNull();
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('a mail that cannot be read leaves the dialog with the address', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects');
+    await recordExternalOpensViaIpc(electronApp);
+    await recordLogsViaIpc(electronApp);
+
+    // The read of the mail refused, which is the one failure of this dialog
+    // that nothing else answers: it can be mounted inside the error boundary's
+    // own fallback, which cannot catch what it renders.
+    await stubCoreReject(electronApp, 'electron:report:getMail');
+
+    const dialog = await openReportDialogFromHeader(mainWindow);
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    // The mail itself opened, so the dialog stands with what is left to do and
+    // with the address, which is a constant rather than part of that read.
+    await expect
+      .poll(async () => (await lastOpenedMail(electronApp))?.address)
+      .toBe(reportAddress);
+    await expect(dialog).toBeVisible();
+    await expect(mailPart(dialog, 'address')).toContainText(reportAddress);
+
+    // Nothing of the subject and the text, rather than an empty block of
+    // either, and nothing took the screen.
+    await expect(mailPart(dialog, 'subject')).toHaveCount(0);
+    await expect(mailPart(dialog, 'text')).toHaveCount(0);
+
+    // The failure is in the log file with its stack, the way a pane's boundary
+    // writes one, since nothing else writes down a read answered in place.
+    await expect
+      .poll(async () =>
+        (await recordedLogs(electronApp)).filter(
+          (record) =>
+            record.level === 'error' &&
+            record.message.startsWith('Report mail error')
+        )
+      )
+      .toHaveLength(1);
+
     await closeReportDialog(mainWindow);
   });
 
@@ -302,6 +356,24 @@ test.describe('Reporting a bug or feedback', () => {
     await expect
       .poll(async () => shownInFolder(electronApp))
       .toEqual([filePath]);
+
+    // The mail the dialog shows names the file that was saved for it.
+    await expect(mailPart(dialog, 'text')).toContainText(
+      `Attach the file ${fileName}`
+    );
+
+    // A second mail saves a second file, and the text names that one: the mail
+    // is read again for it, since its name is in the text and nothing else
+    // says which file it was.
+    const nextPath = testInfo.outputPath('elek-io-desktop-log-again.txt');
+    await answerSaveDialog(electronApp, { filePath: nextPath });
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+    await expect(mailPart(dialog, 'text')).toContainText(
+      `Attach the file ${path.basename(nextPath)}`
+    );
+    await expect(mailPart(dialog, 'text')).not.toContainText(
+      `Attach the file ${fileName}`
+    );
 
     await closeReportDialog(mainWindow);
   });

@@ -27,7 +27,11 @@ import {
   reportDialog,
   switchReportMode,
 } from '../helpers/report.js';
-import { setUserViaIpc } from '../helpers/user.js';
+import {
+  chooseAppLanguage,
+  setUserViaIpc,
+  waitForUserLoaded,
+} from '../helpers/user.js';
 
 /**
  * These cover what the mail carries, which is what reaches whoever answers the
@@ -423,6 +427,58 @@ test.describe('What a report mail carries', () => {
 
     await dialog.getByRole('button', { name: 'Schließen' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('a report written after a language change carries the new language', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'en' });
+    await navigate(mainWindow, '#/projects');
+    await waitForUserLoaded(mainWindow, 'Mara Klein');
+    await recordExternalOpensViaIpc(electronApp);
+
+    // One report in English first, so the dialog has read a mail already.
+    const inEnglish = await openReportDialogFromHeader(mainWindow);
+    await inEnglish.getByRole('button', { name: 'Write email' }).click();
+    await expect(inEnglish.getByText('Subject', { exact: true })).toBeVisible();
+    await expect
+      .poll(async () => (await lastOpenedMail(electronApp))?.subject)
+      .toBe(`Bug report from elek.io Desktop ${desktopVersion}`);
+    await closeReportDialog(mainWindow);
+
+    await chooseAppLanguage(mainWindow, {
+      user: 'Mara Klein',
+      language: 'Deutsch',
+    });
+
+    // Both menus stand open where the language was chosen, the user menu and
+    // the languages inside it, so each Escape closes one of them. The header
+    // behind them takes no press while either is open.
+    await mainWindow.keyboard.press('Escape');
+    await mainWindow.keyboard.press('Escape');
+    await expect(
+      mainWindow.locator('[data-slot="dropdown-menu-content"]')
+    ).toHaveCount(0);
+
+    // The next report is German in the mail and in the dialog alike, rather
+    // than the words of the report before it.
+    await openReportDialogInGerman(mainWindow);
+    const inGerman = reportDialog(mainWindow);
+    await inGerman.getByRole('button', { name: 'E-Mail schreiben' }).click();
+
+    await expect
+      .poll(async () => (await lastOpenedMail(electronApp))?.subject)
+      .toBe(`Fehlerbericht aus elek.io Desktop ${desktopVersion}`);
+    await expect(mailPart(inGerman, 'subject')).toContainText(
+      `Fehlerbericht aus elek.io Desktop ${desktopVersion}`
+    );
+    await expect(mailPart(inGerman, 'text')).toContainText(
+      'Schreib, was schiefgegangen ist'
+    );
+
+    await inGerman.getByRole('button', { name: 'Schließen' }).click();
+    await expect(inGerman).toBeHidden();
   });
 
   test('nothing of a report reaches elek.io Cloud', async ({
