@@ -125,7 +125,7 @@ const project = await window.ipc.core.projects.create({
 });
 ```
 
-The channels are organized by namespace: `core:projects:*`, `core:releases:*`, `core:collections:*`, `core:components:*`, `core:destinations:*`, `core:entries:*`, `core:assets:*`, `core:user:*`, `core:api:*`, `core:logger:*`, `core:cloud:*`, `electron:dialog:*`, `electron:window:*` and `electron:update:*`.
+The channels are organized by namespace: `core:projects:*`, `core:releases:*`, `core:collections:*`, `core:components:*`, `core:destinations:*`, `core:entries:*`, `core:assets:*`, `core:user:*`, `core:api:*`, `core:logger:*`, `electron:dialog:*`, `electron:window:*`, `electron:update:*` and `electron:report:*`.
 
 All Core methods are asynchronous in the renderer even when they are synchronous in Core, since every call crosses the IPC boundary. The `AsyncifyMethods` utility type in [`src/index.d.ts`](/src/index.d.ts) reflects this by wrapping every Core method's return value in a `Promise`.
 
@@ -139,13 +139,17 @@ All Core methods are asynchronous in the renderer even when they are synchronous
 > [!NOTE]
 > Every channel in the map is called with the renderer's arguments unchanged.
 
-Seven channels sit outside the map, registered on their own in the same method, because they drive Electron rather than Core.
+Other channels are registered on their own in the same method, below the map. Most of them drive Electron rather than Core, and each one that takes a value from the renderer parses it where it is registered.
 
 The three the renderer says about its window are `electron:window:setTheme`, `electron:window:setUnsavedChanges` and `electron:window:answerClose`. Each **parses what it is given**, through [`windowTheme.ts`](/src/shared/windowTheme.ts) and [`windowClose.ts`](/src/shared/windowClose.ts), so each takes one named value and no color and no `BrowserWindow` option can reach Electron from the renderer. Anything else rejects the call and is logged like the other refusals in the main process, by the one `fromRenderer` parse all three go through.
 
-The other two are the file dialogs, `electron:dialog:showOpenDialog` and `electron:dialog:showSaveDialog`. Each takes Electron's own options as its one argument and shows the dialog over the window the call came from, read off the call with `windowOf` rather than captured at registration, or on its own where that window is gone. The options are not parsed: a renderer that can open a dialog can already hand `core:assets:create` any path, which Core parses, so a parse here would protect nothing.
+The two file dialogs are `electron:dialog:showOpenDialog` and `electron:dialog:showSaveDialog`. Each takes Electron's own options as its one argument and shows the dialog over the window the call came from, read off the call with `windowOf` rather than captured at registration, or on its own where that window is gone. The options are not parsed: a renderer that can open a dialog can already hand `core:assets:create` any path, which Core parses, so a parse here would protect nothing.
 
-The last two are about an update of the app, and take nothing from the renderer. `electron:update:getState` answers where the update stands, and `electron:update:install` installs the downloaded one, after the question above where something is unsaved. The state is [`updateState.ts`](/src/shared/updateState.ts), which the main process parses from the feed before it crosses, see [releasing.md](./releasing.md#how-an-installed-app-updates).
+The two about an update of the app take nothing from the renderer. `electron:update:getState` answers where the update stands, and `electron:update:install` installs the downloaded one, after the question above where something is unsaved. The state is [`updateState.ts`](/src/shared/updateState.ts), which the main process parses from the feed before it crosses, see [releasing.md](./releasing.md#how-an-installed-app-updates).
+
+The five of Report an issue are `electron:report:saveLog`, `electron:report:openMail`, `electron:report:getMail`, `electron:report:dragLog` and `electron:report:showLog`. `saveLog` takes nothing from the renderer either: it shows the save panel over the window that asked and lets Core write the log tail where the user picked it. `openMail` opens the mail in the user's own mail app and `getMail` answers the same mail for the dialog to show, and both **parse what they are given**, through `mailReportSchema` of [`report.ts`](/src/shared/report.ts). So the renderer hands over the kind of report, whether it added the log file and the error the screen failed with, and never an address, a subject or a word of the mail, which are the main process's own. `dragLog` and `showLog` are registered with `ipcMain.on` rather than `ipcMain.handle`, because they answer nothing, and each acts on the file the main process saved last, so the renderer names no path. See [Error Handling](./error-handling.md#user-initiated-reports).
+
+`core:logger:mask` is the one `core:*` channel registered on its own. The renderer composes the text it masks, the details of the error screen, so the main process parses that text before Core sees it, which a call with the renderer's arguments unchanged cannot do. See [Error Handling](./error-handling.md#what-details-shows-and-why-it-is-masked).
 
 The main process sends on two channels: `electron:window:askBeforeClose`, and `electron:update:stateChanged` with the update's state on every change. The preload writes each name itself and hands the renderer a listener registration, so the renderer can listen to these two things and to nothing else.
 

@@ -885,12 +885,13 @@ class Main {
     report: Report
   ): void {
     // The channels outside the map below: the three things the renderer may say
-    // about its window, the two file dialogs it opens and the two calls about
-    // an update, which drive Electron rather than Core, and the one Core call
-    // the renderer hands a text of its own. Each of the three window channels
-    // takes one named value, which is parsed here, so neither a color nor any
-    // other window option crosses from the renderer. The two update channels
-    // take nothing from the renderer at all.
+    // about its window, the two file dialogs it opens, the two calls about an
+    // update and the five of Report an issue, which drive Electron rather than
+    // Core, and the one Core call the renderer hands a text of its own. Each of
+    // the three window channels takes one named value, which is parsed here, so
+    // neither a color nor any other window option crosses from the renderer.
+    // The two update channels take nothing from the renderer at all, and of the
+    // report's five only the two that compose a mail do, parsed here as well.
 
     // A file dialog belongs to the window that asked for it, which the call
     // says rather than the registration, see `windowOf`. Without a window it
