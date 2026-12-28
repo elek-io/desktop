@@ -101,7 +101,7 @@ A query failure is not fatal to the view. It belongs to the one pane that read i
 
 Two rules follow for a screen:
 
-- **A screen does not catch a failed read.** No `isError` branch, no `throwOnError: false`. The pane the read happens in already answers it. The exceptions are the Project card and the list of Components below, which both answer a read that says something _about_ what the pane holds rather than what it holds, the two dialogs of a refusal, which read the objects Core named and answer each failure in the row it belongs to: the sync dialog, see [the sync example](#example-a-sync-that-failed), and the dialog of a refused delete of an Entry, which lists the Entries that still point at it, see [the Entry example](#example-delete-an-entry-another-entry-points-at), and the report dialog, which reads the mail it shows to copy and can be mounted inside the boundary's own fallback, see [user-initiated reports](#user-initiated-reports).
+- **A screen does not catch a failed read.** No `isError` branch, no `throwOnError: false`. The pane the read happens in already answers it. The exceptions are the Project card and the list of Components below, which both answer a read that says something _about_ what the pane holds rather than what it holds, the two dialogs of a refusal, which read the objects Core named and answer each failure in the row it belongs to: the sync dialog, see [the sync example](#example-a-sync-that-failed), and the dialog of a refused delete of an Entry, which lists the Entries that still point at it, see [the Entry example](#example-delete-an-entry-another-entry-points-at), and the report dialog, which reads the mail it shows to copy and what Core's own log file raised, and which can be mounted inside the boundary's own fallback, see [user-initiated reports](#user-initiated-reports).
 - **A read belongs inside the pane that shows it.** A boundary only catches what is thrown below it, so a read in a layout above two panes takes both of them, which is right when both depend on it and wrong when one does. Read in the component that shows the data.
 
 ### The reads a screen catches: a Project card's own
@@ -376,23 +376,36 @@ There is one sink. `window.ipc.core.logger.*` sends over the `core:logger:*` IPC
 
 The renderer reaches it through `logToCore(level, message, meta?)` in [`lib/logToCore.ts`](/src/renderer/lib/logToCore.ts), the one place the source every record carries is set and a send that failed is swallowed. Every caller is already on a path where something went wrong, so a rejection raised from here would come straight back through the `unhandledrejection` listener, which logs the same way and would fail the same way. It is also what lets a mutation await its own record without a failed send failing the write that succeeded. The attributes of an error still come from `errorLogAttributes` at the call site, which is where it is known whether the error's own message may be written down.
 
-| When                                     | Where                                                                               | What                                                     |
-| ---------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Every route navigation                   | `router.subscribe('onBeforeLoad')` in [`renderer/index.ts`](/src/renderer/index.ts) | info: "Desktop navigating from ... to ..."               |
-| A mutation succeeds                      | `customMutationOptions` onSuccess ([`util.ts`](/src/renderer/queries/util.ts))      | info: "Successfully ran ... on ..." plus a success toast |
-| A mutation fails (not handled in place)  | `customMutationOptions` onError                                                     | error: "Failed to run ... on ..." plus an error toast    |
-| An error reaches the root boundary       | `ErrorComponent` in [`__root.tsx`](/src/renderer/routes/__root.tsx)                 | error: "Uncaught route error: {decoded message}"         |
-| A read fails inside a pane               | `PaneReadFailed` in [`pane.tsx`](/src/renderer/components/pane.tsx)                 | error: "Uncaught pane error: {decoded message}"          |
-| A React error not caught by any boundary | `onUncaughtError` in [`app.tsx`](/src/renderer/app.tsx)                             | error: "Uncaught React error"                            |
-| A React error caught by a boundary       | `onCaughtError` in [`app.tsx`](/src/renderer/app.tsx)                               | error: "React error caught by a boundary"                |
-| React recovers from an error             | `onRecoverableError` in [`app.tsx`](/src/renderer/app.tsx)                          | warn: "React recovered from an error"                    |
-| A rejected floated promise (renderer)    | `unhandledrejection` listener in [`renderer/index.ts`](/src/renderer/index.ts)      | error: "Unhandled promise rejection: ..."                |
-| An uncaught renderer error outside React | `error` listener in [`renderer/index.ts`](/src/renderer/index.ts)                   | error: "Uncaught error: ..."                             |
-| An uncaught throw in the main process    | winston, through Core's logger                                                      | error: winston's own uncaught exception record           |
-| A failed step of a report                | `ReportBody` in [`report-dialog.tsx`](/src/renderer/components/report-dialog.tsx)   | error: "Failed to save the log file of a report: ..."    |
-| Main process security events             | main handlers in [`src/main/index.ts`](/src/main/index.ts)                          | error: blocked navigation, or a rejected file request    |
-| The local API fails to start at launch   | `onAppReady` in [`src/main/index.ts`](/src/main/index.ts)                           | error: "Could not start the local API ..."               |
-| The app fails to start                   | `onAppReadyFailed` in [`src/main/index.ts`](/src/main/index.ts)                     | error: "Failed to initialize the app", when Core exists  |
+| When                                      | Where                                                                               | What                                                     |
+| ----------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Every route navigation                    | `router.subscribe('onBeforeLoad')` in [`renderer/index.ts`](/src/renderer/index.ts) | info: "Desktop navigating from ... to ..."               |
+| A mutation succeeds                       | `customMutationOptions` onSuccess ([`util.ts`](/src/renderer/queries/util.ts))      | info: "Successfully ran ... on ..." plus a success toast |
+| A mutation fails (not handled in place)   | `customMutationOptions` onError                                                     | error: "Failed to run ... on ..." plus an error toast    |
+| An error reaches the root boundary        | `ErrorComponent` in [`__root.tsx`](/src/renderer/routes/__root.tsx)                 | error: "Uncaught route error: {decoded message}"         |
+| A read fails inside a pane                | `PaneReadFailed` in [`pane.tsx`](/src/renderer/components/pane.tsx)                 | error: "Uncaught pane error: {decoded message}"          |
+| A React error not caught by any boundary  | `onUncaughtError` in [`app.tsx`](/src/renderer/app.tsx)                             | error: "Uncaught React error"                            |
+| A React error caught by a boundary        | `onCaughtError` in [`app.tsx`](/src/renderer/app.tsx)                               | error: "React error caught by a boundary"                |
+| React recovers from an error              | `onRecoverableError` in [`app.tsx`](/src/renderer/app.tsx)                          | warn: "React recovered from an error"                    |
+| A rejected floated promise (renderer)     | `unhandledrejection` listener in [`renderer/index.ts`](/src/renderer/index.ts)      | error: "Unhandled promise rejection: ..."                |
+| An uncaught renderer error outside React  | `error` listener in [`renderer/index.ts`](/src/renderer/index.ts)                   | error: "Uncaught error: ..."                             |
+| An uncaught throw in the main process     | winston, through Core's logger                                                      | error: winston's own uncaught exception record           |
+| A failed step of a report                 | `ReportBody` in [`report-dialog.tsx`](/src/renderer/components/report-dialog.tsx)   | error: "Failed to save the log file of a report: ..."    |
+| A failed read of what the log file raised | `ReportBody` in [`report-dialog.tsx`](/src/renderer/components/report-dialog.tsx)   | error: "Log file failures error: ..."                    |
+| Main process security events              | main handlers in [`src/main/index.ts`](/src/main/index.ts)                          | error: blocked navigation, or a rejected file request    |
+| The local API fails to start at launch    | `onAppReady` in [`src/main/index.ts`](/src/main/index.ts)                           | error: "Could not start the local API ..."               |
+| The app fails to start                    | `onAppReadyFailed` in [`src/main/index.ts`](/src/main/index.ts)                     | error: "Failed to initialize the app", when Core exists  |
+
+### When the log file itself fails
+
+Core's log file can fail on its own: it cannot be archived, written or removed, the disk is full, or the directory it belongs in cannot even be made. Core then goes on with the console alone and throws nothing, so every call keeps working and the app stays open, see [when the log file fails](/node_modules/@elek-io/core/docs/usage.md#when-the-log-file-fails) of the Core package. Desktop neither repairs it nor retries it, because Core does not and nothing in the app can.
+
+**It is answered in Report an issue**, in a line beside the log file switch. That switch promises what Core recorded on this computer in the last 24 hours, and a log file that failed can hold less than that, so the line says that the file can miss what happened since then. It is the one choice the failure changes for the editor, which is what they write in a report. Nothing else in the app says it, and no toast does either: a toast closes itself and the failure lasts until the app quits, which is what ci calls a lasting state.
+
+`window.ipc.core.logger.fileErrors()` is what the dialog reads, through `queryOptions.logger.fileErrors` ([`loggerOptions.ts`](/src/renderer/queries/options/loggerOptions.ts)). Core answers each label its log file raised since it started, so one read covers a failure at start, a Reload and a window that opened later alike. Three things follow:
+
+- **The read runs again every time the bug form mounts**, which `staleTime: 0` is what allows: the client holds every other read as fresh forever, so a dialog opened before the failure would keep answering with the list from then on.
+- **A label never reaches the screen.** It is a code of the system, such as `ENOSPC` or `EISDIR`, and the words are the same whatever failed, so the line names no cause and no count.
+- **The read is answered in the dialog**, like the mail beside it: `throwOnError` and `retry` are off in its own options, and the dialog logs a refused read through `useLoggedReadFailures`. A read that failed shows no line, because what is known then is nothing rather than that the log file was written.
 
 ### What an error record carries
 
@@ -474,6 +487,8 @@ The dialog asks two things: whether this is a bug or feedback, and whether to ad
 **The log file is written by Core, where the user picks it.** `core.logger.saveTail()` writes the same window `tail()` hands over, as plain text, so the user can read what they send. Desktop never reads or writes a log file itself, which keeps all file IO in Core. The main process keeps the path it wrote, so the drag out of the dialog and Show in folder can only reach that one file and the renderer names no path.
 
 The log file switch is the one thing that puts data the user did not type into the report, so its description says plainly what a tail holds: the ids of Projects, Collections and Entries, the files they live in and the actions taken, but never the content written or the names given. Keep that in step with Core's own account of a tail, in [`usage.md`](/node_modules/@elek-io/core/docs/usage.md#the-log-tail) of the Core package, since it is what the consent rests on.
+
+**A log file Core could not write is said beside that switch**, because the promise of the last 24 hours is what such a failure makes false, see [when the log file itself fails](#when-the-log-file-itself-fails). The line stands in the bug form alone, since the feedback form adds no log file, and the switch names it in `aria-describedby`, so the promise is not read out on its own.
 
 **Failure handling, and the first exception to the rule above.** The call that saves the log file handles **every** `CoreError` type in place, through `everyCoreErrorType` from [`shared/ipcError.ts`](/src/shared/ipcError.ts), which builds the map from the one list of the nine types, so a new type in Core is a compile error rather than a silent escalation. That is deliberate, and the report dialog is one of the two places in the app allowed to do it, the other being the rows that add Assets below:
 

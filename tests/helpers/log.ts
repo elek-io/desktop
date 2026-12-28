@@ -134,9 +134,9 @@ export function coreLogDirectory(testInfo: TestInfo): string {
  * file of a launch after this fails before the app has written a record.
  *
  * It is the failure Core names as the one where it cannot even make the
- * directory the log file belongs in. Every system raises it: the directory is
- * there as a file, so Core either cannot make it or cannot open a file inside
- * it, and which of the two it is, is the system's own answer. Nothing of that
+ * directory the log file belongs in. No system holds a file inside a file, so
+ * Core either cannot make that directory or cannot open the log file in it,
+ * and which of the two it is, is the system's own answer. Nothing of that
  * answer reaches a screen, so a spec reads the line rather than the code.
  *
  * Call it before the launch whose data directory this is, which is why a spec
@@ -157,8 +157,8 @@ export function failTheLogFileAtStart(testInfo: TestInfo): void {
  * app's own clock a day on, so the next record rotates the day as it does at
  * midnight: Core archives the day before and then cannot open the new file,
  * because no system opens a directory to write to it. The clock stays moved,
- * which is what an app that ran past midnight is, and Core goes on with the
- * console alone from here.
+ * which is what an app that ran past midnight is, and from here Core's records
+ * reach its console, since the file they were going to could not be opened.
  *
  * The record that rotates is written over the app's own channel, so Core's
  * real logger is what fails. A spec that uses this therefore cannot replace
