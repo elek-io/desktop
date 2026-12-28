@@ -139,7 +139,7 @@ All Core methods are asynchronous in the renderer even when they are synchronous
 > [!NOTE]
 > Every channel in the map is called with the renderer's arguments unchanged.
 
-Other channels are registered on their own in the same method, below the map. Most of them drive Electron rather than Core, and each one that takes a value from the renderer parses it where it is registered.
+Other channels are registered on their own in the same method, below the map. Most of them drive Electron rather than Core, and the paragraphs below say what each one takes from the renderer and what parses it.
 
 The three the renderer says about its window are `electron:window:setTheme`, `electron:window:setUnsavedChanges` and `electron:window:answerClose`. Each **parses what it is given**, through [`windowTheme.ts`](/src/shared/windowTheme.ts) and [`windowClose.ts`](/src/shared/windowClose.ts), so each takes one named value and no color and no `BrowserWindow` option can reach Electron from the renderer. Anything else rejects the call and is logged like the other refusals in the main process, by the one `fromRenderer` parse all three go through.
 
