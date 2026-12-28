@@ -7,7 +7,7 @@ import { numberRules } from '@renderer/components/fields/rules';
 import {
   noTitle,
   storedText,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import {
   DefaultValueField,
@@ -35,7 +35,7 @@ export const numberField: FieldTypeModule<'number'> = {
       {...controlProps}
     />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: (fieldDefinition) => fieldDefinition.defaultValue,
   isEmpty: holdsNothing,
   // One number, so a change in it is the old Value beside the new one.

@@ -6,7 +6,7 @@ import { countRules } from '@renderer/components/fields/rules';
 import {
   noTitle,
   referenceCount,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
 
@@ -42,7 +42,7 @@ export const assetField: FieldTypeModule<'asset'> = {
       {...controlProps}
     />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: () => [],
   isEmpty: holdsNothing,
   // The Value reads as how many Assets it points at, which is no text to

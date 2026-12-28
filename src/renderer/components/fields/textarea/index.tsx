@@ -7,7 +7,7 @@ import {
   emptyPreview,
   storedText,
   textTitle,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import {
   DefaultValueField,
@@ -30,7 +30,7 @@ export const textareaField: FieldTypeModule<'textarea'> = {
   Control: ({ field, disabled, controlProps }) => (
     <TextareaControl field={field} disabled={disabled} {...controlProps} />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: emptyPreview,
   isEmpty: holdsNothing,
   readsAsWords: true,
@@ -46,7 +46,7 @@ export const textareaField: FieldTypeModule<'textarea'> = {
     min: null,
     max: null,
   }),
-  DefinitionEditor: ({ form, path }) => (
+  DefinitionEditor: ({ form, path, language }) => (
     <>
       <DefinitionBounds
         form={form}
@@ -55,7 +55,11 @@ export const textareaField: FieldTypeModule<'textarea'> = {
         description={<Trans>The number of characters editors can enter.</Trans>}
       />
 
-      <DefaultValueField form={form} name={path('defaultValue')}>
+      <DefaultValueField
+        form={form}
+        name={path('defaultValue')}
+        language={language}
+      >
         {({ field, controlProps }) => (
           <TextareaControl field={field} rows={2} {...controlProps} />
         )}

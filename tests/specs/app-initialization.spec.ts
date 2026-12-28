@@ -11,6 +11,7 @@ import path from 'node:path';
 
 import {
   closeApp,
+  installedAppExecutable,
   launchApp,
   test,
   testDataDirs,
@@ -378,5 +379,27 @@ test.describe('App Initialization', () => {
         await closeApp(heldApp);
       }
     });
+  });
+
+  test("should run with Chromium's sandbox on when it was installed", async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    test.skip(
+      installedAppExecutable === undefined,
+      'Only an installed app brings what the sandbox needs, see testing.md'
+    );
+
+    // Verify the window opened, so a refused start cannot pass this test
+    await expect(mainWindow.locator('#app')).toBeVisible();
+
+    // An app that starts without the sandbox starts without the renderer's
+    // isolation. A launcher can turn it off on its own, so read what this
+    // process really runs with instead of what the launch asked for
+    const sandboxIsOff = await electronApp.evaluate(({ app }) =>
+      app.commandLine.hasSwitch('no-sandbox')
+    );
+
+    expect(sandboxIsOff).toBe(false);
   });
 });

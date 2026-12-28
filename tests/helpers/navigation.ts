@@ -8,9 +8,12 @@ export function projectSidebar(page: Page): Locator {
 /**
  * The Project card at the top of the sidebar: the switcher, what state the
  * Project is in, its last Release and Sync.
+ *
+ * Read inside the sidebar, because every card of the Projects page is drawn in
+ * the same slot.
  */
 export function projectCard(page: Page): Locator {
-  return page.locator('[data-slot="project-card"]');
+  return projectSidebar(page).locator('[data-slot="project-card"]');
 }
 
 /**

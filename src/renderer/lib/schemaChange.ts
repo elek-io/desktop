@@ -91,6 +91,14 @@ const lostValueIssueSchema = issueLocationSchema.extend({
 /** A change one Entry cannot follow until it is given a corrected Value. */
 const neededValueIssueSchema = issueLocationSchema.extend({
   issue: z.enum(neededValueIssueTypes),
+  /**
+   * The one language the issue is open in, where it is open in one: the
+   * language a required field holds nothing in, the language whose content a
+   * tightened rule refuses, and the language a Value collides in. An issue
+   * about the whole Value carries none, and so does every issue of a `dynamic`
+   * field, which holds one list for every language.
+   */
+  language: supportedLanguageSchema.optional(),
 });
 
 const schemaChangeIssueSchema = z.union([

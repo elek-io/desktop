@@ -34,6 +34,8 @@ type LogableMutationMeta = {
     | 'update'
     | 'delete'
     | 'clone'
+    // A Project of an older major or minor
+    | 'upgrade'
     // User and Assets
     | 'set'
     | 'save'
@@ -43,8 +45,10 @@ type LogableMutationMeta = {
     | 'release'
     // API Lifecycle
     | 'start'
-    | 'stop';
-  objectType: ObjectType | 'api' | 'user' | 'report';
+    | 'stop'
+    // An update of elek.io Desktop
+    | 'install';
+  objectType: ObjectType | 'api' | 'user' | 'report' | 'update';
 };
 
 /**
@@ -164,8 +168,10 @@ export function customMutationOptions<
 
       // Awaited, so a mutation resolves only once its own onSuccess is done.
       // A caller that awaits `mutateAsync` and then navigates or closes a
-      // dialog can rely on the cache being up to date, and a rejection here
-      // reaches the mutation instead of becoming an unhandled rejection.
+      // dialog can rely on everything that handler awaits, and a rejection
+      // here reaches the mutation instead of becoming an unhandled rejection.
+      // A handler that leaves a read to land behind the screen says so itself,
+      // as the upgrade of a Project does in `options/projectOptions.ts`.
       await originalOnSuccess(data, variables, result, context);
     },
     onError: async (error, variables) => {

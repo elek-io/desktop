@@ -1,4 +1,12 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import type {
   CreateProjectProps,
@@ -8,9 +16,11 @@ import type {
   ProjectHistoryResult,
   SetRemoteOriginUrlProjectProps,
   SupportedLanguage,
+  UnreadableProject,
   UpdateProjectProps,
 } from '@elek-io/core';
 
+import { testDataDirs } from '../fixtures/electronApp.js';
 import { navigate } from './navigation.js';
 
 const defaultProjectProps: CreateProjectProps = {
@@ -44,9 +54,11 @@ export async function createProjectViaIpc(
  * Used to corroborate how many Projects a flow ended up making, which the
  * screen itself does not say.
  */
-export async function listProjectsViaIpc(
-  page: Page
-): Promise<{ list: Project[]; total: number }> {
+export async function listProjectsViaIpc(page: Page): Promise<{
+  list: Project[];
+  unreadable: UnreadableProject[];
+  total: number;
+}> {
   return page.evaluate(async () => window.ipc.core.projects.list({ limit: 0 }));
 }
 
@@ -150,6 +162,131 @@ export async function deleteProjectViaIpc(
 }
 
 /**
+ * How long a real upgrade of a Project takes before its dialog answers.
+ *
+ * Core fetches the Git repository, takes in what it holds, writes every file
+ * it migrates, commits, tags, squash-merges, checks the result the way a sync
+ * does and pushes. The whole press answers in about a second on this
+ * developer's computer, while one git call of it costs about ten times as much
+ * on the Windows runner, so an assertion that waits for it takes this rather
+ * than the default of one assertion, and its test takes `test.slow()`.
+ */
+export const UPGRADE_RUNS = 30000;
+
+/** Where a Project's own git repository sits on this computer. */
+export function projectPathOf(testInfo: TestInfo, projectId: string): string {
+  return join(testDataDirs(testInfo).dataDir, 'projects', projectId);
+}
+
+/** The Project's own file, as the object Core wrote. */
+export function readProjectFile(
+  testInfo: TestInfo,
+  projectId: string
+): Record<string, unknown> {
+  return JSON.parse(
+    readFileSync(
+      join(projectPathOf(testInfo, projectId), 'project.json'),
+      'utf8'
+    )
+  ) as Record<string, unknown>;
+}
+
+/**
+ * Write a file of a Project on this computer and commit it, out of band.
+ *
+ * `project.json` is the one file that carries the version of the Core that
+ * wrote the Project, so writing another version into it is how a spec arranges
+ * the Project an older or a newer elek.io Desktop saved, which no call of this
+ * Core can write. It is committed, so the Project's working tree stays clean
+ * and Core's own guards meet the state they would meet on another computer.
+ */
+export function commitProjectFile(
+  testInfo: TestInfo,
+  projectId: string,
+  file: { relPath: string; content: string }
+): void {
+  const path = projectPathOf(testInfo, projectId);
+  writeFileSync(join(path, file.relPath), file.content);
+  execFileSync('git', ['-C', path, 'add', file.relPath]);
+  execFileSync('git', [
+    '-C',
+    path,
+    // Identity is set inline so the runner needs no global git config
+    '-c',
+    'user.name=E2E Other Version',
+    '-c',
+    'user.email=e2e-other-version@example.com',
+    'commit',
+    '--no-verify',
+    '-m',
+    `Write ${file.relPath} out of band`,
+  ]);
+}
+
+/**
+ * Delete one file of a Project on this computer and commit it, out of band.
+ *
+ * Core's own delete refuses to leave a reference that leads nowhere, so this
+ * is how a spec arranges the tree two merged writes leave behind, which the
+ * check Core runs before it shares an upgrade or a sync refuses.
+ */
+export function deleteFileInProject(
+  testInfo: TestInfo,
+  projectId: string,
+  relPath: string
+): void {
+  const path = projectPathOf(testInfo, projectId);
+  execFileSync('git', ['-C', path, 'rm', relPath]);
+  execFileSync('git', [
+    '-C',
+    path,
+    // Identity is set inline so the runner needs no global git config
+    '-c',
+    'user.name=E2E Other Version',
+    '-c',
+    'user.email=e2e-other-version@example.com',
+    'commit',
+    '--no-verify',
+    '-m',
+    `Delete ${relPath} out of band`,
+  ]);
+}
+
+/**
+ * Say that another version of elek.io saved the Project, out of band.
+ *
+ * Core opens a Project while the major and the minor of the version in its
+ * `project.json` match its own, so another minor there is what makes the
+ * Project one this build does not open.
+ */
+export function saveProjectWithCoreVersion(
+  testInfo: TestInfo,
+  projectId: string,
+  coreVersion: string
+): void {
+  const project = readProjectFile(testInfo, projectId);
+  commitProjectFile(testInfo, projectId, {
+    relPath: 'project.json',
+    content: JSON.stringify({ ...project, coreVersion }, null, 2),
+  });
+}
+
+/**
+ * Leave a Project's own file unreadable, out of band.
+ *
+ * Text that is no JSON at all, which is what a file a backup or a merge left
+ * behind reads as. Core then knows neither the Project's name nor its version,
+ * so the list answers it among the ones it could not read and names it by
+ * nothing.
+ */
+export function breakProjectFile(testInfo: TestInfo, projectId: string): void {
+  commitProjectFile(testInfo, projectId, {
+    relPath: 'project.json',
+    content: 'not a Project at all',
+  });
+}
+
+/**
  * Route to a Project's dashboard and confirm the app rendered there. The
  * dashboard is a Project route, so the ProjectSidebar (with the Project card
  * and its Sync) renders alongside it.
@@ -207,12 +344,30 @@ export async function fillProjectForm(
   await page.getByLabel('Description', { exact: true }).fill(props.description);
 }
 
-/** One Project's card on the Projects page, by the Project's name. */
+/**
+ * One Project's card on the Projects page, by the name the card shows.
+ *
+ * The card itself rather than its link, because a card of a Project that does
+ * not open has none: a card holds a More menu, and a menu cannot stand inside
+ * a link, so the name is the link and the card is the cell around it.
+ */
 export function projectCardOf(page: Page, name: string): Locator {
   return page
     .getByRole('main')
-    .getByRole('link')
+    .locator('[data-slot="project-card"]')
     .filter({ has: page.getByText(name, { exact: true }) });
+}
+
+/** The More menu of one Project's card, by the name the card shows. */
+export async function openProjectCardMenu(
+  page: Page,
+  name: string
+): Promise<Locator> {
+  await projectCardOf(page, name)
+    .getByRole('button', { name: `More for ${name}` })
+    .click();
+
+  return page.getByRole('menu');
 }
 
 /**

@@ -1,6 +1,6 @@
 import { expect, type ElectronApplication, type Page } from '@playwright/test';
 
-import { type CoreErrorType } from '@elek-io/core';
+import { type CoreErrorType, type UnreadableProject } from '@elek-io/core';
 
 import { serializeCoreError } from '../../src/shared/ipcError.js';
 
@@ -341,6 +341,58 @@ export async function releaseHeldCoreCalls(
   await electronApp.evaluate(() => {
     globalThis.heldCoreCalls = false;
   });
+}
+
+/**
+ * Wrap the Projects list so a Project Core could not read stands in it, beside
+ * the Projects Core really holds.
+ *
+ * The version in a Project's own `project.json` is the one thing no call of
+ * this Core writes, so a spec that needs a Project of another version writes
+ * that file itself, see `tests/helpers/project.ts`. A walk of every screen
+ * cannot: the Project it seeded is the one every later stop opens. So the list
+ * answers one more, which is enough for the card and the dialogs it opens.
+ *
+ * It wraps the registered handler rather than replacing it, like
+ * `stubCoreRejectWithTypeOnce`, which needs Electron's own handler map, see
+ * `tests/electron-internals.d.ts`. A second call adds nothing, so a stop that
+ * is reached twice in one app still lists one Project of this id.
+ */
+export async function listOneUnreadableProject(
+  electronApp: ElectronApplication,
+  project: UnreadableProject
+): Promise<void> {
+  await electronApp.evaluate(({ ipcMain }, added) => {
+    const channel = 'core:projects:list';
+    const handlers = ipcMain._invokeHandlers;
+    const handler = handlers?.get(channel);
+
+    if (handlers === undefined || handler === undefined) {
+      throw new Error(
+        `No handler of "${channel}" to wrap, so no Project would be added`
+      );
+    }
+
+    handlers.set(channel, async (event, ...args) => {
+      const list = (await handler(event, ...args)) as {
+        total: number;
+        unreadable: { id: string }[];
+      };
+
+      // By the Project's id, so a stop that is reached twice in one app, such
+      // as a walk run again at another window size, still lists exactly one of
+      // it rather than two cards under one id.
+      if (list.unreadable.some((project) => project.id === added.id)) {
+        return list;
+      }
+
+      return {
+        ...list,
+        total: list.total + 1,
+        unreadable: [...list.unreadable, added],
+      };
+    });
+  }, project);
 }
 
 /**

@@ -3,6 +3,8 @@
 import { electronAPI } from '@electron-toolkit/preload';
 import { contextBridge, ipcRenderer } from 'electron';
 
+import type { UpdateState } from '../shared/updateState.js';
+
 const ipc: ContextBridgeApi = {
   electron: {
     process: electronAPI.process,
@@ -19,14 +21,45 @@ const ipc: ContextBridgeApi = {
         ipcRenderer.invoke('electron:window:setUnsavedChanges', ...args),
       answerClose: async (...args) =>
         ipcRenderer.invoke('electron:window:answerClose', ...args),
-      // The one channel the main process sends on. The channel name is written
-      // here rather than taken from the renderer, so the renderer can listen to
-      // this one thing and to nothing else.
+      // One of the two channels the main process sends on, with the update's
+      // below. Each channel name is written here rather than taken from the
+      // renderer, so the renderer can listen to these two things and to
+      // nothing else.
       onAskedToClose: (listener) => {
         const handler = (): void => listener();
         ipcRenderer.on('electron:window:askBeforeClose', handler);
         return () => {
           ipcRenderer.off('electron:window:askBeforeClose', handler);
+        };
+      },
+    },
+    report: {
+      saveLog: async () => ipcRenderer.invoke('electron:report:saveLog'),
+      openMail: async (...args) =>
+        ipcRenderer.invoke('electron:report:openMail', ...args),
+      getMail: async (...args) =>
+        ipcRenderer.invoke('electron:report:getMail', ...args),
+      // The two that answer nothing. A drag has to start while the renderer's
+      // own drag does, so it is sent rather than invoked and awaited.
+      dragLog: () => {
+        ipcRenderer.send('electron:report:dragLog');
+      },
+      showLog: () => {
+        ipcRenderer.send('electron:report:showLog');
+      },
+    },
+    update: {
+      getState: async () => ipcRenderer.invoke('electron:update:getState'),
+      install: async () => ipcRenderer.invoke('electron:update:install'),
+      // The other channel the main process sends on, see `onAskedToClose`.
+      onStateChanged: (listener) => {
+        const handler = (
+          _event: Electron.IpcRendererEvent,
+          state: UpdateState
+        ): void => listener(state);
+        ipcRenderer.on('electron:update:stateChanged', handler);
+        return () => {
+          ipcRenderer.off('electron:update:stateChanged', handler);
         };
       },
     },
@@ -43,17 +76,13 @@ const ipc: ContextBridgeApi = {
       warn: async (...args) => ipcRenderer.invoke('core:logger:warn', ...args),
       error: async (...args) =>
         ipcRenderer.invoke('core:logger:error', ...args),
+      fileErrors: async (...args) =>
+        ipcRenderer.invoke('core:logger:fileErrors', ...args),
       mask: async (...args) => ipcRenderer.invoke('core:logger:mask', ...args),
     },
     user: {
       get: async (...args) => ipcRenderer.invoke('core:user:get', ...args),
       set: async (...args) => ipcRenderer.invoke('core:user:set', ...args),
-    },
-    cloud: {
-      reports: {
-        create: async (...args) =>
-          ipcRenderer.invoke('core:cloud:reports:create', ...args),
-      },
     },
     projects: {
       create: async (...args) =>
@@ -66,6 +95,8 @@ const ipc: ContextBridgeApi = {
         ipcRenderer.invoke('core:projects:history', ...args),
       update: async (...args) =>
         ipcRenderer.invoke('core:projects:update', ...args),
+      upgrade: async (...args) =>
+        ipcRenderer.invoke('core:projects:upgrade', ...args),
       getChanges: async (...args) =>
         ipcRenderer.invoke('core:projects:getChanges', ...args),
       synchronize: async (...args) =>

@@ -14,6 +14,17 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
+ * The executable of an installed app to launch instead of the unpacked build,
+ * taken from `ELEK_IO_INSTALLED_APP`.
+ *
+ * The install checks set it after they installed one of the files a release
+ * offers, so the same launch drives the app a person downloaded (see
+ * testing.md). It is unset everywhere else, which keeps every other run on the
+ * unpacked build in `dist`.
+ */
+export const installedAppExecutable = process.env['ELEK_IO_INSTALLED_APP'];
+
+/**
  * Returns the path to the unpacked build for the current platform
  *
  * Selected explicitly instead of using findLatestBuild,
@@ -21,7 +32,7 @@ import path from 'node:path';
  * "pnpm build" leaves installers in "dist" that are newer than
  * the unpacked directory
  */
-function findUnpackedBuild(): string {
+export function findUnpackedBuild(): string {
   const candidates = ['linux-unpacked', 'win-unpacked', 'mac-arm64', 'mac'];
 
   for (const candidate of candidates) {
@@ -65,14 +76,15 @@ export function testDataDirs(testInfo: TestInfo): {
 }
 
 /**
- * A closed loopback port, where a send is refused at once. Core maps that to
- * `PreconditionFailed`, which is the failure the report dialog is built around,
- * and it needs neither a stub server nor a network.
+ * A closed loopback port, where a connection is refused at once. It needs
+ * neither a stub server nor a network, so every launch can name it where the
+ * address of elek.io Cloud goes.
  */
 const UNREACHABLE_CLOUD_URL = 'http://127.0.0.1:1';
 
 /**
- * Launch the unpacked build for the current platform.
+ * Launch the unpacked build for the current platform, or the installed app
+ * `ELEK_IO_INSTALLED_APP` names.
  *
  * Extracted from the `electronApp` fixture so a spec can relaunch against the
  * same data directory to test survival across a process restart (see
@@ -81,8 +93,8 @@ const UNREACHABLE_CLOUD_URL = 'http://127.0.0.1:1';
  * (Chromium profile, localStorage, caches) via Chromium's --user-data-dir switch,
  * which Electron honors without any test-only code in the app. Both default to a
  * short per-test dir (see testDataDirs), overridable to reuse a dir across a
- * relaunch. ELEK_IO_CLOUD_URL points every launch at a closed port unless a
- * spec passes a local stub, so no test can send a report to a real Cloud.
+ * relaunch. ELEK_IO_CLOUD_URL is the address Core reaches elek.io Cloud at,
+ * and it points every launch at a closed port, so no run can reach a Cloud.
  */
 export async function launchApp(
   testInfo: TestInfo,
@@ -103,9 +115,29 @@ export async function launchApp(
      * factor is forced below.
      */
     lang?: string;
+    /**
+     * More of the environment the app starts in, set after everything above,
+     * such as the feed the update specs point the app at (see updateStub.ts).
+     */
+    env?: Record<string, string>;
+    /**
+     * Another executable of the same build to launch, such as the copy of the
+     * unpacked build an update spec marks as one kind of Linux package (see
+     * updateStub.ts).
+     */
+    executablePath?: string | undefined;
+    /**
+     * More of Chromium's own switches, added after the ones every launch
+     * passes, such as the `--log-net-log` the spec of the connections reads
+     * back to see what the app asked for.
+     */
+    switches?: string[];
   } = {}
 ): Promise<ElectronApplication> {
-  const appInfo = parseElectronApp(findUnpackedBuild());
+  const executablePath =
+    overrides.executablePath ??
+    installedAppExecutable ??
+    parseElectronApp(findUnpackedBuild()).executable;
 
   const defaults = testDataDirs(testInfo);
   const dataDir = overrides.dataDir ?? defaults.dataDir;
@@ -120,18 +152,24 @@ export async function launchApp(
     }
   }
   env['ELEK_IO_DATA_DIR'] = dataDir;
-  // Never let a test reach a real elek.io Cloud, dev included, or every run
-  // would file reports there. Sending a report is the one thing in the app that
-  // talks to elek.io and the reporting specs press Send.
+  // Never let a test reach a real elek.io Cloud, dev included. This is the
+  // address Core reaches a Cloud at, so a closed port is what keeps every run
+  // off one.
   env['ELEK_IO_CLOUD_URL'] = overrides.cloudUrl ?? UNREACHABLE_CLOUD_URL;
   // Electron based terminals like the one in VSCode set this variable,
   // which would turn the launched app into a plain Node process
   // and fail the launch with "Process failed to launch!"
   delete env['ELECTRON_RUN_AS_NODE'];
+  Object.assign(env, overrides.env);
 
   // No main script argument on purpose, packaged builds load their bundled
-  // app on their own. Playwright adds --no-sandbox on Linux itself, so
-  // unpacked builds without the SUID sandbox helper run fine on CI.
+  // app on their own.
+  //
+  // An installed app keeps Chromium's sandbox, because that is how a person
+  // runs it: its package puts the SUID sandbox helper in place or installs the
+  // AppArmor profile the sandbox needs. Playwright turns the sandbox off unless
+  // chromiumSandbox is true, and the unpacked build needs that, since it has
+  // neither.
   //
   // The window runs at one device pixel per CSS pixel whatever the display
   // says. Every size a spec reads is in CSS pixels at 100% zoom, from the
@@ -142,13 +180,15 @@ export async function launchApp(
   // 1.91. CI runs at 1x, so without this the suite is green there and red on
   // the machine it was written on.
   const app = await electron.launch({
-    executablePath: appInfo.executable,
+    executablePath,
     args: [
       `--user-data-dir=${userDataDir}`,
       '--force-device-scale-factor=1',
       `--lang=${overrides.lang ?? 'en'}`,
+      ...(overrides.switches ?? []),
     ],
     env,
+    chromiumSandbox: installedAppExecutable !== undefined,
   });
 
   // Mirror the app's process output into the test output,
@@ -196,10 +236,23 @@ export async function closeApp(app: ElectronApplication): Promise<void> {
  */
 export const test = base.extend<{
   /**
-   * Where the app sends a report. A closed port by default, overridden with a
-   * local stub by the specs that need Cloud to answer (see cloudStub.ts).
+   * The address Core reaches elek.io Cloud at, which is a closed port for
+   * every launch, so nothing a run does can reach a Cloud.
    */
   cloudUrl: string;
+
+  /**
+   * More of the environment the app starts in. Nothing by default, and the
+   * feed of an update and where an update installs to in the update specs
+   * (see updateStub.ts).
+   */
+  launchEnvironment: Record<string, string>;
+
+  /**
+   * Another executable of the build to launch. None by default, and a copy of
+   * the unpacked build on Linux in the update specs (see updateStub.ts).
+   */
+  launchExecutable: string | undefined;
 
   /**
    * The Electron application instance
@@ -238,8 +291,26 @@ export const test = base.extend<{
     await use(UNREACHABLE_CLOUD_URL);
   },
 
-  electronApp: async ({ cloudUrl }, use, testInfo) => {
-    const app = await launchApp(testInfo, { cloudUrl });
+  // eslint-disable-next-line no-empty-pattern
+  launchEnvironment: async ({}, use) => {
+    await use({});
+  },
+
+  // eslint-disable-next-line no-empty-pattern
+  launchExecutable: async ({}, use) => {
+    await use(undefined);
+  },
+
+  electronApp: async (
+    { cloudUrl, launchEnvironment, launchExecutable },
+    use,
+    testInfo
+  ) => {
+    const app = await launchApp(testInfo, {
+      cloudUrl,
+      env: launchEnvironment,
+      executablePath: launchExecutable,
+    });
 
     // Use the app in tests
     await use(app);

@@ -18,7 +18,8 @@ import { routeTree } from '@renderer/routeTree.gen';
  * The main process needs no equivalent. Core's logger builds its winston
  * transport with `handleExceptions` and `handleRejections`, so winston installs
  * the matching `process.on` handlers and an uncaught throw there already lands
- * in Core's log files.
+ * in Core's log files. Once that log file fails, Core hands those handlers back
+ * and Node's default takes the throw, see contributing/error-handling.md.
  *
  * Installed at module scope so it is in place before the app mounts.
  * `logToCore` swallows a failed send, which matters most here: a rejection

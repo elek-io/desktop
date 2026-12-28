@@ -24,13 +24,23 @@ import { activateAppLocale } from '../shared/i18n.js';
 import { serializeCoreError } from '../shared/ipcError.js';
 import { errorLogAttributes } from '../shared/logError.js';
 import { maskableTextSchema } from '../shared/maskText.js';
+import { mailReportSchema } from '../shared/report.js';
+import { type UpdateState } from '../shared/updateState.js';
 import {
   unsavedChangesSchema,
   windowCloseAnswerSchema,
+  type WindowCloseAnswer,
 } from '../shared/windowClose.js';
 import { windowThemeSchema, type WindowTheme } from '../shared/windowTheme.js';
-
-// import { updateElectronApp } from 'update-electron-app';
+import {
+  allowedConnections,
+  allowedLinkHosts,
+  allowedNavigationOrigins,
+  customFileProtocol,
+  refuseUnallowedConnections,
+} from './connections.js';
+import { Report } from './report.js';
+import { Updater, updateFeedUrl } from './updater.js';
 
 /**
  * The smallest window elek.io Desktop supports, in CSS pixels at 100% zoom.
@@ -58,16 +68,34 @@ const trafficLightPosition = { x: 16, y: 10 } as const;
 const issuesUrl = 'https://github.com/elek-io/desktop/issues';
 
 class Main {
-  public readonly customFileProtocol: string = 'elek-io-local-file';
-  private readonly rendererUrl = process.env['ELECTRON_RENDERER_URL'];
-  private allowedHostnamesToLoadInternal: string[] = [];
-  private allowedHostnamesToLoadExternal: string[] = [
-    this.customFileProtocol,
-    'localhost',
-    'elek.io',
-    'api.elek.io',
-    'github.com',
-  ];
+  public readonly customFileProtocol: string = customFileProtocol;
+  /**
+   * Where a build that is not packaged loads the renderer from, which is the
+   * development server, or `undefined` for a packaged build.
+   */
+  private readonly rendererUrl = app.isPackaged
+    ? undefined
+    : process.env['ELECTRON_RENDERER_URL'];
+  /**
+   * The feed this build asks for an update, or `null` when it asks none.
+   *
+   * Read before the app is ready, because the guard of the connections needs
+   * the host of it from the first request a session makes. See `updater.ts`.
+   */
+  private readonly feedUrl = updateFeedUrl({
+    isRelease: import.meta.env.MAIN_VITE_IS_RELEASE === 'true',
+    platform: process.platform,
+    environment: process.env,
+  });
+  /** The origins the window may navigate to, see `connections.ts`. */
+  private readonly navigationOrigins = allowedNavigationOrigins(
+    this.rendererUrl
+  );
+  /** Every host this build may reach, see `connections.ts`. */
+  private readonly connections = allowedConnections({
+    feedUrl: this.feedUrl,
+    rendererUrl: this.rendererUrl,
+  });
   // Only a release build, which CD marks with MAIN_VITE_IS_RELEASE, talks to
   // the production elek.io Cloud. Every other build, dev and CI included, uses
   // the dev API. See contributing/build-and-packaging.md.
@@ -103,12 +131,35 @@ class Main {
    * editing.
    */
   private isQuitting = false;
+  /**
+   * Hands the answer to the question an install asked back to that install,
+   * or `null` while no install waits for one.
+   *
+   * An install asks the same question a close does, before anything else
+   * happens, because electron-updater starts the installer before the app
+   * quits. Once the installer runs, a question that keeps the window would
+   * come too late.
+   */
+  private answerInstall: ((answer: WindowCloseAnswer) => void) | null = null;
+  /**
+   * Whether an install of an update started, so the close that its quit
+   * brings is let through without the question, which the install asked
+   * already.
+   *
+   * The renderer's claim in `hasUnsavedChanges` stays as it is meanwhile. An
+   * install that did not start leaves the app running with what was typed, so
+   * a later close has to ask again.
+   */
+  private isInstallingUpdate = false;
 
   constructor() {
-    // Allow the vite dev server to do HMR in development
-    if (app.isPackaged === false && this.rendererUrl !== undefined) {
-      this.allowedHostnamesToLoadInternal.push(this.rendererUrl);
-    }
+    // Registered before the app is ready, so the default session is guarded
+    // from the first request it makes, and so is every session created later,
+    // such as the updater's own.
+    refuseUnallowedConnections({
+      allowed: this.connections,
+      onRefused: (hostname) => this.onConnectionRefused(hostname),
+    });
 
     // Handle creating/removing shortcuts on Windows when installing/uninstalling.
     // if (require('electron-squirrel-startup')) {
@@ -133,10 +184,6 @@ class Main {
     app.on('web-contents-created', (event, webContents) =>
       this.onAppWebContentsCreated(event, webContents)
     );
-
-    // Enable auto-updates
-    // @see https://github.com/electron/update-electron-app
-    // updateElectronApp();
   }
 
   /**
@@ -161,6 +208,9 @@ class Main {
       },
     });
     this.logIdentity(this.core);
+    const updater = new Updater(this.core.logger, (state) => {
+      this.sendUpdateState(state);
+    });
     const user = await this.core.user.get();
 
     if (user && user.localApi.isEnabled) {
@@ -194,8 +244,41 @@ class Main {
     // boundary on launch. They are registered once for the process and hold no
     // window of their own, so every window the app goes on to create is served
     // by them, see `windowOf`.
-    this.registerIpcMain(this.core);
+    this.registerIpcMain(this.core, updater, new Report(this.core));
+
+    // The check starts before the window loads, so the window reads where it
+    // stands rather than the moment before it began. See `updater.ts`.
+    if (this.feedUrl !== null) {
+      updater.start(this.feedUrl);
+    }
+
     await this.loadWindow(this.createWindow());
+  }
+
+  /** Tells every window where the update stands, once it changed. */
+  private sendUpdateState(state: UpdateState): void {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (window.isDestroyed() === false) {
+        window.webContents.send('electron:update:stateChanged', state);
+      }
+    }
+  }
+
+  /**
+   * Asks the question a close asks before an install, and answers what the
+   * editor chose.
+   *
+   * The renderer that asked to install is the one that shows the question, and
+   * its answer comes back over `electron:window:answerClose`, see
+   * `answerInstall`.
+   */
+  private async askBeforeInstalling(
+    sender: Electron.WebContents
+  ): Promise<WindowCloseAnswer> {
+    return new Promise((resolve) => {
+      this.answerInstall = resolve;
+      sender.send('electron:window:askBeforeClose');
+    });
   }
 
   /**
@@ -324,14 +407,13 @@ class Main {
     webContents.setWindowOpenHandler(({ url }) => {
       const parsedUrl = new URL(url);
 
-      if (
-        this.allowedHostnamesToLoadExternal.includes(parsedUrl.hostname) ===
-        false
-      ) {
-        const errorMessage = `Prevented navigation to untrusted, external URL "${parsedUrl.toString()}" from "${webContents.getURL()}"`;
+      if (allowedLinkHosts.includes(parsedUrl.hostname) === false) {
+        // Only the host of the link, never the whole address: a link an Entry
+        // holds can carry a credential, and this record reaches a log file a
+        // report can send.
         this.core?.logger.error({
           source: 'desktop',
-          message: errorMessage,
+          message: `Prevented opening a link to the untrusted host "${parsedUrl.hostname}"`,
         });
 
         return { action: 'deny' };
@@ -368,6 +450,10 @@ class Main {
       nodeIntegration: false,
       contextIsolation: true, // @see https://github.com/doyensec/electronegativity/wiki/CONTEXT_ISOLATION_JS_CHECK
       sandbox: true, // @see https://github.com/doyensec/electronegativity/wiki/SANDBOX_JS_CHECK
+      // Off in the renderer, which is where Chromium would check a word. The
+      // session it runs in carries no language to check one in either, see
+      // `connections.ts`.
+      spellcheck: false,
     };
     if (process.platform === 'linux') {
       options.icon = icon;
@@ -388,13 +474,17 @@ class Main {
     const window = new BrowserWindow(options);
 
     window.webContents.on('will-navigate', (event, urlToLoad) =>
-      this.onWindowWebContentsWillNavigate(window, event, urlToLoad)
+      this.onWindowWebContentsWillNavigate(event, urlToLoad)
     );
     window.on('close', (event) => this.onWindowClose(window, event));
     // A fresh document has saved nothing yet and has not said anything about
     // itself, so a reload leaves no claim of the document before it behind.
     window.webContents.on('did-finish-load', () => {
       this.hasUnsavedChanges = false;
+      // A question an install asked went with the document before, so that
+      // install installs nothing, and no answer of the new document reaches it.
+      this.answerInstall?.('keep');
+      this.answerInstall = null;
     });
 
     return window;
@@ -421,7 +511,11 @@ class Main {
    * told.
    */
   private onWindowClose(window: BrowserWindow, event: Electron.Event): void {
-    if (this.hasUnsavedChanges === false || window.webContents.isCrashed()) {
+    if (
+      this.hasUnsavedChanges === false ||
+      this.isInstallingUpdate ||
+      window.webContents.isCrashed()
+    ) {
       return;
     }
 
@@ -560,22 +654,33 @@ class Main {
    * @see https://github.com/doyensec/electronegativity/wiki/AUXCLICK_JS_CHECK
    */
   private onWindowWebContentsWillNavigate(
-    window: BrowserWindow,
     event: Electron.Event<Electron.WebContentsWillNavigateEventParams>,
     urlToLoad: string
   ): void {
     const parsedUrl = new URL(urlToLoad);
 
-    if (
-      this.allowedHostnamesToLoadInternal.includes(parsedUrl.origin) === false
-    ) {
+    if (this.navigationOrigins.includes(parsedUrl.origin) === false) {
       event.preventDefault();
-      const errorMessage = `Prevented navigation to untrusted, internal URL "${parsedUrl.toString()}" from "${window.webContents.getURL()}"`;
+      // Only the host of the address, for the reason the refused link above
+      // keeps only its own.
       this.core?.logger.error({
         source: 'desktop',
-        message: errorMessage,
+        message: `Prevented navigating the window to the untrusted host "${parsedUrl.hostname}"`,
       });
     }
+  }
+
+  /**
+   * Writes down a request elek.io Desktop was not allowed to send, by the host
+   * it would have reached, see `connections.ts`.
+   *
+   * A refusal before Core exists writes nothing, since Core holds the log.
+   */
+  private onConnectionRefused(hostname: string): void {
+    this.core?.logger.error({
+      source: 'desktop',
+      message: `Refused a request to the host "${hostname}", which elek.io Desktop is not allowed to reach`,
+    });
   }
 
   /**
@@ -686,8 +791,13 @@ class Main {
    * The renderer is the process that runs content somebody else wrote, so
    * nothing it sends over one of those channels is taken as it arrives. A value
    * the schema does not accept rejects the call and is logged like the other
-   * refusals in this process, and the rejection's message says which value was
-   * refused, which is what the caller sees.
+   * refusals in this process, and the rejection's message names every problem
+   * the schema found and where it sits, which is what the caller sees.
+   *
+   * The message is built from those problems rather than from the value
+   * itself: `ipcRenderer.invoke` carries a BigInt and a value that points at
+   * itself, and `JSON.stringify` throws on both, which would leave the refusal
+   * without a record at all.
    */
   private fromRenderer<T>(
     core: ElekIoCore,
@@ -698,7 +808,14 @@ class Main {
     const parsed = schema.safeParse(value);
 
     if (parsed.success === false) {
-      const errorMessage = `${refusal}: ${JSON.stringify(value)}`;
+      const problems = parsed.error.issues
+        .map((issue) => {
+          const at = issue.path.map((part) => String(part)).join('.');
+
+          return at === '' ? issue.message : `${at}: ${issue.message}`;
+        })
+        .join('; ');
+      const errorMessage = `${refusal}: ${problems}`;
       core.logger.error({
         source: 'desktop',
         message: errorMessage,
@@ -707,6 +824,40 @@ class Main {
     }
 
     return parsed.data;
+  }
+
+  /**
+   * A failure of Core as the renderer can read it again.
+   *
+   * Electron serializes a thrown error to the plain Error shape, which drops
+   * the CoreError subclass, its `type`, its stack, its cause and what it
+   * refused for (the renderer receives a frameless error). All five are
+   * encoded into the message so the renderer can recover them with
+   * `parseIpcError`, which is what lets a dialog answer a type in place rather
+   * than letting it take the whole screen. `serializeCoreError` decides which
+   * causes may cross. Everything else is handed on unchanged.
+   *
+   * Every channel that can raise a `CoreError` goes through this, the ones
+   * bound to Core and the ones of this process that call Core themselves, such
+   * as the log file of a report.
+   */
+  private asRendererError(error: unknown): unknown {
+    if (error instanceof CoreError) {
+      return new Error(
+        serializeCoreError(
+          error.type,
+          error.message,
+          error.stack,
+          error.cause,
+          error.reason
+        ),
+        // The encoded message is what the renderer reads. The cause is
+        // attached so the original stays reachable in this process.
+        { cause: error }
+      );
+    }
+
+    return error;
   }
 
   /**
@@ -728,13 +879,19 @@ class Main {
   /**
    * Registers IPC handlers for the main process
    */
-  private registerIpcMain(core: ElekIoCore): void {
+  private registerIpcMain(
+    core: ElekIoCore,
+    updater: Updater,
+    report: Report
+  ): void {
     // The channels outside the map below: the three things the renderer may say
-    // about its window and the two file dialogs it opens, which drive Electron
-    // rather than Core, and the one Core call the renderer hands a text of its
-    // own. Each of the three window channels takes one named value, which is
-    // parsed here, so neither a color nor any other window option crosses from
-    // the renderer.
+    // about its window, the two file dialogs it opens, the two calls about an
+    // update and the five of Report an issue, which drive Electron rather than
+    // Core, and the one Core call the renderer hands a text of its own. Each of
+    // the three window channels takes one named value, which is parsed here, so
+    // neither a color nor any other window option crosses from the renderer.
+    // The two update channels take nothing from the renderer at all, and of the
+    // report's five only the two that compose a mail do, parsed here as well.
 
     // A file dialog belongs to the window that asked for it, which the call
     // says rather than the registration, see `windowOf`. Without a window it
@@ -818,10 +975,24 @@ class Main {
         'Refused an answer to the question before closing that is neither "discard" nor "keep"'
       );
 
+      // An install that asked waits for this answer, see `answerInstall`.
+      const answerInstall = this.answerInstall;
+      this.answerInstall = null;
+
       if (parsed === 'keep') {
         // The window stays and so does what was typed. A quit this close
-        // belonged to was aborted with it, so the next close is just a close.
+        // belonged to was aborted with it, so the next close is just a close,
+        // and an install that asked installs nothing.
         this.isQuitting = false;
+        answerInstall?.('keep');
+        return;
+      }
+
+      // An install quits the app itself, once its installer runs. The claim
+      // stays, because an install that does not start leaves the app running
+      // with what was typed, see `isInstallingUpdate`.
+      if (answerInstall !== null) {
+        answerInstall('discard');
         return;
       }
 
@@ -839,6 +1010,76 @@ class Main {
       this.windowOf(event)?.close();
     });
 
+    // Where the update stands, and the click that installs it. Install asks
+    // the question a close asks first, while the window holds something nobody
+    // saved, because the installer starts before the app quits. A crashed
+    // renderer can show no question, so it holds nothing, as a close does.
+    ipcMain.handle('electron:update:getState', () => updater.state);
+    ipcMain.handle('electron:update:install', async (event) => {
+      if (this.hasUnsavedChanges && event.sender.isCrashed() === false) {
+        const answer = await this.askBeforeInstalling(event.sender);
+
+        if (answer === 'keep') {
+          return;
+        }
+      }
+
+      // The quit an install brings closes the window without asking again.
+      // An install that did not start says so in the update's state, and the
+      // window keeps what it holds, so its next close asks.
+      this.isInstallingUpdate = true;
+      this.isInstallingUpdate = updater.install();
+    });
+
+    // Report an issue, which writes a mail the editor sends from their own mail
+    // app. The log file is saved first, over the window that asked, and the
+    // mail names it. The renderer hands over the kind of report, whether it
+    // added the log file and the error the screen failed with, and nothing
+    // else: the address, the subject and every word of the mail are this
+    // process's own, see `report.ts`.
+    ipcMain.handle('electron:report:saveLog', async (event) => {
+      try {
+        return await report.saveLog(this.windowOf(event));
+      } catch (error) {
+        // Core writes the file, so its refusal reaches the dialog with its
+        // type, which is what lets the dialog say why rather than take the
+        // screen, see `asRendererError`.
+        throw this.asRendererError(error);
+      }
+    });
+    ipcMain.handle('electron:report:openMail', async (_event, value: unknown) =>
+      report.openMail(
+        this.fromRenderer(
+          core,
+          mailReportSchema,
+          value,
+          'Refused to open a mail for something that is no report'
+        )
+      )
+    );
+    // The same mail, read rather than opened, which the dialog shows to copy.
+    // Nothing here asks the system whether it has a mail app, so the three
+    // parts stand whatever the mail app did, see `report.ts`.
+    ipcMain.handle('electron:report:getMail', async (_event, value: unknown) =>
+      report.getMail(
+        this.fromRenderer(
+          core,
+          mailReportSchema,
+          value,
+          'Refused to read the mail of something that is no report'
+        )
+      )
+    );
+    // The two the dialog answers nothing about. A drag has to start while the
+    // renderer's own drag does, which is what Electron's drag and drop asks
+    // for, and showing a folder answers nothing either way.
+    ipcMain.on('electron:report:dragLog', (event) => {
+      report.dragLog(event.sender);
+    });
+    ipcMain.on('electron:report:showLog', () => {
+      report.showLog();
+    });
+
     const channelToHandlerMap = {
       'core:api:start': core.api.start.bind(core.api),
       'core:api:isRunning': core.api.isRunning.bind(core.api),
@@ -846,16 +1087,15 @@ class Main {
       'core:logger:info': core.logger.info.bind(core.logger),
       'core:logger:warn': core.logger.warn.bind(core.logger),
       'core:logger:error': core.logger.error.bind(core.logger),
+      'core:logger:fileErrors': core.logger.fileErrors.bind(core.logger),
       'core:user:get': core.user.get.bind(core.user),
       'core:user:set': core.user.set.bind(core.user),
-      'core:cloud:reports:create': core.cloud.reports.create.bind(
-        core.cloud.reports
-      ),
       'core:projects:create': core.projects.create.bind(core.projects),
       'core:projects:list': core.projects.list.bind(core.projects),
       'core:projects:read': core.projects.read.bind(core.projects),
       'core:projects:history': core.projects.history.bind(core.projects),
       'core:projects:update': core.projects.update.bind(core.projects),
+      'core:projects:upgrade': core.projects.upgrade.bind(core.projects),
       'core:projects:getChanges': core.projects.getChanges.bind(core.projects),
       'core:projects:clone': core.projects.clone.bind(core.projects),
       'core:projects:synchronize': core.projects.synchronize.bind(
@@ -908,27 +1148,7 @@ class Main {
         try {
           return await handler(...args);
         } catch (error) {
-          // Electron serializes a thrown error to the plain Error shape, which
-          // drops the CoreError subclass, its `type`, its stack, its cause and
-          // what it refused for (the renderer receives a frameless error).
-          // Encode all five into the message so the renderer can recover them
-          // with parseIpcError. `serializeCoreError` decides which causes may
-          // cross. Everything else propagates unchanged.
-          if (error instanceof CoreError) {
-            throw new Error(
-              serializeCoreError(
-                error.type,
-                error.message,
-                error.stack,
-                error.cause,
-                error.reason
-              ),
-              // The encoded message is what the renderer reads. The cause is
-              // attached so the original stays reachable in this process.
-              { cause: error }
-            );
-          }
-          throw error;
+          throw this.asRendererError(error);
         }
       });
     });

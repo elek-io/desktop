@@ -46,7 +46,6 @@ function keysOutside(
 const storedEntry = {
   objectType: 'entry',
   id: 'd4a6f3b0-9c21-4c7e-8a3d-5f2b1e0c7a46',
-  coreVersion: '0.30.0',
   created: '2026-12-01T09:00:00.000Z',
   updated: '2026-12-02T11:30:00.000Z',
   values: {
@@ -61,7 +60,6 @@ const storedEntry = {
 const storedCollection = {
   objectType: 'collection',
   id: collectionId,
-  coreVersion: '0.30.0',
   created: '2026-12-01T09:00:00.000Z',
   updated: '2026-12-02T11:30:00.000Z',
   name: {
@@ -72,7 +70,7 @@ const storedCollection = {
   description: { en: 'What the site publishes' },
   // An icon name, which is the same in every language.
   icon: 'file-text',
-  isSingleEntry: true,
+  holdsOneEntry: true,
   fieldDefinitions: [],
   entryTitleFieldDefinitionId: 'f0c9b8a7-1d2e-4f3a-8b5c-6d7e8f9a0b1c',
 } satisfies Collection;
@@ -80,7 +78,6 @@ const storedCollection = {
 const storedComponent = {
   objectType: 'component',
   id: 'a7b6c5d4-3e2f-4a1b-9c8d-7e6f5a4b3c2d',
-  coreVersion: '0.30.0',
   created: '2026-12-01T09:00:00.000Z',
   updated: null,
   name: { en: 'Teaser' },
@@ -92,7 +89,6 @@ const storedComponent = {
 const storedAsset = {
   objectType: 'asset',
   id: 'c3d2e1f0-4a5b-4c6d-8e9f-0a1b2c3d4e5f',
-  coreVersion: '0.30.0',
   created: '2026-12-01T09:00:00.000Z',
   updated: null,
   name: 'showroom',
@@ -110,7 +106,6 @@ test.describe('What a form holds for something that already exists', () => {
     // the form leaves out is in this object rather than only in Core's types.
     expect(keysOutside(storedEntry, updateEntrySchema)).toEqual([
       'objectType',
-      'coreVersion',
       'created',
       'updated',
     ]);
@@ -137,7 +132,6 @@ test.describe('What a form holds for something that already exists', () => {
     // not take and no field of the pane offers.
     expect(keysOutside(storedAsset, updateAssetSchema)).toEqual([
       'objectType',
-      'coreVersion',
       'created',
       'updated',
       'extension',
@@ -162,7 +156,6 @@ test.describe('What a form holds for something that already exists', () => {
     expect(keysOutside(storedCollection, createCollectionSchema)).toEqual([
       'objectType',
       'id',
-      'coreVersion',
       'created',
       'updated',
     ]);
@@ -178,7 +171,7 @@ test.describe('What a form holds for something that already exists', () => {
     );
     // Whether the Collection holds one Entry is a key the save takes and no
     // field of the page offers, so it goes in as it was read.
-    expect(values.isSingleEntry).toBe(true);
+    expect(values.holdsOneEntry).toBe(true);
     expect(values.fieldDefinitions).toBe(storedCollection.fieldDefinitions);
   });
 
@@ -186,7 +179,6 @@ test.describe('What a form holds for something that already exists', () => {
     expect(keysOutside(storedComponent, createComponentSchema)).toEqual([
       'objectType',
       'id',
-      'coreVersion',
       'created',
       'updated',
     ]);

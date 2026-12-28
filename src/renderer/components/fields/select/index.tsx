@@ -6,7 +6,7 @@ import { scalarRules } from '@renderer/components/fields/rules';
 import {
   storedText,
   textTitle,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
 import { translatableDefault } from '@renderer/lib/utils';
@@ -36,7 +36,7 @@ export const selectField: FieldTypeModule<'select'> = {
       {...controlProps}
     />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   // A number select shows its default in the preview, as every other numeric
   // control does, while a string select shows an empty one.
   previewContent: (fieldDefinition) =>

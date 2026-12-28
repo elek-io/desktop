@@ -94,6 +94,8 @@ typings/
 # Electron-Forge
 out/
 dist/
+# The lower version of this commit the update checks update from
+dist-previous/
 
 # Playwright
 test-results/
@@ -101,3 +103,6 @@ playwright-report/
 
 # Claude Code local settings
 .claude/
+
+# The release notes a release build writes into the update feed
+build/release-notes.md

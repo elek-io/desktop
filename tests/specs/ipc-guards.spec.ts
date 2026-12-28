@@ -18,6 +18,7 @@ import {
 import { expectRejects, maskViaIpc } from '../helpers/ipc.js';
 import { navigate } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
+import { reportMailViaIpc } from '../helpers/report.js';
 import { setUserViaIpc } from '../helpers/user.js';
 
 /**
@@ -149,6 +150,64 @@ test.describe('IPC guards', () => {
       // these, by Core tripping over them further in.
       expect(answer.text, what).toContain('Refused to mask something');
     }
+  });
+
+  test('a report the schema refuses is named by its problems', async ({
+    mainWindow,
+  }) => {
+    // The two channels that compose a mail take one report each, checked with
+    // zod in the main process. What they refuse one with has to say what was
+    // wrong with it, for the record written beside the rejection, and a value
+    // that cannot be written out as JSON must not cost that record: the
+    // renderer carries a BigInt and a value that points at itself over IPC.
+    await setUserViaIpc(mainWindow);
+
+    const both = await reportMailViaIpc(
+      mainWindow,
+      'openMail',
+      'two problems at once'
+    );
+    expect(both.accepted).toBe(false);
+    expect(both.text).toContain(
+      'Refused to open a mail for something that is no report'
+    );
+    // Every problem, each at the path it sits at, rather than the value that
+    // arrived.
+    expect(both.text).toContain('hasLogFile:');
+    expect(both.text).toContain('error.type:');
+    expect(both.text).toContain('error.message:');
+
+    for (const shape of [
+      'a BigInt',
+      'a value that points at itself',
+    ] as const) {
+      const answer = await reportMailViaIpc(mainWindow, 'openMail', shape);
+      const what = `${shape} must be refused with its problem`;
+
+      expect(answer.accepted, what).toBe(false);
+      expect(answer.text, what).toContain(
+        'Refused to open a mail for something that is no report'
+      );
+      expect(answer.text, what).toContain('hasLogFile');
+      // Writing the value out is what threw before the problems were named.
+      expect(answer.text, what).not.toContain('serialize a BigInt');
+      expect(answer.text, what).not.toContain('circular structure');
+    }
+
+    // The channel the dialog reads the same mail through parses the same
+    // report, and says so in a refusal of its own.
+    const read = await reportMailViaIpc(
+      mainWindow,
+      'getMail',
+      'two problems at once'
+    );
+    expect(read.accepted).toBe(false);
+    expect(read.text).toContain(
+      'Refused to read the mail of something that is no report'
+    );
+    expect(read.text).toContain('hasLogFile:');
+    expect(read.text).toContain('error.type:');
+    expect(read.text).toContain('error.message:');
   });
 
   test('the renderer cannot reach a Core call no screen makes', async ({

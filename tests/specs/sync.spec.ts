@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { uuid, type CoreErrorReason } from '@elek-io/core';
 
 import { test, testDataDirs } from '../fixtures/electronApp.js';
+import { coreVersionOfThisCommit } from '../helpers/app.js';
 import { createAssetViaIpc, makeTempFile, pngBytes } from '../helpers/asset.js';
 import {
   createCollectionViaIpc,
@@ -101,8 +102,9 @@ function syncDialogSentence(page: Page): Locator {
  *
  * Written out as an editor reads them, and typed against Core's own list, so a
  * cause a Core release adds fails this spec's type check until it is here with
- * a sentence of its own. Core carries a cause on the `PreconditionFailed` it
- * refuses a sync with, see its git-and-sync doc.
+ * a sentence of its own. Core carries a cause on every refusal of a sync, on
+ * the `PreconditionFailed` of each state below and on the `VersionSkew` of the
+ * two Core versions, see its git-and-sync doc.
  *
  * Four are arranged for real, each in a test of its own: a repository holding
  * something else, a file something outside the app left in the Project, a
@@ -114,9 +116,12 @@ function syncDialogSentence(page: Page): Locator {
  * version of its content, a git loader that fails or elek.io Cloud.
  *
  * Two of them no sync names at all, a theme's address without a tagged version
- * and a build that could not read an object of a provisioned copy. They are
- * worded all the same, because the map that words them is the one place Core's
- * list is kept, so each is injected here like the rest.
+ * and a build that could not read an object of a provisioned copy, and two it
+ * names as a `VersionSkew`: a Project an older or a newer elek.io Desktop
+ * saved. They are worded all the same, because the map that words them is the
+ * one place Core's list is kept, so each is injected here like the rest. A
+ * newer version the sync meets as a `VersionSkew` takes the message about one
+ * in place of its sentence, which `projects.spec.ts` drives.
  */
 const SYNC_CAUSE_SENTENCES = {
   remote_holds_something_else:
@@ -153,6 +158,10 @@ const SYNC_CAUSE_SENTENCES = {
     'The Git repository a website of this Project is built from has tagged no version yet. Ask whoever set up this Project.',
   unreadable_objects:
     "Some of this Project's files can't be read, so they cannot be used as they are. Ask whoever set up this Project.",
+  older_core_version:
+    'An older version of elek.io saved this Project. Upgrade it on the Projects page to open it in this version.',
+  newer_core_version:
+    'A newer version of elek.io saved this Project. Install the update to open it.',
 } satisfies Record<CoreErrorReason, string>;
 
 /** The line the dialog closes a cause's own sentence with. */
@@ -1529,7 +1538,7 @@ test.describe('Sync', () => {
     const project = await createProjectViaIpc(mainWindow);
     const collection = await createCollectionViaIpc(mainWindow, {
       projectId: project.id,
-      isSingleEntry: true,
+      holdsOneEntry: true,
       name: {
         singular: { en: 'Contact details' },
         plural: { en: 'Contact details' },
@@ -2421,6 +2430,75 @@ async function bodylessDialogSpacing(page: Page): Promise<{
  * it is ahead and behind of, no repository at all, one that cannot be reached
  * and one that refuses access.
  */
+test.describe('A sync a newer version of elek.io stopped', () => {
+  test('says so and what to do next, and blames no file that changed on two computers', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow);
+    const projectPath = projectPathOf(testInfo, project.id);
+    const remote = setupRemote(testInfo, { mirror: projectPath });
+    await setRemoteOriginUrlViaIpc(mainWindow, {
+      id: project.id,
+      url: remote.url,
+    });
+
+    // The Project's own file as a newer version of elek.io saved it, committed
+    // on the remote out of band. That version is the one thing no call of this
+    // Core can write, and the remote is where a teammate's upgrade arrives
+    // from. It moves the remote one commit ahead, so there is a sync to start.
+    commitFileOnRemote(
+      testInfo,
+      remote.path,
+      {
+        relPath: 'project.json',
+        content: JSON.stringify(
+          {
+            ...projectFile(projectPath, 'project.json'),
+            coreVersion: '0.33.0',
+          },
+          null,
+          2
+        ),
+      },
+      { method: 'update', reference: { objectType: 'project', id: project.id } }
+    );
+
+    await navigateToProjectDashboard(mainWindow, project.id);
+    const synchronize = mainWindow.getByRole('button', { name: 'Sync' });
+    await expect(synchronize).toBeEnabled();
+    await synchronize.click();
+
+    // Core reads the remote's own file after the fetch and before it
+    // integrates anything, so the dialog says what a newer version saved and
+    // what to do about it, which is the update of elek.io Desktop. This build
+    // asks no feed, so it found none when it started.
+    const dialog = syncDialog(mainWindow);
+    await expect(dialog).toBeVisible();
+    await expect(syncDialogSentence(mainWindow)).toContainText(
+      'On another computer, a newer version of elek.io saved changes to this Project.'
+    );
+    await expect(syncDialogSentence(mainWindow)).toContainText(
+      'Start elek.io Desktop again to look for an update, and ask whoever set up this Project if none opens it.'
+    );
+
+    // It no longer says that the same text was changed on two computers, which
+    // is what a sync of a newer remote used to be blamed on.
+    await expect(
+      dialog.getByText(SYNC_CAUSE_SENTENCES.textual_conflict)
+    ).toBeHidden();
+    await expect(dialog.getByText(NOTHING_SYNCED)).toHaveCount(1);
+    await expect(dialog.getByText('VersionSkew')).toBeHidden();
+    await expect(errorScreenTitle(mainWindow)).toBeHidden();
+
+    // Nothing was integrated and nothing was pushed, so the Project is exactly
+    // as it was.
+    expect(projectFile(projectPath, 'project.json')['coreVersion']).toBe(
+      coreVersionOfThisCommit()
+    );
+  });
+});
+
 test.describe('The Project card', () => {
   test('says what is not synced, what is incoming and when it last checked', async ({
     mainWindow,

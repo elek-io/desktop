@@ -6,7 +6,7 @@ import { holdsNothing } from '@renderer/components/fields/empty-values';
 import {
   noTitle,
   storedText,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import {
   DefaultValueField,
@@ -40,7 +40,7 @@ export const rangeField: FieldTypeModule<'range'> = {
       {...controlProps}
     />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: (fieldDefinition) => fieldDefinition.defaultValue,
   isEmpty: holdsNothing,
   // One number, so a change in it is the old Value beside the new one.

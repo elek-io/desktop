@@ -29,7 +29,7 @@ Then proceed to the specific topics based on your interests or contribution goal
 - **[Internationalization](./renderer/internationalization.md)** - the message catalog every word the app shows comes from, how to add a string, a plural, a placeholder and a language, datetime locales, and multi-language form state
 - **[Build and Packaging](./build-and-packaging.md)** - how electron-vite and electron-builder turn source into installers, the rule for `dependencies` vs `devDependencies`, why the renderer ships unminified, and what drives app size
 - **[E2E Testing](./testing.md)** - Playwright tests against the packaged app, fixtures, isolation, and CI
-- **[Releasing](./releasing.md)** - versioning with changesets and how CD publishes draft GitHub Releases
+- **[Releasing](./releasing.md)** - versioning with changesets, how CD publishes draft GitHub Releases, and how an installed app updates itself
 
 For a running list of things Core supports but the desktop app cannot use yet, see **[Not Yet Implemented](./not-yet-implemented.md)**. Add to it whenever you find such a gap.
 

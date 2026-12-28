@@ -1,16 +1,28 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { Download, Plus, RefreshCw, Tag, WifiOff } from 'lucide-react';
-import { type ReactElement, type ReactNode, useId, useState } from 'react';
+import {
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
 import { BrandMark } from '@renderer/components/brand-mark';
+import { NewerVersionMessage } from '@renderer/components/newer-version-message';
 import { Page } from '@renderer/components/page';
 import { Pane, Panel } from '@renderer/components/pane';
 import {
   ProjectCard,
   ProjectCardSkeleton,
+  UnreadableProjectCard,
+  type ProjectCardActions,
 } from '@renderer/components/project-card';
 import {
   AppField,
@@ -38,6 +50,7 @@ import {
 } from '@renderer/components/ui/empty';
 import { TextControl } from '@renderer/components/ui/field-controls';
 import { FilterInput } from '@renderer/components/ui/filter-input';
+import { UpgradeDialog } from '@renderer/components/upgrade-dialog';
 import { useAppForm } from '@renderer/hooks/useAppForm';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
@@ -47,7 +60,8 @@ import queryOptions from '@renderer/queries/options';
 import {
   type CloneProjectProps,
   cloneProjectSchema,
-  type Project,
+  type CoreErrorReason,
+  type UnreadableProject,
 } from '@elek-io/core';
 
 export const Route = createFileRoute('/projects/')({
@@ -110,16 +124,35 @@ function WelcomeNotes(): ReactElement {
  *
  * It is the empty state of this page rather than a screen of its own, so the
  * page head with its filter is gone and nothing repeats the two actions.
+ *
+ * Its title takes the focus where the last Project on this computer was just
+ * removed from its card: this screen takes the place of the whole page then,
+ * page title and all, so there is no card and no title left for the focus to
+ * go to.
  */
-function Welcome({ onDownload }: { onDownload: () => void }): ReactElement {
+function Welcome({
+  onDownload,
+  isFocused,
+}: {
+  onDownload: () => void;
+  isFocused: boolean;
+}): ReactElement {
   const router = useRouter();
+  const title = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    if (isFocused) {
+      title.current?.focus();
+    }
+  }, [isFocused]);
 
   return (
     <Empty>
       <EmptyMedia variant="mark">
         <BrandMark className="size-16" />
       </EmptyMedia>
-      <EmptyTitle>
+      {/* Focusable only to be focused, never in the tab order. */}
+      <EmptyTitle ref={title} tabIndex={-1}>
         <Trans>Create your first Project</Trans>
       </EmptyTitle>
       <EmptyDescription>
@@ -180,6 +213,25 @@ function ProjectGrid({ children }: { children: ReactNode }): ReactElement {
 }
 
 /**
+ * The message that heads one group of Projects that do not open: what is wrong
+ * with them, and what to do next.
+ *
+ * It names the group of cards below it rather than only their number, because
+ * the cards are what the editor acts on. It stands below "On this computer",
+ * or in place of the cards where no Project opens at all.
+ */
+function GroupMessage({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <div
+      data-slot="project-group-message"
+      className="py-4 text-muted-foreground"
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
  * Everything the Projects page shows, read inside the pane that shows it.
  *
  * A component of its own, because the read is what the pane answers for: the
@@ -189,6 +241,12 @@ function ProjectGrid({ children }: { children: ReactNode }): ReactElement {
  *
  * The page head belongs here too, since a computer with no Project at all shows
  * the Welcome screen in place of the whole page, head and all.
+ *
+ * Every Project on this computer gets a card, whether it opens or not: the
+ * ones that open first, then one group per reason a Project does not, each
+ * under its own message. Core answers the Projects it could not read beside
+ * the ones it read, with the name and the Git repository it reads for them
+ * anyway, see Core's `docs/schema-changes.md`.
  */
 function ProjectsPane({
   onDownload,
@@ -198,32 +256,128 @@ function ProjectsPane({
   const { t } = useLingui();
 
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [filter, setFilter] = useState('');
+  // Which card takes the focus once it is drawn, which is how the focus
+  // follows a card that is gone or one that joined the Projects that open.
+  const [focusId, setFocusId] = useState<string | null>(null);
+  // The Project whose Upgrade was asked for, which stays while the dialog
+  // closes: a popup that is dropped while it is open leaves the screen behind
+  // it inert.
+  const [upgrading, setUpgrading] = useState<UnreadableProject | null>(null);
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  // The Project whose upgrade is in place, which takes the focus once the
+  // Projects are read again: the card the dialog was opened from is gone then,
+  // and the card drawn in its place is a Project that opens.
+  const [upgradedId, setUpgradedId] = useState<string | null>(null);
+  const title = useRef<HTMLHeadingElement | null>(null);
+  // Whether the last Project on this computer was just removed from its card,
+  // which is what leaves the Welcome screen to take the focus.
+  const [isEmptied, setIsEmptied] = useState(false);
   const { data: projects, isPending: isListingProjects } = useQueryNoError(
     queryOptions.projects.list({
       limit: 0,
     })
   );
+  /** Whether this Project opens in this version, off the list just read. */
+  const opensNow = (id: string): boolean =>
+    isListingProjects === false &&
+    projects.list.some((project) => project.id === id);
+  // Whether the upgraded Project's own card is drawn among the ones that open
+  // by now, which is what the read after an upgrade brings.
+  const isUpgradedDrawn = upgradedId !== null && opensNow(upgradedId);
+
+  useEffect(() => {
+    if (upgradedId === null || isUpgradeOpen || isUpgradedDrawn === false) {
+      return;
+    }
+
+    // The card that took the older one's place is drawn, so it takes the
+    // focus. It waits for that card, because the Projects are read again
+    // while the dialog closes and the older card is still the one on screen.
+    setFocusId(upgradedId);
+    setUpgradedId(null);
+  }, [upgradedId, isUpgradeOpen, isUpgradedDrawn]);
 
   if (isListingProjects === false && projects.total === 0) {
-    return <Welcome onDownload={onDownload} />;
+    return <Welcome onDownload={onDownload} isFocused={isEmptied} />;
   }
 
   // The whole list is read at once, so the filter runs over what is already
   // here, see contributing/renderer/loading-and-updating-data.md.
   const needle = filter.trim().toLocaleLowerCase();
-  const matches = (project: Project): boolean =>
-    needle === '' ||
-    `${project.name} ${project.description}`
-      .toLocaleLowerCase()
-      .includes(needle);
+  const matches = (words: string): boolean =>
+    needle === '' || words.toLocaleLowerCase().includes(needle);
   const shown = isListingProjects
     ? []
-    : projects.list.filter((project) => matches(project));
+    : projects.list.filter((project) =>
+        matches(`${project.name} ${project.description}`)
+      );
+  // A Project that does not open is filtered by the name Core read for it. One
+  // whose own file holds no name has nothing to filter by, so it shows while
+  // nothing is typed.
+  const unreadable = isListingProjects
+    ? []
+    : projects.unreadable.filter((project) => matches(project.name ?? ''));
+  const ofVersion = (reason: CoreErrorReason): UnreadableProject[] =>
+    unreadable.filter(
+      (project) => project.type === 'VersionSkew' && project.reason === reason
+    );
+  const older = ofVersion('older_core_version');
+  const newer = ofVersion('newer_core_version');
+  // Every other type of error, which is a Project whose files Core cannot read
+  // rather than one of another version.
+  const unread = unreadable.filter(
+    (project) =>
+      older.includes(project) === false && newer.includes(project) === false
+  );
+  // The cards in the order the page draws them, which is what the focus
+  // follows once one of them is gone.
+  const drawn = [...shown, ...older, ...newer, ...unread];
+  // Whether the Project the Upgrade dialog stands on opens in this version by
+  // now. Core writes an upgrade before it shares it, so a refused upgrade can
+  // leave the Project upgraded, and the dialog says that rather than that
+  // nothing was upgraded. Read off the one list this page already read, so the
+  // card and the dialog can never disagree. The filter is left out, since it
+  // narrows what is drawn and says nothing about the Project's own version.
+  const isUpgraded = upgrading !== null && opensNow(upgrading.id);
+  // Whether this is the one Project on this computer, so that removing it
+  // leaves the Welcome screen in place of the whole page.
+  const isLastProject = isListingProjects === false && projects.total === 1;
+
+  /**
+   * Puts the focus on the card beside the one that was just removed, and reads
+   * the Projects again.
+   */
+  const afterRemoval = (id: string): void => {
+    const next = drawn[drawn.findIndex((project) => project.id === id) + 1];
+
+    if (next === undefined) {
+      // Nothing took the removed card's place, so the page's own title does.
+      // Where it was the last Project on this computer, the Welcome screen
+      // takes the place of the page, its title and all, so that screen takes
+      // the focus once it is drawn instead.
+      setIsEmptied(isLastProject);
+      title.current?.focus();
+    } else {
+      setFocusId(next.id);
+    }
+
+    void queryClient.invalidateQueries({
+      queryKey: queryOptions.projects.list().queryKey,
+    });
+  };
+
+  const actions = (id: string): ProjectCardActions => ({
+    isFocused: focusId === id,
+    onFocused: () => setFocusId(null),
+    onRemoved: () => afterRemoval(id),
+  });
 
   return (
     <Page
       title={t`Projects`}
+      titleRef={title}
       actions={
         <>
           <FilterInput
@@ -248,7 +402,7 @@ function ProjectsPane({
       cards below it while a filter narrows them. */}
       <SectionHead
         title={<Trans>On this computer</Trans>}
-        count={shown.length}
+        count={drawn.length}
       />
       {isListingProjects ? (
         <ProjectGrid>
@@ -256,18 +410,120 @@ function ProjectsPane({
             <ProjectCardSkeleton key={key} />
           ))}
         </ProjectGrid>
-      ) : shown.length === 0 ? (
-        // A filter without matches says so in plain text, because the page
-        // itself is not empty, see ci's docs/desktop.md.
-        <p className="py-4 text-muted-foreground">
-          <Trans>No Project matches the filter.</Trans>
-        </p>
       ) : (
-        <ProjectGrid>
-          {shown.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
-        </ProjectGrid>
+        <>
+          {/* A filter without matches says so in plain text, because the page
+          itself is not empty, see ci's docs/desktop.md. */}
+          {drawn.length === 0 ? (
+            <p className="py-4 text-muted-foreground">
+              <Trans>No Project matches the filter.</Trans>
+            </p>
+          ) : null}
+
+          {shown.length === 0 ? null : (
+            <ProjectGrid>
+              {shown.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  {...actions(project.id)}
+                />
+              ))}
+            </ProjectGrid>
+          )}
+
+          {older.length === 0 ? null : (
+            <>
+              <GroupMessage>
+                <p>
+                  {t`${plural(older.length, {
+                    one: 'An older version of elek.io saved # Project on this computer. Upgrade it to open it in this version.',
+                    other:
+                      'An older version of elek.io saved # Projects on this computer. Upgrade one to open it in this version.',
+                  })}`}
+                </p>
+              </GroupMessage>
+              <ProjectGrid>
+                {older.map((project) => (
+                  <UnreadableProjectCard
+                    key={project.id}
+                    project={project}
+                    onUpgrade={() => {
+                      setUpgrading(project);
+                      setIsUpgradeOpen(true);
+                    }}
+                    {...actions(project.id)}
+                  />
+                ))}
+              </ProjectGrid>
+            </>
+          )}
+
+          {newer.length === 0 ? null : (
+            <>
+              <GroupMessage>
+                <NewerVersionMessage place="projects" count={newer.length} />
+              </GroupMessage>
+              <ProjectGrid>
+                {newer.map((project) => (
+                  <UnreadableProjectCard
+                    key={project.id}
+                    project={project}
+                    {...actions(project.id)}
+                  />
+                ))}
+              </ProjectGrid>
+            </>
+          )}
+
+          {unread.length === 0 ? null : (
+            <>
+              <GroupMessage>
+                <p>
+                  {t`${plural(unread.length, {
+                    one: 'elek.io Desktop cannot read # Project on this computer. Ask whoever set it up.',
+                    other:
+                      'elek.io Desktop cannot read # Projects on this computer. Ask whoever set up each one.',
+                  })}`}
+                </p>
+              </GroupMessage>
+              <ProjectGrid>
+                {unread.map((project) => (
+                  <UnreadableProjectCard
+                    key={project.id}
+                    project={project}
+                    {...actions(project.id)}
+                  />
+                ))}
+              </ProjectGrid>
+            </>
+          )}
+        </>
+      )}
+
+      {/*
+        One dialog for whichever card asked for an upgrade, so the card it
+        belongs to can join the Projects that open while it is still open. It
+        is keyed by that Project, so nothing one upgrade left behind is read
+        by the next Project's dialog.
+      */}
+      {upgrading === null ? null : (
+        <UpgradeDialog
+          key={upgrading.id}
+          project={upgrading}
+          isUpgraded={isUpgraded}
+          open={isUpgradeOpen}
+          onOpenChange={(isOpen) => {
+            setIsUpgradeOpen(isOpen);
+            // An upgrade that was refused after Core had written it leaves the
+            // dialog saying so, with the card already among the Projects that
+            // open, so closing it is what hands the focus over.
+            if (isOpen === false && isUpgraded) {
+              setUpgradedId(upgrading.id);
+            }
+          }}
+          onUpgraded={() => setUpgradedId(upgrading.id)}
+        />
       )}
     </Page>
   );
@@ -282,9 +538,12 @@ function ProjectsPane({
  * whole window would go to the error screen. See
  * contributing/renderer/forms.md.
  *
- * It `handles` only `PreconditionFailed`, which Core raises for a repository
- * without a `draft` branch, so the dialog stays open with the address to
- * correct. Every other failure reaches the root error screen, see
+ * It `handles` `PreconditionFailed`, which Core raises for a repository
+ * without a `draft` branch, and `VersionSkew`, which it raises for a Project a
+ * newer version of elek.io saved and which leaves nothing on this computer, so
+ * the dialog stays open with the address to correct. A Project an older
+ * version saved downloads, and the Projects page then shows it with Upgrade.
+ * Every other failure reaches the root error screen, see
  * contributing/error-handling.md.
  */
 function DownloadDialog({
@@ -306,10 +565,15 @@ function DownloadDialog({
   // the same type, which the renderer cannot tell apart.
   // See contributing/error-handling.md.
   const [isCloneRefused, setIsCloneRefused] = useState(false);
+  // A Project a newer version of elek.io saved, which Core refuses before it
+  // leaves anything on this computer. What to do about it is the update of
+  // elek.io Desktop, so the message about a newer version says it.
+  const [isNewerVersion, setIsNewerVersion] = useState(false);
   const { mutateAsync: cloneProject, handleError: handleCloneError } =
     useAppMutation(queryOptions.projects.clone, {
       handled: {
         PreconditionFailed: () => setIsCloneRefused(true),
+        VersionSkew: () => setIsNewerVersion(true),
       },
     });
   const formId = useId();
@@ -319,6 +583,7 @@ function DownloadDialog({
 
   const onDownloadProject: SubmitHandler<CloneProjectProps> = async (props) => {
     setIsCloneRefused(false);
+    setIsNewerVersion(false);
     try {
       await cloneProject(props);
       onOpenChange(false);
@@ -333,6 +598,7 @@ function DownloadDialog({
       onOpenChange={(isOpen) => {
         onOpenChange(isOpen);
         setIsCloneRefused(false);
+        setIsNewerVersion(false);
       }}
     >
       <DialogContent>
@@ -377,6 +643,11 @@ function DownloadDialog({
                   version of elek.io Desktop. Ask whoever set it up.
                 </Trans>
               </p>
+            ) : null}
+            {isNewerVersion ? (
+              <div role="alert" className="mt-4 text-sm text-error">
+                <NewerVersionMessage place="download" />
+              </div>
             ) : null}
           </AppForm>
         </DialogBody>

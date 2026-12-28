@@ -15,6 +15,7 @@ import type {
   Entry,
   Project,
   ReleaseListItem,
+  UnreadableProject,
 } from '@elek-io/core';
 
 import { createAssetViaIpc } from './asset.js';
@@ -44,7 +45,11 @@ import {
   stringValue,
   updateEntryViaIpc,
 } from './entry.js';
-import { stubCoreRejectWithType } from './ipc.js';
+import {
+  listOneUnreadableProject,
+  stubCoreRejectWithType,
+  stubCoreResolve,
+} from './ipc.js';
 import { navigate } from './navigation.js';
 import {
   createProjectViaIpc,
@@ -54,6 +59,7 @@ import {
   setRemoteOriginUrlViaIpc,
 } from './project.js';
 import { createReleaseViaIpc, listReleasesViaIpc } from './release.js';
+import { logFileGapLine } from './report.js';
 import { setUserViaIpc } from './user.js';
 
 /**
@@ -144,6 +150,24 @@ const MADE_WHILE_WALKING = {
   created: 'Gebrauchtwagen',
   synced: 'Gebrauchtwagen am Netz',
 };
+
+/**
+ * The Project an older version of elek.io saved, which a walk's list answers
+ * beside the Projects Core read.
+ *
+ * Its name is as long as the walked Project's, so a card and the dialogs it
+ * opens are held to the smallest window with a name that has to be cut. The
+ * same in both languages, since a Project's name is content rather than a word
+ * of the app.
+ */
+export const OLDER_PROJECT = {
+  id: '6b9f5b2e-0b2a-4b1e-9d6b-2f0a1e3c4d5e',
+  type: 'VersionSkew',
+  reason: 'older_core_version',
+  message: 'An older version wrote this Project',
+  name: 'Autohaus Niederrhein',
+  remoteOriginUrl: null,
+} as const satisfies UnreadableProject;
 
 /** The picked file every walk seeds its Asset from, which sets its type. */
 export const WALKED_ASSET_FILE = 'halle.png';
@@ -896,6 +920,58 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
       },
     },
     {
+      name: 'Report an issue, once the log file failed',
+      route: '/projects/',
+      reach: async ({ app, page, say }) => {
+        // The dialog with one row more: the line beside the log file switch,
+        // which stands once Core could not write its log file. A walk
+        // arranges no failure of the log file, so the read the line stands on
+        // is answered with a label, the way a Core call is stubbed below.
+        // What the line says is `tests/specs/log-file-failure.spec.ts`.
+        await stubCoreResolve(app, 'core:logger:fileErrors', ['EISDIR']);
+        await navigate(page, at.projects);
+        await page.getByRole('button', { name: say('Help') }).click();
+        await page
+          .getByRole('menuitem', { name: say('Report an issue') })
+          .click();
+        const dialog = await openedDialog(page);
+        // Waited for the way the other stops wait for the dialog itself, so a
+        // green walk is what says the row was on screen at that size.
+        await expect(logFileGapLine(dialog)).toBeVisible();
+      },
+    },
+    {
+      name: 'the update of elek.io Desktop, before it installs',
+      route: '/projects/',
+      reach: async ({ app, page, say }) => {
+        await navigate(page, at.projects);
+        // A walk asks no feed for an update, so the window is told about a
+        // downloaded one the way the main process tells it, with everything
+        // the dialog can hold. See tests/specs/updates.spec.ts.
+        await app.evaluate(({ BrowserWindow }) => {
+          BrowserWindow.getAllWindows()[0]?.webContents.send(
+            'electron:update:stateChanged',
+            {
+              status: 'ready',
+              version: '99.0.0',
+              releaseNotes: [
+                '### Minor Changes',
+                '',
+                '- 1a2b3c4: Add a clock to every Entry, which says when it was last changed and by whom.',
+                '',
+                '### Patch Changes',
+                '',
+                '- 5d6e7f8: Keep the sidebar open after a restart.',
+              ].join('\n'),
+              isPasswordAsked: true,
+            }
+          );
+        });
+        await page.getByRole('button', { name: say('Install update') }).click();
+        await openedDialog(page);
+      },
+    },
+    {
       name: 'the Asset picker of a field',
       route: '/projects/$projectId/collections/$collectionId/$entryId/update',
       reach: async (walk) => {
@@ -1406,6 +1482,22 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
         await openedDialog(walk.page, 'alertdialog');
       },
     },
+    // Last, because the Project it adds to the list stays in it for whatever
+    // follows, and nothing after this stop reads that list.
+    {
+      name: 'the Upgrade of a Project an older version saved',
+      route: '/projects/',
+      reach: async (walk) => {
+        await listOneUnreadableProject(walk.app, OLDER_PROJECT);
+        await navigate(walk.page, at.projects);
+        await walk.page
+          .getByRole('button', {
+            name: walk.say('Upgrade {name}', { name: OLDER_PROJECT.name }),
+          })
+          .click();
+        await openedDialog(walk.page);
+      },
+    },
   ];
 }
 
@@ -1446,12 +1538,15 @@ export const DIALOGS_THE_APP_DRAWS: Record<string, string> = {
   'src/renderer/components/release-dialog.tsx#1': 'the Release dialog',
   'src/renderer/components/report-dialog.tsx#1': 'Report an issue',
   'src/renderer/components/sync-dialog.tsx#1': 'a sync that failed',
+  'src/renderer/components/update-dialog.tsx#1':
+    'the update of elek.io Desktop, before it installs',
   'src/renderer/routes/projects/$projectId/components/$componentId.tsx#1':
     'a Component that could not be saved',
   'src/renderer/routes/projects/$projectId/components/create.tsx#1':
     'a Component that could not be created',
-  'src/renderer/routes/projects/$projectId/settings/general.tsx#1':
-    'Delete Project',
+  'src/renderer/components/remove-project.tsx#1': 'Delete Project',
+  'src/renderer/components/upgrade-dialog.tsx#1':
+    'the Upgrade of a Project an older version saved',
   'src/renderer/routes/projects/create.tsx#1':
     'a new Project that was created but not synced',
   'src/renderer/routes/projects/index.tsx#1': 'Download from another Git host',

@@ -6,6 +6,7 @@ import { Link } from '@tanstack/react-router';
 import { type ReactElement, type ReactNode } from 'react';
 
 import { entryTitle } from '@renderer/components/fields/entry-title';
+import { NewerVersionMessage } from '@renderer/components/newer-version-message';
 import {
   addedWhen,
   ANSWERED_IN_ITS_ROW,
@@ -68,6 +69,10 @@ import {
  * what stopped it, and with the one next step left. It stands once then rather
  * than twice.
  *
+ * A newer version of elek.io in the Git repository takes the message about one
+ * in place of the sentence, which says what to do by where the update of
+ * elek.io Desktop stands.
+ *
  * It never shows Core's error type, the cause's own name, Core's own message or
  * what git wrote, since a Git repository's address can carry a credential, see
  * contributing/error-handling.md.
@@ -82,7 +87,8 @@ export function SyncDialog({
   /** The refusal the dialog is about, held by the Project card. */
   error: unknown;
 }): ReactElement {
-  const { text, saysNothingWasSynced, conflict } = syncRefusalSentence(error);
+  const { text, saysNothingWasSynced, conflict, isNewerVersion } =
+    syncRefusalSentence(error);
   // Nothing to put below the sentence where Core named no object and the
   // sentence already says what the line below the others says.
   const hasBody = conflict !== undefined || saysNothingWasSynced === false;
@@ -105,8 +111,15 @@ export function SyncDialog({
             neither is left with. The dialog opens from the mutation's
             `handled` map alone, which `SYNC_REFUSAL_TYPES` fills, and every
             other type reaches the error screen instead.
+
+            A newer version of elek.io in the Git repository takes the message
+            about one in place of that sentence, since what to do then depends
+            on where the update of elek.io Desktop stands rather than on
+            anything in the Project.
           */}
-          <DialogDescription>{text}</DialogDescription>
+          <DialogDescription render={isNewerVersion ? <div /> : undefined}>
+            {isNewerVersion ? <NewerVersionMessage place="sync" /> : text}
+          </DialogDescription>
         </DialogHeader>
 
         {hasBody === false ? null : (
@@ -141,8 +154,17 @@ export function SyncDialog({
  * Which list a kind takes follows what the editor does with it: an Entry is
  * opened where its Values are, a Collection and a Component in their settings,
  * and neither a file Desktop cannot read nor a website can be opened at all.
+ *
+ * Every row reads the object by the id Core named, through the Project the
+ * screen around it is on, so the Upgrade dialog draws it inside a
+ * `ProjectProvider` of the Project it upgraded, see
+ * `components/upgrade-dialog.tsx`.
  */
-function WhatCoreNamed({ conflict }: { conflict: SyncConflict }): ReactElement {
+export function WhatCoreNamed({
+  conflict,
+}: {
+  conflict: SyncConflict;
+}): ReactElement {
   switch (conflict.kind) {
     case 'dangling_references':
       return (
@@ -151,7 +173,7 @@ function WhatCoreNamed({ conflict }: { conflict: SyncConflict }): ReactElement {
           loggedAs="Sync dialog read error"
         />
       );
-    case 'crowded_single_entries':
+    case 'crowded_one_entry_collections':
       return (
         <RefusedEntryList
           rows={conflict.collections.flatMap((crowded) =>

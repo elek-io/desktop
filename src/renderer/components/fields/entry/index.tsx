@@ -7,7 +7,7 @@ import { countRules } from '@renderer/components/fields/rules';
 import {
   noTitle,
   referenceCount,
-  defaultInEveryLanguage,
+  defaultContentOf,
 } from '@renderer/components/fields/value-contracts';
 import { baseDefaults } from '@renderer/components/forms/field-definition-defaults';
 
@@ -38,7 +38,7 @@ export const entryField: FieldTypeModule<'entry'> = {
       {...controlProps}
     />
   ),
-  defaultContent: defaultInEveryLanguage,
+  defaultContent: defaultContentOf,
   previewContent: () => [],
   isEmpty: holdsNothing,
   // As the Asset field: a count rather than text, so it is marked whole.

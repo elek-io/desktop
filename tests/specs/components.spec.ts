@@ -2245,7 +2245,7 @@ test.describe('Components', () => {
     const dialog = mainWindow.getByRole('dialog');
     const save = dialog.getByRole('button', { name: 'Save' });
     const field = dialog.getByLabel(
-      'Subline in Home, Teaser, section 1 of 1 in Sections of Articles',
+      'Subline in Home, Teaser, section 1 of 1 in Sections of Articles, needed in English and German',
       { exact: true }
     );
     await field.fill('What ships today');

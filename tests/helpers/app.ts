@@ -3,8 +3,60 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 import { closeApp, launchApp, testDataDirs } from '../fixtures/electronApp.js';
+
+/** `package.json` as an object, read rather than imported, see `branding.spec.ts`. */
+function manifestOfThisCommit(): object {
+  const manifest: unknown = JSON.parse(readFileSync('package.json', 'utf8'));
+
+  if (typeof manifest !== 'object' || manifest === null) {
+    throw new Error('package.json holds no object');
+  }
+
+  return manifest;
+}
+
+/**
+ * The version `package.json` names.
+ *
+ * Every build of this commit bundles it into the window, and a packaged build
+ * reports it as its own version unless the build was given another one, which
+ * is how the update check builds the version before this one.
+ */
+export function versionOfThisCommit(): string {
+  const manifest = manifestOfThisCommit();
+
+  if ('version' in manifest && typeof manifest.version === 'string') {
+    return manifest.version;
+  }
+
+  throw new Error('package.json names no version');
+}
+
+/**
+ * The version of `@elek-io/core` this commit installs, which is the version a
+ * report names beside Desktop's own.
+ */
+export function coreVersionOfThisCommit(): string {
+  const manifest = manifestOfThisCommit();
+
+  if ('dependencies' in manifest) {
+    const { dependencies } = manifest;
+
+    if (
+      typeof dependencies === 'object' &&
+      dependencies !== null &&
+      '@elek-io/core' in dependencies &&
+      typeof dependencies['@elek-io/core'] === 'string'
+    ) {
+      return dependencies['@elek-io/core'];
+    }
+  }
+
+  throw new Error('package.json names no version of @elek-io/core');
+}
 
 /**
  * Close the running app and relaunch it against the same data directory, to

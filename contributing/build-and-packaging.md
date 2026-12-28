@@ -19,6 +19,8 @@ The app is built with [electron-vite](https://electron-vite.org/), configured in
 
 It prunes `devDependencies`. So the shipped app is the Electron runtime, plus the `out/` bundles, plus the raw `node_modules` of every production dependency and its transitive production dependencies.
 
+electron-builder leaves out the output folder of the build it is running, which is `dist`, but not another folder of the project. The update checks package a lower version of the same commit into `dist-previous` (see [testing.md](./testing.md#the-update-checks)), so `files` names both folders. Each build then leaves the output folder of the other one out. Without the `dist-previous` entry every installer in it goes into the next build's `app.asar`: in one build of this source the archive grew from 48 MB to 782 MB. Without the `dist` entry whatever `dist` still holds goes into the lower build's app the same way.
+
 ### The "duplicate dependency references" log line
 
 During this collection electron-builder prints `duplicate dependency references` with a list of packages, `dugite` among them. It is an `info` note, not a warning. "Duplicate" means referenced by more than one parent in the production tree, not copied more than once. These are diamond dependencies that pnpm deduped, and electron-builder collapses each to a single node, so every listed package still ships once. You can confirm it with `pnpm why <pkg> --prod`, which reports one version each. A second version in the pnpm store belongs only to `devDependencies` and is pruned before packaging. The line that would matter is `unresolved duplicate dependency references`, which is `warn` level and means a reference electron-builder could not resolve.
@@ -27,7 +29,7 @@ During this collection electron-builder prints `duplicate dependency references`
 
 A user who hits a bug sends us a log file, and every stack in it points at the bundles above rather than at our source. Two settings decide whether that stack is readable, and both are currently right by inheritance rather than by decision. This section is the decision.
 
-**The renderer ships unminified, on purpose.** electron-vite defaults `minify` to `false` for all three builds and nothing here overrides it, which is why a logged frame still names `useSendReport` and a real line number. Turning it on would roughly halve the renderer bundle, a saving of a few MB against an Electron runtime of a few hundred MB, and in exchange every frame becomes `chunk.js:1:<offset>` with every identifier renamed. That is a bad trade while a log file is the only thing we get from a user.
+**The renderer ships unminified, on purpose.** electron-vite defaults `minify` to `false` for all three builds and nothing here overrides it, which is why a logged frame still names `ReportBody` and a real line number. Turning it on would roughly halve the renderer bundle, a saving of a few MB against an Electron runtime of a few hundred MB, and in exchange every frame becomes `chunk.js:1:<offset>` with every identifier renamed. That is a bad trade while a log file is the only thing we get from a user.
 
 **Shipping the source maps would not buy it back.** V8 builds `error.stack` from the script it actually loaded. A map is applied by DevTools when it displays a stack, or by an explicit hook (`Error.prepareStackTrace`, `source-map-support`, Node's `--enable-source-maps`). Chromium has no equivalent for a page script and nothing here installs a hook, so the maps would sit in the asar unread. This is why [electron-builder.yml](../electron-builder.yml) excludes `out/renderer/**/*.map` and why that exclusion costs nothing.
 
@@ -37,18 +39,32 @@ The main process map is kept, at well under a tenth of a MB. It is the process w
 
 ## Which elek.io Cloud a build talks to
 
-Core sends everything bound for elek.io Cloud, which today is a report, to its `cloud.url` option. Core defaults that to production. The main process passes the option itself in [src/main/index.ts](../src/main/index.ts), so the build decides where reports go, not Core:
+Core reaches elek.io Cloud at its `cloud.url` option, which it defaults to production. Nothing in this build calls a Cloud service of Core's at all: a report is a mail the editor writes in their own mail app (see [Error Handling](./error-handling.md#user-initiated-reports)), and signing in to an elek.io Cloud account is not built yet. The option stays because Core reads it for every Cloud call it offers, and because the E2E fixture points it at a closed port so no run can reach one. The main process passes it in [src/main/index.ts](../src/main/index.ts), so the build decides which Cloud it would be, not Core:
 
 | Build                                                                                            | Cloud API                 |
 | ------------------------------------------------------------------------------------------------ | ------------------------- |
-| The release build in [cd.yml](../.github/workflows/cd.yml)                                       | `https://api.elek.io`     |
+| The release build CD asks for in [cd.yml](../.github/workflows/cd.yml)                           | `https://api.elek.io`     |
 | Every other build: `pnpm dev`, `pnpm start`, `pnpm build`, and CI with the installers it uploads | `https://api.dev.elek.io` |
 
-A release is marked by `MAIN_VITE_IS_RELEASE=true`, which only the CD build step sets. electron-vite exposes every `MAIN_VITE_` variable of the build environment on `import.meta.env` in the main process and inlines its value, so the choice is fixed at build time and a shipped app carries no switch. It has to be an explicit flag. Neither `app.isPackaged` nor the Vite mode tells a release apart, because CI runs the same `pnpm run build` as CD and its installers are packaged too.
+A release is marked by `MAIN_VITE_IS_RELEASE=true`, which only CD sets, with the `release-build` input of the shared build workflow. electron-vite exposes every `MAIN_VITE_` variable of the build environment on `import.meta.env` in the main process and inlines its value, so the choice is fixed at build time and a shipped app carries no switch. It has to be an explicit flag. Neither `app.isPackaged` nor the Vite mode tells a release apart, because CI runs the same `pnpm run build` as CD and its installers are packaged too.
 
-Dev is the default, so nothing but a release can send to production. The cost is that a release built without the flag would quietly send reports to dev, so keep that line in cd.yml. To try a release build locally, run `MAIN_VITE_IS_RELEASE=true pnpm build`.
+Dev is the default, so nothing but a release can reach production. To try a release build locally, run `MAIN_VITE_IS_RELEASE=true pnpm build`.
 
-`ELEK_IO_CLOUD_URL` set at launch wins over both, in every build. Core ranks its option above that variable, so the main process reads the variable first and only falls back to the build's URL. The E2E fixture relies on this to point every launch at a closed port (see [testing.md](./testing.md)), and it is how you point a build at a local stub.
+`ELEK_IO_CLOUD_URL` set at launch wins over both, in every build. Core ranks its option above that variable, so the main process reads the variable first and only falls back to the build's URL. The E2E fixture relies on this to point every launch at a closed port (see [testing.md](./testing.md)).
+
+## Which feed a build asks for an update
+
+The same flag decides whether the app asks for an update, in [src/main/updater.ts](../src/main/updater.ts):
+
+| Build                                   | Feed                                                     |
+| --------------------------------------- | -------------------------------------------------------- |
+| The release build, on Windows and Linux | `https://download.elek.io/desktop`, fixed in the code    |
+| Every other build, on Windows and Linux | The address `ELEK_IO_UPDATE_URL` names, and none without |
+| Every build on macOS                    | None, until the app is signed                            |
+
+Unlike the Cloud URL, the variable never wins over a release build, which does not read it. So nothing set at runtime moves an installed app to another feed, and a build for development or for the tests asks nothing unless told to. The E2E specs about updates point it at a local stub, see [testing.md](./testing.md#how-the-fixtures-work).
+
+It is also what lets CI prove an update of an app a person installed. The build the update checks update from is packaged from a bundle built without the flag, so it reads the variable and asks the feed the check serves beside it, see [the update checks](./testing.md#the-update-checks). A release build of the same commit cannot be used there, because it reads no variable at all and would ask `https://download.elek.io/desktop` instead.
 
 ## The rule for dependencies vs devDependencies
 
@@ -72,7 +88,7 @@ Two more cases follow the same "is it required at runtime" test:
 
 A main process runtime dependency placed in `devDependencies` still installs on every dev machine and in CI, so the build and `check-types` both pass. It only breaks when the **packaged** app runs and `require()` cannot find it, which surfaces in the E2E suite or, worse, for a user.
 
-`electron-updater` is the concrete example. Auto-update is not wired up yet (see [Known Considerations](./overview.md#known-considerations) in the overview), so nothing imports it today. It is kept in `dependencies` anyway, because the moment main starts importing it the externalized `require('electron-updater')` needs it in the packaged app, and we do not want that mistake to slip through build and type checks only to fail at runtime.
+`electron-updater` is the concrete example. The main process imports it to update the app (see [releasing.md](./releasing.md#how-an-installed-app-updates)), and the externalized `require('electron-updater')` loads it from the packaged app's `node_modules`. In `devDependencies` it would pass the build and the type check and only fail once the packaged app starts.
 
 ### Adding a dependency
 
@@ -96,7 +112,7 @@ An uncompressed app is roughly two halves:
 
 The main lever on the payload is the dependency rule above. Because the renderer is already bundled and tree shaken into `out/`, its libraries must not also ship as raw `node_modules`. Keeping them in `devDependencies` is what stops that double shipping. `dugite` is the largest legitimate payload item, since it bundles a full git per platform.
 
-Artifact size differs across platforms mostly because of how many installer formats each one ships, and each format is a full independent copy of the app. The targets are set in [electron-builder.yml](../electron-builder.yml): Windows builds one (`.exe`), macOS two (`.dmg` plus the `.zip` that Squirrel needs for auto-update), and Linux four (`.AppImage`, `.deb`, `.rpm`, `.pacman`, all of which electron-updater can auto-update). snap was dropped because electron-updater cannot update it, only the Snap Store can. Building the pacman target on the Ubuntu runner needs `bsdtar` from the `libarchive-tools` package, which the CI and CD workflows install before the build. Compression method then accounts for the smaller differences between formats.
+Artifact size differs across platforms mostly because of how many installer formats each one ships, and each format is a full independent copy of the app. The targets are set in [electron-builder.yml](../electron-builder.yml): Windows builds one (`.exe`), macOS two (`.dmg` plus the `.zip` that Squirrel needs for auto-update), and Linux three (`.deb`, `.rpm`, `.pacman`, all of which electron-updater can auto-update). snap was dropped because electron-updater cannot update it, only the Snap Store can, and AppImage because it cannot keep Chromium's sandbox on Ubuntu 24.04 (see [releasing.md](./releasing.md#what-a-release-offers)). Building the pacman target on the Ubuntu runner needs `bsdtar` from the `libarchive-tools` package, which the [shared build and check workflow](../.github/workflows/build-and-check-installers.yml) installs before the build. Compression method then accounts for the smaller differences between formats.
 
 ## Linux window association
 

@@ -20,7 +20,6 @@ function object(id: string): BaseFile {
   return {
     objectType: 'entry',
     id,
-    coreVersion: '0.31.0',
     created: '2026-12-12T10:00:00.000Z',
     updated: null,
   };
@@ -59,6 +58,21 @@ test.describe('A write into a cached list', () => {
     expect(merged.total).toBe(1);
     // A write to one object says nothing about the files Core failed to read.
     expect(merged.unreadable).toEqual(listOfTwo().unreadable);
+  });
+
+  test('takes out the object a delete removed from what could not be read', () => {
+    // A Project Core could not read is deleted from its own card, so the row
+    // the list named it in goes with it and the count follows.
+    const merged = mergeListWithObject(listOfTwo(), {
+      method: 'delete',
+      id: 'aaaaaaaa-0000-4000-8000-00000000000f',
+    });
+
+    expect(merged.unreadable).toEqual([]);
+    expect(merged.total).toBe(1);
+    expect(merged.list.map((entry) => entry.id)).toEqual(
+      listOfTwo().list.map((entry) => entry.id)
+    );
   });
 
   test('leaves a list a delete was never in alone', () => {

@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-import { test as cloudTest } from '../fixtures/cloudStub.js';
 import { test as appTest } from '../fixtures/electronApp.js';
 import { errorScreenTitle } from '../helpers/error.js';
+import { recordExternalOpensViaIpc } from '../helpers/external.js';
 import {
   recordedCoreCalls,
   stubCoreRecord,
@@ -16,6 +16,7 @@ import {
 import { createProjectViaIpc } from '../helpers/project.js';
 import {
   closeReportDialog,
+  lastOpenedMail,
   openReportDialogFromHeader,
 } from '../helpers/report.js';
 import { setTheme } from '../helpers/theme.js';
@@ -229,46 +230,49 @@ appTest.describe('The first start', () => {
   );
 });
 
-cloudTest.describe(
+appTest.describe(
   'What the first start says about the name and the email address',
   () => {
-    cloudTest(
-      'is true of the build: nothing sends them until somebody presses Send',
-      async ({ mainWindow, cloudStub }) => {
+    appTest(
+      'is true of the build: nothing but a commit carries them',
+      async ({ electronApp, mainWindow }) => {
         await navigateToFirstStart(mainWindow);
 
         // The note on the card, which is the claim this test holds to the build.
         await expect(
-          mainWindow.getByText(
-            'Desktop sends them nowhere else without asking.',
-            { exact: false }
-          )
+          mainWindow.getByText('Desktop sends them nowhere else.', {
+            exact: false,
+          })
         ).toBeVisible();
 
-        await completeFirstStart(mainWindow, {
-          name: 'Mara Klein',
-          email: 'mara@autohaus-ebersfelde.de',
-        });
+        const name = 'Mara Klein';
+        const email = 'mara@autohaus-ebersfelde.de';
+        await completeFirstStart(mainWindow, { name, email });
+        await recordExternalOpensViaIpc(electronApp);
 
-        // Working in the app sends nothing at all. The stub stands where
-        // api.elek.io does, so anything that left would be in here.
         await createProjectViaIpc(mainWindow);
         await navigate(mainWindow, '#/projects');
         await expect(mainWindow.getByText('Test Project')).toBeVisible();
-        expect(cloudStub.reports).toHaveLength(0);
 
-        // The one place that sends them fills them in, so somebody sees what
-        // would go and can change or clear it, and it waits for Send. That it
-        // sends what is in the fields is report-delivery.spec.ts.
+        // Report an issue is the one thing in the app that leaves it, and it
+        // asks for neither: the report is a mail the person sends from their
+        // own address, so nothing of this card goes into it.
         const dialog = await openReportDialogFromHeader(mainWindow);
-        await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue(
-          'Mara Klein'
+        await expect(dialog.getByLabel('Name', { exact: true })).toHaveCount(0);
+        await expect(dialog.getByLabel('Email', { exact: true })).toHaveCount(
+          0
         );
-        await expect(dialog.getByLabel('Email', { exact: true })).toHaveValue(
-          'mara@autohaus-ebersfelde.de'
-        );
+        await dialog.getByRole('button', { name: 'Write email' }).click();
+
+        await expect
+          .poll(async () => lastOpenedMail(electronApp))
+          .not.toBeNull();
+        const mail = await lastOpenedMail(electronApp);
+        expect(mail?.body).not.toContain(name);
+        expect(mail?.body).not.toContain(email);
+        expect(mail?.subject).not.toContain(name);
+
         await closeReportDialog(mainWindow);
-        expect(cloudStub.reports).toHaveLength(0);
       }
     );
   }

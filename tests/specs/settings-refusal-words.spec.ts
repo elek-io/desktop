@@ -164,7 +164,11 @@ const driven: {
     refused: () =>
       refusals(
         textFieldDefinitionSchema,
-        textFieldDefinition({ min: 2, max: 5, defaultValue: 'Far too long' })
+        textFieldDefinition({
+          min: 2,
+          max: 5,
+          defaultValue: { en: 'Far too long' },
+        })
       ),
   },
   {
@@ -180,7 +184,10 @@ const driven: {
     refused: () =>
       refusals(
         textFieldDefinitionSchema,
-        textFieldDefinition({ isUnique: true, defaultValue: 'Untitled' })
+        textFieldDefinition({
+          isUnique: true,
+          defaultValue: { en: 'Untitled' },
+        })
       ),
   },
   {
@@ -300,10 +307,12 @@ const driven: {
         markdownFieldDefinition({
           // A code block, which this field's own features do not allow.
           defaultValue: {
-            type: 'root',
-            children: [
-              { type: 'code', lang: null, meta: null, value: 'const a = 1;' },
-            ],
+            en: {
+              type: 'root',
+              children: [
+                { type: 'code', lang: null, meta: null, value: 'const a = 1;' },
+              ],
+            },
           },
         })
       ),

@@ -8,6 +8,8 @@ import type {
 
 import type ElekIoCore from '@elek-io/core';
 
+import type { MailReport, ReportMail } from './shared/report.js';
+import type { UpdateState } from './shared/updateState.js';
 import type { WindowCloseAnswer } from './shared/windowClose.js';
 import type { WindowTheme } from './shared/windowTheme.js';
 
@@ -65,6 +67,52 @@ declare global {
          */
         onAskedToClose: (listener: () => void) => () => void;
       };
+      report: {
+        /**
+         * Asks where to save the log file of this machine and lets Core write
+         * it there. Answers the name of the file, or `null` when the editor
+         * cancelled, after which no mail opens.
+         */
+        saveLog: () => Promise<{ fileName: string } | null>;
+        /**
+         * Opens a new mail to elek.io in the editor's own mail app, filled in
+         * with the versions, the system and the name of the saved log file.
+         * Nothing is sent: the editor sends the mail themselves. See
+         * `shared/report.ts` for what the dialog may hand over.
+         */
+        openMail: (report: MailReport) => Promise<void>;
+        /**
+         * The subject and the text of the mail this report opens, which the
+         * dialog shows for the editor to copy. It opens nothing and writes
+         * nothing, and it answers the mail `openMail` hands the system.
+         */
+        getMail: (report: MailReport) => Promise<ReportMail>;
+        /**
+         * Hands the saved log file to whatever the editor drags it into. Call
+         * it from the renderer's own `dragstart`, which has to be prevented.
+         */
+        dragLog: () => void;
+        /** Opens the folder the saved log file is in, with the file marked. */
+        showLog: () => void;
+      };
+      update: {
+        /**
+         * Where an update of elek.io Desktop stands, which the main process
+         * parsed from the feed. See `shared/updateState.ts`.
+         */
+        getState: () => Promise<UpdateState>;
+        /**
+         * Installs the downloaded update and starts the app again. While the
+         * window holds something nobody saved, it first asks the question a
+         * close asks, and installs nothing when the answer keeps the changes.
+         */
+        install: () => Promise<void>;
+        /**
+         * Listens for each change of where the update stands, and returns the
+         * function that stops listening.
+         */
+        onStateChanged: (listener: (state: UpdateState) => void) => () => void;
+      };
     };
     core: AsyncifyMethods<{
       api: {
@@ -77,6 +125,13 @@ declare global {
         warn: ElekIoCore['logger']['warn'];
         error: ElekIoCore['logger']['error'];
         /**
+         * What Core's own log file raised since Core started, each label once.
+         * Empty while nothing failed, which is what lets Report an issue say
+         * that the log file can miss what happened, see
+         * `components/report-dialog.tsx`.
+         */
+        fileErrors: ElekIoCore['logger']['fileErrors'];
+        /**
          * Masks a text with the rules Core runs over its own log tail, for text
          * Core wrote that somebody is about to read or copy. See
          * `shared/maskText.ts`.
@@ -87,17 +142,13 @@ declare global {
         get: ElekIoCore['user']['get'];
         set: ElekIoCore['user']['set'];
       };
-      cloud: {
-        reports: {
-          create: ElekIoCore['cloud']['reports']['create'];
-        };
-      };
       projects: {
         create: ElekIoCore['projects']['create'];
         list: ElekIoCore['projects']['list'];
         read: ElekIoCore['projects']['read'];
         history: ElekIoCore['projects']['history'];
         update: ElekIoCore['projects']['update'];
+        upgrade: ElekIoCore['projects']['upgrade'];
         getChanges: ElekIoCore['projects']['getChanges'];
         synchronize: ElekIoCore['projects']['synchronize'];
         clone: ElekIoCore['projects']['clone'];

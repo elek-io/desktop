@@ -17,13 +17,3 @@ Every Collection names one, so Create Collection asks for it too, and Save waits
 The History marks a changed choice like the Collection's other settings, with the field it was and the field it is now.
 
 An Entry whose chosen field holds nothing in any language, or nothing that reads as text, such as a choice between numbers, now reads "Untitled" wherever it is named, instead of the first eight characters of its id.
-
-**A Project written by an earlier release needs one line added by hand.** elek.io Core requires the choice in every `collection.json`, with no migration, so until it is there that Collection is gone from the list of Collections, and a link straight to it opens a screen that never finishes loading. Add the id of one of its single-line fields to each `collections/<id>/collection.json`:
-
-```diff
-   "icon": "home",
-+  "entryTitleFieldDefinitionId": "<the id of one of its single-line field definitions>",
-   "fieldDefinitions": [
-```
-
-A Collection that holds no single-line field at all has nothing to name its Entries by, so give it one first and name that one. Its Entries hold no Value for it until each is saved, so they read "Untitled" until then.

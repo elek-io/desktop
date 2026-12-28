@@ -213,6 +213,31 @@ export function WhereItSyncs({
   );
 }
 
+/**
+ * That elek.io Desktop could not read where the Project syncs, in place of
+ * that line.
+ *
+ * Core answers no Git repository for a Project it could not read both where
+ * the folder's git names none and where its git could not answer at all, and
+ * those two cannot be told apart, see Core's own `unreadable` Project. So a
+ * card of a Project the list could not read says what it does not know, rather
+ * than that the folder here is the Project's only copy, which is false for
+ * every such Project that does sync.
+ *
+ * In the warning color with `triangle-alert`, as the check's own failure line
+ * stands.
+ */
+export function CannotReadWhereItSyncs(): React.JSX.Element {
+  return (
+    <StateLine
+      className="text-warning"
+      lead={<StateIcon icon={TriangleAlert} />}
+    >
+      <Trans>Can&apos;t read where it syncs</Trans>
+    </StateLine>
+  );
+}
+
 /** A Release's version, and the day it went out in the User's own locale. */
 export function ReleaseLine({
   release,

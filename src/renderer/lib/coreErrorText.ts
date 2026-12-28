@@ -26,13 +26,37 @@ const GENERIC_CORE_ERROR_TEXT: Record<CoreErrorType, MessageDescriptor> = {
   Conflict: msg`This change conflicts with the current state. Please review and try again.`,
   PreconditionFailed: msg`A required condition was not met, so the action was stopped.`,
   UpgradeFailed: msg`Upgrading this Project did not work.`,
-  VersionSkew: msg`This was written by a newer version of elek.io. Update to open it.`,
+  VersionSkew: msg`Another version of elek.io saved this, so this version cannot open it. Ask whoever set up this Project.`,
   RateLimited: msg`Too much was sent from here recently. Please try again shortly.`,
   Internal: msg`Something went wrong. Please try again.`,
 };
 
 /** Shown when the error carries no known type (a non-CoreError) and no fallback. */
 const DEFAULT_CORE_ERROR_TEXT = msg`Something went wrong. Please try again.`;
+
+/**
+ * The two reasons Core refuses a Project of another major or minor with, each
+ * saying what to do about it.
+ *
+ * Core opens a Project while the major and the minor of the version in its
+ * `project.json` match its own, and names which way it differs beside the
+ * `VersionSkew` it refuses with, see Core's
+ * [which Core opens a Project](../../../node_modules/@elek-io/core/docs/schema-changes.md#which-core-opens-a-project).
+ * The two need opposite things of the person: an older Project is upgraded
+ * here, and a newer one needs the update of elek.io Desktop that reads it.
+ *
+ * `refusalMessage` reads them after the caller's own causes, so a screen that
+ * says it in its own words, such as the message about a newer version, keeps
+ * them, and every other refusal gets the sentence of the reason it carries
+ * rather than the one of its type, which could only name one of the two.
+ */
+export const NEWER_CORE_VERSION = msg`A newer version of elek.io saved this Project. Install the update to open it.`;
+export const OLDER_CORE_VERSION = msg`An older version of elek.io saved this Project. Upgrade it on the Projects page to open it in this version.`;
+
+const VERSION_SKEW_TEXT: Partial<Record<CoreErrorReason, MessageDescriptor>> = {
+  newer_core_version: NEWER_CORE_VERSION,
+  older_core_version: OLDER_CORE_VERSION,
+};
 
 /**
  * The message a decoded CoreError type is answered with. A matching `override`
@@ -80,6 +104,10 @@ export function coreErrorMessage(
  * IPC as a plain string, see
  * [`shared/ipcError.ts`](../../shared/ipcError.ts).
  *
+ * A `VersionSkew` the caller words no cause for is answered by
+ * `VERSION_SKEW_TEXT`, so the sentence says which way the Project's version
+ * differs rather than the type's, which holds for neither on its own.
+ *
  * Held back as the descriptor rather than its words, for the same reason
  * `coreErrorMessage` is: the sync dialog has to know which message answered,
  * see [`sync.ts`](./sync.ts).
@@ -102,7 +130,18 @@ export function refusalMessage(
       ? byCause[refusal.reason]
       : undefined;
 
-  return cause ?? coreErrorMessage(refusal.type, sentences.types, fallback);
+  const byVersion: Record<string, MessageDescriptor | undefined> =
+    VERSION_SKEW_TEXT;
+  const version =
+    refusal.reason !== undefined && Object.hasOwn(byVersion, refusal.reason)
+      ? byVersion[refusal.reason]
+      : undefined;
+
+  return (
+    cause ??
+    version ??
+    coreErrorMessage(refusal.type, sentences.types, fallback)
+  );
 }
 
 /**

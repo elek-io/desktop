@@ -15,6 +15,7 @@ import {
   withOneLineBreak,
 } from '../helpers/clipboard.js';
 import { errorScreenTitle } from '../helpers/error.js';
+import { recordExternalOpensViaIpc } from '../helpers/external.js';
 import {
   holdCoreCalls,
   releaseHeldCoreCalls,
@@ -24,7 +25,13 @@ import {
 import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import { navigate, verifyCurrentRouteHash } from '../helpers/navigation.js';
 import { createProjectViaIpc } from '../helpers/project.js';
-import { closeReportDialog, reportDialog } from '../helpers/report.js';
+import {
+  answerSaveDialog,
+  closeReportDialog,
+  lastOpenedMail,
+  mailPart,
+  reportDialog,
+} from '../helpers/report.js';
 import { setTheme } from '../helpers/theme.js';
 import { setUserViaIpc } from '../helpers/user.js';
 import { MINIMUM_WINDOW_SIZE, resizeWindow } from '../helpers/window.js';
@@ -541,30 +548,27 @@ test.describe('Root error boundary', () => {
     await report.click();
 
     // It opens the bug form, not the feedback one: the user is not here to
-    // share an opinion.
+    // share an opinion. The title says what the dialog is, the pressed kind
+    // which of the two forms it shows.
     const dialog = reportDialog(mainWindow);
     await expect(dialog).toBeVisible();
     await expect(
-      dialog.getByRole('heading', { name: 'Report a bug' })
+      dialog.getByRole('heading', { name: 'Report an issue' })
     ).toBeVisible();
-
-    // The message is the user's own account of what they did. The error and
-    // its stack are already in the logs, and copying them in here would send
-    // them even with the logs switched off.
-    await expect(dialog.getByLabel('What went wrong?')).toHaveValue('');
-
-    // The contact is filled in from the User, and stays theirs to change.
-    await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue(
-      'Test User'
-    );
-    await expect(dialog.getByLabel('Email', { exact: true })).toHaveValue(
-      'test@elek.io'
-    );
-
-    // Logs default ON here and only here: they carry the error, and the user is
-    // looking at the failure while deciding.
     await expect(
-      dialog.getByRole('switch', { name: 'Also send my logs' })
+      dialog.getByRole('button', { name: 'Report a bug', exact: true })
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // The report is written in the user's own mail app, so the dialog asks
+    // for no text, and for no name and no email address either.
+    await expect(dialog.getByRole('textbox')).toHaveCount(0);
+    await expect(dialog.getByLabel('Name', { exact: true })).toHaveCount(0);
+    await expect(dialog.getByLabel('Email', { exact: true })).toHaveCount(0);
+
+    // The log file defaults ON here and only here: it carries the error, and
+    // the user is looking at the failure while deciding.
+    await expect(
+      dialog.getByRole('switch', { name: 'Add my log file' })
     ).toBeChecked();
 
     // Dismissing the dialog leaves the boundary's own recovery working.
@@ -573,29 +577,128 @@ test.describe('Root error boundary', () => {
     await verifyCurrentRouteHash(mainWindow, '#/projects');
   });
 
-  test('a send from the boundary that cannot reach Cloud keeps the screen and the text', async ({
+  test('a step of a report that failed stays in the dialog and keeps the screen', async ({
     electronApp,
     mainWindow,
-  }) => {
+  }, testInfo) => {
     await setUserViaIpc(mainWindow);
+
+    // Nothing of this run may reach a mail app, whatever the dialog does.
+    await recordExternalOpensViaIpc(electronApp);
+
+    // A folder that is not there, which Core refuses to write the log file
+    // into rather than making it.
+    await answerSaveDialog(electronApp, {
+      filePath: testInfo.outputPath('no-such-folder/elek-io-desktop-log.txt'),
+    });
     await openErrorBoundary(electronApp, mainWindow);
 
     await mainWindow.getByRole('button', { name: 'Report an issue' }).click();
     const dialog = reportDialog(mainWindow);
+    await dialog.getByRole('button', { name: 'Write email' }).click();
 
-    const message = 'I opened a Project from the list and got this screen.';
-    await dialog.getByLabel('What went wrong?').fill(message);
-    await dialog.getByRole('button', { name: 'Send report' }).click();
-
-    // The fixture points Core at a closed port, so the send fails as
-    // PreconditionFailed. The dialog renders inside the boundary's own
-    // fallback, which cannot catch what it renders, so a failure let through
-    // here would replace this screen and take the report with it. That is why
-    // the dialog handles every error type in place.
-    await expect(dialog.getByText('Could not send this report')).toBeVisible();
-    await expect(dialog.getByLabel('What went wrong?')).toHaveValue(message);
+    // The dialog renders inside the boundary's own fallback, which cannot
+    // catch what it renders, so a failure let through here would replace this
+    // screen with TanStack Router's bare one. That is why the dialog handles
+    // every error type in place.
+    await expect(
+      dialog.getByText('Could not save your log file')
+    ).toBeVisible();
 
     await closeReportDialog(mainWindow);
     await expect(errorScreenTitle(mainWindow)).toBeVisible();
+  });
+
+  /*
+    The two below take the computer's own clipboard, so they stand in this file
+    rather than beside the other tests of the report dialog: a spec that takes
+    something the whole computer holds goes into the file of the spec that
+    takes it already, see testing.md.
+  */
+
+  test('each part of the report email is copied as the mail app got it', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    await clearClipboard(electronApp);
+    await recordExternalOpensViaIpc(electronApp);
+    await answerSaveDialog(electronApp, {
+      filePath: testInfo.outputPath('elek-io-desktop-log.txt'),
+    });
+    await openErrorBoundary(electronApp, mainWindow);
+
+    await mainWindow.getByRole('button', { name: 'Report an issue' }).click();
+    const dialog = reportDialog(mainWindow);
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    // What the app handed the system, which is what each part is compared
+    // against: the dialog shows the mail itself rather than a text of its own.
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    const parts = [
+      {
+        button: 'Copy email address',
+        toast: 'Email address copied',
+        of: mail?.address,
+      },
+      { button: 'Copy subject', toast: 'Subject copied', of: mail?.subject },
+      { button: 'Copy text', toast: 'Text copied', of: mail?.body },
+    ];
+
+    for (const part of parts) {
+      await dialog.getByRole('button', { name: part.button }).click();
+
+      // The toast is the only evidence the clipboard took it, since nothing
+      // else on screen changes, see ci's messages table.
+      await expect(mainWindow.getByText(part.toast)).toBeVisible();
+
+      // Both read with one kind of line break: a mail body ends its lines with
+      // a carriage return and a line feed, and Windows keeps a clipboard text
+      // that way as well.
+      expect(withOneLineBreak(await clipboardText(electronApp))).toBe(
+        withOneLineBreak(part.of ?? '')
+      );
+    }
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('a copy the clipboard refuses says so and keeps the part to select', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    await clearClipboard(electronApp);
+    await recordExternalOpensViaIpc(electronApp);
+    await openErrorBoundary(electronApp, mainWindow);
+
+    await mainWindow.getByRole('button', { name: 'Report an issue' }).click();
+    const dialog = reportDialog(mainWindow);
+    // Without the log file, so no save panel has to be answered for a mail.
+    await dialog.getByRole('switch', { name: 'Add my log file' }).click();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    // A clipboard can refuse a write, the way a system that holds it back
+    // does, which is replaced here with one that rejects.
+    await mainWindow.evaluate(() => {
+      navigator.clipboard.writeText = async (): Promise<void> => {
+        await Promise.reject(new Error('E2E clipboard refusal'));
+      };
+    });
+    await dialog.getByRole('button', { name: 'Copy subject' }).click();
+
+    // One sentence for all three parts, and it says the way out, which is the
+    // part itself: it stands on screen to select by hand.
+    await expect(
+      mainWindow.getByText(
+        'elek.io Desktop could not copy it. You can select the text and copy it yourself.'
+      )
+    ).toBeVisible();
+    expect(await clipboardText(electronApp)).toBe('');
+    await expect(mailPart(dialog, 'subject')).toBeVisible();
+
+    await closeReportDialog(mainWindow);
   });
 });

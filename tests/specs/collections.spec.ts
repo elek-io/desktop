@@ -34,10 +34,12 @@ import {
   navigateToCollection,
   navigateToCollectionCreate,
   navigateToCollectionSettings,
+  numberFieldDefinition,
   openFieldTypes,
   readCollectionViaIpc,
   referenceFieldDefinition,
   slugFieldDefinition,
+  textareaFieldDefinition,
   textFieldDefinition,
   toggleFieldDefinition,
 } from '../helpers/collection.js';
@@ -949,7 +951,7 @@ test.describe('Collections', () => {
           label: { en: 'Teaser' },
           description: { en: 'Shown in lists and search results' },
           inputWidth: '6',
-          defaultValue: 'Read on',
+          defaultValue: { en: 'Read on' },
           min: 2,
           max: 200,
           isRequired: true,
@@ -3905,6 +3907,209 @@ test.describe('Collections', () => {
     });
   });
 
+  test('names a field once in the dialog, with every language the change needs a Value in', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    const title = textFieldDefinition({
+      label: { en: 'Title', de: 'Titel' },
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: {
+        en: 'Articles created by the E2E tests',
+        de: 'Von den E2E-Tests erstellte Artikel',
+      },
+      fieldDefinitions: [title],
+      entryTitleFieldDefinitionId: title.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: { title: stringValue({ en: 'Launch day', de: 'Starttag' }) },
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    // One required field with no default at all, and one whose default covers
+    // English alone, so Core asks for both languages of the first and for
+    // German of the second.
+    const authorPane = await addFieldDefinition(mainWindow, {
+      label: 'Author',
+    });
+    await chooseLanguage(mainWindow, 'de');
+    await authorPane.getByLabel('Label', { exact: true }).fill('Autor');
+    await chooseLanguage(mainWindow, 'en');
+    const teaserPane = await addFieldDefinition(mainWindow, {
+      label: 'Teaser',
+      fieldType: 'textarea',
+      defaultValue: 'Read on',
+    });
+    await chooseLanguage(mainWindow, 'de');
+    await teaserPane.getByLabel('Label', { exact: true }).fill('Teaser');
+    await chooseLanguage(mainWindow, 'en');
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+
+    const dialog = mainWindow.getByRole('dialog');
+    // One row per field of the Entry, however many languages Core named, with
+    // the languages it needs a Value in below the field and the Entry.
+    const author = dialog.getByLabel(
+      'Author in Launch day, Needed in English and German',
+      { exact: true }
+    );
+    const teaser = dialog.getByLabel('Teaser in Launch day, Needed in German', {
+      exact: true,
+    });
+    await expect(author).toHaveCount(1);
+    await expect(teaser).toHaveCount(1);
+    await expect(dialog.getByText('Needed in English and German')).toHaveCount(
+      1
+    );
+    await expect(
+      dialog.getByText('Needed in German', { exact: true })
+    ).toHaveCount(1);
+
+    // The Value each row starts with is the one Core would have written, so
+    // the language the default covers is already filled in and only the one it
+    // leaves empty is asked for.
+    await expect(teaser).toHaveValue('Read on');
+    await expect(author).toHaveValue('');
+    await expect(dialog.getByText('English is missing 1 Value')).toBeVisible();
+
+    const save = dialog.getByRole('button', { name: 'Save' });
+    await expect(save).toBeDisabled();
+    await author.fill('Mara Klein');
+    // Both of the Values German is still missing, which is the one the field
+    // with no default leaves and the one its default does not cover.
+    await expect(dialog.getByText('German is missing 2 Values')).toBeVisible();
+
+    // The settings behind the dialog carry a switch of their own, so this one
+    // is addressed inside the dialog.
+    await dialog
+      .locator('[data-slot="language-switch"]')
+      .getByRole('button', { name: /^DE\b/ })
+      .click();
+    await expect(author).toHaveValue('');
+    await expect(teaser).toHaveValue('');
+    await author.fill('Mara Klein');
+    await teaser.fill('Worum es geht');
+
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const stored = await readEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      id: entry.id,
+    });
+    expect(stored.values['author']?.content).toEqual({
+      en: 'Mara Klein',
+      de: 'Mara Klein',
+    });
+    expect(stored.values['teaser']?.content).toEqual({
+      en: 'Read on',
+      de: 'Worum es geht',
+    });
+  });
+
+  test('names every language a refused change waits for, where one language already holds a Value', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    const title = textFieldDefinition({
+      label: { en: 'Title', de: 'Titel' },
+    });
+    // Optional, so the Entry below can hold English alone.
+    const teaser = textareaFieldDefinition({
+      label: { en: 'Teaser', de: 'Teaser' },
+      isRequired: false,
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: { en: 'The articles', de: 'Die Artikel' },
+      fieldDefinitions: [title, teaser],
+      entryTitleFieldDefinitionId: title.id,
+    });
+    const entry = await createEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      values: {
+        title: stringValue({ en: 'Launch day', de: 'Starttag' }),
+        teaser: stringValue({ en: 'Years of work behind it', de: null }),
+      },
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const pane = await chooseFieldDefinition(mainWindow, 'Teaser');
+    // Required now, which the Entry follows in English alone, so Core needs a
+    // Value in German and says nothing about English.
+    await pane.getByRole('checkbox', { name: 'Required' }).click();
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+
+    const dialog = mainWindow.getByRole('dialog');
+    // The row starts at the new definition's own default, which this field has
+    // none of, so the dialog waits for a Value in English as well as in German
+    // and the row names both rather than the one Core named.
+    const field = dialog.getByLabel(
+      'Teaser in Launch day, Needed in English and German',
+      { exact: true }
+    );
+    await expect(field).toHaveCount(1);
+    await expect(field).toHaveValue('');
+    const save = dialog.getByRole('button', { name: 'Save' });
+    await expect(save).toBeDisabled();
+    // The language below Save is one the row names, which is what the row and
+    // Save disagreed about.
+    await expect(dialog.getByText('English is missing 1 Value')).toBeVisible();
+
+    await field.fill('Years of work behind it');
+    await expect(dialog.getByText('German is missing 1 Value')).toBeVisible();
+    await dialog
+      .locator('[data-slot="language-switch"]')
+      .getByRole('button', { name: /^DE\b/ })
+      .click();
+    await expect(field).toHaveValue('');
+    await field.fill('Jahrelange Arbeit steckt darin');
+
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const stored = await readEntryViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+      id: entry.id,
+    });
+    // The Value the dialog wrote, in both languages, which is what Core takes
+    // a resolution as.
+    expect(stored.values['teaser']?.content).toEqual({
+      en: 'Years of work behind it',
+      de: 'Jahrelange Arbeit steckt darin',
+    });
+  });
+
   test('waits for the Value a save that also deletes one needs, and applies both at once', async ({
     mainWindow,
   }) => {
@@ -4001,8 +4206,13 @@ test.describe('Collections', () => {
     const dialog = mainWindow.getByRole('dialog');
     const save = dialog.getByRole('button', { name: 'Save' });
     // The row is named in the language the app is read in, as every label is,
-    // and holds the Value of the language the switch below the head shows.
-    const field = dialog.getByLabel('Author in Launch day', { exact: true });
+    // and holds the Value of the language the switch below the head shows. It
+    // says which languages the change needs a Value in, which for a field with
+    // no default at all is every language of the Project.
+    const field = dialog.getByLabel(
+      'Author in Launch day, Needed in English and German',
+      { exact: true }
+    );
     await field.fill('Mara Klein');
     await expect(dialog.getByText('German is missing 1 Value')).toBeVisible();
     await expect(save).toBeDisabled();
@@ -4206,7 +4416,7 @@ test.describe('Collections', () => {
     // The line below the switch says what it switches and what it does not.
     await expect(
       mainWindow.getByText(
-        'Switches names, labels and descriptions. Slugs and fields are the same in every language.'
+        'Switches names, labels, descriptions and the Default Values of text and textarea fields. Slugs and every other setting are the same in every language.'
       )
     ).toBeVisible();
 
@@ -4428,6 +4638,181 @@ test.describe('Collections', () => {
     await expect(mainWindow).toHaveURL(
       /#\/projects\/[^/]+\/collections\/[0-9a-f-]{36}$/
     );
+  });
+
+  test("edits a text and a textarea field's Default Value in each language, and says which language it is for", async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    const title = textFieldDefinition({
+      label: { en: 'Title', de: 'Titel' },
+    });
+    const teaser = textareaFieldDefinition({
+      label: { en: 'Teaser', de: 'Teaser' },
+      isRequired: false,
+    });
+    const published = numberFieldDefinition({
+      slug: 'rank',
+      label: { en: 'Rank', de: 'Rang' },
+      isRequired: false,
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: {
+        en: 'Articles created by the E2E tests',
+        de: 'Von den E2E-Tests erstellte Artikel',
+      },
+      fieldDefinitions: [title, teaser, published],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+
+    // The line below the control names the language the switch shows, so
+    // nobody reads the default as the one every language starts with.
+    const titlePane = await chooseFieldDefinition(mainWindow, 'Title');
+    const defaultValue = titlePane.getByLabel('Default Value', { exact: true });
+    await expect(
+      titlePane.getByText('In English, every new Entry starts with it.')
+    ).toBeVisible();
+    await defaultValue.fill('Read on');
+
+    await chooseLanguage(mainWindow, 'de');
+    // The other language is empty rather than holding what English holds, and
+    // its line names it.
+    await expect(defaultValue).toHaveValue('');
+    await expect(
+      titlePane.getByText('In German, every new Entry starts with it.')
+    ).toBeVisible();
+    await defaultValue.fill('Weiterlesen');
+
+    const teaserPane = await chooseFieldDefinition(mainWindow, 'Teaser');
+    const teaserDefault = teaserPane.getByLabel('Default Value', {
+      exact: true,
+    });
+    await teaserDefault.fill('Worum es geht');
+    await chooseLanguage(mainWindow, 'en');
+    await expect(teaserDefault).toHaveValue('');
+    await teaserDefault.fill('What it is about');
+
+    // A type that holds one default for every language says so instead, since
+    // Core holds one of those for every language at once.
+    const rankPane = await chooseFieldDefinition(mainWindow, 'Rank');
+    await expect(
+      rankPane.getByText('Every new Entry starts with it, in every language.')
+    ).toBeVisible();
+
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const saved = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    const [savedTitle, savedTeaser] = flattenFieldDefinitions(
+      saved.fieldDefinitions
+    );
+    expect(
+      savedTitle !== undefined && 'defaultValue' in savedTitle
+        ? savedTitle.defaultValue
+        : undefined
+    ).toEqual({ en: 'Read on', de: 'Weiterlesen' });
+    expect(
+      savedTeaser !== undefined && 'defaultValue' in savedTeaser
+        ? savedTeaser.defaultValue
+        : undefined
+    ).toEqual({ en: 'What it is about', de: 'Worum es geht' });
+  });
+
+  test('takes a Default Value back to none once every language is cleared', async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    const title = textFieldDefinition({
+      label: { en: 'Title', de: 'Titel' },
+      defaultValue: { en: 'Read on', de: 'Weiterlesen' },
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: {
+        en: 'Articles created by the E2E tests',
+        de: 'Von den E2E-Tests erstellte Artikel',
+      },
+      fieldDefinitions: [title],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    const pane = await chooseFieldDefinition(mainWindow, 'Title');
+    const defaultValue = pane.getByLabel('Default Value', { exact: true });
+    await expect(defaultValue).toHaveValue('Read on');
+    // A text of spaces alone is no default either, because Core trims one
+    // before it reads it, so it leaves that language as empty as an empty text
+    // does.
+    await defaultValue.fill('   ');
+
+    // One language emptied leaves the other, which is the default a new Entry
+    // still starts with in it.
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const half = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    const halfTitle = half.fieldDefinitions[0];
+    expect(
+      halfTitle !== undefined && 'defaultValue' in halfTitle
+        ? halfTitle.defaultValue
+        : undefined
+    ).toEqual({ de: 'Weiterlesen' });
+
+    // And the last one emptied leaves no default at all, which is the one
+    // thing Core takes for a field that starts an Entry with nothing.
+    await navigateToCollectionSettings(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    await chooseFieldDefinition(mainWindow, 'Title');
+    await chooseLanguage(mainWindow, 'de');
+    await expect(defaultValue).toHaveValue('Weiterlesen');
+    await defaultValue.fill('');
+    await mainWindow.getByRole('button', { name: 'Save' }).click();
+    await expect(mainWindow).toHaveURL(
+      new RegExp(`#/projects/[^/]+/collections/${collection.id}$`)
+    );
+    const cleared = await readCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      id: collection.id,
+    });
+    const clearedTitle = cleared.fieldDefinitions[0];
+    expect(
+      clearedTitle !== undefined && 'defaultValue' in clearedTitle
+        ? clearedTitle.defaultValue
+        : undefined
+    ).toBeNull();
   });
 
   test('refuses a unique field that carries a Default Value, in its own words', async ({

@@ -1002,7 +1002,8 @@ boundary, which is the right default.
 ## Leaving unsaved changes
 
 A page form that edits something asks before what was typed into it is lost:
-leaving the page, closing the window, or quitting the app. It is one question in
+leaving the page, closing the window, quitting the app, or installing an update,
+which quits it too. It is one question in
 one dialog, "Discard your changes to \<title\>?", with Keep editing as a ghost
 button and a red Discard, which is the pair ci draws for an answer that cannot be
 taken back. Dismissing the dialog any other way keeps editing.
@@ -1027,7 +1028,7 @@ form.
 | [`UnsavedChangesProvider`](../../src/renderer/providers/UnsavedChangesProvider.tsx) | Mounted above the route in `__root.tsx`. Holds the dirty forms by their page's title, renders the one dialog, tells the main process whether anything is unsaved, and answers the question it asks |
 | [`lib/leaveGuard.ts`](../../src/renderer/lib/leaveGuard.ts)                         | Which navigations count as leaving the page                                                                                                                                                        |
 | [`KeptFormsProvider`](../../src/renderer/providers/KeptFormsProvider.tsx)           | Mounted above the route too. Holds what a page keeps for itself across the one way out that comes back to it                                                                                       |
-| `src/main/index.ts`                                                                 | Holds the window's own `close` while the renderer says something is unsaved, and closes or quits once Discard is pressed                                                                           |
+| `src/main/index.ts`                                                                 | Holds the window's own `close` and an install of an update while the renderer says something is unsaved, and closes, quits or installs once Discard is pressed                                     |
 
 **What does not ask**
 

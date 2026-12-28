@@ -11,43 +11,6 @@ When you find a Core capability that the client cannot use yet (a field type wit
 
 Remove an entry once the feature works end to end.
 
-## Reporting a bug or feedback to Cloud
-
-The Desktop and Core halves are both done. The dialog, both forms, the header
-button, the error screen's Report an issue, the IPC channel
-`core:cloud:reports:create` and `core.cloud.reports.create()` all work, and
-[`tests/specs/reports.spec.ts`](../tests/specs/reports.spec.ts) drives a real
-send end to end. What is left is on the other side of the wire.
-
-- **Core support**: complete. `core.cloud.reports.create()` holds the contract
-  in its own types, and what a log tail holds is in
-  [`usage.md`](../node_modules/@elek-io/core/docs/usage.md#the-log-tail) in the
-  Core package.
-- **Cloud support**: dev only. `POST /management/v1/reports` is live on
-  `https://api.dev.elek.io`, which every build except a release talks to (see
-  [Which elek.io Cloud a build talks to](./build-and-packaging.md#which-elekio-cloud-a-build-talks-to)),
-  so `pnpm dev` shows the success path. Production, `https://api.elek.io`, is
-  not up yet. Until it is, every send from a release build fails as
-  `PreconditionFailed`, which is the failure the dialog is built to survive:
-  the alert appears and the user's text stays.
-- **Where to start**: bring the endpoint up on production against
-  `reportRequestSchema`, answering `reportResponseSchema` (`201 { id }`). No
-  Desktop change follows, and this entry goes away.
-
-Two things about the endpoint, since they are decisions rather than details:
-
-- **No credential today.** Core holds no Cloud session, and requiring an account
-  would leave the button dead for the whole alpha, which is exactly when the
-  feedback matters. Rate limit per IP. Everything in the body is self-declared:
-  whether a sender is who they claim is a question a credential answers, never a
-  question the body answers, which is why there is no `isVerified` field to set.
-- **When Cloud sign-in lands**, the same endpoint accepts
-  `Authorization: Bearer <session>`. A request either carries a session or it
-  does not, so nothing in the body changes and neither does Desktop.
-
-Caps are 5000 characters of message and 2 MB of total body, both of which Core
-enforces before sending.
-
 ## Preview Releases
 
 A full Release works end to end. The Releases page, the Release dialog, the IPC
@@ -87,7 +50,7 @@ One thing is the source of truth for "what is implemented": the registry in [`fi
 
 ## Markdown: v1 simplifications
 
-- **Definition `defaultValue` stays null**: Core allows a default mdast tree applied to every language of a new Entry, but a markdown field's settings offer no editor for it. Authoring one would couple a mounted editor to the blocks being allowed in the same pane, and the recursive tree is deeper than react-hook-form's path type walks, so it is left out of the keys those settings can bind.
+- **Definition `defaultValue` stays null**: Core holds one default mdast tree per language and copies each language's own into a new Entry, but a markdown field's settings offer no editor for it. Authoring one would couple a mounted editor to the blocks being allowed in the same pane, and the recursive tree is deeper than react-hook-form's path type walks, so it is left out of the keys those settings can bind.
 - **Entry reference labels flatten to plain text**: Core's `entryReference` node carries phrasing children, the editor stores them as a single text child. Rich formatting inside a reference label (authored via the API) is flattened to plain text when such content is edited.
 - **Deep validation errors show without detail**: min/max block counts and feature violations surface as a message under the field, but zod issues addressed at nested tree paths may only mark the field invalid without a per-node explanation.
 

@@ -1,8 +1,25 @@
 import { expect, type Page } from '@playwright/test';
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type { Duplex } from 'node:stream';
 
-import { test } from '../fixtures/electronApp.js';
+import { updateFeedUrl } from '../../src/main/updater.js';
+import {
+  closeApp,
+  launchApp,
+  test,
+  testDataDirs,
+} from '../fixtures/electronApp.js';
 import { createAssetViaIpc, makeTempFile, pngBytes } from '../helpers/asset.js';
+import { coreLogRecords } from '../helpers/log.js';
 import { createProjectViaIpc } from '../helpers/project.js';
 import { setUserViaIpc } from '../helpers/user.js';
 
@@ -62,6 +79,100 @@ async function protocolServes(page: Page, url: string): Promise<boolean> {
     });
   }, url);
 }
+
+/**
+ * A server on the loopback address that answers everything with 200, opens
+ * every WebSocket it is asked for, and keeps every path of both.
+ *
+ * One server stands for every host of a connection test, because the same
+ * computer answers under `localhost` and under `127.0.0.1`. Which of the two
+ * names a request carried is therefore what decides it, and a request the
+ * guard refused never arrives, so what the server was asked for says which
+ * ones got through.
+ */
+async function startLoopbackServer(): Promise<{
+  port: number;
+  asked: string[];
+  close: () => Promise<void>;
+}> {
+  const asked: string[] = [];
+  const server = createServer((request, response) => {
+    asked.push(request.url ?? '');
+    response.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+  });
+
+  // A WebSocket arrives as an upgrade rather than as a request, so it is kept
+  // here and answered by hand: the handshake is a header of the key the
+  // browser sent, hashed with the number the protocol names, which is all it
+  // takes for the socket to open on the other side.
+  const upgraded: Duplex[] = [];
+  server.on('upgrade', (request, socket) => {
+    asked.push(request.url ?? '');
+    upgraded.push(socket);
+    socket.on('error', () => socket.destroy());
+
+    const accept = createHash('sha1')
+      .update(
+        `${request.headers['sec-websocket-key'] ?? ''}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`
+      )
+      .digest('base64');
+    socket.write(
+      'HTTP/1.1 101 Switching Protocols\r\n' +
+        'Upgrade: websocket\r\n' +
+        'Connection: Upgrade\r\n' +
+        `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+    );
+  });
+
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address: AddressInfo | string | null = server.address();
+  if (address === null || typeof address === 'string') {
+    throw new Error('The loopback server is not listening on a TCP port');
+  }
+
+  return {
+    port: address.port,
+    asked,
+    close: async () =>
+      new Promise<void>((resolve, reject) => {
+        upgraded.forEach((socket) => socket.destroy());
+        server.closeAllConnections();
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  };
+}
+
+/** The partition electron-updater sends every request of its own through. */
+const UPDATER_SESSION = 'electron-updater';
+
+/**
+ * Where Chromium downloads a dictionary of its spellchecker from, which is a
+ * host of Google's. Nobody chose it, so elek.io Desktop asks it for nothing:
+ * no session of it spells in any language, and the guard refuses the host.
+ */
+const DICTIONARY_HOST = 'redirector.gvt1.com';
+
+const DICTIONARY_URL = `https://${DICTIONARY_HOST}/edgedl/chrome/dict/en-us-10-1.bdic`;
+
+/**
+ * Whether a build on this platform asks a feed for an update at all, which is
+ * what puts the one host it may reach on the list.
+ *
+ * Only Windows and Linux update, so a build on any other platform reaches no
+ * host whatever the variable names, see `updater.ts`. Asked of the app's own
+ * rule rather than written out again, so the spec cannot drift from it.
+ */
+const isFeedAsked =
+  updateFeedUrl({
+    isRelease: false,
+    platform: process.platform,
+    environment: { ELEK_IO_UPDATE_URL: 'http://localhost/desktop' },
+  }) !== null;
+
+/** What Chromium answers a request one of its own listeners cancelled. */
+const REFUSED = 'ERR_BLOCKED_BY_CLIENT';
 
 test.describe('Main-process security', () => {
   test.describe('Renderer process isolation', () => {
@@ -145,6 +256,11 @@ test.describe('Main-process security', () => {
       await mainWindow.evaluate(() => {
         open('https://evil.example/', '_blank');
       });
+      // The scheme an Asset is served over is no host, so a host that reads
+      // like it is as untrusted as any other.
+      await mainWindow.evaluate(() => {
+        open('https://elek-io-local-file/', '_blank');
+      });
 
       await expect
         .poll(async () =>
@@ -156,9 +272,268 @@ test.describe('Main-process security', () => {
         () => globalThis.__openExternalCalls ?? []
       );
       expect(calls.some((url) => url.includes('evil.example'))).toBe(false);
+      expect(calls.some((url) => url.includes('elek-io-local-file'))).toBe(
+        false
+      );
 
       // Neither open() spawned an in-app window: the handler denies every one.
       expect(electronApp.windows()).toHaveLength(windowCountBefore);
+    });
+  });
+
+  test.describe('A refused link in the log', () => {
+    test('is written down by its host alone, never by its whole address', async ({
+      mainWindow,
+    }, testInfo) => {
+      // A link the way an Entry can hold one: a credential in front of the
+      // host, a path, and a token in the query. None of the three may reach a
+      // log file, which a report can send.
+      await mainWindow.evaluate(() => {
+        open('https://editor:s3cret@evil.example/private/page?token=abc123');
+      });
+
+      const refusals = (): string[] =>
+        coreLogRecords(testInfo)
+          .filter((record) => record.message.includes('evil.example'))
+          .map((record) => record.message);
+
+      // The refusal is written as soon as the link is refused, and Core writes
+      // its files on its own time, so the record is waited for.
+      await expect.poll(refusals).toHaveLength(1);
+
+      const [refusal] = refusals();
+      expect(refusal).not.toContain('s3cret');
+      expect(refusal).not.toContain('editor');
+      expect(refusal).not.toContain('/private/page');
+      expect(refusal).not.toContain('token=abc123');
+    });
+  });
+
+  test.describe('Allowed connections', () => {
+    test('sends to the one host this build may reach and refuses every other', async (// No window of the fixture's own, since this launches the app itself to
+    // name the host it may reach.
+    // eslint-disable-next-line no-empty-pattern
+    {}, testInfo) => {
+      const server = await startLoopbackServer();
+      // The feed names the server `localhost`, so on a platform that updates
+      // that is the one host this build may reach, and on one that does not
+      // the list stays empty. `127.0.0.1` is the same server under a name
+      // nobody allowed either way.
+      const app = await launchApp(testInfo, {
+        env: {
+          ELEK_IO_UPDATE_URL: `http://localhost:${server.port}/desktop`,
+        },
+      });
+
+      try {
+        await app.firstWindow({ timeout: 20000 });
+
+        // Both sessions the app sends from: the default one, which the window
+        // and everything of Chromium use, and the one electron-updater makes
+        // for itself, which a guard on the default session alone would miss.
+        const sent = await app.evaluate(
+          async ({ session }, requests) => {
+            const answers: Record<string, string> = {};
+
+            for (const request of requests) {
+              const inSession =
+                request.partition === null
+                  ? session.defaultSession
+                  : session.fromPartition(request.partition);
+
+              try {
+                const response = await inSession.fetch(request.url);
+                answers[request.name] = `answered ${response.status}`;
+              } catch (error) {
+                answers[request.name] =
+                  error instanceof Error ? error.message : String(error);
+              }
+            }
+
+            return answers;
+          },
+          [
+            {
+              name: "the feed's host in the window",
+              partition: null,
+              url: `http://localhost:${server.port}/feed-host-window`,
+            },
+            {
+              name: 'another host in the window',
+              partition: null,
+              url: `http://127.0.0.1:${server.port}/other-host-window`,
+            },
+            {
+              name: "the feed's host in the updater",
+              partition: UPDATER_SESSION,
+              url: `http://localhost:${server.port}/feed-host-updater`,
+            },
+            {
+              name: 'another host in the updater',
+              partition: UPDATER_SESSION,
+              url: `http://127.0.0.1:${server.port}/other-host-updater`,
+            },
+            {
+              name: "the spellchecker's dictionary",
+              partition: null,
+              url: DICTIONARY_URL,
+            },
+          ]
+        );
+
+        // A WebSocket reaches another computer as much as a request does, and
+        // the pattern of a scheme stands for `http` and `https` alone, so a
+        // filter has to name `ws` and `wss` to see one. It is sent from a
+        // window of its own on `about:blank`, because the app's own document
+        // carries a policy that allows a connection to nothing but itself.
+        const opened = await app.evaluate(
+          async ({ BrowserWindow }, targets) => {
+            const answers: Record<string, string> = {};
+            const window = new BrowserWindow({ show: false });
+            await window.loadURL('about:blank');
+
+            for (const target of targets) {
+              answers[target.name] = await window.webContents
+                .executeJavaScript(`
+                  new Promise((resolve) => {
+                    const socket = new WebSocket(${JSON.stringify(target.url)});
+                    socket.onopen = () => {
+                      socket.close();
+                      resolve('opened');
+                    };
+                    socket.onerror = () => resolve('refused');
+                  })
+                `);
+            }
+
+            window.destroy();
+            return answers;
+          },
+          [
+            {
+              name: "the feed's host over a WebSocket",
+              url: `ws://localhost:${server.port}/feed-host-socket`,
+            },
+            {
+              name: 'another host over a WebSocket',
+              url: `ws://127.0.0.1:${server.port}/other-host-socket`,
+            },
+          ]
+        );
+
+        // macOS updates only once the app is signed, so a build there asks no
+        // feed and has no host at all on its list. Every other platform
+        // reaches the feed's host, over a request and over a WebSocket, and
+        // reaches it in the updater's own session too.
+        if (isFeedAsked) {
+          expect(sent["the feed's host in the window"]).toBe('answered 200');
+          expect(sent["the feed's host in the updater"]).toBe('answered 200');
+          expect(opened["the feed's host over a WebSocket"]).toBe('opened');
+          expect(server.asked).toContain('/feed-host-window');
+          expect(server.asked).toContain('/feed-host-updater');
+          expect(server.asked).toContain('/feed-host-socket');
+        } else {
+          expect(sent["the feed's host in the window"]).toContain(REFUSED);
+          expect(sent["the feed's host in the updater"]).toContain(REFUSED);
+          expect(opened["the feed's host over a WebSocket"]).toBe('refused');
+          expect(server.asked).not.toContain('/feed-host-window');
+          expect(server.asked).not.toContain('/feed-host-updater');
+          expect(server.asked).not.toContain('/feed-host-socket');
+        }
+
+        // Nothing left the computer for a host nobody allowed, whatever the
+        // platform: the refusal is no failed connection but a request
+        // Chromium's own listener cancelled.
+        expect(sent['another host in the window']).toContain(REFUSED);
+        expect(sent['another host in the updater']).toContain(REFUSED);
+        expect(sent["the spellchecker's dictionary"]).toContain(REFUSED);
+        expect(opened['another host over a WebSocket']).toBe('refused');
+
+        // The feed the updater asked for on its own is the server's too, so
+        // the paths are read by name.
+        expect(server.asked).not.toContain('/other-host-window');
+        expect(server.asked).not.toContain('/other-host-updater');
+        expect(server.asked).not.toContain('/other-host-socket');
+      } finally {
+        await closeApp(app);
+        await server.close();
+      }
+    });
+  });
+
+  test.describe('The spellchecker', () => {
+    test('is off, and nothing asks for a dictionary of it', async (// No window of the fixture's own, since this launches the app itself to
+    // write down every request it makes.
+    // eslint-disable-next-line no-empty-pattern
+    {}, testInfo) => {
+      const recorded = testInfo.outputPath('net-log.json');
+      const app = await launchApp(testInfo, {
+        switches: [
+          `--log-net-log=${recorded}`,
+          '--net-log-capture-mode=Everything',
+        ],
+      });
+
+      try {
+        const window = await app.firstWindow({ timeout: 20000 });
+        await expect(window.locator('#app')).toBeVisible();
+
+        // Electron asks for a dictionary while it creates a session, which is
+        // before the window opens, and writes the file about a second later.
+        // So this waits past both before it says nothing was asked for.
+        await window.waitForTimeout(5000);
+
+        // No language to spell in is what keeps Electron from asking for a
+        // dictionary, and it is what the spellchecker being off reads as.
+        // Read where Chromium holds the spelling, which is every platform but
+        // macOS: there the system's own spellchecker spells, the list of
+        // languages is the system's rather than the app's, Electron's call to
+        // set it is a no-op, and no dictionary is downloaded at all. So what
+        // holds there is the record below.
+        if (process.platform !== 'darwin') {
+          expect(
+            await app.evaluate(({ session }) =>
+              session.defaultSession.getSpellCheckerLanguages()
+            )
+          ).toStrictEqual([]);
+          expect(
+            await app.evaluate(
+              ({ session }) => session.defaultSession.spellCheckerEnabled
+            )
+          ).toBe(false);
+        }
+      } finally {
+        // Closed before the record is read, because Chromium writes the file
+        // when it stops.
+        await closeApp(app);
+      }
+
+      // Every address the run asked for, as Chromium wrote each one down.
+      // The host of the dictionaries is in none of them, and in no other
+      // record of the run either, so nothing asked it for anything.
+      const everyRequest = readFileSync(recorded, 'utf8');
+      const asked = [...everyRequest.matchAll(/"url":"([^"]*)"/g)].map(
+        ([, url]) => url ?? ''
+      );
+
+      expect(
+        asked.filter((url) => url.includes(DICTIONARY_HOST))
+      ).toStrictEqual([]);
+      expect(asked.filter((url) => url.endsWith('.bdic'))).toStrictEqual([]);
+      expect(everyRequest.includes(DICTIONARY_HOST)).toBe(false);
+
+      // And nothing arrived: a dictionary Chromium downloaded would sit in
+      // the profile of this test, which no other test and no person shares.
+      // The whole profile is read rather than its `Dictionaries` directory,
+      // which a profile that got no dictionary holds empty on Linux and holds
+      // not at all on Windows.
+      const inProfile = readdirSync(testDataDirs(testInfo).userDataDir, {
+        encoding: 'utf8',
+        recursive: true,
+      });
+      expect(
+        inProfile.filter((entry) => entry.endsWith('.bdic'))
+      ).toStrictEqual([]);
     });
   });
 

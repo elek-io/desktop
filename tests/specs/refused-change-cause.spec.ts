@@ -10,10 +10,12 @@ import {
  * without the app.
  *
  * The dialog that answers such a refusal shows the Value the change would
- * delete, so that Value crosses with the ids that say where it sits. Nothing
- * else an Entry holds does, and there is no screen a test could read that on:
- * what is under test is the boundary itself, the one place that decides it.
- * The dialog is driven in `collections.spec.ts` and `components.spec.ts`.
+ * delete, so that Value crosses with the ids that say where it sits, and it
+ * says which languages the change needs a Value in, so the language each issue
+ * is open in crosses too. Nothing else an Entry holds does, and there is no
+ * screen a test could read that on: what is under test is the boundary itself,
+ * the one place that decides it. The dialog is driven in `collections.spec.ts`
+ * and `components.spec.ts`.
  *
  * The issues are written out as Core raises them, with the keys Core's
  * `docs/schema-changes.md` names, rather than taken from a Core call, since
@@ -96,6 +98,9 @@ test.describe('What a refused field definition change forwards', () => {
           fieldDefinitionId: 'field-2',
           fieldSlug: 'author',
           issue: 'missing_required',
+          // The language the field holds nothing in, which the dialog names,
+          // since Core raises one issue per language.
+          language: 'de',
           // The Value that cannot follow the change, which is answered with a
           // new one rather than shown.
           currentValue: lostValue,
@@ -134,6 +139,7 @@ test.describe('What a refused field definition change forwards', () => {
         fieldDefinitionId: 'field-2',
         fieldSlug: 'author',
         issue: 'missing_required',
+        language: 'de',
       },
       {
         entryId: 'entry-3',
@@ -141,6 +147,7 @@ test.describe('What a refused field definition change forwards', () => {
         fieldDefinitionId: 'field-3',
         fieldSlug: 'slug',
         issue: 'unique_collision',
+        language: 'en',
       },
     ]);
     // Said again on the whole message, so a key renamed in Core cannot let the

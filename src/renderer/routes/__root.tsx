@@ -167,15 +167,17 @@ function ErrorComponent({ error }: ErrorComponentProps): ReactElement {
       {/*
         The crash is the moment a report is worth most and the moment the user
         is least likely to go looking for the header button, so the boundary
-        opens the same dialog itself. Logs default to on here: the effect above
-        already wrote this error and its stack into them, so they carry the
-        technical detail and the message is left to the user. Copying the error
-        into the message would send it even with the logs switched off.
+        opens the same dialog itself. The log file defaults to on here: the
+        effect above already wrote this error and its stack into it, so it
+        carries the technical detail and the mail is left to the user. The mail
+        carries this error too, but only once the log file is added, which is
+        where the user said what may leave this computer.
       */}
       <ReportDialog
         open={isReportDialogOpen}
         onOpenChange={setIsReportDialogOpen}
-        defaultHasLogConsent
+        defaultHasLogFile
+        error={error}
       />
 
       {/*

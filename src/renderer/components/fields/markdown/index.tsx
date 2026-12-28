@@ -6,6 +6,7 @@ import { holdsNoMarkdown } from '@renderer/components/fields/empty-values';
 import { scalarRules } from '@renderer/components/fields/rules';
 import {
   contentInLanguage,
+  defaultContentOf,
   emptyPreview,
   noTitle,
 } from '@renderer/components/fields/value-contracts';
@@ -15,7 +16,6 @@ import {
   extractText,
   markdownFieldDefinitionSchema,
   type MdAstRoot,
-  type SupportedLanguage,
 } from '@elek-io/core';
 
 import { type FieldTypeModule } from '../module';
@@ -41,18 +41,9 @@ export const markdownField: FieldTypeModule<'markdown'> = {
       {...controlProps}
     />
   ),
-  // A tree is cloned per language, so no two languages share one reference.
-  defaultContent: (fieldDefinition, supportedLanguages) =>
-    supportedLanguages.reduce(
-      (content, language) => {
-        content[language] =
-          fieldDefinition.defaultValue === null
-            ? null
-            : structuredClone(fieldDefinition.defaultValue);
-        return content;
-      },
-      {} as Record<SupportedLanguage, MdAstRoot | null>
-    ),
+  // One default per language, as Core builds it, which copies each tree per
+  // language so no two languages share one reference.
+  defaultContent: defaultContentOf,
   previewContent: emptyPreview,
   isEmpty: holdsNoMarkdown,
   readsAsWords: true,

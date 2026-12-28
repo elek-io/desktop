@@ -1001,6 +1001,87 @@ test.describe('Entries', () => {
     await openWith('not-a-language', address);
   });
 
+  test("starts a new Entry with each language's own default, and leaves a language without one empty", async ({
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    const project = await createProjectViaIpc(mainWindow, {
+      settings: { language: { default: 'en', supported: ['en', 'de'] } },
+    });
+    const title = textFieldDefinition({
+      label: { en: 'Title', de: 'Titel' },
+      defaultValue: { en: 'Read on', de: 'Weiterlesen' },
+    });
+    const collection = await createCollectionViaIpc(mainWindow, {
+      projectId: project.id,
+      name: {
+        singular: { en: 'Article', de: 'Artikel' },
+        plural: { en: 'Articles', de: 'Artikel' },
+      },
+      description: { en: 'The articles', de: 'Die Artikel' },
+      fieldDefinitions: [
+        title,
+        textareaFieldDefinition({
+          label: { en: 'Teaser', de: 'Teaser' },
+          // A default in one language of the two, which is what a theme that
+          // was written in one language leaves.
+          defaultValue: { en: 'What it is about' },
+        }),
+      ],
+      entryTitleFieldDefinitionId: title.id,
+    });
+
+    await navigateToEntryCreate(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+
+    const titleField = mainWindow.getByLabel('Title', { exact: true });
+    const teaserField = mainWindow.getByLabel('Teaser');
+    await expect(titleField).toHaveValue('Read on');
+    await expect(teaserField).toHaveValue('What it is about');
+
+    // The other language holds its own words, and the field whose default
+    // covers one language only starts empty in the other rather than with that
+    // language's words.
+    await chooseLanguage(mainWindow, 'de');
+    await expect(titleField).toHaveValue('Weiterlesen');
+    await expect(teaserField).toHaveValue('');
+
+    // A required field a default leaves empty in one language waits for its
+    // Value there, exactly as one an editor left empty does, so the create
+    // says which language is missing it.
+    const createButton = mainWindow.getByRole('button', {
+      name: 'Create Article',
+    });
+    await expect(
+      mainWindow.getByText('German is missing 1 Value')
+    ).toBeVisible();
+    await expect(createButton).toBeDisabled();
+    await expect(mainWindow.getByText('Missing in German')).toBeVisible();
+
+    await teaserField.fill('Worum es geht');
+    await expect(createButton).toBeEnabled();
+    await createButton.click();
+    await expect(mainWindow.getByText('Entry created')).toBeVisible();
+
+    const [created] = await listEntriesViaIpc(mainWindow, {
+      projectId: project.id,
+      collectionId: collection.id,
+    });
+    // Each language kept its own default, and the language the other field's
+    // default leaves out holds what was written there rather than the words of
+    // the language it covers.
+    expect(created?.values['title']?.content).toEqual({
+      en: 'Read on',
+      de: 'Weiterlesen',
+    });
+    expect(created?.values['teaser']?.content).toEqual({
+      en: 'What it is about',
+      de: 'Worum es geht',
+    });
+  });
+
   test('marks the language that misses a Value, in the switch and at the field', async ({
     mainWindow,
   }) => {
@@ -1145,7 +1226,7 @@ test.describe('Entries', () => {
             slug: 'subtitle',
             label: { en: 'Subtitle' },
             isRequired: false,
-            defaultValue: 'Default subtitle',
+            defaultValue: { en: 'Default subtitle' },
           }),
         ],
       })
@@ -3214,7 +3295,7 @@ test.describe('An Entry in three panes', () => {
 
   /**
    * What one keystroke may cost in a long Entry, out of what it costs in an
-   * Entry of three fields: three times as much, or three milliseconds more,
+   * Entry of three fields: three times as much, or five milliseconds more,
    * whichever leaves more room.
    *
    * The only work per keystroke that grows with the Entry is reading how many
@@ -3225,9 +3306,15 @@ test.describe('An Entry in three panes', () => {
    * 1.1 ms for three, and with it drawn once 0.9 ms against 0.6 ms. Two bounds
    * rather than one, because a faster machine shrinks the difference while a
    * slower one shrinks the ratio.
+   *
+   * Five milliseconds rather than three, because a busy computer measures the
+   * short Entry at its fastest and the long one at its slowest in the same
+   * run: 4.9 ms against 1.1 ms once in a full suite here, where four runs of
+   * this test on its own passed. The bound still stands far below the 12.7 ms
+   * a redraw per keystroke costs, which is what it is here to catch.
    */
   function keystrokeBudget(inShortEntry: number): number {
-    return Math.max(inShortEntry * 3, inShortEntry + 3);
+    return Math.max(inShortEntry * 3, inShortEntry + 5);
   }
 
   test('shows each keystroke of a long Entry as quickly as one of a short Entry', async ({

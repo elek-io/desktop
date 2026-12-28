@@ -1,6 +1,6 @@
 import { type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { GitMessage } from '@elek-io/core';
@@ -352,6 +352,23 @@ export function renameBranchesOnRemote(
   for (const [from, to] of Object.entries(renames)) {
     execFileSync('git', ['-C', remotePath, 'branch', '-m', from, to]);
   }
+}
+
+/**
+ * Make a bare remote refuse every push, out of band.
+ *
+ * A `pre-receive` hook that exits with a failure, which is what a Git host
+ * does when a rule of its own stops a push. Everything before the push still
+ * works, so this is the remote an upgrade runs against and only the sharing of
+ * it is refused, which Core answers after it has written the upgrade.
+ */
+export function refusePushOnRemote(remotePath: string): void {
+  const hooks = join(remotePath, 'hooks');
+  mkdirSync(hooks, { recursive: true });
+  // Git for Windows runs a hook through its own sh as well, so the same hook
+  // refuses the push on every platform the suite runs on.
+  writeFileSync(join(hooks, 'pre-receive'), '#!/bin/sh\nexit 1\n');
+  chmodSync(join(hooks, 'pre-receive'), 0o755);
 }
 
 /** List the branch names a bare remote holds, via `git ls-remote --heads`. */

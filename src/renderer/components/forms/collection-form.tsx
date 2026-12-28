@@ -210,7 +210,8 @@ export function CollectionForm({
                 switch collapsing to a dropdown. */}
                 <p className="min-w-0 flex-1 text-small text-muted-foreground">
                   <Trans>
-                    Switches names, labels and descriptions. Slugs and fields
+                    Switches names, labels, descriptions and the Default Values
+                    of text and textarea fields. Slugs and every other setting
                     are the same in every language.
                   </Trans>
                 </p>

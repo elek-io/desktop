@@ -13,7 +13,9 @@ import {
 } from '../helpers/navigation.js';
 import {
   addProjectLanguageViaIpc,
+  breakProjectFile,
   createProjectViaIpc,
+  saveProjectWithCoreVersion,
   setRemoteOriginUrlViaIpc,
 } from '../helpers/project.js';
 import { createReleaseViaIpc, listReleasesViaIpc } from '../helpers/release.js';
@@ -78,9 +80,22 @@ const enforcedRoutes: {
   name: string;
   arrange: (page: Page) => Promise<Arranged> | Arranged;
 }[] = [
+  // The Projects page with one Project of each kind it groups, so the three
+  // messages, the cards that do not open and the More menu of each of them are
+  // under the scan as well.
   {
     name: '#/projects',
-    arrange: () => ({ hash: '#/projects' }),
+    arrange: async (page) => {
+      const testInfo = test.info();
+      await createProjectViaIpc(page, { name: 'Opens' });
+      const older = await createProjectViaIpc(page, { name: 'Older' });
+      const newer = await createProjectViaIpc(page, { name: 'Newer' });
+      const broken = await createProjectViaIpc(page, { name: 'Broken' });
+      saveProjectWithCoreVersion(testInfo, older.id, '0.31.0');
+      saveProjectWithCoreVersion(testInfo, newer.id, '0.33.0');
+      breakProjectFile(testInfo, broken.id);
+      return { hash: '#/projects' };
+    },
   },
   // A Project's Releases, empty, which also puts the Project sidebar and a
   // Project's breadcrumb under the scan.

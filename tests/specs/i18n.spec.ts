@@ -49,10 +49,13 @@ import {
   waitForProjectCard,
 } from '../helpers/navigation.js';
 import {
+  breakProjectFile,
   createProjectViaIpc,
   listProjectsViaIpc,
   navigateToAssets,
   navigateToProjectSettings,
+  projectCardOf,
+  saveProjectWithCoreVersion,
   setRemoteOriginUrlViaIpc,
 } from '../helpers/project.js';
 import { createReleaseViaIpc, listReleasesViaIpc } from '../helpers/release.js';
@@ -443,7 +446,7 @@ test.describe('The app in one language', () => {
       .click();
     await confirmDialog(mainWindow, 'Delete Project');
     await expect(
-      mainWindow.getByText('Project Autohaus Ebersfelde deleted', {
+      mainWindow.getByText('Autohaus Ebersfelde deleted', {
         exact: true,
       })
     ).toBeVisible();
@@ -541,6 +544,86 @@ test.describe('The app in German', () => {
     } finally {
       await closeApp(app);
     }
+  });
+
+  test('says in German what another version of elek.io saved, and what to do about it', async ({
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow, { name: 'Mara Klein', language: 'de' });
+    const older = await createProjectViaIpc(mainWindow, { name: 'Website' });
+    const newer = await createProjectViaIpc(mainWindow, { name: 'Autohaus' });
+    const broken = await createProjectViaIpc(mainWindow, { name: 'Kaputt' });
+    saveProjectWithCoreVersion(testInfo, older.id, '0.31.0');
+    saveProjectWithCoreVersion(testInfo, newer.id, '0.33.0');
+    breakProjectFile(testInfo, broken.id);
+    await navigate(mainWindow, '#/projects');
+
+    // One message per group, in the German ci asks for: the upgrade of a
+    // Project is "aktualisieren" and the update of elek.io Desktop stays
+    // "Update", so the two never read as one thing.
+    await expect(
+      mainWindow.locator('[data-slot="project-group-message"]')
+    ).toContainText([
+      'Eine ältere Version von elek.io hat 1 Projekt auf diesem Computer gespeichert. Aktualisiere es, um es in dieser Version zu öffnen.',
+      'Eine neuere Version von elek.io hat 1 Projekt auf diesem Computer gespeichert. Starte elek.io Desktop neu, um nach einem Update zu suchen',
+      'elek.io Desktop kann 1 Projekt auf diesem Computer nicht lesen. Frag die Person, die es eingerichtet hat.',
+    ]);
+
+    // A card whose Project's name could not be read says what it is, and its
+    // More button says it too.
+    const unnamed = projectCardOf(mainWindow, 'Nicht lesbares Projekt');
+    await expect(
+      unnamed.getByRole('button', {
+        name: 'Mehr für ein nicht lesbares Projekt',
+      })
+    ).toBeVisible();
+
+    // Core could not read where such a Project syncs, so its card says that
+    // rather than that this computer holds its only copy.
+    await expect(
+      unnamed.getByText('Nicht lesbar, wo es synchronisiert wird')
+    ).toBeVisible();
+
+    // The card's menu holds what the Project's Settings hold, in the German
+    // that keeps Löschen and Entfernen apart, and the dialog it opens says
+    // what goes and what elek.io Desktop could not read.
+    await unnamed.getByRole('button', { name: /Mehr für/ }).click();
+    await mainWindow.getByRole('menuitem', { name: 'Projekt löschen' }).click();
+    const confirm = mainWindow.getByRole('alertdialog');
+    await expect(
+      confirm.getByText('Sein Ordner hier wird mit allem darin gelöscht.')
+    ).toBeVisible();
+    await expect(
+      confirm.getByText(
+        'elek.io Desktop konnte nicht lesen, wo dieses Projekt synchronisiert wird. Sein Ordner hier ist vielleicht die einzige Kopie.'
+      )
+    ).toBeVisible();
+    await confirm.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(confirm).toBeHidden();
+
+    // And the Upgrade dialog, named for its Project.
+    await projectCardOf(mainWindow, 'Website')
+      .getByRole('button', { name: 'Website aktualisieren' })
+      .click();
+    const dialog = mainWindow.getByRole('dialog', {
+      name: 'Website aktualisieren?',
+    });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByText(
+        'Alle, die an diesem Projekt arbeiten, brauchen dann diese Version von elek.io Desktop oder eine neuere, um es zu synchronisieren.'
+      )
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: 'Projekt aktualisieren' })
+    ).toBeVisible();
+
+    // The upgrade itself, whose toast says the Project was upgraded rather
+    // than updated.
+    await dialog.getByRole('button', { name: 'Projekt aktualisieren' }).click();
+    await expect(
+      mainWindow.getByText('Website aktualisiert', { exact: true })
+    ).toBeVisible();
   });
 
   test('is what a first start on a German computer is read and created in', async (// No window of the fixture's own, since this launches the app itself to
@@ -995,6 +1078,9 @@ test.describe('A count in German', () => {
               list: manyOf(theProject, 1234, (index) => ({
                 id: idAt(index, theProject.id),
               })),
+              // Core answers what it could not read beside what it read, and
+              // the page counts both, so a stub of the list carries it too.
+              unreadable: [],
             }
           : projects
       );

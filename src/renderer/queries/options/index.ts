@@ -1,12 +1,14 @@
 import { apiOptions } from './apiOptions';
 import { assetOptions } from './assetOptions';
-import { cloudOptions } from './cloudOptions';
 import { collectionOptions } from './collectionOptions';
 import { componentOptions } from './componentOptions';
 import { destinationOptions } from './destinationOptions';
 import { entryOptions } from './entryOptions';
+import { loggerOptions } from './loggerOptions';
 import { projectOptions } from './projectOptions';
 import { releaseOptions } from './releaseOptions';
+import { reportOptions } from './reportOptions';
+import { updateOptions } from './updateOptions';
 import { userOptions } from './userOptions';
 
 /**
@@ -21,6 +23,8 @@ export default {
   assets: assetOptions,
   entries: entryOptions,
   user: userOptions,
+  logger: loggerOptions,
   api: apiOptions,
-  cloud: cloudOptions,
+  report: reportOptions,
+  update: updateOptions,
 };
