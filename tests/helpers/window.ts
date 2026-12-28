@@ -603,8 +603,11 @@ export async function setWindowTheme(
  * Everything the app keeps stays, Core and its logger included, so what the
  * new window shows it read for itself. The app's own `quit` is held back while
  * the window is gone, because every system but macOS ends the app when its
- * last window closes, and put back once the new window is up, so the test's
- * own teardown closes the app as it closes every other.
+ * last window closes, and put back in a `finally`, so the test's own teardown
+ * closes the app as it closes every other. A window that never comes up would
+ * otherwise leave `quit` a no-op for the rest of the test, which turns the
+ * teardown's close into a timeout: Playwright's own `close()` calls `quit()`
+ * in the app, and so does `onAppAllWindowsClosed` of the main process.
  */
 export async function openWindowAgain(app: ElectronApplication): Promise<Page> {
   const opening = app.waitForEvent('window');
@@ -622,16 +625,18 @@ export async function openWindowAgain(app: ElectronApplication): Promise<Page> {
     electronApp.emit('activate');
   });
 
-  const window = await opening;
-  await expect(window.locator('#app')).toBeVisible();
+  try {
+    const window = await opening;
+    await expect(window.locator('#app')).toBeVisible();
 
-  await app.evaluate(({ app: electronApp }) => {
-    const quit = globalThis.appQuit;
+    return window;
+  } finally {
+    await app.evaluate(({ app: electronApp }) => {
+      const quit = globalThis.appQuit;
 
-    if (quit !== undefined) {
-      electronApp.quit = quit;
-    }
-  });
-
-  return window;
+      if (quit !== undefined) {
+        electronApp.quit = quit;
+      }
+    });
+  }
 }
