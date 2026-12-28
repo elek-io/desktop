@@ -52,6 +52,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@renderer/components/ui/dialog';
+import { FieldWarning } from '@renderer/components/ui/field';
 import { SwitchControl } from '@renderer/components/ui/field-controls';
 import { useAppForm } from '@renderer/hooks/useAppForm';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
@@ -412,6 +413,33 @@ function WhatIsLeft({
 }
 
 /**
+ * That the log file can miss what happened, which is what a log file Core
+ * could not write leaves behind.
+ *
+ * It stands beside the log file switch, because that is where the promise it
+ * corrects stands: the switch says what the last 24 hours of this computer
+ * hold, and a file Core could not write can lack records from the failure on.
+ * ci puts a lasting state where the state lives rather than in a toast, and a
+ * toast closes itself long before an editor opens this dialog.
+ *
+ * It names no cause and no count. Core answers a label per failure, which is a
+ * code of the system rather than anything an editor reads, and the words are
+ * the same whether Core could not archive, write or remove a file. It promises
+ * nothing about what the editor wrote either, which is not what a log file
+ * holds, see `usage.md` of the Core package.
+ */
+function LogFileGap({ id }: { id: string }): ReactElement {
+  return (
+    <FieldWarning id={id} data-slot="report-log-gap">
+      <Trans>
+        elek.io Desktop could not write the log file, so it can miss what
+        happened since then.
+      </Trans>
+    </FieldWarning>
+  );
+}
+
+/**
  * What the dialog holds for one kind of report, from its question to the mail
  * it opened.
  *
@@ -429,6 +457,7 @@ function ReportBody({
 }): ReactElement {
   const { t } = useLingui();
   const formId = useId();
+  const logFileGapId = useId();
   const [failure, setFailure] = useState<unknown>(null);
   /** The mail that was opened, or `null` while none was. */
   const [written, setWritten] = useState<{
@@ -436,6 +465,20 @@ function ReportBody({
     /** What the mail was written from, which is what the dialog reads it by. */
     report: MailReport;
   } | null>(null);
+
+  // Read again each time this form mounts, so a failure that happened while
+  // the dialog was closed is in the answer, see `loggerOptions.ts`.
+  const { data: logFileErrors, error: logFileErrorsError } = useQuery(
+    queryOptions.logger.fileErrors()
+  );
+
+  // A read the dialog answers itself, so nothing else writes it down, the way
+  // a Project card writes its own, see contributing/error-handling.md.
+  useLoggedReadFailures([logFileErrorsError], 'Log file failures error');
+
+  // Any label is the same line, and a read that failed shows none: what is
+  // known then is nothing, not that the log file was written.
+  const hasLogFileGap = logFileErrors !== undefined && logFileErrors.length > 0;
 
   const { mutateAsync: saveLog, handleError: handleSaveLogError } =
     useAppMutation(queryOptions.report.saveLog, {
@@ -523,6 +566,9 @@ function ReportBody({
               name="hasLogFile"
               label={<Trans>Add my log file</Trans>}
               orientation="horizontal"
+              // Named by the line below as well, where there is one, so the
+              // switch is not read out with the last 24 hours alone.
+              {...(hasLogFileGap ? { describedBy: logFileGapId } : {})}
               description={
                 <Trans>
                   elek.io Desktop saves what it recorded on this computer in the
@@ -538,6 +584,12 @@ function ReportBody({
                 <SwitchControl field={field} {...controlProps} />
               )}
             </AppField>
+          ) : null}
+
+          {/* Beside the switch, and in the bug form alone: the feedback form
+              adds no log file, so it promises nothing about one. */}
+          {mode === 'bug' && hasLogFileGap ? (
+            <LogFileGap id={logFileGapId} />
           ) : null}
 
           <WhatIsLeft written={written} />

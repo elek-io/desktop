@@ -1708,6 +1708,10 @@ msgstr "elek.io Desktop could not start"
 msgid "elek.io Desktop could not write the log file where you picked. Choosing another folder usually helps."
 msgstr "elek.io Desktop could not write the log file where you picked. Choosing another folder usually helps."
 
+#: src/renderer/components/report-dialog.tsx
+msgid "elek.io Desktop could not write the log file, so it can miss what happened since then."
+msgstr "elek.io Desktop could not write the log file, so it can miss what happened since then."
+
 #: src/renderer/hooks/useAddAssets.ts
 msgid "elek.io Desktop does not know this kind of file, so it cannot become an Asset. Pick another file."
 msgstr "elek.io Desktop does not know this kind of file, so it cannot become an Asset. Pick another file."
