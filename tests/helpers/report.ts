@@ -208,45 +208,57 @@ export async function shownInFolder(
 }
 
 /**
- * Hand the channel that opens a mail something that is no report, and read
- * back what it refused it with.
+ * Hand one of the two channels that compose a mail something that is no
+ * report, and read back what it refused it with.
  *
  * Each shape is named here and built inside the window, where a renderer would
  * build it. No screen can send any of them, so the guard is observed here
- * rather than through the dialog, as the masking guard beside it is.
+ * rather than through the dialog, as the masking guard beside it is. Both
+ * channels parse the same schema, so each one is handed the same shapes.
  */
-export async function openMailViaIpc(
+export async function reportMailViaIpc(
   page: Page,
+  channel: 'openMail' | 'getMail',
   shape: 'two problems at once' | 'a BigInt' | 'a value that points at itself'
 ): Promise<{ accepted: boolean; text: string }> {
-  return page.evaluate(async (which) => {
-    const shapes: Record<string, () => unknown> = {
-      'two problems at once': () => ({
-        type: 'bug',
-        hasLogFile: 'yes',
-        error: { type: '' },
-      }),
-      'a BigInt': () => ({ type: 'bug', hasLogFile: 1n, error: null }),
-      'a value that points at itself': () => {
-        const loop: Record<string, unknown> = { type: 'bug', hasLogFile: true };
-        loop['error'] = loop;
+  return page.evaluate(
+    async ({ channel: which, shape: what }) => {
+      const shapes: Record<string, () => unknown> = {
+        'two problems at once': () => ({
+          type: 'bug',
+          hasLogFile: 'yes',
+          error: { type: '' },
+        }),
+        'a BigInt': () => ({ type: 'bug', hasLogFile: 1n, error: null }),
+        'a value that points at itself': () => {
+          const loop: Record<string, unknown> = {
+            type: 'bug',
+            hasLogFile: true,
+          };
+          loop['error'] = loop;
 
-        return loop;
-      },
-    };
-    const value = shapes[which]?.();
+          return loop;
+        },
+      };
+      const value = shapes[what]?.();
+      const call =
+        which === 'openMail'
+          ? window.ipc.electron.report.openMail
+          : window.ipc.electron.report.getMail;
 
-    try {
-      // The cast is the point of the test: the bridge is typed to the one
-      // thing it takes, so handing it anything else needs the type out of the
-      // way. What the main process does with it is what this measures.
-      await window.ipc.electron.report.openMail(value as MailReport);
+      try {
+        // The cast is the point of the test: the bridge is typed to the one
+        // thing it takes, so handing it anything else needs the type out of the
+        // way. What the main process does with it is what this measures.
+        await call(value as MailReport);
 
-      return { accepted: true, text: '' };
-    } catch (error) {
-      return { accepted: false, text: String(error) };
-    }
-  }, shape);
+        return { accepted: true, text: '' };
+      } catch (error) {
+        return { accepted: false, text: String(error) };
+      }
+    },
+    { channel, shape }
+  );
 }
 
 /** Every file the app handed to a drag, in order. */
