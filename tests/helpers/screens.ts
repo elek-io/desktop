@@ -924,9 +924,9 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
       route: '/projects/',
       reach: async ({ app, page, say }) => {
         // The dialog with one row more: the line beside the log file switch,
-        // which stands once Core could not write its log file. No walk can
-        // make a log file fail, so the read the line stands on is answered
-        // with a label, the way a Core call is stubbed for the dialogs below.
+        // which stands once Core could not write its log file. A walk
+        // arranges no failure of the log file, so the read the line stands on
+        // is answered with a label, the way a Core call is stubbed below.
         // What the line says is `tests/specs/log-file-failure.spec.ts`.
         await stubCoreResolve(app, 'core:logger:fileErrors', ['EISDIR']);
         await navigate(page, at.projects);
