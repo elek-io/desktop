@@ -1,5 +1,16 @@
-import { type ElectronApplication, type TestInfo } from '@playwright/test';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import {
+  expect,
+  type ElectronApplication,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 
@@ -95,7 +106,7 @@ function jsonOfLine(line: string): unknown {
 export function coreLogRecords(
   testInfo: TestInfo
 ): { level: string; message: string }[] {
-  const logs = path.join(testDataDirs(testInfo).dataDir, 'logs');
+  const logs = coreLogDirectory(testInfo);
 
   if (existsSync(logs) === false) {
     return [];
@@ -111,4 +122,92 @@ export function coreLogRecords(
         .map((line) => logFileRecordSchema.safeParse(jsonOfLine(line)))
         .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
     );
+}
+
+/** Where Core writes the log files of this test, one directory per test. */
+export function coreLogDirectory(testInfo: TestInfo): string {
+  return path.join(testDataDirs(testInfo).dataDir, 'logs');
+}
+
+/**
+ * Leave a file where Core makes the directory of its log files, so the log
+ * file of a launch after this fails before the app has written a record.
+ *
+ * It is the failure Core names as the one where it cannot even make the
+ * directory the log file belongs in. Every system raises it: the directory is
+ * there as a file, so Core either cannot make it or cannot open a file inside
+ * it, and which of the two it is, is the system's own answer. Nothing of that
+ * answer reaches a screen, so a spec reads the line rather than the code.
+ *
+ * Call it before the launch whose data directory this is, which is why a spec
+ * that uses it launches the app itself.
+ */
+export function failTheLogFileAtStart(testInfo: TestInfo): void {
+  const { dataDir } = testDataDirs(testInfo);
+
+  mkdirSync(dataDir, { recursive: true });
+  writeFileSync(coreLogDirectory(testInfo), '');
+}
+
+/**
+ * Make the log file of a running app fail at its next rotation, and wait until
+ * Core has it.
+ *
+ * It puts a directory where the log file of the next day goes and moves the
+ * app's own clock a day on, so the next record rotates the day as it does at
+ * midnight: Core archives the day before and then cannot open the new file,
+ * because no system opens a directory to write to it. The clock stays moved,
+ * which is what an app that ran past midnight is, and Core goes on with the
+ * console alone from here.
+ *
+ * The record that rotates is written over the app's own channel, so Core's
+ * real logger is what fails. A spec that uses this therefore cannot replace
+ * those handlers with `recordLogsViaIpc`.
+ */
+export async function failTheLogFileAtRotation(
+  electronApp: ElectronApplication,
+  page: Page,
+  testInfo: TestInfo
+): Promise<void> {
+  // The day the app will rotate to, as the app itself names it: the rotation
+  // reads the local day of the machine it runs on, and the file is named after
+  // it.
+  const nextDay = await electronApp.evaluate(() => {
+    const at = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const part = (of: number): string => String(of).padStart(2, '0');
+
+    return `${at.getFullYear()}-${part(at.getMonth() + 1)}-${part(at.getDate())}`;
+  });
+
+  mkdirSync(path.join(coreLogDirectory(testInfo), `${nextDay}.log`), {
+    recursive: true,
+  });
+
+  await electronApp.evaluate(() => {
+    const realNow = Date.now;
+    const aDayOn = 24 * 60 * 60 * 1000;
+
+    Date.now = () => realNow() + aDayOn;
+  });
+
+  // One record of the app's own, which is what rotates the day.
+  await page.evaluate(async () =>
+    window.ipc.core.logger.info({
+      source: 'desktop',
+      message: 'A record on the next day',
+    })
+  );
+
+  // The open of the new file is answered a tick later, so the spec waits for
+  // Core to hold the failure rather than for the record to be written.
+  await expect
+    .poll(async () => logFileFailures(page), {
+      message: 'Core never raised a failure of its log file',
+    })
+    .not.toHaveLength(0);
+}
+
+/** What Core says its log file raised, read the way the dialog reads it. */
+export async function logFileFailures(page: Page): Promise<string[]> {
+  return page.evaluate(async () => window.ipc.core.logger.fileErrors());
 }

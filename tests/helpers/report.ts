@@ -80,6 +80,14 @@ export function savedLogFileRow(dialog: Locator): Locator {
 }
 
 /**
+ * The line beside the log file switch that says the file can miss what
+ * happened, which stands only once Core's log file failed.
+ */
+export function logFileGapLine(dialog: Locator): Locator {
+  return dialog.locator('[data-slot="report-log-gap"]');
+}
+
+/**
  * One of the three parts of the mail the dialog shows to copy, by its own
  * marking rather than by the words of its label, which are translated.
  */

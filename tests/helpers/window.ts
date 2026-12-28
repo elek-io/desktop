@@ -595,3 +595,43 @@ export async function setWindowTheme(
     }
   }, theme);
 }
+
+/**
+ * Close the window the app has open and let it open one again, which is the
+ * window an editor gets back from the dock on macOS.
+ *
+ * Everything the app keeps stays, Core and its logger included, so what the
+ * new window shows it read for itself. The app's own `quit` is held back while
+ * the window is gone, because every system but macOS ends the app when its
+ * last window closes, and put back once the new window is up, so the test's
+ * own teardown closes the app as it closes every other.
+ */
+export async function openWindowAgain(app: ElectronApplication): Promise<Page> {
+  const opening = app.waitForEvent('window');
+
+  await app.evaluate(({ app: electronApp, BrowserWindow }) => {
+    globalThis.appQuit = electronApp.quit.bind(electronApp);
+    electronApp.quit = (): void => {};
+
+    for (const window of BrowserWindow.getAllWindows()) {
+      window.destroy();
+    }
+
+    // What the dock click is, which the app answers with a window when it has
+    // none, see `onAppActivate` in the main process.
+    electronApp.emit('activate');
+  });
+
+  const window = await opening;
+  await expect(window.locator('#app')).toBeVisible();
+
+  await app.evaluate(({ app: electronApp }) => {
+    const quit = globalThis.appQuit;
+
+    if (quit !== undefined) {
+      electronApp.quit = quit;
+    }
+  });
+
+  return window;
+}

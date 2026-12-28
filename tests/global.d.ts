@@ -243,6 +243,15 @@ interface RecordedTitleBarOverlay {
 declare var titleBarOverlayCalls: RecordedTitleBarOverlay[] | undefined;
 
 /**
+ * The app's own `quit`, kept while a spec closes the window and has the app
+ * open one again. Every system but macOS ends the app when its last window
+ * closes, so the quit is held back over that gap and put back from here. See
+ * tests/helpers/window.ts.
+ */
+// eslint-disable-next-line no-var
+declare var appQuit: (() => void) | undefined;
+
+/**
  * Whether the calls a held Core channel takes are still waiting, kept in the
  * main process the same way. The held handler reads it on every turn, and a
  * spec flips it to let them through. See tests/helpers/ipc.ts.
