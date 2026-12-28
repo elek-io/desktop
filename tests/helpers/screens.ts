@@ -45,7 +45,11 @@ import {
   stringValue,
   updateEntryViaIpc,
 } from './entry.js';
-import { listOneUnreadableProject, stubCoreRejectWithType } from './ipc.js';
+import {
+  listOneUnreadableProject,
+  stubCoreRejectWithType,
+  stubCoreResolve,
+} from './ipc.js';
 import { navigate } from './navigation.js';
 import {
   createProjectViaIpc,
@@ -55,6 +59,7 @@ import {
   setRemoteOriginUrlViaIpc,
 } from './project.js';
 import { createReleaseViaIpc, listReleasesViaIpc } from './release.js';
+import { logFileGapLine } from './report.js';
 import { setUserViaIpc } from './user.js';
 
 /**
@@ -912,6 +917,27 @@ export function dialogsOf(seed: WalkedThings): Stop[] {
           .getByRole('menuitem', { name: say('Report an issue') })
           .click();
         await openedDialog(page);
+      },
+    },
+    {
+      name: 'Report an issue, once the log file failed',
+      route: '/projects/',
+      reach: async ({ app, page, say }) => {
+        // The dialog with one row more: the line beside the log file switch,
+        // which stands once Core could not write its log file. No walk can
+        // make a log file fail, so the read the line stands on is answered
+        // with a label, the way a Core call is stubbed for the dialogs below.
+        // What the line says is `tests/specs/log-file-failure.spec.ts`.
+        await stubCoreResolve(app, 'core:logger:fileErrors', ['EISDIR']);
+        await navigate(page, at.projects);
+        await page.getByRole('button', { name: say('Help') }).click();
+        await page
+          .getByRole('menuitem', { name: say('Report an issue') })
+          .click();
+        const dialog = await openedDialog(page);
+        // Waited for the way the other stops wait for the dialog itself, so a
+        // green walk is what says the row was on screen at that size.
+        await expect(logFileGapLine(dialog)).toBeVisible();
       },
     },
     {
