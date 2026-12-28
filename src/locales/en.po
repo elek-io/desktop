@@ -1217,6 +1217,18 @@ msgstr "Continue"
 msgid "Copy details"
 msgstr "Copy details"
 
+#: src/renderer/components/report-dialog.tsx
+msgid "Copy email address"
+msgstr "Copy email address"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Copy subject"
+msgstr "Copy subject"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Copy text"
+msgstr "Copy text"
+
 #: src/renderer/queries/options/assetOptions.ts
 msgid "Could not add the Asset"
 msgstr "Could not add the Asset"
@@ -1668,6 +1680,10 @@ msgstr "elek.io Cloud could not reach this Project's Git host. Try again later."
 msgid "elek.io Cloud keeps this Project somewhere other than the address it syncs with. Ask whoever set up this Project to check that address."
 msgstr "elek.io Cloud keeps this Project somewhere other than the address it syncs with. Ask whoever set up this Project to check that address."
 
+#: src/renderer/components/report-dialog.tsx
+msgid "elek.io Desktop could not copy it. You can select the text and copy it yourself."
+msgstr "elek.io Desktop could not copy it. You can select the text and copy it yourself."
+
 #: src/renderer/components/error-details.tsx
 msgid "elek.io Desktop could not copy the details"
 msgstr "elek.io Desktop could not copy the details"
@@ -1733,8 +1749,13 @@ msgid "elek.io Desktop, Projects"
 msgstr "elek.io Desktop, Projects"
 
 #: src/renderer/components/forms/user-form.tsx
+#: src/renderer/components/report-dialog.tsx
 msgid "Email address"
 msgstr "Email address"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Email address copied"
+msgstr "Email address copied"
 
 #: src/renderer/lib/refusedValueText.ts
 msgid "Enter a phone number with its country code, such as +4930123456."
@@ -2062,6 +2083,10 @@ msgstr "Icon"
 #: src/renderer/components/no-longer-exists.tsx
 msgid "If it has a Git repository, download it again to work on it here."
 msgstr "If it has a Git repository, download it again to work on it here."
+
+#: src/renderer/components/report-dialog.tsx
+msgid "If no email opened, or you write from webmail, copy the parts below into a new email."
+msgstr "If no email opened, or you write from webmail, copy the parts below into a new email."
 
 #: src/main/index.ts
 msgid "If this keeps happening, please open an issue at {issuesUrl}"
@@ -3311,6 +3336,14 @@ msgstr "Strikethrough"
 msgid "Struck through"
 msgstr "Struck through"
 
+#: src/renderer/components/report-dialog.tsx
+msgid "Subject"
+msgstr "Subject"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Subject copied"
+msgstr "Subject copied"
+
 #: src/renderer/components/forms/collection-form.tsx
 #: src/renderer/components/forms/component-form.tsx
 msgid "Switches names, labels, descriptions and the Default Values of text and textarea fields. Slugs and every other setting are the same in every language."
@@ -3364,8 +3397,13 @@ msgstr "Task lists need Lists as well."
 
 #: src/renderer/components/fields/index.ts
 #: src/renderer/components/fields/select/definition.tsx
+#: src/renderer/components/report-dialog.tsx
 msgid "Text"
 msgstr "Text"
+
+#: src/renderer/components/report-dialog.tsx
+msgid "Text copied"
+msgstr "Text copied"
 
 #: src/main/report.ts
 msgid "Text file"

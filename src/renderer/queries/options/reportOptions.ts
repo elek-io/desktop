@@ -1,4 +1,6 @@
 import { t } from '@lingui/core/macro';
+import { type MailReport } from '@root/src/shared/report';
+import { queryOptions } from '@tanstack/react-query';
 
 import { customMutationOptions } from '../util';
 
@@ -23,9 +25,14 @@ export const reportOptions = {
       success: null,
       error: () => t`Could not save your log file`,
     },
-    onSuccess: () => {
-      // The file is written outside every Project, so nothing the app read
-      // changed and no query is invalidated.
+    onSuccess: async (_saved, _variables, _result, context) => {
+      // The file is written outside every Project, so nothing the app read of
+      // a Project changed. The mail is read again, because the main process
+      // puts the name of the file it just wrote into the mail's text and the
+      // key of that read cannot say which file that is.
+      await context.client.invalidateQueries({
+        queryKey: ['report', 'mail'],
+      });
     },
   }),
   openMail: customMutationOptions({
@@ -47,4 +54,31 @@ export const reportOptions = {
       // one back, so there is no cache to update.
     },
   }),
+  /**
+   * The subject and the text of the mail this report opens, which the dialog
+   * shows for the editor to copy.
+   *
+   * A read the dialog answers itself, so `throwOnError` is off here rather than
+   * at the dialog, because nothing else reads it: the dialog can be mounted
+   * inside the root error boundary's own fallback, which cannot catch what it
+   * renders, and an editor who has the address can send the report without
+   * these two. Nothing retries, so a refusal leaves the dialog standing with
+   * the address at once rather than after three waits, and the dialog logs the
+   * failure the way a pane's boundary logs one. See
+   * contributing/error-handling.md.
+   *
+   * It keeps nothing once the dialog closes: the mail is worded in the
+   * editor's own language, which the key does not name, so a language changed
+   * between two reports would otherwise show the words of the one before it.
+   */
+  mail: (report: MailReport) =>
+    queryOptions({
+      queryKey: ['report', 'mail', report],
+      queryFn: async () => {
+        return await window.ipc.electron.report.getMail(report);
+      },
+      throwOnError: false,
+      retry: false,
+      gcTime: 0,
+    }),
 };

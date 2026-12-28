@@ -9,16 +9,24 @@ import {
   type MailReport,
   type ReportError,
 } from '@root/src/shared/report';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   AlertCircle,
+  Copy,
   ExternalLink,
   FileText,
   GripVertical,
   Mail,
 } from 'lucide-react';
-import { useEffect, useId, useState, type ReactElement } from 'react';
+import {
+  useEffect,
+  useId,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { type SubmitHandler } from 'react-hook-form';
+import { toast } from 'sonner';
 import { z } from 'zod';
 
 import {
@@ -47,6 +55,7 @@ import {
 import { SwitchControl } from '@renderer/components/ui/field-controls';
 import { useAppForm } from '@renderer/hooks/useAppForm';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
+import { useLoggedReadFailures } from '@renderer/hooks/useLoggedReadFailures';
 import { describeCoreError } from '@renderer/lib/coreErrorText';
 import { logToCore } from '@renderer/lib/logToCore';
 import { queryOptions } from '@renderer/queries';
@@ -203,6 +212,155 @@ function SavedLogFile({ fileName }: { fileName: string }): ReactElement {
 }
 
 /**
+ * One part of the mail, under its label, with the button that copies it.
+ *
+ * The three parts stand as rows like the saved file row above them, so their
+ * values line up on one left edge and their buttons on one right edge. Each
+ * button draws an icon alone, so its name is a fixed `aria-label` with the
+ * same words as its `title`, as Copy details carries them, see
+ * `components/error-details.tsx`.
+ */
+function MailPart({
+  slot,
+  label,
+  value,
+  name,
+  copied,
+  scrolls = false,
+}: {
+  /** Which part this is, which is what the row is marked as. */
+  slot: string;
+  label: ReactNode;
+  /** What this part is, which is what the button puts on the clipboard. */
+  value: string;
+  /** The name of the button, which says which part it copies. */
+  name: string;
+  /** What the toast says once the clipboard took it. */
+  copied: string;
+  /**
+   * Whether the value stands in a block of its own, which the mail's text
+   * does: it is the one part of several lines.
+   */
+  scrolls?: boolean;
+}): ReactElement {
+  const { t } = useLingui();
+  const labelId = useId();
+
+  async function copyPart(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(copied);
+    } catch (copyError) {
+      // One sentence for all three parts, which says the way out: the value
+      // stands on screen and can be selected by hand.
+      toast.error(
+        t`elek.io Desktop could not copy it. You can select the text and copy it yourself.`
+      );
+
+      void logToCore(
+        'error',
+        'Failed to copy a part of the mail of a report',
+        errorLogAttributes(copyError)
+      );
+    }
+  }
+
+  return (
+    <div data-slot={slot} className="space-y-1">
+      {/* The label stands above the value and points at no control, since the
+          value is text rather than a field. The block that scrolls names it
+          through `aria-labelledby`, the way the error screen's Details name
+          their own button. */}
+      <p id={labelId} className="text-small text-muted-foreground">
+        {label}
+      </p>
+      <div className="flex items-start gap-2 rounded-lg border border-border bg-subtle px-3 py-2">
+        {scrolls ? (
+          /* A scrolling block has to take the keyboard, or its content is out
+             of reach for anybody who does not use a pointer, which is what
+             axe's scrollable-region-focusable asks for. */
+          <pre
+            tabIndex={0}
+            role="region"
+            aria-labelledby={labelId}
+            className="m-0 max-h-[200px] min-w-0 flex-1 overflow-y-auto font-mono text-code wrap-anywhere whitespace-pre-wrap text-foreground"
+          >
+            {value}
+          </pre>
+        ) : (
+          <span className="min-w-0 flex-1 font-mono text-code wrap-anywhere">
+            {value}
+          </span>
+        )}
+        <Button
+          variant="outline"
+          size="icon"
+          Icon={Copy}
+          aria-label={name}
+          title={name}
+          onClick={async () => copyPart()}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The three parts of the mail to copy: its address, its subject and its text.
+ *
+ * They stand once the mail was written, which is the moment the mail carries
+ * the saved file and the error, rather than from the moment the dialog opens:
+ * before the press there is no saved file and no error in it yet, so an editor
+ * who copied early would paste a report without them. They stand whatever the
+ * mail app did, because nothing tells elek.io Desktop whether one opened, and
+ * they are what a person pastes into webmail.
+ *
+ * The text is the mail's own, out of the one composition the main process
+ * opens the mail with, so what the mail app got and what the editor copies are
+ * the same. The address is a constant, so it stands even where the mail could
+ * not be read at all.
+ */
+function MailToCopy({ report }: { report: MailReport }): ReactElement {
+  const { t } = useLingui();
+  const { data: mail, error } = useQuery(queryOptions.report.mail(report));
+
+  // A read the dialog answers itself, so nothing else writes it down, the way
+  // a Project card writes its own, see contributing/error-handling.md.
+  useLoggedReadFailures([error], 'Report mail error');
+
+  return (
+    <>
+      <MailPart
+        slot="report-mail-address"
+        label={<Trans>Email address</Trans>}
+        value={reportAddress}
+        name={t`Copy email address`}
+        copied={t`Email address copied`}
+      />
+      {mail === undefined ? null : (
+        <>
+          <MailPart
+            slot="report-mail-subject"
+            label={<Trans>Subject</Trans>}
+            value={mail.subject}
+            name={t`Copy subject`}
+            copied={t`Subject copied`}
+          />
+          <MailPart
+            slot="report-mail-text"
+            label={<Trans>Text</Trans>}
+            value={mail.text}
+            name={t`Copy text`}
+            copied={t`Text copied`}
+            scrolls
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+/**
  * What is left to do once the mail app has the mail, and the file it needs.
  *
  * It is said where the editor is looking rather than in a message that takes
@@ -211,6 +369,10 @@ function SavedLogFile({ fileName }: { fileName: string }): ReactElement {
  * mail, so the live region is there before its text arrives, which is the
  * pattern the update message of `app-header.tsx` follows as well. It is the one
  * sign an editor who does not watch the screen has that the mail app got it.
+ *
+ * Its second sentence points at the three parts below, because a mail app that
+ * did not open leaves the editor with this dialog alone, and nothing tells
+ * elek.io Desktop that it did not.
  */
 function WhatIsLeft({
   written,
@@ -234,7 +396,15 @@ function WhatIsLeft({
           The feedback form needs it, where the paragraph is the body's first
           child and has no margin above it to collapse with. */}
       <p role="status" className="text-sm text-foreground empty:mb-0">
-        {written === null ? null : leftToDo}
+        {written === null ? null : (
+          <>
+            {leftToDo}{' '}
+            <Trans>
+              If no email opened, or you write from webmail, copy the parts
+              below into a new email.
+            </Trans>
+          </>
+        )}
       </p>
       {fileName === null ? null : <SavedLogFile fileName={fileName} />}
     </>
@@ -261,9 +431,11 @@ function ReportBody({
   const formId = useId();
   const [failure, setFailure] = useState<unknown>(null);
   /** The mail that was opened, or `null` while none was. */
-  const [written, setWritten] = useState<{ fileName: string | null } | null>(
-    null
-  );
+  const [written, setWritten] = useState<{
+    fileName: string | null;
+    /** What the mail was written from, which is what the dialog reads it by. */
+    report: MailReport;
+  } | null>(null);
 
   const { mutateAsync: saveLog, handleError: handleSaveLogError } =
     useAppMutation(queryOptions.report.saveLog, {
@@ -329,7 +501,7 @@ function ReportBody({
     // open is written to the log where it happens, see `main/report.ts`.
     await openMail(report);
 
-    setWritten({ fileName });
+    setWritten({ fileName, report });
   };
 
   return (
@@ -369,6 +541,7 @@ function ReportBody({
           ) : null}
 
           <WhatIsLeft written={written} />
+          {written === null ? null : <MailToCopy report={written.report} />}
 
           <p className="text-sm text-muted-foreground">
             <Trans>Prefer to report this in the open?</Trans>{' '}
@@ -428,9 +601,12 @@ export interface ReportDialogProps {
  *
  * The editor writes it in their own mail app: the dialog asks which of the two
  * it is and whether to add the log file, and the mail opens with the versions,
- * the system and the name of the saved file in it. Nothing leaves this
- * computer until the editor sends that mail themselves, from their own
- * address. See contributing/error-handling.md.
+ * the system and the name of the saved file in it. The dialog then shows the
+ * address, the subject and the text of that mail, each with a button that
+ * copies it, so an editor whose mail app did not open, or who writes from
+ * webmail, can send the report anyway. Nothing leaves this computer until the
+ * editor sends that mail themselves, from their own address. See
+ * contributing/error-handling.md.
  */
 export function ReportDialog({
   open,
