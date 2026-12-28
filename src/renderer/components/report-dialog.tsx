@@ -432,7 +432,7 @@ function LogFileGap({ id }: { id: string }): ReactElement {
   return (
     <FieldWarning id={id} data-slot="report-log-gap">
       <Trans>
-        elek.io Desktop could not write the log file, so it can miss what
+        elek.io Desktop could not write the log file, so the file can miss what
         happened since then.
       </Trans>
     </FieldWarning>

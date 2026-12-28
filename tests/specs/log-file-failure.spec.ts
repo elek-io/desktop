@@ -40,7 +40,7 @@ import { openWindowAgain } from '../helpers/window.js';
 
 /** The line, as the editor reads it. */
 const GAP_LINE =
-  'elek.io Desktop could not write the log file, so it can miss what happened since then.';
+  'elek.io Desktop could not write the log file, so the file can miss what happened since then.';
 
 /** The same line in German, with ci's own word for the file. */
 const GAP_LINE_IN_GERMAN =
