@@ -23,7 +23,7 @@ const queryCache = new QueryCache({
  *
  * `throwOnError` is on for every read, so a failure reaches the nearest error
  * boundary: the pane the read happened in, or the root error screen above it.
- * It is set once here rather than in each query's own options, so only the four
+ * It is set once here rather than in each query's own options, so only the
  * reads a screen answers itself say anything about it, see
  * contributing/error-handling.md.
  */
