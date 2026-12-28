@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { reportAddress } from '../../src/shared/report.js';
 import { test } from '../fixtures/electronApp.js';
+import { withOneLineBreak } from '../helpers/clipboard.js';
 import { lastSaveDialogOptions } from '../helpers/dialog.js';
 import {
   recordExternalOpensViaIpc,
@@ -14,6 +15,8 @@ import {
   closeReportDialog,
   draggedFiles,
   lastOpenedMail,
+  mailPart,
+  mailParts,
   openReportDialogFromHeader,
   recordLogFileWays,
   savedLogFileRow,
@@ -173,7 +176,9 @@ test.describe('Reporting a bug or feedback', () => {
     // An editor whose mail app does not open, or who writes from webmail,
     // reads the address here instead, so the dialog stays open and says it.
     await expect(dialog).toBeVisible();
-    await expect(whatIsLeft).toHaveText(`Send the email to ${reportAddress}.`);
+    await expect(whatIsLeft).toHaveText(
+      `Send the email to ${reportAddress}. If no email opened, or you write from webmail, copy the parts below into a new email.`
+    );
 
     // Without the log file there is no file to drag either.
     await expect(savedLogFileRow(dialog)).toHaveCount(0);
@@ -181,6 +186,70 @@ test.describe('Reporting a bug or feedback', () => {
     // Cancel becomes Close, because there is nothing left to cancel.
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible();
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('the three parts of the email stand once the mail was written', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    await navigate(mainWindow, '#/projects');
+    await recordExternalOpensViaIpc(electronApp);
+
+    const dialog = await openReportDialogFromHeader(mainWindow);
+
+    // Not before the press: no log file is saved yet and, from the error
+    // screen, the error reaches the mail only with that file, so an editor who
+    // copied here would paste a report the mail app never got.
+    await expect(mailParts(dialog)).toHaveCount(0);
+
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    // The three parts in the order they are read in, each under its own label.
+    expect(
+      await mailParts(dialog).evaluateAll((parts) =>
+        parts.map((part) => part.getAttribute('data-slot'))
+      )
+    ).toEqual([
+      'report-mail-address',
+      'report-mail-subject',
+      'report-mail-text',
+    ]);
+
+    const address = mailPart(dialog, 'address');
+    await expect(address.getByText('Email address')).toBeVisible();
+    await expect(address).toContainText(reportAddress);
+    await expect(
+      address.getByRole('button', { name: 'Copy email address' })
+    ).toBeVisible();
+
+    const subject = mailPart(dialog, 'subject');
+    await expect(subject.getByText('Subject', { exact: true })).toBeVisible();
+    await expect(subject).toContainText(mail?.subject ?? '');
+    await expect(
+      subject.getByRole('button', { name: 'Copy subject' })
+    ).toBeVisible();
+
+    const text = mailPart(dialog, 'text');
+    await expect(text.getByText('Text', { exact: true })).toBeVisible();
+    await expect(text.getByRole('button', { name: 'Copy text' })).toBeVisible();
+
+    // The mail's own text, line for line, so what the mail app got and what
+    // stands here to copy are the same. Both read with one kind of line break,
+    // since a mail body ends its lines with a carriage return and a line feed.
+    const shown = text.getByRole('region', { name: 'Text' });
+    expect(withOneLineBreak((await shown.textContent()) ?? '')).toBe(
+      withOneLineBreak(mail?.body ?? '')
+    );
+
+    // A block that scrolls has to take the keyboard, or its text is out of
+    // reach for anybody who does not use a pointer.
+    await expect(shown).toHaveAttribute('tabindex', '0');
 
     await closeReportDialog(mainWindow);
   });
@@ -318,6 +387,15 @@ test.describe('Reporting a bug or feedback', () => {
       )
     ).toBeVisible();
     await expect(savedLogFileRow(dialog)).toContainText(fileName);
+
+    // Nothing tells the app that the mail app did not open, so the three parts
+    // of the mail stand here as they do after one that did, which is what an
+    // editor pastes into a new mail themselves.
+    await expect(mailParts(dialog)).toHaveCount(3);
+    await expect(mailPart(dialog, 'address')).toContainText(reportAddress);
+    await expect(mailPart(dialog, 'text')).toContainText(
+      `Attach the file ${fileName}`
+    );
 
     await closeReportDialog(mainWindow);
   });

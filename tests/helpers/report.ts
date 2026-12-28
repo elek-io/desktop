@@ -79,6 +79,24 @@ export function savedLogFileRow(dialog: Locator): Locator {
   return dialog.locator('[data-slot="report-log-file"]');
 }
 
+/**
+ * One of the three parts of the mail the dialog shows to copy, by its own
+ * marking rather than by the words of its label, which are translated.
+ */
+export function mailPart(
+  dialog: Locator,
+  part: 'address' | 'subject' | 'text'
+): Locator {
+  return dialog.locator(`[data-slot="report-mail-${part}"]`);
+}
+
+/** The three parts of the mail together, in the order they stand in. */
+export function mailParts(dialog: Locator): Locator {
+  return dialog.locator(
+    '[data-slot="report-mail-address"], [data-slot="report-mail-subject"], [data-slot="report-mail-text"]'
+  );
+}
+
 /** A mail elek.io Desktop asked the system to open, read back apart. */
 export interface OpenedMail {
   /** Who the mail goes to */

@@ -22,6 +22,7 @@ import {
   answerSaveDialog,
   closeReportDialog,
   lastOpenedMail,
+  mailPart,
   openReportDialogFromHeader,
   reportDialog,
   switchReportMode,
@@ -398,6 +399,27 @@ test.describe('What a report mail carries', () => {
 
     // The versions stand as they are in every language.
     expect(mail?.body).toContain(`elek.io Core ${coreVersion}`);
+
+    // So are the three parts the dialog shows of that mail: each label, each
+    // button and the sentence that points at them.
+    await expect(
+      dialog.getByText('kopiere die Angaben unten in eine neue E-Mail')
+    ).toBeVisible();
+    await expect(
+      mailPart(dialog, 'address').getByText('E-Mail-Adresse', { exact: true })
+    ).toBeVisible();
+    await expect(
+      mailPart(dialog, 'subject').getByText('Betreff', { exact: true })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: 'E-Mail-Adresse kopieren' })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: 'Betreff kopieren' })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: 'Text kopieren' })
+    ).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Schließen' }).click();
     await expect(dialog).toBeHidden();

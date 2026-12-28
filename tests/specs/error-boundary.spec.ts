@@ -28,6 +28,8 @@ import { createProjectViaIpc } from '../helpers/project.js';
 import {
   answerSaveDialog,
   closeReportDialog,
+  lastOpenedMail,
+  mailPart,
   reportDialog,
 } from '../helpers/report.js';
 import { setTheme } from '../helpers/theme.js';
@@ -605,5 +607,98 @@ test.describe('Root error boundary', () => {
 
     await closeReportDialog(mainWindow);
     await expect(errorScreenTitle(mainWindow)).toBeVisible();
+  });
+
+  /*
+    The two below take the computer's own clipboard, so they stand in this file
+    rather than beside the other tests of the report dialog: a spec that takes
+    something the whole computer holds goes into the file of the spec that
+    takes it already, see testing.md.
+  */
+
+  test('each part of the report email is copied as the mail app got it', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    await setUserViaIpc(mainWindow);
+    await clearClipboard(electronApp);
+    await recordExternalOpensViaIpc(electronApp);
+    await answerSaveDialog(electronApp, {
+      filePath: testInfo.outputPath('elek-io-desktop-log.txt'),
+    });
+    await openErrorBoundary(electronApp, mainWindow);
+
+    await mainWindow.getByRole('button', { name: 'Report an issue' }).click();
+    const dialog = reportDialog(mainWindow);
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    // What the app handed the system, which is what each part is compared
+    // against: the dialog shows the mail itself rather than a text of its own.
+    await expect.poll(async () => lastOpenedMail(electronApp)).not.toBeNull();
+    const mail = await lastOpenedMail(electronApp);
+
+    const parts = [
+      {
+        button: 'Copy email address',
+        toast: 'Email address copied',
+        of: mail?.address,
+      },
+      { button: 'Copy subject', toast: 'Subject copied', of: mail?.subject },
+      { button: 'Copy text', toast: 'Text copied', of: mail?.body },
+    ];
+
+    for (const part of parts) {
+      await dialog.getByRole('button', { name: part.button }).click();
+
+      // The toast is the only evidence the clipboard took it, since nothing
+      // else on screen changes, see ci's messages table.
+      await expect(mainWindow.getByText(part.toast)).toBeVisible();
+
+      // Both read with one kind of line break: a mail body ends its lines with
+      // a carriage return and a line feed, and Windows keeps a clipboard text
+      // that way as well.
+      expect(withOneLineBreak(await clipboardText(electronApp))).toBe(
+        withOneLineBreak(part.of ?? '')
+      );
+    }
+
+    await closeReportDialog(mainWindow);
+  });
+
+  test('a copy the clipboard refuses says so and keeps the part to select', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await setUserViaIpc(mainWindow);
+    await clearClipboard(electronApp);
+    await recordExternalOpensViaIpc(electronApp);
+    await openErrorBoundary(electronApp, mainWindow);
+
+    await mainWindow.getByRole('button', { name: 'Report an issue' }).click();
+    const dialog = reportDialog(mainWindow);
+    // Without the log file, so no save panel has to be answered for a mail.
+    await dialog.getByRole('switch', { name: 'Add my log file' }).click();
+    await dialog.getByRole('button', { name: 'Write email' }).click();
+
+    // A clipboard can refuse a write, the way a system that holds it back
+    // does, which is replaced here with one that rejects.
+    await mainWindow.evaluate(() => {
+      navigator.clipboard.writeText = async (): Promise<void> => {
+        await Promise.reject(new Error('E2E clipboard refusal'));
+      };
+    });
+    await dialog.getByRole('button', { name: 'Copy subject' }).click();
+
+    // One sentence for all three parts, and it says the way out, which is the
+    // part itself: it stands on screen to select by hand.
+    await expect(
+      mainWindow.getByText(
+        'elek.io Desktop could not copy it. You can select the text and copy it yourself.'
+      )
+    ).toBeVisible();
+    expect(await clipboardText(electronApp)).toBe('');
+    await expect(mailPart(dialog, 'subject')).toBeVisible();
+
+    await closeReportDialog(mainWindow);
   });
 });
