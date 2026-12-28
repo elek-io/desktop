@@ -8,7 +8,7 @@ import type {
 
 import type ElekIoCore from '@elek-io/core';
 
-import type { MailReport } from './shared/report.js';
+import type { MailReport, ReportMail } from './shared/report.js';
 import type { UpdateState } from './shared/updateState.js';
 import type { WindowCloseAnswer } from './shared/windowClose.js';
 import type { WindowTheme } from './shared/windowTheme.js';
@@ -81,6 +81,12 @@ declare global {
          * `shared/report.ts` for what the dialog may hand over.
          */
         openMail: (report: MailReport) => Promise<void>;
+        /**
+         * The subject and the text of the mail this report opens, which the
+         * dialog shows for the editor to copy. It opens nothing and writes
+         * nothing, and it answers the mail `openMail` hands the system.
+         */
+        getMail: (report: MailReport) => Promise<ReportMail>;
         /**
          * Hands the saved log file to whatever the editor drags it into. Call
          * it from the renderer's own `dragstart`, which has to be prevented.

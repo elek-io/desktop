@@ -11,6 +11,7 @@ import {
   reportAddress,
   type MailReport,
   type ReportError,
+  type ReportMail,
 } from '../shared/report.js';
 
 /**
@@ -127,10 +128,10 @@ export class Report {
   async openMail(report: MailReport): Promise<void> {
     await this.speakTheEditorsLanguage();
 
-    const address = this.mailAddress(report);
+    const mail = this.mailOf(report);
 
     try {
-      await shell.openExternal(address);
+      await shell.openExternal(this.mailTo(mail.subject, mail.text));
     } catch (error) {
       this.core.logger.error({
         source: 'desktop',
@@ -138,6 +139,22 @@ export class Report {
         meta: errorLogAttributes(error),
       });
     }
+  }
+
+  /**
+   * The subject and the text of the mail this report opens, for the dialog to
+   * show and copy.
+   *
+   * It opens nothing and writes nothing. The mail comes out of the same
+   * composition `openMail` hands the system, bounded the same way, so what the
+   * mail app got and what the editor copies are the same text. An editor whose
+   * mail app did not open, or who writes from webmail, pastes these two into a
+   * new mail themselves.
+   */
+  async getMail(report: MailReport): Promise<ReportMail> {
+    await this.speakTheEditorsLanguage();
+
+    return this.mailOf(report);
   }
 
   /**
@@ -156,8 +173,14 @@ export class Report {
     activateAppLocale(user?.language ?? app.getLocale());
   }
 
-  /** The address of the filled in mail, short enough for every system. */
-  private mailAddress(report: MailReport): string {
+  /**
+   * The filled in mail, short enough for every system to open as an address.
+   *
+   * The one composition both channels answer out of: `openMail` hands the
+   * address it makes to the system, and `getMail` hands the subject and the
+   * text to the dialog.
+   */
+  private mailOf(report: MailReport): ReportMail {
     const subject =
       report.type === 'bug'
         ? t`Bug report from elek.io Desktop ${app.getVersion()}`
@@ -173,15 +196,14 @@ export class Report {
         ? this.savedLogFileName()
         : null;
 
-    const mailOf = (
+    const candidate = (
       fileName: string | null,
       errorLines: string[],
       isShortened: boolean
-    ): string =>
-      this.mailTo(
-        subject,
-        this.mailText({ report, fileName, errorLines, isShortened })
-      );
+    ): ReportMail => ({
+      subject,
+      text: this.mailText({ report, fileName, errorLines, isShortened }),
+    });
 
     // What the mail says about an error takes room of its own, whether any of
     // the error fits or not: a line of it and the two notes below.
@@ -194,21 +216,30 @@ export class Report {
     // error stands in the mail alone. A name is never cut, because half a name
     // points at no file.
     const fileName =
-      mailOf(savedFileName, errorFrame, errorText !== null).length <
-      addressLengthLimit
+      this.addressLengthOf(
+        candidate(savedFileName, errorFrame, errorText !== null)
+      ) < addressLengthLimit
         ? savedFileName
         : null;
 
-    const addressOf = (errorLines: string[], isShortened: boolean): string =>
-      mailOf(fileName, errorLines, isShortened);
+    const mailWith = (errorLines: string[], isShortened: boolean): ReportMail =>
+      candidate(fileName, errorLines, isShortened);
 
     if (errorText === null) {
-      return addressOf([], false);
+      return mailWith([], false);
     }
 
-    const [errorLines, isShortened] = this.errorThatFits(errorText, addressOf);
+    const [errorLines, isShortened] = this.errorThatFits(errorText, mailWith);
 
-    return addressOf(errorLines, isShortened);
+    return mailWith(errorLines, isShortened);
+  }
+
+  /**
+   * How long the address this mail opens as is, which is what every bound here
+   * is measured against.
+   */
+  private addressLengthOf(mail: ReportMail): number {
+    return this.mailTo(mail.subject, mail.text).length;
   }
 
   /**
@@ -221,7 +252,7 @@ export class Report {
    */
   private errorThatFits(
     errorText: string,
-    address: (lines: string[], isShortened: boolean) => string
+    mailWith: (lines: string[], isShortened: boolean) => ReportMail
   ): [string[], boolean] {
     // Only the first `addressLengthLimit` characters of the error can ever
     // reach the mail, since the error shares the address with the rest of it
@@ -235,7 +266,10 @@ export class Report {
     for (let kept = lines.length; kept > 1; kept--) {
       const taken = lines.slice(0, kept);
 
-      if (address(taken, kept < lines.length).length <= addressLengthLimit) {
+      if (
+        this.addressLengthOf(mailWith(taken, kept < lines.length)) <=
+        addressLengthLimit
+      ) {
         return [taken, kept < lines.length];
       }
     }
@@ -243,11 +277,14 @@ export class Report {
     const [first = ''] = lines;
     const isShortened = lines.length > 1;
 
-    if (address([first], isShortened).length <= addressLengthLimit) {
+    if (
+      this.addressLengthOf(mailWith([first], isShortened)) <= addressLengthLimit
+    ) {
       return [[first], isShortened];
     }
 
-    const room = addressLengthLimit - address([''], true).length;
+    const room =
+      addressLengthLimit - this.addressLengthOf(mailWith([''], true));
     const cut = cutToEncodedLength(first, room);
 
     // Where not one character of the first line fits, the mail carries none of

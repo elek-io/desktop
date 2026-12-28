@@ -47,3 +47,19 @@ export const mailReportSchema = z.discriminatedUnion('type', [
 ]);
 
 export type MailReport = z.infer<typeof mailReportSchema>;
+
+/**
+ * The mail a report opens, as the dialog shows it to copy.
+ *
+ * The main process answers it out of the one composition it opens the mail
+ * with, so what the mail app got and what the dialog shows are the same text.
+ * It has no schema: zod guards what the renderer hands this process, not what
+ * this process answers, see `main/report.ts`.
+ *
+ * The address is not part of it. It is the constant `reportAddress` above,
+ * which the dialog says before any mail is written.
+ */
+export type ReportMail = {
+  subject: string;
+  text: string;
+};

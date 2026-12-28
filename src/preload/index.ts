@@ -37,6 +37,8 @@ const ipc: ContextBridgeApi = {
       saveLog: async () => ipcRenderer.invoke('electron:report:saveLog'),
       openMail: async (...args) =>
         ipcRenderer.invoke('electron:report:openMail', ...args),
+      getMail: async (...args) =>
+        ipcRenderer.invoke('electron:report:getMail', ...args),
       // The two that answer nothing. A drag has to start while the renderer's
       // own drag does, so it is sent rather than invoked and awaited.
       dragLog: () => {

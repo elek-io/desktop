@@ -1056,6 +1056,19 @@ class Main {
         )
       )
     );
+    // The same mail, read rather than opened, which the dialog shows to copy.
+    // Nothing here asks the system whether it has a mail app, so the three
+    // parts stand whatever the mail app did, see `report.ts`.
+    ipcMain.handle('electron:report:getMail', async (_event, value: unknown) =>
+      report.getMail(
+        this.fromRenderer(
+          core,
+          mailReportSchema,
+          value,
+          'Refused to read the mail of something that is no report'
+        )
+      )
+    );
     // The two the dialog answers nothing about. A drag has to start while the
     // renderer's own drag does, which is what Electron's drag and drop asks
     // for, and showing a folder answers nothing either way.
