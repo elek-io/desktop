@@ -194,11 +194,12 @@ export const projectOptions = {
    * three minutes and at once when Check now is pressed.
    *
    * A read the card answers itself. `throwOnError` is off here rather than at
-   * the card, because nothing else reads it, and nothing retries, so a
-   * repository that cannot be reached or refused access becomes a state line in
-   * the card at once, rather than three retries of waiting and then the root
-   * error screen. The card logs the failure the way a pane's boundary logs one,
-   * so it still reaches the log file, and Sync and Check now are the retry. The
+   * the card, because nothing else reads it, so a repository that cannot be
+   * reached or refused access becomes a state line in the card rather than the
+   * root error screen. That line stands at once, because no read is asked again
+   * and none waits for the network, which `queries/client.ts` sets for every
+   * query. The card logs the failure the way a pane's boundary logs one, so it
+   * still reaches the log file, and Sync and Check now are the retry. The
    * card's reads are the exception to the rule that a screen does not catch a
    * failed read, see contributing/error-handling.md.
    */
@@ -210,7 +211,6 @@ export const projectOptions = {
         return await fetchProjectChanges(project!.id);
       },
       throwOnError: false,
-      retry: false,
       refetchInterval: 180000, // Refetch changes every 3 minutes
     }),
   synchronize: customMutationOptions({

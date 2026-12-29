@@ -58,7 +58,6 @@ import { stubCoreReject } from '../helpers/ipc.js';
 import { recordLogsViaIpc, recordedLogs } from '../helpers/log.js';
 import {
   goBack,
-  READ_GIVES_UP,
   mainPanel,
   projectCard,
   projectSidebar,
@@ -752,9 +751,6 @@ test.describe('Collections', () => {
     mainWindow,
     electronApp,
   }) => {
-    // Slow on purpose: a read of something that is gone is retried before it
-    // gives up, see `READ_GIVES_UP`.
-    test.slow();
     // Back after a delete reaches the address of something that is gone, which
     // says so rather than showing the Collection as if it still existed.
     await recordLogsViaIpc(electronApp);
@@ -784,7 +780,7 @@ test.describe('Collections', () => {
     // the Project's own sidebar, so the answer fills the panel.
     await expect(
       mainWindow.getByText('This Collection no longer exists.')
-    ).toBeVisible({ timeout: READ_GIVES_UP });
+    ).toBeVisible();
     const back = mainWindow.getByRole('link', {
       name: 'Back to Collections',
     });

@@ -108,9 +108,9 @@ export const releaseOptions = {
             // it keeps the button usable the moment a refusal below tells the
             // editor to synchronize. Only a successful read is published, and
             // the fetch itself stays outside the shared query: a failure
-            // belongs to this dialog, which answers it in place, while the
-            // shared query would retry it three times first and leave the
-            // dialog on its skeleton for the whole schedule.
+            // belongs to this dialog, which answers it in place with Try again,
+            // while the shared query answers its own as a state line in the
+            // Project card.
             client.setQueryData(
               projectOptions.getChanges(project).queryKey,
               changes
