@@ -6,7 +6,7 @@ What `pnpm lint` reads, which rules Desktop adds on top of Core's rule set, whic
 
 `pnpm lint` runs `oxlint && eslint`.
 
-- **oxlint** carries the whole rule set. It reads every file of both processes and the tests.
+- **oxlint** carries the whole rule set. It reads every JavaScript and TypeScript file of the repository that `ignorePatterns` below leaves in.
 - **eslint** runs after it, and only for the rules oxlint has no answer for: `no-restricted-syntax`, lingui's own set and `react/jsx-no-leaked-render`. [`linting.spec.ts`](../tests/specs/linting.spec.ts) reads the configuration back and fails on a rule added there that oxlint has.
 
 `pnpm lint` is `oxlint && eslint`, so **eslint reports nothing until oxlint is green**. A form guardrail, an i18n selector or a leaked render stands unreported while one error of oxlint's does, and the run that follows the oxlint fix is the one that names it. Run `pnpm exec eslint` on its own to read eslint's half beside an oxlint error.
@@ -53,7 +53,7 @@ Each of these is a rule Core's set does not carry, and each ran in Desktop befor
 | `typescript/consistent-type-exports`                                     | A type exported as a value keeps the module in the bundle                                                                                                                                                                              |
 | `typescript/explicit-function-return-type` with the four `allow` options | A function says what it answers, rather than leaving a reader to infer it. An expression, a typed function expression, a higher order function and an immediately invoked one are allowed, which is what this repository is written in |
 | `typescript/no-unnecessary-condition`                                    | A check that cannot be false says the types and the code disagree                                                                                                                                                                      |
-| `typescript/promise-function-async`                                      | A function that answers a promise says so in its signature, so a caller cannot forget to await it                                                                                                                                      |
+| `typescript/promise-function-async`                                      | A function that answers a promise is declared `async`, so it answers a rejected promise and never throws instead. Core's `typescript/no-floating-promises` is what catches a caller that forgets to await it                           |
 | `typescript/strict-boolean-expressions`                                  | A value that may be `null` or `undefined` is compared, not tested for truth. A plain string and a plain number are left alone                                                                                                          |
 | `typescript/switch-exhaustiveness-check`                                 | A new member of one of Core's unions is a failure rather than a case nothing answers                                                                                                                                                   |
 
@@ -125,7 +125,7 @@ eslint's configuration brings no rule set with it. It names typescript-eslint's 
 Two things follow:
 
 - A line that needs both linters silenced puts each directive on its own line, because each reads only the line below itself. Name the value in a `const`, suppress one rule there and the other above the line that uses it.
-- eslint reports a disable directive that silences nothing, so a stale one is a warning rather than a thing nobody sees.
+- eslint reports an `eslint-disable` directive that silences nothing, as a warning. oxlint reports no stale `oxlint-disable` directive, so one of those stays until somebody reads it.
 
 ## What the linter cannot see
 
