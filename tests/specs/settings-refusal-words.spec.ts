@@ -347,8 +347,8 @@ test.describe('The words for a refused setting', () => {
   test('every text the settings match by is driven above', () => {
     // So a text added to the table without a refusal behind it fails here
     // rather than passing as watched.
-    expect(driven.map(({ key }) => key).sort()).toEqual(
-      Object.keys(settingsRefusals).sort()
+    expect(driven.map(({ key }) => key).toSorted()).toEqual(
+      Object.keys(settingsRefusals).toSorted()
     );
   });
 });

@@ -132,10 +132,13 @@ interface ProjectFormProps {
   unsavedChangesTitle?: string | undefined;
 }
 
+/** What a form does on submit when its page passes no handler of its own. */
+const submitsNothing = (): void => {};
+
 export function ProjectForm({
   projectForm,
   schema,
-  onFormSubmit = () => {},
+  onFormSubmit = submitsNothing,
   children,
   asksWhereToKeepIt = false,
   blockedBy,

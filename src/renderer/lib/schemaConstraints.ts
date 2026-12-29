@@ -51,6 +51,11 @@ export interface FieldConstraints {
   maxValue?: number;
 }
 
+/** A schema that names itself through a getter, as a recursive one does. */
+function isGetter(value: unknown): value is () => unknown {
+  return typeof value === 'function';
+}
+
 function isSchemaNode(value: unknown): value is SchemaNode {
   if (typeof value !== 'object' || value === null) {
     return false;
@@ -96,9 +101,9 @@ function unwrapped(node: SchemaNode): SchemaNode | null {
       : type === 'lazy'
         ? // Recursive schemas, such as a Collection's field definitions, name
           // themselves through a getter.
-          (typeof node.def.getter === 'function'
-            ? node.def.getter
-            : () => null)()
+          isGetter(node.def.getter)
+          ? node.def.getter()
+          : null
         : type === 'optional' ||
             type === 'nullable' ||
             type === 'nonoptional' ||

@@ -1731,10 +1731,10 @@ test.describe("A Project's Settings", () => {
         )
       )
       .not.toHaveLength(0);
-    const logged = (await recordedLogs(electronApp)).filter((record) =>
+    const logged = (await recordedLogs(electronApp)).find((record) =>
       record.message.startsWith('Project card check error:')
     );
-    expect(logged[0]?.level).toBe('error');
-    expect(logged[0]?.meta['error.type']).toBe('Internal');
+    expect(logged?.level).toBe('error');
+    expect(logged?.meta['error.type']).toBe('Internal');
   });
 });

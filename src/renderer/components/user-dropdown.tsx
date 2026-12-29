@@ -41,7 +41,7 @@ import {
 } from '@renderer/components/user-avatar';
 import { useAppMutation } from '@renderer/hooks/useAppMutation';
 import { useQueryNoError } from '@renderer/hooks/useQueryNoError';
-import { useTheme, type Theme } from '@renderer/hooks/useTheme';
+import { resolveTheme, useTheme, type Theme } from '@renderer/hooks/useTheme';
 import { ownLanguageName } from '@renderer/lib/utils';
 import { queryOptions } from '@renderer/queries';
 
@@ -203,7 +203,11 @@ export function UserDropdown({ user }: { user: User }): React.JSX.Element {
               <DropdownMenuSubContent side="left">
                 <DropdownMenuRadioGroup
                   value={theme}
-                  onValueChange={(theme) => setTheme(theme as Theme)}
+                  onValueChange={(chosen: string) =>
+                    // The radio's value is one of the three themes, which
+                    // `resolveTheme` is what narrows it to.
+                    setTheme(resolveTheme(chosen))
+                  }
                 >
                   <DropdownMenuRadioItem value="system">
                     <Trans>System</Trans>
@@ -239,12 +243,12 @@ export function UserDropdown({ user }: { user: User }): React.JSX.Element {
               <DropdownMenuSubContent side="left">
                 <DropdownMenuRadioGroup
                   value={locale}
-                  onValueChange={async (language) => {
+                  onValueChange={async (chosen: string) => {
                     // The radio's value is one of the catalogs Desktop
                     // carries, which `resolveAppLocale` is what narrows it to.
                     await setPreference({
                       ...user,
-                      language: resolveAppLocale(language),
+                      language: resolveAppLocale(chosen),
                     });
                   }}
                 >

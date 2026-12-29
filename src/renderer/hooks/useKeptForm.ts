@@ -77,6 +77,7 @@ export function useKeptForm<TValues>(): KeptForm<TValues> {
     // names the shape it kept. Nothing else writes under its address, and the
     // values never leave the window, so this is the page's own value coming
     // back rather than a payload to be trusted.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The page names the shape it kept, and nothing else writes under its address.
     kept: read.current.values as TValues | undefined,
     keep: (values) => store?.keep(key, values),
   };

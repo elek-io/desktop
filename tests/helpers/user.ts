@@ -35,7 +35,7 @@ export async function setUserViaIpc(
   };
 
   const user = await page.evaluate(
-    async (props) => window.ipc.core.user.set(props),
+    async (userProps) => window.ipc.core.user.set(userProps),
     props
   );
 

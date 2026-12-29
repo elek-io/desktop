@@ -140,7 +140,7 @@ export function ComponentListPane({
               record: component.name,
             }),
           }))
-          .sort(
+          .toSorted(
             (one, other) =>
               byName.compare(one.name, other.name) ||
               byName.compare(one.component.slug, other.component.slug)

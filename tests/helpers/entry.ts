@@ -535,6 +535,6 @@ export async function keystrokeCosts(
 
 /** The middle of a set of measurements, which one slow frame cannot move. */
 export function median(numbers: number[]): number {
-  const sorted = [...numbers].sort((one, other) => one - other);
+  const sorted = [...numbers].toSorted((one, other) => one - other);
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
 }

@@ -269,6 +269,7 @@ export function FieldDefinitionEditor<
       // This definition's own value, typed against its key where it is
       // written. react-hook-form cannot reduce the value type of a path on an
       // unresolved generic form, so it is handed over as it is.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- This definition's own value, which react-hook-form cannot reduce from a path on an unresolved generic form.
       value as never,
       { shouldDirty: true, shouldTouch: true }
     );

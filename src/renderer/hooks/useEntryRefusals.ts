@@ -65,6 +65,7 @@ export function useEntryRefusals<
         // Built from the field definition Core names, which this form is
         // generated from, so only the name is asserted and never the form,
         // see contributing/renderer/forms.md#form-typing.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's path on a form typed over its caller's values.
         path as FieldPath<TFieldValues>,
         { type: 'core', message: refusal.message }
       );

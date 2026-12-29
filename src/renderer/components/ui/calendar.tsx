@@ -141,45 +141,55 @@ function Calendar({
         ...classNames,
       }}
       components={{
-        Root: ({ className, rootRef, ...props }: RootProps) => {
+        Root: ({ className: rootClass, rootRef, ...rootProps }: RootProps) => {
           return (
             <div
               data-slot="calendar"
               ref={rootRef}
-              className={cn(className)}
-              {...props}
+              className={cn(rootClass)}
+              {...rootProps}
             />
           );
         },
-        Chevron: ({ className, orientation, ...props }: ChevronProps) => {
+        Chevron: ({
+          className: chevronClass,
+          orientation,
+          ...chevronProps
+        }: ChevronProps) => {
           if (orientation === 'left') {
             return (
-              <ChevronLeftIcon className={cn('size-4', className)} {...props} />
+              <ChevronLeftIcon
+                className={cn('size-4', chevronClass)}
+                {...chevronProps}
+              />
             );
           }
 
           if (orientation === 'right') {
             return (
               <ChevronRightIcon
-                className={cn('size-4', className)}
-                {...props}
+                className={cn('size-4', chevronClass)}
+                {...chevronProps}
               />
             );
           }
 
           return (
-            <ChevronDownIcon className={cn('size-4', className)} {...props} />
+            <ChevronDownIcon
+              className={cn('size-4', chevronClass)}
+              {...chevronProps}
+            />
           );
         },
-        DayButton: ({ ...props }) =>
+        DayButton: ({ ...dayProps }) =>
           locale === undefined ? (
-            <CalendarDayButton {...props} />
+            <CalendarDayButton {...dayProps} />
           ) : (
-            <CalendarDayButton locale={locale} {...props} />
+            <CalendarDayButton locale={locale} {...dayProps} />
           ),
-        WeekNumber: ({ children, ...props }) => {
+        WeekNumber: ({ children, ...weekProps }) => {
           return (
-            <td {...props}>
+            <td {...weekProps}>
               <div className="flex size-(--cell-size) items-center justify-center text-center">
                 {children}
               </div>

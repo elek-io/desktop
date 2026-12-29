@@ -70,7 +70,7 @@ export function Marks({ marks }: { marks: ValueMark[] }): ReactElement {
   return (
     <>
       {marks.map((run, index) => (
-        // eslint-disable-next-line react/no-array-index-key
+        // oxlint-disable-next-line react/no-array-index-key -- A run of one Value has nothing to tell it apart but its place in the text.
         <Mark key={index} run={run} />
       ))}
     </>

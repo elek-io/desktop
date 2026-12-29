@@ -60,6 +60,7 @@ export function useSlugFollowingName<
       written.current = suggested;
       // This form's own value, which react-hook-form cannot reduce from a path
       // on an unresolved generic form, so it is handed over as it is.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- This form's own value, which react-hook-form cannot reduce from a path on an unresolved generic form.
       form.setValue(slugPath, suggested as never, { shouldDirty: true });
     }
   }, [form, slugPath, suggested]);

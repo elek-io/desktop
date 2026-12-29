@@ -46,6 +46,45 @@ export async function readAppSource(file: string): Promise<string> {
   }
 }
 
+/**
+ * Lints the given files with oxlint and answers its exit code and output.
+ *
+ * oxlint reads `.oxlintrc.json` from the project, every override of it
+ * included, so a probe is read with the rules of the place it was written to.
+ *
+ * Node runs the package's own entry, the way `typeCheck` below runs tsc's:
+ * pnpm writes `node_modules/.bin/oxlint` as a `.CMD`, a `.ps1` and an
+ * extensionless shell script on Windows, none of which `execFile` can start
+ * without a shell.
+ *
+ * @param files The files to lint, each by its absolute path.
+ */
+export async function lint(
+  files: string[]
+): Promise<{ code: number; output: string }> {
+  try {
+    const { stdout, stderr } = await run(
+      process.execPath,
+      [path.join(root, 'node_modules/oxlint/bin/oxlint'), ...files],
+      { cwd: root }
+    );
+    return { code: 0, output: `${stdout}${stderr}` };
+  } catch (error) {
+    const failure = error as {
+      code?: unknown;
+      stdout?: string;
+      stderr?: string;
+    };
+    if (typeof failure.code !== 'number') {
+      throw error;
+    }
+    return {
+      code: failure.code,
+      output: `${failure.stdout ?? ''}${failure.stderr ?? ''}`,
+    };
+  }
+}
+
 /** Type-checks the renderer and answers with its exit code and output. */
 export async function typeCheck(): Promise<{ code: number; output: string }> {
   try {

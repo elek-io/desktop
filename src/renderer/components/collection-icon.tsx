@@ -45,6 +45,7 @@ export function CollectionIcon({
 }): ReactElement {
   const Icon = collectionIcon(name);
 
+  // oxlint-disable-next-line react/static-components -- The icon is one of Lucide's own components looked up by name, not a component built here.
   return <Icon aria-hidden="true" className={className} />;
 }
 

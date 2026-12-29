@@ -1,20 +1,12 @@
 import { diffWords } from 'diff';
 
+import { isList, isRecord } from '../../shared/narrow.js';
+
 // What changed inside one Value, as the History marks it: removed words struck
 // through and added words underlined. The words come from jsdiff, and what a
 // Value reads as comes from its field type's `renderValue`.
 //
 // See contributing/renderer/forms.md#a-value-that-is-read-rather-than-edited.
-
-/** A list, narrowed without a cast so what is inside it stays unknown. */
-function isList(value: unknown): value is unknown[] {
-  return Array.isArray(value);
-}
-
-/** An object of keys, the same way. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
 
 /**
  * Whether two states of one Value hold the same content.

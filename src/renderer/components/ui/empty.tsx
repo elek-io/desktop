@@ -61,6 +61,7 @@ function EmptyMedia({
  */
 function EmptyTitle({
   className,
+  children,
   ...props
 }: React.ComponentProps<'h1'>): React.JSX.Element {
   return (
@@ -71,7 +72,9 @@ function EmptyTitle({
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </h1>
   );
 }
 

@@ -1,3 +1,5 @@
+import { isRecord } from '@root/src/shared/narrow';
+
 import type { SupportedLanguage } from '@elek-io/core';
 
 // How many of a Collection's or a Component's texts each language is still
@@ -25,10 +27,10 @@ export interface TranslatableText {
 
 /** Whether one language of a text holds something Core would take. */
 function holdsText(record: unknown, language: SupportedLanguage): boolean {
-  if (typeof record !== 'object' || record === null) {
+  if (isRecord(record) === false) {
     return false;
   }
-  const text: unknown = (record as Record<string, unknown>)[language];
+  const text: unknown = record[language];
   return typeof text === 'string' && text.trim() !== '';
 }
 
@@ -36,10 +38,10 @@ function holdsText(record: unknown, language: SupportedLanguage): boolean {
 function at(values: unknown, ...keys: string[]): unknown {
   let found: unknown = values;
   for (const key of keys) {
-    if (typeof found !== 'object' || found === null) {
+    if (isRecord(found) === false) {
       return undefined;
     }
-    found = (found as Record<string, unknown>)[key];
+    found = found[key];
   }
   return found;
 }

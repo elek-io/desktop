@@ -1,3 +1,5 @@
+import { isRecord } from '@root/src/shared/narrow';
+
 import { translatableDefault } from '@renderer/lib/utils';
 import type { ValueMark } from '@renderer/lib/valueMarks';
 
@@ -19,10 +21,10 @@ export function contentInLanguage(
   content: unknown,
   language: SupportedLanguage
 ): unknown {
-  if (content === null || typeof content !== 'object') {
+  if (isRecord(content) === false) {
     return undefined;
   }
-  return (content as Record<string, unknown>)[language];
+  return content[language];
 }
 
 /**
@@ -81,10 +83,10 @@ export function textTitle({
   content: unknown;
   language: SupportedLanguage;
 }): string | null {
-  if (content === null || typeof content !== 'object') {
+  if (isRecord(content) === false) {
     return null;
   }
-  const record: Record<string, unknown> = content as Record<string, unknown>;
+  const record: Record<string, unknown> = content;
   const preferred = record[language];
   if (typeof preferred === 'string' && preferred.length > 0) {
     return preferred;

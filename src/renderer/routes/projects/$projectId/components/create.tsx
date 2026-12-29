@@ -5,7 +5,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { parseIpcError } from '@root/src/shared/ipcError';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { Check } from 'lucide-react';
-import { useCallback, useState, type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
 import { ComponentForm } from '@renderer/components/forms/component-form';
@@ -157,7 +157,7 @@ function ProjectComponentCreate(): ReactElement {
   const languages = isReadingProject ? undefined : project.settings.language;
   const missingByLanguage = useMissingTranslations({
     form: createComponentForm,
-    textsOf: useCallback(componentTranslatableTexts, []),
+    textsOf: componentTranslatableTexts,
     languages,
   });
   const [missingLanguage, missingTexts] = [...missingByLanguage.entries()].find(

@@ -177,9 +177,9 @@ function UpdateEntryPage(): ReactElement {
       handled: { ...saveRefusals, ...refusals },
     });
 
-  const onUpdateEntry: SubmitHandler<UpdateEntryProps> = async (entry) => {
+  const onUpdateEntry: SubmitHandler<UpdateEntryProps> = async (edited) => {
     try {
-      await updateEntry(entry);
+      await updateEntry(edited);
     } catch (error) {
       // A refusal that belongs on a field is marked there. Every other failure
       // was already routed to the boundary, so this is a no-op for it.
@@ -303,7 +303,7 @@ function UpdateEntryPage(): ReactElement {
     // eslint-disable-next-line lingui/no-unlocalized-strings
     style: 'long',
     type: 'conjunction',
-  }).format(supportedLanguages.map((language) => languageName(language)));
+  }).format(supportedLanguages.map((supported) => languageName(supported)));
   // Who the delete reaches. A Project with a Git repository reaches everyone on
   // it with the next sync, and one without is kept on this computer alone, so
   // the delete reaches nobody else.

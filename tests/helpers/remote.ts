@@ -136,7 +136,7 @@ export function localTags(dir: string): string[] {
     .trim()
     .split('\n')
     .filter((line) => line !== '')
-    .sort();
+    .toSorted();
 }
 
 /** List the tag names a bare remote holds, via `git ls-remote --tags`. */
@@ -150,7 +150,7 @@ export function remoteTags(remotePath: string): string[] {
       .map((line) => line.replace(/^\S+\s+refs\/tags\//, ''))
       // An annotated tag also lists its dereferenced commit as "<name>^{}"
       .filter((name) => !name.endsWith('^{}'))
-      .sort()
+      .toSorted()
   );
 }
 
@@ -362,7 +362,7 @@ export function remoteBranches(remotePath: string): string[] {
     .split('\n')
     .filter((line) => line !== '')
     .map((line) => line.replace(/^\S+\s+refs\/heads\//, ''))
-    .sort();
+    .toSorted();
 }
 
 /**

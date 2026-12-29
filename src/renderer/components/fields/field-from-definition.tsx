@@ -143,7 +143,8 @@ export function FieldFromDefinition<
   // binds to `content` itself. FieldPath cannot reduce the appended path for an
   // unresolved generic, so it is asserted here.
   const leafName = module.translatable
-    ? (`${name}.${language}` as FieldPath<TFieldValues>)
+    ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's path on a form typed over its caller's values.
+      (`${name}.${language}` as FieldPath<TFieldValues>)
     : name;
   // The path of the same Value in the Project's default language, which stands
   // below this one while this language is still missing it. A field that cannot
@@ -151,7 +152,8 @@ export function FieldFromDefinition<
   // is no second path to watch for it.
   const translateFromName =
     module.translatable && language !== defaultLanguage
-      ? (`${name}.${defaultLanguage}` as FieldPath<TFieldValues>)
+      ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot reduce a field's path on a form typed over its caller's values.
+        (`${name}.${defaultLanguage}` as FieldPath<TFieldValues>)
       : leafName;
   // Both are watched rather than read once, because whether this field is
   // missing its Value and what it would be translated from both change while

@@ -25,10 +25,10 @@ function findUnpackedBuild(): string {
   const candidates = ['linux-unpacked', 'win-unpacked', 'mac-arm64', 'mac'];
 
   for (const candidate of candidates) {
-    const path = `dist/${candidate}`;
+    const candidatePath = `dist/${candidate}`;
 
-    if (existsSync(path)) {
-      return path;
+    if (existsSync(candidatePath)) {
+      return candidatePath;
     }
   }
 
@@ -233,7 +233,7 @@ export const test = base.extend<{
 }>({
   allowedConsoleErrors: [{ patterns: [] }, { option: true }],
 
-  // eslint-disable-next-line no-empty-pattern
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads a fixture it takes nothing from off the empty pattern.
   cloudUrl: async ({}, use) => {
     await use(UNREACHABLE_CLOUD_URL);
   },

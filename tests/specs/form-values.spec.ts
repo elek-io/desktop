@@ -125,8 +125,8 @@ test.describe('What a form holds for something that already exists', () => {
     expect(keysOutside(values, updateEntrySchema)).toEqual([]);
     // And every key the update does take, so the save still carries the whole
     // Entry.
-    expect(Object.keys(values).sort()).toEqual(
-      Object.keys(updateEntrySchema.shape).sort()
+    expect(Object.keys(values).toSorted()).toEqual(
+      Object.keys(updateEntrySchema.shape).toSorted()
     );
     expect(values.id).toBe(storedEntry.id);
     expect(values.values).toBe(storedEntry.values);
@@ -149,8 +149,8 @@ test.describe('What a form holds for something that already exists', () => {
     const values = assetFormValuesOf({ asset: storedAsset, projectId });
 
     expect(keysOutside(values, updateAssetSchema)).toEqual([]);
-    expect(Object.keys(values).sort()).toEqual(
-      Object.keys(updateAssetSchema.shape).sort()
+    expect(Object.keys(values).toSorted()).toEqual(
+      Object.keys(updateAssetSchema.shape).toSorted()
     );
     // The pane edits what the Asset is called and nothing about its file, so
     // no new file goes with the save.
@@ -173,8 +173,8 @@ test.describe('What a form holds for something that already exists', () => {
     });
 
     expect(keysOutside(values, createCollectionSchema)).toEqual([]);
-    expect(Object.keys(values).sort()).toEqual(
-      Object.keys(createCollectionSchema.shape).sort()
+    expect(Object.keys(values).toSorted()).toEqual(
+      Object.keys(createCollectionSchema.shape).toSorted()
     );
     // Whether the Collection holds one Entry is a key the save takes and no
     // field of the page offers, so it goes in as it was read.
@@ -197,8 +197,8 @@ test.describe('What a form holds for something that already exists', () => {
     });
 
     expect(keysOutside(values, createComponentSchema)).toEqual([]);
-    expect(Object.keys(values).sort()).toEqual(
-      Object.keys(createComponentSchema.shape).sort()
+    expect(Object.keys(values).toSorted()).toEqual(
+      Object.keys(createComponentSchema.shape).toSorted()
     );
     expect(values.fieldDefinitions).toBe(storedComponent.fieldDefinitions);
   });

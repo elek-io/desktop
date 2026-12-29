@@ -49,19 +49,32 @@ export function ProjectProvider({
     [userQuery, projectQuery]
   );
 
+  // One object per render, built here rather than in the element below, which
+  // is where `react/jsx-no-constructed-context-values` wants it. It does not
+  // hold across a render of this provider: a react-query read answers with a
+  // new result object each time, and two of them are what this is built from.
+  const value = React.useMemo(
+    () => ({
+      projectId,
+      userQuery,
+      projectQuery,
+      formatDatetime,
+      formatInUserLocale,
+      formatRelativeShort,
+      translateContent,
+    }),
+    [
+      projectId,
+      userQuery,
+      projectQuery,
+      formatDatetime,
+      formatInUserLocale,
+      formatRelativeShort,
+      translateContent,
+    ]
+  );
+
   return (
-    <ProjectContext.Provider
-      value={{
-        projectId,
-        userQuery,
-        projectQuery,
-        formatDatetime,
-        formatInUserLocale,
-        formatRelativeShort,
-        translateContent,
-      }}
-    >
-      {children}
-    </ProjectContext.Provider>
+    <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>
   );
 }

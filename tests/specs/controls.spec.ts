@@ -311,16 +311,18 @@ test.describe('Every control', () => {
       property: 'backgroundColor' | 'borderTopColor' | 'boxShadow'
     ): Promise<string> =>
       mainWindow.evaluate(
-        ([element, read]) => {
+        ([element, asked]) => {
           const found = document.querySelector(element ?? '');
           if (found === null) {
             throw new Error(`Nothing matches ${element ?? ''}`);
           }
           const style = getComputedStyle(found);
-          if (read === 'borderTopColor') {
+          if (asked === 'borderTopColor') {
             return style.borderTopColor;
           }
-          return read === 'boxShadow' ? style.boxShadow : style.backgroundColor;
+          return asked === 'boxShadow'
+            ? style.boxShadow
+            : style.backgroundColor;
         },
         [selector, property]
       );

@@ -65,8 +65,10 @@ export function markFormatsPlugin(
 ): ReturnType<typeof $prose> {
   return $prose((ctx: Ctx) => {
     const types = Object.entries(schemaOfFormat)
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.entries answers plain strings, and this map's keys are exactly the formats.
       .filter(([format]) => features[format as keyof ActiveMarkFormats])
       .map(([format, schema]) => ({
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.entries answers plain strings, and this map's keys are exactly the formats.
         format: format as keyof ActiveMarkFormats,
         type: schema.type(ctx),
       }));

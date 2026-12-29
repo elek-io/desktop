@@ -3,7 +3,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { Check } from 'lucide-react';
-import { useCallback, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
 import { type SubmitHandler } from 'react-hook-form';
 
 import { CollectionForm } from '@renderer/components/forms/collection-form';
@@ -144,7 +144,7 @@ function ProjectCollectionCreate(): ReactElement {
   const languages = isReadingProject ? undefined : project.settings.language;
   const missingByLanguage = useMissingTranslations({
     form: createCollectionForm,
-    textsOf: useCallback(collectionTranslatableTexts, []),
+    textsOf: collectionTranslatableTexts,
     languages,
   });
   const [missingLanguage, missingTexts] = [...missingByLanguage.entries()].find(

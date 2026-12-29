@@ -12,7 +12,7 @@ elek.io Core now names what it refused a synchronization for, so the sync dialog
 - "Somebody else kept syncing with the Git repository while this sync ran. Try again."
 - "The Git repository holds a published Release this computer does not have. Sync on the computer that published it, then sync here again."
 
-Every cause elek.io Core has a value for gets a sentence of its own, fourteen of them, so a sync stopped by something rarer says so too: a Git host that cannot take all of the changes in one go, a Project whose files were changed outside elek.io Desktop, or a copy of a Project made for building a site.
+Every cause elek.io Core has a value for gets a sentence of its own, so a sync stopped by something rarer says so too: a Git host that cannot take all of the changes in one go, a Project whose files were changed outside elek.io Desktop, or a copy of a Project made for building a site.
 
 A refusal elek.io Core names no cause for says the one thing that is true whatever stopped it and the one step left to take: "Nothing was synced, and your changes stay on this computer. Try again, and ask whoever set up this Project if it keeps failing." It names no cause at all, and nor does a sync stopped by something a newer elek.io Core added, instead of a sentence about the wrong cause.
 

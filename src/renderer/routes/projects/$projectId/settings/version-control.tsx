@@ -79,16 +79,6 @@ function ProjectSettingsSyncPage(): ReactElement {
     countEmptyFields([remoteOriginUrlForm.watch('url')])
   );
 
-  function Actions(): ReactElement {
-    return (
-      <FormActions form={remoteOriginUrlForm} id={formId} blockedBy={blockedBy}>
-        <SubmitButton requireDirty>
-          <Trans>Save</Trans>
-        </SubmitButton>
-      </FormActions>
-    );
-  }
-
   const onSetRemoteOriginUrl: SubmitHandler<
     SetRemoteOriginUrlProjectProps
   > = async (props) => {
@@ -101,7 +91,23 @@ function ProjectSettingsSyncPage(): ReactElement {
   };
 
   return (
-    <Page title={t`Sync`} actions={<Actions />}>
+    <Page
+      title={t`Sync`}
+      actions={
+        // The buttons as an element rather than a component of this render,
+        // which would be a new component on every one of them and would
+        // remount what it draws.
+        <FormActions
+          form={remoteOriginUrlForm}
+          id={formId}
+          blockedBy={blockedBy}
+        >
+          <SubmitButton requireDirty>
+            <Trans>Save</Trans>
+          </SubmitButton>
+        </FormActions>
+      }
+    >
       <AppForm
         form={remoteOriginUrlForm}
         schema={setRemoteOriginUrlProjectSchema}

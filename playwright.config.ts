@@ -12,6 +12,7 @@ const sourceSpecs = [
   '**/field-registry.spec.ts',
   '**/form-typing.spec.ts',
   '**/i18n-catalog.spec.ts',
+  '**/linting.spec.ts',
   '**/refusal-words.spec.ts',
   '**/sync-causes.spec.ts',
 ];
