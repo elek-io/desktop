@@ -108,7 +108,17 @@ jobs:
     needs: [changesets, prepare-release]
     # Only run when prepare-release produced a fresh draft to publish into
     if: needs.prepare-release.outputs.should_release == 'true'
-    timeout-minutes: 20
+    # The cap is here to end a hung job, not to bound the build. One job
+    # installs, packages every installer of its platform and uploads them into
+    # the draft release. "pnpm run build" measured 2.1 to 3.4 minutes on
+    # macos-15-intel, and ci.yml measures 4 to 9 minutes for an install, the
+    # checks and the packaging together, with ten minutes more when the
+    # dependency cache misses. On top of that the patched dmgbuild waits out a
+    # disk image the system still holds, for up to about 6.4 minutes before it
+    # gives up, see pnpm-workspace.yaml, and the installers are uploaded after
+    # it. So the cap sits above that worst run rather than just above it, where a
+    # slow runner would cancel a release build that had nothing wrong with it.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
