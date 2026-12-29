@@ -35,11 +35,14 @@ async function watchNetworkEvents(page: Page): Promise<void> {
  *
  * It is the window that goes offline, not the main process, so Core keeps
  * reaching whatever it can reach. A Git repository that answers nothing is
- * arranged there instead, by taking the repository away, see `remote.ts`.
+ * arranged there instead, by taking the repository away, see `offline.spec.ts`.
  *
  * A boot of the window starts over as connected, because the app learns of the
  * state of the connection from those two events alone. So a spec goes offline
  * after the last `navigate` or reload, never before one.
+ *
+ * Call it once per window: on a window that is already offline a second call
+ * gets no `offline` event, so its wait times out.
  */
 export async function goOffline(
   app: ElectronApplication,
